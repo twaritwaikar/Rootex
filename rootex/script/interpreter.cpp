@@ -1,5 +1,6 @@
 #include "interpreter.h"
 #include "core/resource_loader.h"
+#include "core/sequencer/lua_sequencer.h"
 
 #include "common/common.h"
 
@@ -42,6 +43,8 @@
 #include "components/visual/ui/ui_component.h"
 #include "components/visual/model/model_component.h"
 #include "components/visual/model/animated_model_component.h"
+#include "components/visual/model/bone_attachment_component.h"
+#include "components/visual/model/verlet_chain_component.h"
 #include "components/physics/collision_component.h"
 #include "components/physics/rigid_body_component.h"
 #include "components/physics/box_collider_component.h"
@@ -260,6 +263,7 @@ void LuaInterpreter::registerTypes()
 		rootex["IsMouseCaptured"] = &Window::IsMouseCaptured;
 		rootex["GetMouseDelta"] = &Window::GetMouseDelta;
 	}
+	RegisterSequencerTypes(rootex);
 	{
 		sol::table vfx = rootex.create_named("VFX");
 		vfx["Spawn"] = [](const sol::table& t) {
@@ -610,6 +614,8 @@ void LuaInterpreter::registerTypes()
 		    "transform", sol::property(&Entity::getComponent<TransformComponent>),
 		    "model", sol::property(&Entity::getComponent<ModelComponent>),
 		    "animatedModel", sol::property(&Entity::getComponent<AnimatedModelComponent>),
+		    "attachment", sol::property(&Entity::getComponent<BoneAttachmentComponent>),
+		    "chain", sol::property(&Entity::getComponent<VerletChainComponent>),
 		    "particleEffect", sol::property(&Entity::getComponent<ParticleEffectComponent>),
 		    "cpuParticles", sol::property(&Entity::getComponent<CPUParticlesComponent>),
 		    "textUI", sol::property(&Entity::getComponent<TextUIComponent>),
@@ -706,6 +712,16 @@ void LuaInterpreter::registerTypes()
 
 		animatedModelComponent["transition"] = &AnimatedModelComponent::transition;
 		animatedModelComponent["playOnce"] = &AnimatedModelComponent::playOnce;
+		animatedModelComponent["transitionSynced"] = &AnimatedModelComponent::transitionSynced;
+		// World position of a skeleton node, or nil
+		animatedModelComponent["getBonePosition"] = [](AnimatedModelComponent& self, const String& name) -> sol::optional<Vector3> {
+			Matrix bone;
+			if (!self.getBoneTransform(name, bone))
+			{
+				return sol::nullopt;
+			}
+			return (bone * self.getTransformComponent()->getAbsoluteTransform()).Translation();
+		};
 		animatedModelComponent["hasEnded"] = &AnimatedModelComponent::hasEnded;
 		animatedModelComponent["isTransitioning"] = &AnimatedModelComponent::isTransitioning;
 		animatedModelComponent["getAnimationDuration"] = &AnimatedModelComponent::getAnimationDuration;
@@ -713,6 +729,23 @@ void LuaInterpreter::registerTypes()
 		animatedModelComponent["stop"] = &AnimatedModelComponent::stop;
 		animatedModelComponent["setPlaying"] = &AnimatedModelComponent::setPlaying;
 		animatedModelComponent["setSpeedMultiplier"] = &AnimatedModelComponent::setSpeedMultiplier;
+	}
+	{
+		sol::usertype<BoneAttachmentComponent> attachment = rootex.new_usertype<BoneAttachmentComponent>(
+		    "BoneAttachmentComponent",
+		    sol::base_classes, sol::bases<Component>());
+		attachment["setBone"] = &BoneAttachmentComponent::setBone;
+		attachment["setOffset"] = &BoneAttachmentComponent::setOffset;
+		attachment["setShown"] = &BoneAttachmentComponent::setShown;
+		attachment["isShown"] = &BoneAttachmentComponent::isShown;
+
+		sol::usertype<VerletChainComponent> chain = rootex.new_usertype<VerletChainComponent>(
+		    "VerletChainComponent",
+		    sol::base_classes, sol::bases<Component>());
+		chain["reset"] = &VerletChainComponent::reset;
+		chain["impulse"] = &VerletChainComponent::impulse;
+		chain["setShown"] = &VerletChainComponent::setShown;
+		chain["getTip"] = &VerletChainComponent::getTip;
 	}
 	{
 		sol::usertype<ParticleEffectComponent> particleEffectComponent = rootex.new_usertype<ParticleEffectComponent>(
@@ -826,6 +859,11 @@ void LuaInterpreter::registerTypes()
 		    "CameraComponent",
 		    sol::base_classes, sol::bases<Component>());
 		cameraComponent["getViewMatrix"] = &CameraComponent::getViewMatrix;
+		cameraComponent["getFoV"] = &CameraComponent::getFoV;
+		cameraComponent["setFoV"] = [](CameraComponent& camera, float fov) {
+			camera.setFoV(fov);
+			RenderSystem::GetSingleton()->setPerCameraVSCBs();
+		};
 		cameraComponent["getProjectionMatrix"] = &CameraComponent::getProjectionMatrix;
 		cameraComponent["getAbsolutePosition"] = &CameraComponent::getAbsolutePosition;
 		// Changes only the post processing settings named in the table
@@ -846,6 +884,10 @@ void LuaInterpreter::registerTypes()
 			number("bloomBase", p.bloomBase);
 			number("bloomSaturation", p.bloomSaturation);
 			number("bloomBaseSaturation", p.bloomBaseSaturation);
+			number("gradeStyle", p.gradeStyle);
+			number("gradeCombat", p.gradeCombat);
+			number("gradeImpact", p.gradeImpact);
+			number("gradeGrain", p.gradeGrain);
 			camera.setPostProcessingDetails(p);
 		};
 	}

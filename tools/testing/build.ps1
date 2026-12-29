@@ -10,7 +10,7 @@ try {
 } catch [Threading.AbandonedMutexException] { }
 try {
 	if (-not (Test-Path "$root/build/CMakeCache.txt")) { & $cmake -S $root -B "$root/build" }
-	& $cmake --build "$root/build" --config $Config --target $Target --parallel 8
+	& $cmake --build "$root/build" --config $Config --target $Target --parallel 2 -- /p:CL_MPCount=6
 	$code = $LASTEXITCODE
 } finally { $mutex.ReleaseMutex() }
 "BUILD " + $(if ($code -eq 0) { "OK" } else { "FAILED ($code)" })

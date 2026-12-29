@@ -30,6 +30,8 @@
 #include "components/visual/model/animated_model_component.h"
 #include "components/visual/effect/particle_effect_component.h"
 #include "components/game/player_controller.h"
+#include "components/visual/model/bone_attachment_component.h"
+#include "components/visual/model/verlet_chain_component.h"
 
 HashMap<String, Ptr<BaseComponentSet>> ECSFactory::s_ComponentSets;
 
@@ -129,6 +131,8 @@ void ECSFactory::Initialize()
 
 	ASSIGN_COMPONENT_SET(ModelComponent);
 	ASSIGN_COMPONENT_SET(AnimatedModelComponent);
+	ASSIGN_COMPONENT_SET(BoneAttachmentComponent);
+	ASSIGN_COMPONENT_SET(VerletChainComponent);
 	ASSIGN_COMPONENT_SET(SpriteComponent);
 	ASSIGN_COMPONENT_SET(GridModelComponent);
 

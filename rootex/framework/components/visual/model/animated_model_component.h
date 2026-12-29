@@ -30,6 +30,18 @@ protected:
 	/// Pose on screen, and the pose a running cross-fade started from
 	Vector<BonePose> m_Pose;
 	Vector<BonePose> m_FromPose;
+	/// Model space transforms of the skeleton's nodes in the pose on screen
+	Vector<Matrix> m_NodeTransforms;
+	/// The clip being faded out keeps playing. Empty if the fade is from the still pose in m_FromPose
+	String m_FromAnimationName;
+	float m_FromTimePosition = 0.0f;
+	float m_FromSpeed = 1.0f;
+	bool m_IsFromLooping = false;
+
+public:
+
+protected:
+
 
 	/// Animation name to the file it is loaded from
 	HashMap<String, String> m_ExtraAnimations;
@@ -75,6 +87,12 @@ public:
 	void swapTransition(const String& name, float transitionTime);
 	/// Plays `name` from the start without looping, cross-fading over `transitionTime` seconds
 	void playOnce(const String& name, float transitionTime);
+	/// transition() which starts the new clip as far through its cycle as the old one was, for gaits
+	void transitionSynced(const String& name, float transitionTime);
+
+	/// Model space transform of a skeleton node (without the "mixamorig:" prefix) in the current pose
+	bool getBoneTransform(const String& name, Matrix& transform);
+
 
 	void setSpeedMultiplier(float speedMul) { m_SpeedMultiplier = speedMul; }
 

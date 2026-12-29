@@ -7,6 +7,7 @@
 #include "core/input/input_manager.h"
 #include "script/interpreter.h"
 
+#include "systems/attachment_system.h"
 #include "systems/audio_system.h"
 #include "systems/physics_system.h"
 #include "systems/input_system.h"
@@ -60,6 +61,20 @@ Application::Application(const String& appTitle, const String& settingsFile)
 	m_ApplicationSettings.reset(new ApplicationSettings(ResourceLoader::CreateTextResourceFile(settingsFile)));
 
 	const JSON::json& splashSettings = m_ApplicationSettings->getJSON()["splash"];
+	// Without this Windows stretches the game's window on scaled displays, which blurs everything.
+	// The UI is then scaled by the same factor itself, to keep the size it is designed at
+	float uiScale = 1.0f;
+	if (!m_ApplicationSettings->getJSON()["window"]["isEditor"])
+	{
+		const bool isTestWindow = std::getenv("RTX_DPI_AWARE");
+		SetProcessDPIAware();
+		if (!isTestWindow)
+		{
+			HDC screen = GetDC(nullptr);
+			uiScale = GetDeviceCaps(screen, LOGPIXELSX) / 96.0f;
+			ReleaseDC(nullptr, screen);
+		}
+	}
 	m_SplashWindow.reset(new SplashWindow(
 	    splashSettings["title"],
 	    splashSettings["icon"],
@@ -97,6 +112,7 @@ Application::Application(const String& appTitle, const String& settingsFile)
 	JSON::json& uiSystemSettings = systemsSettings["UISystem"];
 	uiSystemSettings["width"] = m_Window->getWidth();
 	uiSystemSettings["height"] = m_Window->getHeight();
+	uiSystemSettings["scale"] = uiScale;
 	UISystem::GetSingleton()->initialize(uiSystemSettings);
 
 	RenderUISystem::GetSingleton();
@@ -108,6 +124,7 @@ Application::Application(const String& appTitle, const String& settingsFile)
 
 	TransformAnimationSystem::GetSingleton();
 	AnimationSystem::GetSingleton();
+	AttachmentSystem::GetSingleton();
 
 	ScriptSystem::GetSingleton();
 

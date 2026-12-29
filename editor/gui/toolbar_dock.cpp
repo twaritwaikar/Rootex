@@ -24,6 +24,26 @@ Variant ToolbarDock::disablePlayInEditor(const Event* e)
 	return true;
 }
 
+void ToolbarDock::startPlaying(const String& scenePath)
+{
+	if (!m_ToolbarDockSettings.m_InEditorPlaying)
+	{
+		Scene* scene = SceneLoader::GetSingleton()->getCurrentScene();
+		m_StartPlayingScene = scene ? scene->getScenePath() : "";
+	}
+	m_ToolbarDockSettings.m_InEditorPlaying = true;
+	EditorApplication::GetSingleton()->setGameMode(true);
+	SceneLoader::GetSingleton()->loadScene(scenePath, {});
+}
+
+void ToolbarDock::stopPlaying()
+{
+	if (m_ToolbarDockSettings.m_InEditorPlaying)
+	{
+		disablePlayInEditor(nullptr);
+	}
+}
+
 ToolbarDock::ToolbarDock()
 {
 	m_Binder.bind(EditorEvents::EditorSceneIsClosing, this, &ToolbarDock::disablePlayInEditor);

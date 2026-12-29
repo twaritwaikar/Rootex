@@ -17,6 +17,10 @@ void to_json(JSON::json& j, const PostProcessingDetails& p)
 	j["isGaussianBlur"] = p.isGaussianBlur;
 	j["isToneMap"] = p.isToneMap;
 	j["isFXAA"] = p.isFXAA;
+	j["gradeStyle"] = p.gradeStyle;
+	j["gradeCombat"] = p.gradeCombat;
+	j["gradeImpact"] = p.gradeImpact;
+	j["gradeGrain"] = p.gradeGrain;
 	j["bloomThreshold"] = p.bloomThreshold;
 	j["bloomSize"] = p.bloomSize;
 	j["bloomBrightness"] = p.bloomBrightness;
@@ -95,6 +99,10 @@ void from_json(const JSON::json& j, PostProcessingDetails& p)
 			PostProcessSystem::GetSingleton()->addCustomPostProcessing(customPostProcessing.key());
 		}
 	}
+	p.gradeStyle = j.value("gradeStyle", 0.0f);
+	p.gradeCombat = j.value("gradeCombat", 0.0f);
+	p.gradeImpact = j.value("gradeImpact", 0.0f);
+	p.gradeGrain = j.value("gradeGrain", 0.0f);
 	p.godRaysNumSamples = j.value("godRaysNumSamples", 100);
 	p.godRaysDensity = j.value("godRaysDensity", 1.0f);
 	p.godRaysWeight = j.value("godRaysWeight", 0.01f);

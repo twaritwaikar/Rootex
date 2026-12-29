@@ -24,6 +24,8 @@ class UISystem : public System
 	Ptr<CustomSystemInterface> m_RmlSystemInterface;
 	Ptr<CustomRenderInterface> m_RmlRenderInterface;
 	Rml::Context* m_Context;
+	/// Window pixels per UI pixel
+	float m_Scale = 1.0f;
 
 	Ptr<FlipbookDecoratorInstancer> m_FlipbookInstancer;
 

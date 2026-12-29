@@ -314,26 +314,92 @@ class BloomPostProcess : public PostProcess
 
 	Ptr<DirectX::BasicPostProcess> m_BasicPostProcess;
 	Ptr<DirectX::DualPostProcess> m_DualPostProcess;
+	Microsoft::WRL::ComPtr<ID3D11PixelShader> m_ExtractShader;
+	Microsoft::WRL::ComPtr<ID3D11Buffer> m_ExtractBuffer;
 
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_BloomExtractRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_BloomExtractSRV;
+	struct Target
+	{
+		Microsoft::WRL::ComPtr<ID3D11RenderTargetView> rtv;
+		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv;
+		float width = 1.0f;
+		float height = 1.0f;
+	};
 
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_BloomHorizontalBlurRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_BloomHorizontalBlurSRV;
+	/// Bright parts at half size, then a tight glow at a quarter and a wide one at an eighth, each blurred back and forth
+	Target m_Extract;
+	Target m_Tight[2];
+	Target m_Wide[2];
+	Target m_Combined;
+	Target m_Cache;
 
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_BloomVerticalBlurRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_BloomVerticalBlurSRV;
+	static void Create(Target& target, unsigned int downscale)
+	{
+		RenderingDevice::GetSingleton()->createRTVAndSRV(target.rtv, target.srv, downscale);
 
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;
+		Microsoft::WRL::ComPtr<ID3D11Resource> resource;
+		target.srv->GetResource(&resource);
+		Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
+		resource.As(&texture);
+		D3D11_TEXTURE2D_DESC desc;
+		texture->GetDesc(&desc);
+		target.width = (float)desc.Width;
+		target.height = (float)desc.Height;
+	}
 
 	Variant loadRTVAndSRV(const Event* event)
 	{
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_BloomExtractRTV, m_BloomExtractSRV);
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_BloomHorizontalBlurRTV, m_BloomHorizontalBlurSRV);
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_BloomVerticalBlurRTV, m_BloomVerticalBlurSRV);
+		Create(m_Extract, 2);
+		for (int i = 0; i < 2; i++)
+		{
+			Create(m_Tight[i], 4);
+			Create(m_Wide[i], 8);
+		}
+		Create(m_Combined, 1);
+		Create(m_Cache, 1);
 		return true;
+	}
+
+	void bindTarget(const Target& target)
+	{
+		RenderingDevice::GetSingleton()->unbindSRVs();
+		RenderingDevice::GetSingleton()->setRTV(target.rtv);
+		const D3D11_VIEWPORT viewport = { 0.0f, 0.0f, target.width, target.height, 0.0f, 1.0f };
+		RenderingDevice::GetSingleton()->setViewport(&viewport);
+	}
+
+	void apply(DirectX::BasicPostProcess::Effect effect, ID3D11ShaderResourceView* source, const Target& target)
+	{
+		bindTarget(target);
+		m_BasicPostProcess->SetEffect(effect);
+		m_BasicPostProcess->SetSourceTexture(source);
+		m_BasicPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
+	}
+
+	/// Draws with DirectXTK's full screen triangle and our own extract in place of its pixel shader
+	void extract(float threshold, ID3D11ShaderResourceView* source, const Target& target)
+	{
+		ID3D11DeviceContext* context = RenderingDevice::GetSingleton()->getContext();
+		const float constants[4] = { threshold, 0.0f, 0.0f, 0.0f };
+		context->UpdateSubresource(m_ExtractBuffer.Get(), 0, nullptr, constants, 0, 0);
+
+		bindTarget(target);
+		m_BasicPostProcess->SetEffect(DirectX::BasicPostProcess::Effect::Copy);
+		m_BasicPostProcess->SetSourceTexture(source);
+		m_BasicPostProcess->Process(context, [&]() {
+			context->PSSetShader(m_ExtractShader.Get(), nullptr, 0);
+			context->PSSetConstantBuffers(0, 1, m_ExtractBuffer.GetAddressOf());
+		});
+	}
+
+	void blur(Target (&targets)[2], float size, float brightness)
+	{
+		for (int i = 0; i < 2; i++)
+		{
+			m_BasicPostProcess->SetBloomBlurParameters(true, size, brightness);
+			apply(DirectX::BasicPostProcess::Effect::BloomBlur, targets[0].srv.Get(), targets[1]);
+			m_BasicPostProcess->SetBloomBlurParameters(false, size, brightness);
+			apply(DirectX::BasicPostProcess::Effect::BloomBlur, targets[1].srv.Get(), targets[0]);
+		}
 	}
 
 public:
@@ -345,48 +411,55 @@ public:
 
 		m_BasicPostProcess.reset(new DirectX::BasicPostProcess(RenderingDevice::GetSingleton()->getDevice()));
 		m_DualPostProcess.reset(new DirectX::DualPostProcess(RenderingDevice::GetSingleton()->getDevice()));
+
+		Microsoft::WRL::ComPtr<ID3DBlob> blob = RenderingDevice::GetSingleton()->compileShader("rootex/core/renderer/shaders/bloom_extract_pixel_shader.hlsl", "main", "ps_4_0");
+		ID3D11Device* device = RenderingDevice::GetSingleton()->getDevice();
+		if (FAILED(device->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &m_ExtractShader)))
+		{
+			ERR("Could not create the bloom extract pass");
+		}
+		const CD3D11_BUFFER_DESC bufferDesc(16, D3D11_BIND_CONSTANT_BUFFER);
+		if (FAILED(device->CreateBuffer(&bufferDesc, nullptr, &m_ExtractBuffer)))
+		{
+			ERR("Could not create the bloom extract pass");
+		}
 	}
 
 	void draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource) override
 	{
-		const PostProcessingDetails& postProcessingDetails = camera->getPostProcessingDetails();
-		if (postProcessingDetails.isBloom)
+		const PostProcessingDetails& details = camera->getPostProcessingDetails();
+		if (!details.isBloom)
 		{
-			RenderingDevice::GetSingleton()->unbindSRVs();
-			RenderingDevice::GetSingleton()->setRTV(m_BloomExtractRTV);
-
-			m_BasicPostProcess->SetEffect(DirectX::BasicPostProcess::Effect::BloomExtract);
-			m_BasicPostProcess->SetBloomExtractParameter(postProcessingDetails.bloomThreshold);
-			m_BasicPostProcess->SetSourceTexture(nextSource);
-			m_BasicPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
-
-			RenderingDevice::GetSingleton()->unbindSRVs();
-			RenderingDevice::GetSingleton()->setRTV(m_BloomHorizontalBlurRTV);
-
-			m_BasicPostProcess->SetEffect(DirectX::BasicPostProcess::Effect::BloomBlur);
-			m_BasicPostProcess->SetBloomBlurParameters(true, postProcessingDetails.bloomSize, postProcessingDetails.bloomBrightness);
-			m_BasicPostProcess->SetSourceTexture(m_BloomExtractSRV.Get());
-			m_BasicPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
-
-			RenderingDevice::GetSingleton()->unbindSRVs();
-			RenderingDevice::GetSingleton()->setRTV(m_BloomVerticalBlurRTV);
-
-			m_BasicPostProcess->SetEffect(DirectX::BasicPostProcess::Effect::BloomBlur);
-			m_BasicPostProcess->SetBloomBlurParameters(false, postProcessingDetails.bloomSize, postProcessingDetails.bloomBrightness);
-			m_BasicPostProcess->SetSourceTexture(m_BloomHorizontalBlurSRV.Get());
-			m_BasicPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
-
-			RenderingDevice::GetSingleton()->unbindSRVs();
-			RenderingDevice::GetSingleton()->setRTV(m_CacheRTV.Get());
-
-			m_DualPostProcess->SetSourceTexture(m_BloomVerticalBlurSRV.Get());
-			m_DualPostProcess->SetSourceTexture2(nextSource);
-			m_DualPostProcess->SetBloomCombineParameters(postProcessingDetails.bloomValue, postProcessingDetails.bloomBase, postProcessingDetails.bloomSaturation, postProcessingDetails.bloomBaseSaturation);
-			m_DualPostProcess->SetEffect(DirectX::DualPostProcess::Effect::BloomCombine);
-			m_DualPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
-
-			nextSource = m_CacheSRV.Get();
+			return;
 		}
+
+		UINT viewportCount = 1;
+		D3D11_VIEWPORT screen;
+		RenderingDevice::GetSingleton()->getContext()->RSGetViewports(&viewportCount, &screen);
+
+		extract(details.bloomThreshold, nextSource, m_Extract);
+		apply(DirectX::BasicPostProcess::Effect::Copy, m_Extract.srv.Get(), m_Tight[0]);
+		blur(m_Tight, details.bloomSize, details.bloomBrightness);
+		apply(DirectX::BasicPostProcess::Effect::Copy, m_Tight[0].srv.Get(), m_Wide[0]);
+		blur(m_Wide, details.bloomSize, details.bloomBrightness);
+
+		RenderingDevice::GetSingleton()->setViewport(&screen);
+
+		// Plain addition. DirectXTK's BloomCombine darkens each channel of the image by that channel of the glow,
+		// which on HDR values swaps hues: a magenta burst comes out green, an orange one blue or black
+		auto combine = [&](ID3D11ShaderResourceView* base, const Target& glow, float strength, float baseStrength, const Target& target) {
+			bindTarget(target);
+			RenderingDevice::GetSingleton()->setViewport(&screen);
+			m_DualPostProcess->SetEffect(DirectX::DualPostProcess::Effect::Merge);
+			m_DualPostProcess->SetSourceTexture(base);
+			m_DualPostProcess->SetSourceTexture2(glow.srv.Get());
+			m_DualPostProcess->SetMergeParameters(baseStrength, strength);
+			m_DualPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
+		};
+		combine(nextSource, m_Tight[0], details.bloomValue, details.bloomBase, m_Combined);
+		combine(m_Combined.srv.Get(), m_Wide[0], details.bloomValue * 0.8f, 1.0f, m_Cache);
+
+		nextSource = m_Cache.srv.Get();
 	}
 };
 
@@ -565,6 +638,8 @@ CustomPostProcess::CustomPostProcess(const String& path)
 
 	loadRTVAndSRV(nullptr);
 
+	m_ParamsCB = RenderingDevice::GetSingleton()->createBuffer<Vector4>(Vector4(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
+
 	s_BufferFormat.push(VertexBufferElement::Type::FloatFloatFloat, "POSITION", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
 	s_BufferFormat.push(VertexBufferElement::Type::FloatFloatFloat, "NORMAL", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
 	s_BufferFormat.push(VertexBufferElement::Type::FloatFloat, "TEXCOORD", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
@@ -590,6 +665,9 @@ void CustomPostProcess::draw(CameraComponent* camera, ID3D11ShaderResourceView*&
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> texture = nextSource;
 		ID3D11ShaderResourceView* textures[1] = { texture.Get() };
 		RenderingDevice::GetSingleton()->setPSSRV(0, 1, textures);
+
+		RenderingDevice::GetSingleton()->editBuffer<Vector4>(Vector4(postProcessingDetails.gradeStyle, postProcessingDetails.gradeCombat, postProcessingDetails.gradeImpact, postProcessingDetails.gradeGrain), m_ParamsCB.Get());
+		RenderingDevice::GetSingleton()->setPSCB(0, 1, m_ParamsCB.GetAddressOf());
 
 		shader->bind();
 

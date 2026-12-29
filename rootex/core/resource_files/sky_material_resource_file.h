@@ -13,6 +13,7 @@ private:
 	static inline Microsoft::WRL::ComPtr<ID3D11SamplerState> s_Sampler;
 
 	SkyMaterialData m_MaterialData;
+	Ptr<Shader> m_CustomShader;
 
 	Ref<ImageCubeResourceFile> m_SkyFile;
 
@@ -27,7 +28,7 @@ public:
 
 	void setSky(Ref<ImageCubeResourceFile> sky);
 
-	const Shader* getShader() const override { return s_Shader.get(); };
+	const Shader* getShader() const override { return m_CustomShader ? m_CustomShader.get() : s_Shader.get(); };
 	Vector<Ref<GPUTexture>> getTextures() const override { return Vector<Ref<GPUTexture>> {}; };
 
 	void bindShader() override;

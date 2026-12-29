@@ -6,11 +6,13 @@
 void to_json(JSON::json& j, const SkyMaterialData& s)
 {
 	j["sky"] = s.skyImage;
+	j["shader"] = s.shader;
 }
 
 void from_json(const JSON::json& j, SkyMaterialData& s)
 {
 	s.skyImage = j.value("sky", String("rootex/assets/sky.dds"));
+	s.shader = j.value("shader", String());
 }
 
 void SkyMaterialResourceFile::Load()
@@ -42,7 +44,7 @@ void SkyMaterialResourceFile::setSky(Ref<ImageCubeResourceFile> sky)
 
 void SkyMaterialResourceFile::bindShader()
 {
-	s_Shader->bind();
+	(m_CustomShader ? m_CustomShader : s_Shader)->bind();
 }
 
 void SkyMaterialResourceFile::bindTextures()
@@ -95,6 +97,14 @@ void SkyMaterialResourceFile::reimport()
 	MaterialResourceFile::readJSON(j);
 
 	m_SkyFile = ResourceLoader::CreateImageCubeResourceFile(m_MaterialData.skyImage);
+
+	m_CustomShader.reset();
+	if (!m_MaterialData.shader.empty())
+	{
+		BufferFormat skyFormat;
+		skyFormat.push(VertexBufferElement::Type::FloatFloatFloat, "POSITION", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
+		m_CustomShader.reset(new Shader("rootex/core/renderer/shaders/sky_vertex_shader.hlsl", m_MaterialData.shader, skyFormat));
+	}
 
 	m_VSCB = RenderingDevice::GetSingleton()->createBuffer<PerModelVSCBData>(PerModelVSCBData(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 }

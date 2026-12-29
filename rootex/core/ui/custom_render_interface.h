@@ -32,13 +32,14 @@ class CustomRenderInterface : public Rml::RenderInterface
 	Matrix m_UITransform;
 	int m_Width;
 	int m_Height;
+	float m_Scale;
 
 	void render(GeometryData* geometry, const Rml::Vector2f& translation);
 
 	Variant windowResized(const Event* event);
 
 public:
-	CustomRenderInterface(int width, int height);
+	CustomRenderInterface(int width, int height, float scale = 1.0f);
 	CustomRenderInterface(const CustomRenderInterface&) = delete;
 	virtual ~CustomRenderInterface() = default;
 

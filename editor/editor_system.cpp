@@ -22,6 +22,8 @@
 #include "gui/file_viewer.h"
 #include "gui/file_editor.h"
 #include "gui/content_browser.h"
+#include "gui/sequencer_dock.h"
+#include "remote_input.h"
 
 #include "imgui_stdlib.h"
 #include "ImGuizmo.h"
@@ -50,6 +52,7 @@ bool EditorSystem::initialize(const JSON::json& systemData)
 	m_FileViewer.reset(new FileViewer());
 	m_FileEditor.reset(new FileEditor());
 	m_ContentBrowser.reset(new ContentBrowser());
+	m_Sequencer.reset(new SequencerDock());
 
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
@@ -178,6 +181,7 @@ void EditorSystem::update(float deltaMilliseconds)
 	ZoneScoped;
 	ImGui_ImplDX11_NewFrame();
 	ImGui_ImplWin32_NewFrame();
+	RemoteInput::Apply();
 	ImGui::NewFrame();
 	ImGuizmo::BeginFrame();
 
@@ -192,6 +196,7 @@ void EditorSystem::update(float deltaMilliseconds)
 	m_Output->draw(deltaMilliseconds);
 	m_Viewport->draw(deltaMilliseconds);
 	m_ContentBrowser->draw(deltaMilliseconds);
+	m_Sequencer->draw(deltaMilliseconds);
 	popFont();
 
 	RenderingDevice::GetSingleton()->setMainRT();
@@ -444,6 +449,7 @@ void EditorSystem::drawDefaultUI(float deltaMilliseconds)
 					ImGui::Checkbox("Viewport", &m_Viewport->getSettings().m_IsActive);
 					ImGui::Checkbox("Inspector", &m_Inspector->getSettings().m_IsActive);
 					ImGui::Checkbox("Content Browser", &m_ContentBrowser->getSettings().m_IsActive);
+					ImGui::Checkbox("Sequencer", &m_Sequencer->getSettings().m_IsActive);
 					ImGui::EndMenu();
 				}
 				ImGui::EndMenu();
