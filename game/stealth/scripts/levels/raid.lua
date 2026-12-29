@@ -3,10 +3,8 @@ return {
 	title = "The Raid",
 	objective = "Reach the ward stone at the north door",
 	opening = {
-		"Past midnight, on the wizards' island.",
-		"Your coven has one law: strike from shadow, never stand in the light.",
-		"Balthazar, keeper of the Diamond, sends you to raid the wizard Ysolde's study.",
-		"Slip past the wardens and reach the ward stone by the north door.",
+		"Ysolde's courtyard, past midnight.",
+		"Slip past the wardens to the ward stone by the north door.",
 	},
 	dialogue = {
 		start = {

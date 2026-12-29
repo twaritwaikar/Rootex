@@ -353,3 +353,4 @@ exports/
 
 # Saved by the stealth game's debug panel
 /game/stealth/debug_settings.lua
+/game/stealth/save.lua

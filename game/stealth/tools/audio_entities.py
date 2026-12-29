@@ -32,6 +32,12 @@ def _music_path(level_id, name):
     wanted = [name]
     if name == "boss" and level_id.startswith("ch4"):
         wanted.insert(0, "boss_final")
+    # The menu plays its own track in place of the exploration loop; each chapter may have its own too
+    if name == "explore":
+        chapter = {"menu": "menu", "raid": "explore_ch1", "study": "explore_ch2",
+                   "ch3_weak_island": "explore_ch3", "ch4_diamond": "explore_ch4"}.get(level_id)
+        if chapter:
+            wanted.insert(0, chapter)
     for candidate in wanted:
         path = "%s/%s.wav" % (LOCAL_MUSIC, candidate)
         if os.path.exists(os.path.join(ROOT, path)):

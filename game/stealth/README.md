@@ -5,7 +5,7 @@ raiding the wizards' island to breaking the Diamond: The Raid, The Study, Weak I
 Diamond. Each chapter ends at its goal with a dialogue which leads into the next one.
 
 Run `Game.exe` from a build of this repo; `game/game.app.json` starts `game/stealth/scenes/opening.scene.json`, the
-opening cinematic, which leads into `raid.scene.json`.
+opening cinematic, which leads into the start menu (`menu.scene.json`).
 
 ## Controls
 
@@ -76,13 +76,26 @@ Eight verses over moving paper collages, about a minute. Esc or Enter, held or p
 
 - `sequences/opening.seq.json`: the words, timing and motion. Markers `v1` to `v8`, `title` and `end`
   start each part, so moving one moves everything in it.
-- `scripts/opening.lua`: the clip types and the skip. `Opening:leave()` is the only way out: a start
-  menu would go there (`NEXT_SCENE`).
+- `scripts/opening.lua`: the clip types and the skip. `Opening:leave()` is the only way out, to the
+  start menu (`NEXT_SCENE`).
 - `tools/gen_opening_art.py`: draws `ui/opening/` and writes `ui/opening.rml` with the layout (a few
   minutes, standard library only). `tools/build_opening.py` writes `scenes/opening.scene.json`.
 
-Test runs (`RTX_TEST_SCRIPT`) skip it; `RTX_CINEMATIC=1` shows it anyway and `RTX_CINEMATIC=0`
+Test runs (`RTX_TEST_SCRIPT`) skip it and the menu (`RTX_MENU=1` keeps the menu); `RTX_CINEMATIC=1` shows it anyway and `RTX_CINEMATIC=0`
 turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a test script.
+
+## Start menu
+
+New Game, Continue, Chapters, Settings (master, music and effects volume) and Quit, with keys or the
+mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene. Volumes and the
+chapter reached are kept in `save.lua` (not in git; `RTX_SAVE_FILE` names another, and test runs use
+none without it). `scripts/settings.lua` reads and writes it.
+
+## Enemy lines
+
+`barks.lua` holds what each enemy shouts when suspicious, alerted, searching, and at the opening,
+low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight and
+types them out on the HUD's bark plate.
 
 ## Needed locally
 

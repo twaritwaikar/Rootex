@@ -9,7 +9,7 @@ local SPEED = 42 -- characters a second
 local PAUSE = { ["."] = 0.22, ["?"] = 0.22, ["!"] = 0.22, [","] = 0.1, [";"] = 0.1, [":"] = 0.1 }
 local TICK_GAP = 0.075
 -- Rolled one after another, in this order
-local GROUPS = { { "line" }, { "card1", "card2", "card3", "card4" } }
+local GROUPS = { { "line" }, { "barkline" }, { "card1", "card2", "card3", "card4" } }
 -- Not shown until the line is out
 local AFTER = { "choice1", "choice2", "continue", "advance" }
 local UNSAID = '<span style="color: #00000000;">'

@@ -211,6 +211,17 @@ def rattle(count, spread, low, high, decay):
                  for i in range(count)])
 
 
+def fx_chain():
+    """A length of chain run over iron: the start menu moving."""
+    return stereo(mix((rattle(14, 0.5, 900, 2300, 0.07), 0.8), (burst(0.4, "band", 2600, 0.2, q=1.4), 0.15)), 0.18, size=1.1, tail=0.3)
+
+
+def fx_iron():
+    """A heavy gate striking home, links settling after it."""
+    return stereo(mix((thump(150, 42, 0.7, 0.4), 0.9), (clink(230, 0.9, 0.9), 0.8), (clink(345, 0.6, 0.2), 0.35),
+                      (rattle(9, 0.35, 700, 1500, 0.09), 0.35, 0.09)), 0.3, size=1.4, tail=0.7)
+
+
 def fx_ui_move():
     return stereo(clink(2100, 0.05, 0.6), 0.05, tail=0.05)
 
@@ -401,6 +412,7 @@ EFFECTS = {
     "perfect": (fx_perfect, 1, -4), "hurt": (fx_hurt, 1, -2), "spell": (fx_spell, 1, -3), "snuff": (fx_snuff, 1, -3),
     "heal": (fx_heal, 1, -4), "eclipse": (fx_eclipse, 1, -1), "ambush": (fx_ambush, 1, -1.5),
     "alert": (fx_alert, 1, -3), "caught": (fx_caught, 1, -2), "footstep": (fx_footstep, 3, -10),
+    "chain": (fx_chain, 1, -6), "iron": (fx_iron, 1, -2),
     "sleep": (fx_sleep, 1, -5), "victory": (fx_victory, 1, -3), "defeat": (fx_defeat, 1, -4),
 }
 
