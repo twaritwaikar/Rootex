@@ -13,9 +13,32 @@
 
 InspectorDock* InspectorDock::s_Singleton = nullptr;
 
+static bool IsEditorScene(const Scene* scene)
+{
+	return scene->getName() == "EditorCamera" || scene->getName() == "EditorGrid";
+}
+
+/// The root and the editor's own scenes, or anything containing them, cannot be duplicated or deleted.
+static bool IsProtectedScene(Scene* scene)
+{
+	if (scene->getID() == ROOT_SCENE_ID || IsEditorScene(scene))
+	{
+		return true;
+	}
+	for (auto& child : scene->getChildren())
+	{
+		if (IsProtectedScene(child.get()))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 Variant InspectorDock::openScene(const Event* event)
 {
 	m_OpenedScene = Extract<Scene*>(event->getData());
+	m_OpenedSceneID = m_OpenedScene->getID();
 	m_OpenedSceneName = m_OpenedScene->getName();
 	m_IsNameBeingEdited = false;
 	return true;
@@ -24,10 +47,97 @@ Variant InspectorDock::openScene(const Event* event)
 Variant InspectorDock::closeScene(const Event* event)
 {
 	m_OpenedScene = nullptr;
+	m_OpenedSceneID = 0;
 	m_OpenedSceneName = "";
-	m_ActionScene = nullptr;
 	m_IsNameBeingEdited = false;
 	return true;
+}
+
+bool InspectorDock::validateOpenedScene()
+{
+	if (!m_OpenedScene)
+	{
+		return false;
+	}
+
+	// Check membership before dereferencing: the scene may already have been destroyed.
+	const Vector<Scene*>& scenes = Scene::FindAllScenes();
+	if (std::find(scenes.begin(), scenes.end(), m_OpenedScene) == scenes.end() || m_OpenedScene->getID() != m_OpenedSceneID)
+	{
+		closeScene(nullptr);
+		return false;
+	}
+	return true;
+}
+
+void InspectorDock::duplicateScene(Scene* scene)
+{
+	if (IsProtectedScene(scene))
+	{
+		return;
+	}
+
+	SceneID sceneID = scene->getID();
+	EventManager::GetSingleton()->defer([=]() {
+		Scene* source = Scene::FindSceneByID(sceneID);
+		if (!source || !source->getParent())
+		{
+			return;
+		}
+
+		JSON::json sceneData = source->getJSON();
+		sceneData["name"] = source->getName() + " Copy";
+		Scene::AssignNewIDs(sceneData);
+
+		if (Ptr<Scene> copiedScene = Scene::Create(sceneData, false))
+		{
+			Scene* copiedScenePtr = copiedScene.get();
+			if (source->getParent()->addChild(copiedScene))
+			{
+				// Same as a scene load. Scripts are set up again because components didn't exist the first time.
+				copiedScenePtr->onLoad();
+				EventManager::GetSingleton()->call(EditorEvents::EditorOpenScene, copiedScenePtr);
+			}
+		}
+		else
+		{
+			WARN("Could not duplicate the selected scene");
+		}
+	});
+}
+
+void InspectorDock::deleteScene(Scene* scene)
+{
+	if (IsProtectedScene(scene))
+	{
+		return;
+	}
+
+	SceneID sceneID = scene->getID();
+	EventManager::GetSingleton()->defer([=]() {
+		if (Scene* toDelete = Scene::FindSceneByID(sceneID))
+		{
+			EventManager::GetSingleton()->call(RootexEvents::DeleteScene, toDelete);
+		}
+	});
+	closeScene(nullptr);
+}
+
+void InspectorDock::handleSceneShortcuts()
+{
+	if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::GetIO().WantTextInput || !validateOpenedScene())
+	{
+		return;
+	}
+
+	if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed('D', false))
+	{
+		duplicateScene(m_OpenedScene);
+	}
+	else if (ImGui::IsKeyPressed(ImGui::GetKeyIndex(ImGuiKey_Delete), false))
+	{
+		deleteScene(m_OpenedScene);
+	}
 }
 
 InspectorDock::InspectorDock()
@@ -48,19 +158,18 @@ InspectorDock::InspectorDock()
 
 void InspectorDock::drawSceneActions(Scene* scene)
 {
-	m_ActionScene = scene;
-	if (!m_OpenedScene)
+	if (!validateOpenedScene())
 	{
-		EventManager::GetSingleton()->call(EditorEvents::EditorOpenScene, m_ActionScene);
+		EventManager::GetSingleton()->call(EditorEvents::EditorOpenScene, scene);
 	}
-	if (m_ActionScene != SceneLoader::GetSingleton()->getRootScene())
+	if (scene != SceneLoader::GetSingleton()->getRootScene())
 	{
 		if (ImGui::MenuItem("Reimport"))
 		{
-			m_ActionScene->reimport();
+			scene->reimport();
 		}
 
-		Entity& entity = m_ActionScene->getEntity();
+		Entity& entity = scene->getEntity();
 
 		if (ImGui::BeginMenu("Edit Components"))
 		{
@@ -128,30 +237,20 @@ void InspectorDock::drawSceneActions(Scene* scene)
 		{
 			Ptr<Scene> childScene = Scene::CreateEmpty();
 			Scene* childScenePtr = childScene.get();
-			m_ActionScene->addChild(childScene);
+			scene->addChild(childScene);
 			EventManager::GetSingleton()->call(EditorEvents::EditorOpenScene, childScenePtr);
 		}
 
-		if (ImGui::Selectable("Copy Scene"))
+		if (!IsProtectedScene(scene))
 		{
-			Scene* actionScenePtr = m_ActionScene;
-			EventManager::GetSingleton()->defer([=]() {
-				if (Ptr<Scene> copiedScene = Scene::Create(actionScenePtr->getJSON(), true))
-				{
-					Scene* copiedScenePtr = copiedScene.get();
-					actionScenePtr->getParent()->addChild(copiedScene);
-					EventManager::GetSingleton()->call(EditorEvents::EditorOpenScene, copiedScenePtr);
-				}
-				else
-				{
-					WARN("Could not copy from selected scene");
-				}
-			});
-		}
-		if (ImGui::Selectable("Delete Scene"))
-		{
-			EventManager::GetSingleton()->deferredCall(RootexEvents::DeleteScene, m_ActionScene);
-			closeScene(nullptr);
+			if (ImGui::Selectable("Duplicate Scene"))
+			{
+				duplicateScene(scene);
+			}
+			if (ImGui::Selectable("Delete Scene"))
+			{
+				deleteScene(scene);
+			}
 		}
 	}
 	else
@@ -173,6 +272,104 @@ void InspectorDock::drawSceneActions(Scene* scene)
 	}
 }
 
+void InspectorDock::drawOpenedScene()
+{
+	const bool isExternal = m_OpenedScene->getImportStyle() == Scene::ImportStyle::External;
+
+	if (m_IsNameBeingEdited)
+	{
+		if (ImGui::InputText("Scene Name", &m_OpenedSceneName, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll))
+		{
+			if (!Scene::isReservedName(m_OpenedSceneName))
+			{
+				m_OpenedScene->setName(m_OpenedSceneName);
+			}
+			m_IsNameBeingEdited = false;
+		}
+		if (!ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+		{
+			m_IsNameBeingEdited = false;
+		}
+	}
+	else
+	{
+		EditorSystem::GetSingleton()->pushBoldFont();
+		ImGui::TreeNodeEx((m_OpenedScene->getFullName() + " " + (isExternal ? ICON_ROOTEX_EXTERNAL_LINK : "")).c_str(), ImGuiTreeNodeFlags_CollapsingHeader | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Selected);
+		if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !IsEditorScene(m_OpenedScene))
+		{
+			m_IsNameBeingEdited = true;
+		}
+		EditorSystem::GetSingleton()->popFont();
+
+		if (isExternal)
+		{
+			ImGui::TextColored(EditorSystem::GetSingleton()->getLinkColor(), "%s", ("Imported from " + m_OpenedScene->getScenePath()).c_str());
+		}
+	}
+
+	ImGui::SetNextItemWidth(ImGui::GetContentRegionAvailWidth());
+	if (ImGui::BeginCombo("##SceneActions", "Select an action"))
+	{
+		drawSceneActions(m_OpenedScene);
+		ImGui::EndCombo();
+	}
+	// The scene may have been deleted by an action above.
+	if (!validateOpenedScene())
+	{
+		return;
+	}
+
+	if (ImGui::Button("Add Child Scene From File"))
+	{
+		if (Optional<String> result = OS::SelectFile("Scene(*.scene.json)\0*.scene.json\0", "game/assets/scenes/"))
+		{
+			m_OpenedScene->addChild(Scene::CreateFromFile(*result));
+		}
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Save Scene to File"))
+	{
+		if (Optional<String> result = OS::SaveSelectFile("Scene(*.scene.json)\0*.scene.json\0", "game/assets/scenes/"))
+		{
+			if (!SceneLoader::GetSingleton()->saveSceneAtFile(m_OpenedScene, *result + ".scene.json"))
+			{
+				WARN("Could not save selected scene to file: " + *result);
+			}
+		}
+	}
+	ImGui::Checkbox("Stop Scene during Pause", &m_OpenedScene->getIsScenePaused());
+
+	ImGui::Separator();
+
+	Entity& entity = m_OpenedScene->getEntity();
+
+	entity.draw();
+	// Setting a script runs Lua, which can remove scenes.
+	if (!validateOpenedScene())
+	{
+		return;
+	}
+
+	EditorSystem::GetSingleton()->pushBoldFont();
+	if (ImGui::BeginTabBar("Components", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_NoCloseWithMiddleMouseButton | ImGuiTabBarFlags_FittingPolicyMask_))
+	{
+		ImGui::PushStyleColor(ImGuiCol_Text, (const ImVec4&)EditorSystem::GetSingleton()->getNormalColor());
+		for (auto& [componentID, component] : entity.getAllComponents())
+		{
+			if (ImGui::BeginTabItem(component->getName(), nullptr, ImGuiTabItemFlags_NoCloseWithMiddleMouseButton))
+			{
+				EditorSystem::GetSingleton()->pushRegularFont();
+				component->draw();
+				EditorSystem::GetSingleton()->popFont();
+				ImGui::EndTabItem();
+			}
+		}
+		ImGui::PopStyleColor();
+		ImGui::EndTabBar();
+	}
+	EditorSystem::GetSingleton()->popFont();
+}
+
 void InspectorDock::draw(float deltaMilliseconds)
 {
 	ZoneScoped;
@@ -180,99 +377,17 @@ void InspectorDock::draw(float deltaMilliseconds)
 	{
 		if (ImGui::Begin("Inspector"))
 		{
-			if (m_OpenedScene)
+			if (validateOpenedScene())
 			{
-				String addition;
-				if (m_OpenedScene->getImportStyle() == Scene::ImportStyle::External)
+				const bool isExternal = m_OpenedScene->getImportStyle() == Scene::ImportStyle::External;
+				if (isExternal)
 				{
-					addition = ICON_ROOTEX_EXTERNAL_LINK;
 					ImGui::PushStyleColor(ImGuiCol_Header, (ImVec4)EditorSystem::GetSingleton()->getLinkColor());
 				}
 
-				if (m_IsNameBeingEdited)
-				{
-					if (ImGui::InputText("Scene Name", &m_OpenedSceneName, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll))
-					{
-						if (!Scene::isReservedName(m_OpenedSceneName))
-						{
-							m_OpenedScene->setName(m_OpenedSceneName);
-						}
-						m_IsNameBeingEdited = false;
-					}
-					if (!ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
-					{
-						m_IsNameBeingEdited = false;
-					}
-				}
-				else
-				{
-					EditorSystem::GetSingleton()->pushBoldFont();
-					ImGui::TreeNodeEx((m_OpenedScene->getFullName() + " " + addition).c_str(), ImGuiTreeNodeFlags_CollapsingHeader | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Selected);
-					if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
-					{
-						m_IsNameBeingEdited = true;
-					}
-					EditorSystem::GetSingleton()->popFont();
+				drawOpenedScene();
 
-					if (m_OpenedScene->getImportStyle() == Scene::ImportStyle::External)
-					{
-						ImGui::TextColored(EditorSystem::GetSingleton()->getLinkColor(), "%s", ("Imported from " + m_OpenedScene->getScenePath()).c_str());
-					}
-				}
-
-				ImGui::SetNextItemWidth(ImGui::GetContentRegionAvailWidth());
-				if (ImGui::BeginCombo("##SceneActions", "Select an action"))
-				{
-					drawSceneActions(m_OpenedScene);
-					ImGui::EndCombo();
-				}
-
-				if (ImGui::Button("Add Child Scene From File"))
-				{
-					if (Optional<String> result = OS::SelectFile("Scene(*.scene.json)\0*.scene.json\0", "game/assets/scenes/"))
-					{
-						m_OpenedScene->addChild(Scene::CreateFromFile(*result));
-					}
-				}
-				ImGui::SameLine();
-				if (ImGui::Button("Save Scene to File"))
-				{
-					if (Optional<String> result = OS::SaveSelectFile("Scene(*.scene.json)\0*.scene.json\0", "game/assets/scenes/"))
-					{
-						if (!SceneLoader::GetSingleton()->saveSceneAtFile(m_OpenedScene, *result + ".scene.json"))
-						{
-							WARN("Could not save selected scene to file: " + *result);
-						}
-					}
-				}
-				ImGui::Checkbox("Stop Scene during Pause", &m_OpenedScene->getIsScenePaused());
-
-				ImGui::Separator();
-
-				Entity& entity = m_OpenedScene->getEntity();
-
-				entity.draw();
-
-				EditorSystem::GetSingleton()->pushBoldFont();
-				if (ImGui::BeginTabBar("Components", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_NoCloseWithMiddleMouseButton | ImGuiTabBarFlags_FittingPolicyMask_))
-				{
-					ImGui::PushStyleColor(ImGuiCol_Text, (const ImVec4&)EditorSystem::GetSingleton()->getNormalColor());
-					for (auto& [componentID, component] : entity.getAllComponents())
-					{
-						if (ImGui::BeginTabItem(component->getName(), nullptr, ImGuiTabItemFlags_NoCloseWithMiddleMouseButton))
-						{
-							EditorSystem::GetSingleton()->pushRegularFont();
-							component->draw();
-							EditorSystem::GetSingleton()->popFont();
-							ImGui::EndTabItem();
-						}
-					}
-					ImGui::PopStyleColor();
-					ImGui::EndTabBar();
-				}
-				EditorSystem::GetSingleton()->popFont();
-
-				if (m_OpenedScene->getImportStyle() == Scene::ImportStyle::External)
+				if (isExternal)
 				{
 					ImGui::PopStyleColor();
 				}

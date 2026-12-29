@@ -21,10 +21,13 @@ void FileViewer::drawFileInfo()
 
 	ImGui::Text("Last Modified");
 	ImGui::NextColumn();
-	SYSTEMTIME systemTime;
-	if (FileTimeToSystemTime((const FILETIME*)&m_OpenFile->getLastChangedTime(), &systemTime))
+	SYSTEMTIME utcTime;
+	SYSTEMTIME localTime;
+	// File times are UTC.
+	if (FileTimeToSystemTime((const FILETIME*)&m_OpenFile->getLastChangedTime(), &utcTime)
+	    && SystemTimeToTzSpecificLocalTime(nullptr, &utcTime, &localTime))
 	{
-		ImGui::Text("%d:%d:%d - %d/%d/%d", systemTime.wHour, systemTime.wMinute, systemTime.wSecond, systemTime.wDay, systemTime.wMonth, systemTime.wYear);
+		ImGui::Text("%02d:%02d:%02d - %d/%d/%d", localTime.wHour, localTime.wMinute, localTime.wSecond, localTime.wDay, localTime.wMonth, localTime.wYear);
 	}
 	ImGui::NextColumn();
 

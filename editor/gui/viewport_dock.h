@@ -24,6 +24,10 @@ private:
 	Matrix m_ApplyCameraMatrix;
 
 	bool m_IsCameraMoving = false;
+	/// Used to tell a right click apart from a camera look.
+	double m_CameraLookStartTime = 0.0;
+	float m_CameraLookTravel = 0.0f;
+	SceneID m_ContextSceneID = 0;
 
 	float m_EditorCameraPitch = 0.0f;
 	float m_EditorCameraYaw = 0.0f;

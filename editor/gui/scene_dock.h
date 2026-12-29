@@ -14,7 +14,7 @@ public:
 
 private:
 	SceneDockSettings m_SceneDockSettings;
-	SceneID m_OpenedSceneID;
+	SceneID m_OpenedSceneID = 0;
 
 	void showSceneTree(Ptr<Scene>& scene);
 	void openScene(Scene* scene);

@@ -20,11 +20,14 @@ private:
 
 	InspectorSettings m_InspectorSettings;
 	Scene* m_OpenedScene = nullptr;
+	SceneID m_OpenedSceneID = 0;
 	String m_OpenedSceneName;
 	bool m_IsNameBeingEdited;
-	Scene* m_ActionScene = nullptr;
 
 	Variant openScene(const Event* event);
+	/// Clears the opened scene if it has been destroyed. Returns true if a live scene is opened.
+	bool validateOpenedScene();
+	void drawOpenedScene();
 
 public:
 	static InspectorDock* GetSingleton() { return s_Singleton; };
@@ -38,7 +41,11 @@ public:
 	void draw(float deltaMilliseconds);
 
 	void drawSceneActions(Scene* scene);
-	Scene* getOpenedScene() { return m_OpenedScene; }
+	void duplicateScene(Scene* scene);
+	void deleteScene(Scene* scene);
+	/// Duplicate and delete key shortcuts for the currently focused window.
+	void handleSceneShortcuts();
+	Scene* getOpenedScene() { return validateOpenedScene() ? m_OpenedScene : nullptr; }
 	InspectorSettings& getSettings() { return m_InspectorSettings; }
 	void setActive(bool enabled) { m_InspectorSettings.m_IsActive = enabled; }
 };

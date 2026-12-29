@@ -8,6 +8,7 @@
 #include "components/audio/audio_listener_component.h"
 
 static SceneID NextSceneID = ROOT_SCENE_ID + 1;
+static SceneID NextEditorSceneID = EDITOR_SCENE_ID_BASE;
 Vector<Scene*> Scene::s_Scenes;
 
 void to_json(JSON::json& j, const SceneSettings& s)
@@ -48,6 +49,87 @@ void from_json(const JSON::json& j, Scene::ImportStyle& s)
 void Scene::ResetNextID()
 {
 	NextSceneID = ROOT_SCENE_ID + 1;
+}
+
+static void ReplaceIDs(JSON::json& sceneData, SceneID& nextID, HashMap<SceneID, SceneID>& newIDs)
+{
+	const SceneID id = nextID++;
+	if (sceneData.contains("ID"))
+	{
+		newIDs[sceneData["ID"]] = id;
+	}
+	sceneData["ID"] = id;
+
+	if (sceneData.contains("children"))
+	{
+		for (auto& child : sceneData["children"])
+		{
+			ReplaceIDs(child, nextID, newIDs);
+		}
+	}
+}
+
+static void RemapID(JSON::json& id, const HashMap<SceneID, SceneID>& newIDs)
+{
+	const auto& findIt = newIDs.find((SceneID)id);
+	if (findIt != newIDs.end())
+	{
+		id = findIt->second;
+	}
+}
+
+static void RemapReferences(JSON::json& sceneData, const HashMap<SceneID, SceneID>& newIDs)
+{
+	if (sceneData.contains("settings"))
+	{
+		for (const char* key : { "camera", "listener" })
+		{
+			if (sceneData["settings"].contains(key))
+			{
+				RemapID(sceneData["settings"][key], newIDs);
+			}
+		}
+	}
+	if (sceneData.contains("entity") && sceneData["entity"].contains("components"))
+	{
+		for (auto& component : sceneData["entity"]["components"])
+		{
+			for (const char* key : { "affectingStaticLights", "entryTargets", "exitTargets" })
+			{
+				if (component.contains(key))
+				{
+					for (auto& id : component[key])
+					{
+						RemapID(id, newIDs);
+					}
+				}
+			}
+		}
+	}
+	if (sceneData.contains("children"))
+	{
+		for (auto& child : sceneData["children"])
+		{
+			RemapReferences(child, newIDs);
+		}
+	}
+}
+
+void Scene::AssignNewIDs(JSON::json& sceneData)
+{
+	SceneID nextID = NextSceneID;
+	for (auto& scene : s_Scenes)
+	{
+		if (scene->m_ID < EDITOR_SCENE_ID_BASE)
+		{
+			nextID = std::max(nextID, scene->m_ID + 1);
+		}
+	}
+
+	// Create() raises NextSceneID past these when the data is instantiated.
+	HashMap<SceneID, SceneID> newIDs;
+	ReplaceIDs(sceneData, nextID, newIDs);
+	RemapReferences(sceneData, newIDs);
 }
 
 Ptr<Scene> Scene::Create(const JSON::json& sceneData, const bool assignNewIDs)
@@ -145,6 +227,13 @@ Ptr<Scene> Scene::CreateRootScene()
 
 	called = true;
 	return root;
+}
+
+Ptr<Scene> Scene::CreateEditorScene(const String& name)
+{
+	Ptr<Scene> scene = std::make_unique<Scene>(NextEditorSceneID++, name, SceneSettings(), ImportStyle::Local, "");
+	scene->m_IsScenePaused = true;
+	return scene;
 }
 
 Vector<Scene*> Scene::FindScenesByName(const String& name)
@@ -364,15 +453,11 @@ Scene::Scene(SceneID id, const String& name, const SceneSettings& settings, Impo
 
 Scene::~Scene()
 {
-	int index;
-	for (int i = 0; i < s_Scenes.size(); i++)
+	const auto& findIt = std::find(s_Scenes.begin(), s_Scenes.end(), this);
+	if (findIt != s_Scenes.end())
 	{
-		if (s_Scenes[i] == this)
-		{
-			index = i;
-		}
+		s_Scenes.erase(findIt);
 	}
-	s_Scenes.erase(s_Scenes.begin() + index);
 	m_ChildrenScenes.clear();
 	PRINT("Deleted scene: " + getFullName());
 }

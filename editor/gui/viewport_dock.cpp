@@ -19,29 +19,27 @@ ViewportDock::ViewportDock(const JSON::json& viewportJSON)
 {
 	m_ViewportDockSettings.m_AspectRatio = (float)viewportJSON["aspectRatio"]["x"] / (float)viewportJSON["aspectRatio"]["y"];
 
-	Ptr<Scene>& editorCamera = Scene::CreateEmpty();
-	editorCamera->setName("EditorCamera");
+	Ptr<Scene>& editorCamera = Scene::CreateEditorScene("EditorCamera");
 	m_EditorCamera = editorCamera.get();
 	ECSFactory::AddDefaultTransformComponent(m_EditorCamera->getEntity());
 	ECSFactory::AddDefaultCameraComponent(m_EditorCamera->getEntity());
 	RenderSystem::GetSingleton()->setCamera(m_EditorCamera->getEntity().getComponent<CameraComponent>());
 	SceneLoader::GetSingleton()->getRootScene()->addChild(editorCamera);
 
-	Ptr<Scene>& editorGrid = Scene::CreateEmpty();
-	editorGrid->setName("EditorGrid");
+	Ptr<Scene>& editorGrid = Scene::CreateEditorScene("EditorGrid");
 	m_EditorGrid = editorGrid.get();
 	ECSFactory::AddDefaultTransformComponent(m_EditorGrid->getEntity());
 	ECSFactory::AddDefaultGridModelComponent(m_EditorGrid->getEntity());
 	SceneLoader::GetSingleton()->getRootScene()->addChild(editorGrid);
 }
 
-void FindSelectedEntity(Entity*& result, Scene* scene, const Ray& ray, float minimumDistance)
+void FindSelectedEntity(Entity*& result, Scene* scene, const Ray& ray, float& minimumDistance)
 {
 	Entity& entity = scene->getEntity();
 
 	if (TransformComponent* transform = entity.getComponent<TransformComponent>())
 	{
-		static float distance = 0.0f;
+		float distance = 0.0f;
 		BoundingBox boundingBox = transform->getWorldSpaceBounds();
 		if (ray.Intersects(boundingBox, distance))
 		{
@@ -211,7 +209,7 @@ void ViewportDock::draw(float deltaMilliseconds)
 				}
 			}
 
-			static Entity* selectEntity = nullptr;
+			Entity* selectEntity = nullptr;
 			if (ImGui::IsWindowHovered())
 			{
 				if (!ImGui::IsAnyMouseDown())
@@ -268,8 +266,8 @@ void ViewportDock::draw(float deltaMilliseconds)
 				Ray ray(origin, direction);
 				if (Scene* currentScene = SceneLoader::GetSingleton()->getCurrentScene())
 				{
-					selectEntity = nullptr;
-					FindSelectedEntity(selectEntity, currentScene, ray, D3D11_FLOAT32_MAX);
+					float minimumDistance = D3D11_FLOAT32_MAX;
+					FindSelectedEntity(selectEntity, currentScene, ray, minimumDistance);
 				}
 				if (selectEntity && !ImGuizmo::IsUsing())
 				{
@@ -311,6 +309,8 @@ void ViewportDock::draw(float deltaMilliseconds)
 
 					GetCursorPos(&cursorWhenActivated);
 					m_IsCameraMoving = true;
+					m_CameraLookStartTime = ImGui::GetTime();
+					m_CameraLookTravel = 0.0f;
 				}
 
 				static POINT currentCursor;
@@ -323,6 +323,13 @@ void ViewportDock::draw(float deltaMilliseconds)
 				m_EditorCameraYaw += deltaRight * deltaMilliseconds * 1e-3f;
 
 				SetCursorPos(cursorWhenActivated.x, cursorWhenActivated.y);
+
+				m_CameraLookTravel += sqrtf(deltaUp * deltaUp + deltaRight * deltaRight);
+
+				if (float wheel = ImGui::GetIO().MouseWheel)
+				{
+					m_EditorCameraSpeed = std::clamp(m_EditorCameraSpeed * powf(1.1f, wheel), 0.1f, 1000.0f);
+				}
 
 				m_EditorCamera->getEntity().getComponent<TransformComponent>()->setRotation(
 				    m_EditorCameraYaw * m_EditorCameraSensitivity / m_EditorCameraRotationNormalizer,
@@ -372,8 +379,29 @@ void ViewportDock::draw(float deltaMilliseconds)
 					EditorApplication::GetSingleton()->getWindow()->showCursor(true);
 					EditorApplication::GetSingleton()->getWindow()->resetClipCursor();
 					m_IsCameraMoving = false;
+
+					const bool isClick = !InputManager::GetSingleton()->isPressed("InputCameraActivate")
+					    && m_CameraLookTravel < 4.0f
+					    && ImGui::GetTime() - m_CameraLookStartTime < 0.25;
+					if (isClick && selectEntity)
+					{
+						m_ContextSceneID = selectEntity->getScene()->getID();
+						EventManager::GetSingleton()->call(EditorEvents::EditorOpenScene, selectEntity->getScene());
+						ImGui::OpenPopup("Viewport Scene Actions");
+					}
 				}
 			}
+
+			if (ImGui::BeginPopup("Viewport Scene Actions"))
+			{
+				if (Scene* contextScene = Scene::FindSceneByID(m_ContextSceneID))
+				{
+					InspectorDock::GetSingleton()->drawSceneActions(contextScene);
+				}
+				ImGui::EndPopup();
+			}
+
+			InspectorDock::GetSingleton()->handleSceneShortcuts();
 		}
 
 		m_EditorCamera->getEntity().getComponent<TransformComponent>()->setPosition(

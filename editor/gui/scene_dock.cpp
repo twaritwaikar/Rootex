@@ -52,7 +52,8 @@ void SceneDock::showSceneTree(Ptr<Scene>& scene)
 
 			if (ImGui::BeginDragDropSource())
 			{
-				ImGui::SetDragDropPayload("RearrangeScene", &scene, sizeof(Ptr<Scene>));
+				SceneID draggedID = scene->getID();
+				ImGui::SetDragDropPayload("RearrangeScene", &draggedID, sizeof(SceneID));
 				ImGui::Text(scene->getFullName().c_str());
 				ImGui::EndDragDropSource();
 			}
@@ -61,8 +62,9 @@ void SceneDock::showSceneTree(Ptr<Scene>& scene)
 			{
 				if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("RearrangeScene"))
 				{
-					Ptr<Scene>& rearrangeScene = *(Ptr<Scene>*)(payload->Data);
-					if (!rearrangeScene->findScene(scene->getID()))
+					const SceneID draggedID = *(const SceneID*)(payload->Data);
+					Scene* rearrangeScene = Scene::FindSceneByID(draggedID);
+					if (rearrangeScene && !rearrangeScene->findScene(scene->getID()))
 					{
 						Entity& victimEntity = rearrangeScene->getEntity();
 						Entity& thiefEntity = scene->getEntity();
@@ -75,14 +77,18 @@ void SceneDock::showSceneTree(Ptr<Scene>& scene)
 							victimTransform->setLocalTransform(victimTransform->getAbsoluteTransform() * thiefTransform->getAbsoluteTransform().Invert());
 						}
 
-						Scene* rearrangeScenePtr = rearrangeScene.get();
-						Scene* scenePtr = scene.get();
+						const SceneID targetID = scene->getID();
 
 						EventManager::GetSingleton()->defer([=]() {
-							scenePtr->snatchChild(rearrangeScenePtr);
+							Scene* target = Scene::FindSceneByID(targetID);
+							Scene* dragged = Scene::FindSceneByID(draggedID);
+							if (target && dragged)
+							{
+								target->snatchChild(dragged);
+							}
 						});
 
-						openScene(scenePtr);
+						openScene(scene.get());
 					}
 				}
 				ImGui::EndDragDropTarget();
@@ -126,6 +132,11 @@ void SceneDock::draw(float deltaMilliseconds)
 	{
 		if (ImGui::Begin("Scene"))
 		{
+			// The opened scene can be closed or destroyed without an open event.
+			Scene* openedScene = InspectorDock::GetSingleton()->getOpenedScene();
+			m_OpenedSceneID = openedScene ? openedScene->getID() : 0;
+
+			InspectorDock::GetSingleton()->handleSceneShortcuts();
 			showSceneTree(SceneLoader::GetSingleton()->getRootSceneEx());
 		}
 		ImGui::End();

@@ -7,6 +7,8 @@
 class Entity;
 
 #define ROOT_SCENE_ID 1
+/// IDs from here up belong to tool scenes, so they never collide with IDs saved in scene files.
+#define EDITOR_SCENE_ID_BASE 0x40000000u
 
 struct SceneSettings
 {
@@ -57,12 +59,16 @@ private:
 
 public:
 	static void ResetNextID();
+	/// Give every scene in the JSON tree a fresh ID and repoint references made within the tree.
+	static void AssignNewIDs(JSON::json& sceneData);
 
 	static Ptr<Scene> Create(const JSON::json& sceneData, const bool assignNewIDs);
 	static Ptr<Scene> CreateFromFile(const String& sceneFile);
 	static Ptr<Scene> CreateEmpty();
 	static Ptr<Scene> CreateEmptyAtPath(const String& sceneFile);
 	static Ptr<Scene> CreateRootScene();
+	/// Empty scene with a reserved ID, for scenes a tool adds which are not part of any level.
+	static Ptr<Scene> CreateEditorScene(const String& name);
 	static bool isReservedName(const String& sceneName);
 
 	static Vector<Scene*> FindScenesByName(const String& name);

@@ -261,11 +261,12 @@ void EditorSystem::drawDefaultUI(float deltaMilliseconds)
 					{
 						for (auto& [type, typeName] : ResourceFile::s_TypeNames)
 						{
-							if (const char* ext = ResourceLoader::GetCreatableExtension(type))
+							// GetCreatableExtension warns for other types, which would repeat every frame.
+							if (CreatableFiles.find(type) != CreatableFiles.end())
 							{
 								if (ImGui::Selectable(typeName.c_str()))
 								{
-									newFileExtension = ext;
+									newFileExtension = CreatableFiles.at(type);
 									newFileTypeName = typeName;
 								}
 							}
@@ -980,18 +981,14 @@ int EditorSystem::exportScene(const String& sceneName, const String& sceneFilePa
 	for (auto& filePair : toCopy)
 	{
 		tasks.push_back(std::make_shared<Task>([=, &progress]() {
-			progress++;
-			if (m_IsCopyFailed)
+			if (!m_IsCopyFailed && !OS::RelativeCopyFile(filePair.first, m_CurrExportDir + filePair.second))
 			{
-				return;
+				m_IsCopyFailed = true;
 			}
-			m_IsCopyFailed = !OS::RelativeCopyFile(filePair.first, m_CurrExportDir + filePair.second);
+			// Counted after the copy, so a full progress bar means every copy has finished.
+			progress++;
 		}));
 	}
-
-	/// TODO: Fix the need for this dummy task (blocks the main thread while tasks are running)
-	tasks.push_back(std::make_shared<Task>([]() {}));
-	progress++;
 
 	ThreadPool& threadPool = Application::GetSingleton()->getThreadPool();
 	threadPool.submit(tasks);
