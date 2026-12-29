@@ -65,3 +65,8 @@ and `game/assets/materials/player/Akai_MAT.anim.rmat`.
   when `build_level.py` runs (`scripts/clips.lua`).
 - Lamp light has no shadows, so the floor behind a pillar can look lit while you count as hidden.
 - Walking is blocked by boxes in Lua (`level.lua`), not by the physics engine.
+
+## Music
+
+Levels use `game/assets/music/{battle,boss,boss_final}.wav` (kept out of git) when `tools/build_level.py`
+finds them, and the generated loops otherwise. ALUT reads WAV only, so convert MP3s with ffmpeg.

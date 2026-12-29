@@ -6496,7 +6496,7 @@
                                 }
                             },
                             "MusicComponent": {
-                                "audio": "game/stealth/audio/music_battle.wav",
+                                "audio": "game/assets/music/battle.wav",
                                 "volume": 0.0,
                                 "isLooping": true,
                                 "isAttenuated": false,
@@ -6541,7 +6541,7 @@
                                 }
                             },
                             "MusicComponent": {
-                                "audio": "game/stealth/audio/music_boss.wav",
+                                "audio": "game/assets/music/boss.wav",
                                 "volume": 0.0,
                                 "isLooping": true,
                                 "isAttenuated": false,

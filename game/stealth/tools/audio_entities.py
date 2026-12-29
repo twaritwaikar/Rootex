@@ -4,6 +4,8 @@ entities(ctx) returns a list of scene dicts. ctx.next_id() must return a unique 
 The WAVs come from tools/gen_audio.py. Played through game/stealth/battle/sfx.lua.
 Keep VOICES in step with the table of the same name there.
 """
+import os
+
 AUDIO = "game/stealth/audio"
 
 # name -> (voices, WAV variants, volume). Voices let a sound overlap itself.
@@ -17,6 +19,20 @@ VOICES = {
     "defeat": (1, 1, 0.9),
 }
 TRACKS = ("explore", "battle", "boss", "victory")
+# Licensed tracks kept out of git (game/assets is ignored) replace the generated loop when present.
+LOCAL_MUSIC = "game/assets/music"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+
+def _music_path(level_id, name):
+    wanted = [name]
+    if name == "boss" and level_id.startswith("ch4"):
+        wanted.insert(0, "boss_final")
+    for candidate in wanted:
+        path = "%s/%s.wav" % (LOCAL_MUSIC, candidate)
+        if os.path.exists(os.path.join(ROOT, path)):
+            return path
+    return "%s/music_%s.wav" % (AUDIO, name)
 
 
 def _v3(x, y, z):
@@ -56,5 +72,5 @@ def entities(ctx):
                                  "%s/%s_%d.wav" % (AUDIO, name, i % variants + 1), volume, False, "SFX"))
     for name in TRACKS:
         sounds.append(_sound(ctx, "Music_" + name, "MusicComponent",
-                             "%s/music_%s.wav" % (AUDIO, name), 0.0, True, "Music"))
+                             _music_path(ctx.level["id"], name), 0.0, True, "Music"))
     return [_scene(ctx, "Audio", {"TransformComponent": _transform()}, sounds)]
