@@ -9,12 +9,14 @@
 local Sfx = {}
 Sfx.__index = Sfx
 
+local Settings = dofile("game/stealth/scripts/settings.lua")
+
 -- Volume of each sound. Keep in step with VOICES in tools/audio_entities.py.
 local VOLUME = {
 	ui_move = 0.8, ui_select = 0.8, ui_back = 0.8, dialogue_tick = 0.45, dialogue_next = 0.7, dialogue_speaker = 0.8, swing = 0.8, hit_light = 0.85, hit_heavy = 0.9,
 	crit = 0.95, ["break"] = 1.0, parry = 0.9, dodge = 0.9, perfect = 0.8, hurt = 0.9, spell = 0.85,
 	snuff = 0.85, heal = 0.8, eclipse = 1.0, ambush = 0.95, alert = 0.8, caught = 0.9, footstep = 0.55,
-	sleep = 0.8, victory = 0.9, defeat = 0.9,
+	sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
 }
 -- Seconds for which a big sound pushes the music down
 local DUCK = {
@@ -64,7 +66,7 @@ function Sfx:play(name, opts)
 	-- Round robin, which also walks through the variants of a sound
 	local voice = voices[voices.next]
 	voices.next = voices.next % #voices + 1
-	voice:setVolume(VOLUME[name] * (opts and opts.volume or 1))
+	voice:setVolume(VOLUME[name] * (opts and opts.volume or 1) * Settings.gain("sfx"))
 	-- Playing a source which is already playing restarts it
 	voice:play()
 	self.duck = math.max(self.duck, DUCK[name] or 0)
@@ -100,7 +102,7 @@ function Sfx:update(dt)
 			else
 				track.volume = math.max(track.volume - full * dt / FADE_OUT, 0)
 			end
-			track.component:setVolume(track.volume * self.level)
+			track.component:setVolume(track.volume * self.level * Settings.gain("music"))
 			if track.volume == 0 and name ~= self.current then
 				track.component:stop()
 				track.playing = false
