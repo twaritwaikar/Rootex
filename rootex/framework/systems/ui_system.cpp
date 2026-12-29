@@ -56,7 +56,7 @@ Variant UISystem::windowResized(const Event* event)
 	if (m_Context)
 	{
 		const Vector2& newSize = Extract<Vector2>(event->getData());
-		m_Context->SetDimensions(Rml::Vector2i(newSize.x, newSize.y));
+		m_Context->SetDimensions(Rml::Vector2i(newSize.x / m_Scale, newSize.y / m_Scale));
 	}
 	return true;
 }
@@ -112,7 +112,10 @@ void UISystem::unloadDocument(Rml::ElementDocument*& document)
 bool UISystem::initialize(const JSON::json& systemData)
 {
 	m_RmlSystemInterface.reset(new CustomSystemInterface());
-	m_RmlRenderInterface.reset(new CustomRenderInterface(systemData["width"], systemData["height"]));
+	m_Scale = systemData.value("scale", 1.0f);
+	const int width = (int)(systemData["width"].get<float>() / m_Scale);
+	const int height = (int)(systemData["height"].get<float>() / m_Scale);
+	m_RmlRenderInterface.reset(new CustomRenderInterface(width, height, m_Scale));
 
 	Rml::SetSystemInterface(m_RmlSystemInterface.get());
 	Rml::SetRenderInterface(m_RmlRenderInterface.get());
@@ -131,12 +134,14 @@ bool UISystem::initialize(const JSON::json& systemData)
 
 	loadFont("rootex/assets/fonts/Lato-Regular.ttf");
 
-	m_Context = Rml::CreateContext("default", Rml::Vector2i(systemData["width"], systemData["height"]));
+	m_Context = Rml::CreateContext("default", Rml::Vector2i(width, height));
 
 	Rml::Debugger::Initialise(m_Context);
 
 	InputInterface::GetSingleton()->initialise();
 	InputInterface::GetSingleton()->setContext(m_Context);
+	InputInterface::GetSingleton()->m_ScaleX = 1.0f / m_Scale;
+	InputInterface::GetSingleton()->m_ScaleY = 1.0f / m_Scale;
 
 	return true;
 }

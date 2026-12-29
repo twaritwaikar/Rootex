@@ -17,3 +17,4 @@ Rootex is essentally a framework to allow ECS based implementations of games. De
     physics
     inputs
     scripting
+    sequencer

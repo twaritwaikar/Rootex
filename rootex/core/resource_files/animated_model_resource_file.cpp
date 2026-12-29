@@ -147,7 +147,36 @@ void AnimatedModelResourceFile::appendPose(Vector<BonePose>& pose, const Skeleto
 	}
 }
 
-void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, const Vector<BonePose>& pose, RootExclusion rootExclusion) const
+void AnimatedModelResourceFile::indexNodes(const SkeletonNode& node, int parent)
+{
+	// Same order as appendPose()
+	const int index = (int)m_NodeCount++;
+	m_NodeIndices.emplace(node.m_Name, index);
+	m_ParentIndices.push_back(parent);
+	for (auto& child : node.m_Children)
+	{
+		indexNodes(*child, index);
+	}
+}
+
+bool AnimatedModelResourceFile::getBindRotation(const String& name, Quaternion& rotation) const
+{
+	auto bind = m_BindRotations.find(name);
+	if (bind == m_BindRotations.end())
+	{
+		return false;
+	}
+	rotation = bind->second;
+	return true;
+}
+
+int AnimatedModelResourceFile::getNodeIndex(const String& name) const
+{
+	auto node = m_NodeIndices.find(name);
+	return node != m_NodeIndices.end() ? (int)node->second : -1;
+}
+
+void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, const Vector<BonePose>& pose, RootExclusion rootExclusion, Vector<Matrix>* nodeTransforms) const
 {
 	ZoneScoped;
 
@@ -156,7 +185,18 @@ void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, c
 	if (m_RootNode && !pose.empty())
 	{
 		size_t nodeIndex = 0;
-		computeModelTransforms(transforms, *m_RootNode, pose, nodeIndex, Matrix::Identity, rootExclusion, false, rootInverseTransform);
+		if (nodeTransforms)
+		{
+			nodeTransforms->resize(pose.size());
+		}
+		computeModelTransforms(transforms, *m_RootNode, pose, nodeIndex, Matrix::Identity, rootExclusion, false, rootInverseTransform, nodeTransforms);
+		if (nodeTransforms)
+		{
+			for (Matrix& nodeTransform : *nodeTransforms)
+			{
+				nodeTransform = nodeTransform * rootInverseTransform;
+			}
+		}
 	}
 
 	for (unsigned int i = 0; i < getBoneCount(); i++)
@@ -166,11 +206,17 @@ void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, c
 	}
 }
 
-void AnimatedModelResourceFile::computeModelTransforms(Vector<Matrix>& transforms, const SkeletonNode& node, const Vector<BonePose>& pose, size_t& nodeIndex, const Matrix& parentModelTransform, RootExclusion rootExclusion, bool isRootFound, Matrix& rootInverseTransform) const
+void AnimatedModelResourceFile::computeModelTransforms(Vector<Matrix>& transforms, const SkeletonNode& node, const Vector<BonePose>& pose, size_t& nodeIndex, const Matrix& parentModelTransform, RootExclusion rootExclusion, bool isRootFound, Matrix& rootInverseTransform, Vector<Matrix>* nodeTransforms) const
 {
-	const BonePose& bonePose = pose[nodeIndex++];
+	const size_t index = nodeIndex++;
+	const BonePose& bonePose = pose[index];
 	Matrix boneSpaceTransform = DirectX::XMMatrixAffineTransformation(bonePose.m_Scaling, Vector4::Zero, bonePose.m_Rotation, bonePose.m_Translation);
 	Matrix currentModelTransform = boneSpaceTransform * parentModelTransform;
+
+	if (nodeTransforms)
+	{
+		(*nodeTransforms)[index] = currentModelTransform;
+	}
 
 	auto bone = m_BoneMapping.find(node.m_Name);
 	if (bone != m_BoneMapping.end())
@@ -201,7 +247,7 @@ void AnimatedModelResourceFile::computeModelTransforms(Vector<Matrix>& transform
 
 	for (auto& child : node.m_Children)
 	{
-		computeModelTransforms(transforms, *child, pose, nodeIndex, currentModelTransform, rootExclusion, isRootFound, rootInverseTransform);
+		computeModelTransforms(transforms, *child, pose, nodeIndex, currentModelTransform, rootExclusion, isRootFound, rootInverseTransform, nodeTransforms);
 	}
 }
 
@@ -251,13 +297,15 @@ const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
 	CollectRestNodes(*clipRoot, Matrix::Identity, false, clipNodes);
 	CollectRestNodes(*m_RootNode, Matrix::Identity, false, modelNodes);
 
-	// Ratio of bone lengths converts between the units of the two files, whatever pose they rest in
+	// Ratio of leg bone lengths converts between the units of the two files, whatever pose they rest in, and
+	// keeps the feet of differently proportioned characters on the ground
 	float clipLength = 0.0f;
 	float modelLength = 0.0f;
 	for (auto& [name, clipNode] : clipNodes)
 	{
 		auto modelNode = modelNodes.find(name);
-		if (name != "Hips" && clipNode.m_IsUnderHips && modelNode != modelNodes.end())
+		const bool isLeg = (name.find("Leg") != String::npos && name.find("UpLeg") == String::npos) || name.find("Foot") != String::npos;
+		if (isLeg && clipNode.m_IsUnderHips && modelNode != modelNodes.end())
 		{
 			clipLength += Vector3::Distance(clipNode.m_Global.Translation(), clipNode.m_ParentGlobal.Translation());
 			modelLength += Vector3::Distance(modelNode->second.m_Global.Translation(), modelNode->second.m_ParentGlobal.Translation());
@@ -686,6 +734,24 @@ void AnimatedModelResourceFile::reimport()
 
 	m_RootNode = std::make_unique<SkeletonNode>(SkeletonNode());
 	setNodeHierarchy(scene->mRootNode, m_RootNode);
+	m_NodeIndices.clear();
+	m_ParentIndices.clear();
+	m_NodeCount = 0;
+	indexNodes(*m_RootNode, -1);
+
+	// Whatever sits above the hips converts mesh space into model space
+	HashMap<String, RestNode> restNodes;
+	CollectRestNodes(*m_RootNode, Matrix::Identity, false, restNodes);
+	auto hips = restNodes.find("Hips");
+	const Quaternion meshToModel = hips != restNodes.end() ? RotationOf(hips->second.m_ParentGlobal) : Quaternion::Identity;
+	HashMap<String, Quaternion> meshRotations;
+	HashMap<String, Quaternion> parentRotations;
+	CollectBindRotations(*m_RootNode, Matrix::Identity, m_BoneMapping, m_BoneOffsets, meshRotations, parentRotations);
+	m_BindRotations.clear();
+	for (auto& [name, rotation] : meshRotations)
+	{
+		m_BindRotations[name] = Quaternion::CreateFromRotationMatrix(Matrix::CreateFromQuaternion(rotation) * Matrix::CreateFromQuaternion(meshToModel));
+	}
 
 	for (int i = 0; i < scene->mNumAnimations; i++)
 	{

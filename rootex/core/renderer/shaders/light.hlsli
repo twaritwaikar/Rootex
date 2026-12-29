@@ -63,6 +63,9 @@ float4 GetColorFromPointLight(PointLightInfo pointLight, float3 toEye, float3 no
     float3 relative = pointLight.lightPos - worldPosition.xyz;
     float3 normalizedRelative = relative / dist;
     float att = 1.0f / (pointLight.attConst + pointLight.attLin * dist + pointLight.attQuad * (dist * dist));
+    // Fades to nothing at the range, so that a light leaves no hard edged disc
+    float window = saturate(1.0f - pow(dist / pointLight.range, 4.0f));
+    att *= window * window;
     float cosAngle = max(0.0f, dot(normalizedRelative, normal));
     float3 diffuse = (pointLight.diffuseColor * pointLight.diffuseIntensity * cosAngle).rgb;
     float3 reflected = reflect(-normalizedRelative, normal);
@@ -86,7 +89,9 @@ float4 GetColorFromDirectionalLight(DirectionalLightInfo directionalLight, float
     float3 reflected = reflect(-direction, normal);
     float specFactor = cosAngle > 0.0f ? pow(max(dot(normalize(reflected), toEye), 0.0f), specPow) : 0.0f;
     float3 specular = specularColor * specFactor * specularIntensity;
-    float4 totalColor = float4((diffuse * shadow + (float3) directionalLight.ambientColor) * (float3) materialColor + specular * shadow, 0.0f);
+    // Surfaces facing the sky get more of its light than those facing the ground
+    float3 ambient = (float3) directionalLight.ambientColor * (1.0f + 0.35f * normal.y);
+    float4 totalColor = float4((diffuse * shadow + ambient) * (float3) materialColor + specular * shadow, 0.0f);
     return totalColor * isLit;
 }
 

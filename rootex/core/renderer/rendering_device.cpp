@@ -1,3 +1,4 @@
+#include <thread>
 #include "rendering_device.h"
 
 #include <locale>
@@ -14,6 +15,8 @@
 #define FEATURE_STRING(features, featureName) "\n" + #featureName + ": " + std::to_string(features.featureName)
 #define ADAPTER_DESCRIPTION_WSTRING(desc, info) "\n" + #info + ": " + WideStringToString(desc.info)
 #define ADAPTER_DESCRIPTION_STRING(desc, info) "\n" + #info + ": " + std::to_string(desc.info)
+
+static const std::thread::id s_MainThread = std::this_thread::get_id();
 
 RenderingDevice::RenderingDevice()
 {
@@ -439,7 +442,7 @@ void RenderingDevice::enableDSS()
 	m_Context->OMSetDepthStencilState(m_DSState.Get(), m_StencilRef);
 }
 
-void RenderingDevice::createRTVAndSRV(Microsoft::WRL::ComPtr<ID3D11RenderTargetView>& rtv, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& srv)
+void RenderingDevice::createRTVAndSRV(Microsoft::WRL::ComPtr<ID3D11RenderTargetView>& rtv, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& srv, unsigned int downscale)
 {
 	RECT rect;
 	GetClientRect(m_WindowHandle, &rect);
@@ -450,8 +453,8 @@ void RenderingDevice::createRTVAndSRV(Microsoft::WRL::ComPtr<ID3D11RenderTargetV
 
 	D3D11_TEXTURE2D_DESC textureDesc;
 	ZeroMemory(&textureDesc, sizeof(textureDesc));
-	textureDesc.Width = width;
-	textureDesc.Height = height;
+	textureDesc.Width = std::max(1u, (unsigned int)width / downscale);
+	textureDesc.Height = std::max(1u, (unsigned int)height / downscale);
 	textureDesc.MipLevels = 1;
 	textureDesc.ArraySize = 1;
 	textureDesc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
@@ -588,7 +591,10 @@ Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> RenderingDevice::createTexture(
 	Microsoft::WRL::ComPtr<ID3D11Resource> textureResource;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> textureView;
 
-	if (FAILED(DirectX::CreateWICTextureFromMemoryEx(m_Device.Get(), (const uint8_t*)imageFileData, size, 0, D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0, DirectX::WIC_LOADER_IGNORE_SRGB | DirectX::WIC_LOADER_FORCE_RGBA32, textureResource.GetAddressOf(), textureView.GetAddressOf())))
+	if (FAILED(DirectX::CreateWICTextureFromMemoryEx(m_Device.Get(),
+	        // With a context a mip chain is generated. The immediate context belongs to the main thread only
+	        std::this_thread::get_id() == s_MainThread ? m_Context.Get() : nullptr,
+	        (const uint8_t*)imageFileData, size, 0, D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0, DirectX::WIC_LOADER_IGNORE_SRGB | DirectX::WIC_LOADER_FORCE_RGBA32, textureResource.GetAddressOf(), textureView.GetAddressOf())))
 	{
 		ERR("Could not create texture from file data");
 	}

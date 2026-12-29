@@ -180,12 +180,36 @@ void AnimatedModelComponent::update(float deltaMilliseconds)
 	m_CurrentTimePosition += deltaMilliseconds * m_SpeedMultiplier * MS_TO_S;
 	m_RemainingTransitionTime = std::max(m_RemainingTransitionTime - elapsedSeconds, 0.0f);
 
+	if (isTransitioning() && !m_FromAnimationName.empty())
+	{
+		m_FromTimePosition += deltaMilliseconds * m_FromSpeed * MS_TO_S;
+		const float fromEnd = getAnimationDuration(m_FromAnimationName);
+		if (m_IsFromLooping && fromEnd > 0.0f)
+		{
+			m_FromTimePosition = std::fmod(m_FromTimePosition, fromEnd);
+			if (m_FromTimePosition < 0.0f)
+			{
+				m_FromTimePosition += fromEnd;
+			}
+		}
+		else
+		{
+			m_FromTimePosition = std::clamp(m_FromTimePosition, 0.0f, fromEnd);
+		}
+	}
+
 	updatePose();
 }
 
 void AnimatedModelComponent::updatePose()
 {
 	m_AnimatedModelResourceFile->getPose(m_Pose, *findAnimation(m_CurrentAnimationName), m_CurrentTimePosition);
+
+	const SkeletalAnimation* from = isTransitioning() && !m_FromAnimationName.empty() ? findAnimation(m_FromAnimationName) : nullptr;
+	if (from)
+	{
+		m_AnimatedModelResourceFile->getPose(m_FromPose, *from, m_FromTimePosition);
+	}
 
 	if (isTransitioning() && m_FromPose.size() == m_Pose.size())
 	{
@@ -199,7 +223,27 @@ void AnimatedModelComponent::updatePose()
 		}
 	}
 
-	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_Pose, m_RootExclusion);
+	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_Pose, m_RootExclusion, &m_NodeTransforms);
+}
+
+bool AnimatedModelComponent::getBoneTransform(const String& name, Matrix& transform)
+{
+	const int index = m_AnimatedModelResourceFile->getNodeIndex(name);
+	if (index < 0)
+	{
+		return false;
+	}
+	// Nothing has been posed yet if the clip never played
+	if (m_NodeTransforms.size() <= (size_t)index && findAnimation(m_CurrentAnimationName))
+	{
+		updatePose();
+	}
+	if (m_NodeTransforms.size() <= (size_t)index)
+	{
+		return false;
+	}
+	transform = m_NodeTransforms[index];
+	return true;
 }
 
 void AnimatedModelComponent::setPlaying(bool enabled)
@@ -226,6 +270,7 @@ void AnimatedModelComponent::setAnimation(const String& name)
 	swapAnimation(name);
 	m_CurrentTimePosition = 0.0f;
 	m_RemainingTransitionTime = 0.0f;
+	m_FromAnimationName.clear();
 }
 
 void AnimatedModelComponent::swapAnimation(const String& name)
@@ -255,8 +300,20 @@ void AnimatedModelComponent::swapTransition(const String& name, float transition
 	{
 		return;
 	}
+	// A finished fade leaves one clip on screen, which can keep playing while it fades out.
+	// Interrupting a fade starts from the still pose instead, so that nothing pops.
+	if (!isTransitioning() && findAnimation(m_CurrentAnimationName))
+	{
+		m_FromAnimationName = m_CurrentAnimationName;
+		m_FromTimePosition = m_CurrentTimePosition;
+		m_FromSpeed = m_IsPlaying ? m_SpeedMultiplier : 0.0f;
+		m_IsFromLooping = !m_IsPlayingOnce && m_AnimationMode == AnimationMode::Looping;
+	}
+	else
+	{
+		m_FromAnimationName.clear();
+	}
 	swapAnimation(name);
-	// Fading from what is on screen also covers interrupting an unfinished fade
 	m_FromPose = m_Pose;
 	m_TransitionTime = transitionTime;
 	m_RemainingTransitionTime = std::max(transitionTime, 0.0f);
@@ -272,6 +329,18 @@ void AnimatedModelComponent::playOnce(const String& name, float transitionTime)
 	m_CurrentTimePosition = 0.0f;
 	m_IsPlayingOnce = true;
 	m_IsPlaying = true;
+}
+
+void AnimatedModelComponent::transitionSynced(const String& name, float transitionTime)
+{
+	if (name == m_CurrentAnimationName || warnIfMissing(name))
+	{
+		return;
+	}
+	const float end = getEndTime();
+	const float phase = end > 0.0f ? std::clamp(m_CurrentTimePosition / end, 0.0f, 1.0f) : 0.0f;
+	swapTransition(name, transitionTime);
+	m_CurrentTimePosition = phase * getEndTime();
 }
 
 float AnimatedModelComponent::getStartTime()
@@ -362,7 +431,9 @@ void AnimatedModelComponent::setAnimatedResourceFile(Ref<AnimatedModelResourceFi
 	m_CurrentAnimationName = m_AnimatedModelResourceFile->getAnimationNames().front();
 	m_IsPlayingOnce = false;
 	m_RemainingTransitionTime = 0.0f;
+	m_FromAnimationName.clear();
 	m_Pose.clear();
+	m_NodeTransforms.clear();
 }
 
 JSON::json AnimatedModelComponent::getJSON() const

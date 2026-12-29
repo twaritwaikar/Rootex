@@ -31,6 +31,11 @@ public:
 
 	void draw(float deltaMilliseconds);
 
+	/// Runs a scene in the editor without saving anything. Calling it again restarts from the file.
+	void startPlaying(const String& scenePath);
+	/// Goes back to the scene which was open before playing
+	void stopPlaying();
+
 	ToolbarDockSettings& getSettings() { return m_ToolbarDockSettings; }
 	void setActive(bool enabled) { m_ToolbarDockSettings.m_IsActive = enabled; }
 };

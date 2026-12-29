@@ -16,6 +16,9 @@ struct BasicMaterial
     int hasNormalMap;
 	float fresnelPower;
 	float fresnelBrightness;
+	float worldTiling;
+	float wetness;
+	float4 rimColor;
 };
 
 #endif

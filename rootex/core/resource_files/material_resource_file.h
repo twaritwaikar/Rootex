@@ -55,7 +55,12 @@ struct PerModelPSCBData
 	int hasNormalMap = 0;
 	float fresnelPower = 0.0f;
 	float fresnelBrightness = 0.0f;
-	float pad[2];
+	/// Repeats of the textures per metre, mapped from world space. 0 uses the mesh's own UVs
+	float worldTiling = 0.0f;
+	/// Puddle reflections, masked by the alpha of the specular map
+	float wetness = 0.0f;
+	/// Rim light for characters, alpha is its strength
+	Color rimColor = Color(0.0f, 0.0f, 0.0f, 0.0f);
 };
 
 struct PerFrameCustomPSCBData
@@ -113,6 +118,8 @@ void from_json(const JSON::json& j, BasicMaterialData& b);
 struct SkyMaterialData
 {
 	String skyImage;
+	/// Optional pixel shader which draws the sky in place of the cube map (which is still used for reflections)
+	String shader;
 };
 
 void to_json(JSON::json& j, const SkyMaterialData& s);

@@ -23,6 +23,14 @@ class CameraComponent : public Component
 	void refreshViewMatrix();
 
 public:
+	/// Vertical field of view in radians
+	float getFoV() const { return m_FoV; }
+	void setFoV(float fov)
+	{
+		m_FoV = fov;
+		refreshProjectionMatrix();
+	}
+
 	CameraComponent(Entity& owner, const JSON::json& data);
 	~CameraComponent() = default;
 

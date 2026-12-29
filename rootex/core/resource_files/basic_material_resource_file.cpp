@@ -23,6 +23,9 @@ void from_json(const JSON::json& j, BasicMaterialData& b)
 	b.pixelBufferData.refractivity = j.value("refract", 0.0f);
 	b.pixelBufferData.hasNormalMap = j.value("hasNormal", 0);
 	b.pixelBufferData.affectedBySky = j.value("affectedBySky", 0);
+	b.pixelBufferData.worldTiling = j.value("tiling", 0.0f);
+	b.pixelBufferData.wetness = j.value("wetness", 0.0f);
+	b.pixelBufferData.rimColor = j.value("rim", Color(0.0f, 0.0f, 0.0f, 0.0f));
 }
 
 void to_json(JSON::json& j, const BasicMaterialData& b)
@@ -43,6 +46,9 @@ void to_json(JSON::json& j, const BasicMaterialData& b)
 	j["reflect"] = b.pixelBufferData.reflectivity;
 	j["refractionConstant"] = b.pixelBufferData.refractionConstant;
 	j["refract"] = b.pixelBufferData.refractivity;
+	j["tiling"] = b.pixelBufferData.worldTiling;
+	j["wetness"] = b.pixelBufferData.wetness;
+	j["rim"] = b.pixelBufferData.rimColor;
 }
 
 void BasicMaterialResourceFile::Load()
@@ -54,7 +60,7 @@ void BasicMaterialResourceFile::Load()
 	basicBufferFormat.push(VertexBufferElement::Type::FloatFloatFloat, "TANGENT", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
 	s_Shader.reset(new Shader("rootex/core/renderer/shaders/basic_vertex_shader.hlsl", "rootex/core/renderer/shaders/basic_pixel_shader.hlsl", basicBufferFormat));
 
-	s_Sampler = RenderingDevice::GetSingleton()->createSS(RenderingDevice::SamplerState::Default);
+	s_Sampler = RenderingDevice::GetSingleton()->createSS(RenderingDevice::SamplerState::Anisotropic);
 }
 
 void BasicMaterialResourceFile::Destroy()

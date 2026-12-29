@@ -49,6 +49,11 @@ struct PostProcessingDetails
 	int toneMapTransferFunction = 0;
 	float toneMapWhiteNits = 200.0f;
 	Map<String, bool> customPostProcessing;
+	/// Handed to the custom post processing shaders as a float4 at register b0
+	float gradeStyle = 0.0f;
+	float gradeCombat = 0.0f;
+	float gradeImpact = 0.0f;
+	float gradeGrain = 0.0f;
 };
 
 class PostProcess
@@ -69,6 +74,8 @@ class CustomPostProcess : public PostProcess
 	BufferFormat s_BufferFormat;
 
 	Ptr<Shader> shader;
+
+	Microsoft::WRL::ComPtr<ID3D11Buffer> m_ParamsCB;
 
 	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;

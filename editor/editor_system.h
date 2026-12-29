@@ -21,6 +21,7 @@ class InspectorDock;
 class FileViewer;
 class FileEditor;
 class ContentBrowser;
+class SequencerDock;
 
 class EditorSystem : public System
 {
@@ -61,6 +62,7 @@ class EditorSystem : public System
 	Ptr<FileViewer> m_FileViewer;
 	Ptr<FileEditor> m_FileEditor;
 	Ptr<ContentBrowser> m_ContentBrowser;
+	Ptr<SequencerDock> m_Sequencer;
 
 	Atomic<bool> m_IsCopyFailed;
 	String m_CurrExportDir;
@@ -84,6 +86,7 @@ class EditorSystem : public System
 
 public:
 	static EditorSystem* GetSingleton();
+	ToolbarDock& getToolbar() { return *m_Toolbar; }
 
 	bool initialize(const JSON::json& systemData) override;
 	void update(float deltaMilliseconds) override;

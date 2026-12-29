@@ -64,7 +64,7 @@ PixelInputType main(VertexInputType input)
     output.tex.y = input.tex.y;
     output.color = float4(1.0f, 1.0f, 1.0f, 1.0f);
 	
-    output.tangent = mul(input.tangent, (float3x3)M);
+    output.tangent = mul(mul(input.tangent, (float3x3) transform), (float3x3) M);
 	
     output.worldPosition = mul(float4(pos, 1.0f), M);
     float4 cameraPosition = mul(float4(pos, 1.0f), mul(M, V));

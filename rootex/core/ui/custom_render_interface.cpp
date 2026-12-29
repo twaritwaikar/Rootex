@@ -34,14 +34,15 @@ void CustomRenderInterface::render(GeometryData* geometry, const Rml::Vector2f& 
 Variant CustomRenderInterface::windowResized(const Event* event)
 {
 	const Vector2& newSize = Extract<Vector2>(event->getData());
-	m_Width = newSize.x;
-	m_Height = newSize.y;
+	m_Width = newSize.x / m_Scale;
+	m_Height = newSize.y / m_Scale;
 	return true;
 }
 
-CustomRenderInterface::CustomRenderInterface(int width, int height)
+CustomRenderInterface::CustomRenderInterface(int width, int height, float scale)
     : m_Width(width)
     , m_Height(height)
+    , m_Scale(scale)
 {
 	m_Binder.bind(RootexEvents::WindowResized, this, &CustomRenderInterface::windowResized);
 
@@ -121,7 +122,7 @@ void CustomRenderInterface::EnableScissorRegion(bool enable)
 
 void CustomRenderInterface::SetScissorRegion(int x, int y, int width, int height)
 {
-	RenderingDevice::GetSingleton()->setScissorRectangle(x, y, width, height);
+	RenderingDevice::GetSingleton()->setScissorRectangle((int)(x * m_Scale), (int)(y * m_Scale), (int)(width * m_Scale), (int)(height * m_Scale));
 }
 
 void CustomRenderInterface::SetTransform(const Rml::Matrix4f* transform)
