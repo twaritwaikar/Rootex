@@ -86,6 +86,10 @@ class ResourceLoader
 	static inline RecursiveMutex s_PersistMutex;
 	static inline RecursiveMutex s_ResourceDataMutex;
 
+	/// Caller must hold s_ResourceDataMutex.
+	template <class T>
+	static Ref<T> FindCachedResource(ResourceFile::Type type, const String& searchPath);
+
 	template <class T>
 	static Ref<T> GetCachedResource(ResourceFile::Type type, const FilePath& path);
 
@@ -121,7 +125,7 @@ public:
 	static Ref<BasicMaterialResourceFile> CreateNewBasicMaterialResourceFile(const String& path);
 	static Ref<AnimatedBasicMaterialResourceFile> CreateNewAnimatedBasicMaterialResourceFile(const String& path);
 
-	/// Load all the files passed in parallely. Return total tasks generated.
+	/// Load all the files passed in parallely, without waiting. Return total tasks generated, each of which increments progress once.
 	static int Preload(ResourceCollection paths, Atomic<int>& progress);
 
 	/// Add a resource to be kept alive till explicitly ordered to clear them. Internally synchronised.
@@ -130,28 +134,29 @@ public:
 };
 
 template <class T>
-inline Ref<T> ResourceLoader::GetCachedResource(ResourceFile::Type type, const FilePath& path)
+inline Ref<T> ResourceLoader::FindCachedResource(ResourceFile::Type type, const String& searchPath)
 {
-	s_ResourceDataMutex.lock();
-	String searchPath = path.generic_string();
-	Ref<T> ret;
 	for (auto& item : s_ResourcesDataFiles[type])
 	{
-		if (item.lock())
+		Ref<ResourceFile> itemRes = item.lock();
+		if (itemRes && itemRes->getPath() == searchPath)
 		{
-			Ref<ResourceFile> itemRes = item.lock();
-			if (itemRes && itemRes->getPath() == searchPath)
-			{
-				ret = std::dynamic_pointer_cast<T>(itemRes);
-				break;
-			}
+			return std::dynamic_pointer_cast<T>(itemRes);
 		}
 	}
-	s_ResourceDataMutex.unlock();
+	return nullptr;
+}
 
-	if (ret)
+template <class T>
+inline Ref<T> ResourceLoader::GetCachedResource(ResourceFile::Type type, const FilePath& path)
+{
+	String searchPath = path.generic_string();
 	{
-		return ret;
+		std::lock_guard<RecursiveMutex> lock(s_ResourceDataMutex);
+		if (Ref<T> cached = FindCachedResource<T>(type, searchPath))
+		{
+			return cached;
+		}
 	}
 
 	// File not found in cache, load it
@@ -160,11 +165,16 @@ inline Ref<T> ResourceLoader::GetCachedResource(ResourceFile::Type type, const F
 		ERR("File not found: " + searchPath);
 		return nullptr;
 	}
+	// Loaded without the lock as resources load other resources
 	Ref<T> file(new T(searchPath));
 
-	s_ResourceDataMutex.lock();
+	std::lock_guard<RecursiveMutex> lock(s_ResourceDataMutex);
+	// Another thread may have loaded the same file meanwhile
+	if (Ref<T> cached = FindCachedResource<T>(file->getType(), searchPath))
+	{
+		return cached;
+	}
 	s_ResourcesDataFiles[file->getType()].push_back(file);
-	s_ResourceDataMutex.unlock();
 
 	return file;
 }

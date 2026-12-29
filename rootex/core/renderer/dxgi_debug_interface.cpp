@@ -8,22 +8,19 @@ DxgiDebugInterface::DxgiDebugInterface()
 {
 	typedef HRESULT(WINAPI * DXGIGetDebugInterface)(REFIID, void**);
 
+	DXGIGetDebugInterface dxgiGetDebugInterface = nullptr;
 	const HMODULE hModDxgiDebug = LoadLibraryEx("dxgidebug.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-	if (hModDxgiDebug == nullptr)
+	if (hModDxgiDebug != nullptr)
 	{
-		ERR("dxgidebug.dll not loaded");
+		dxgiGetDebugInterface = reinterpret_cast<DXGIGetDebugInterface>(
+		    reinterpret_cast<void*>(GetProcAddress(hModDxgiDebug, "DXGIGetDebugInterface")));
 	}
 
-	DXGIGetDebugInterface dxgiGetDebugInterface = reinterpret_cast<DXGIGetDebugInterface>(
-	    reinterpret_cast<void*>(GetProcAddress(hModDxgiDebug, "DXGIGetDebugInterface")));
-	if (dxgiGetDebugInterface == nullptr)
+	if (dxgiGetDebugInterface == nullptr
+	    || FAILED(dxgiGetDebugInterface(__uuidof(IDXGIInfoQueue), reinterpret_cast<void**>(m_DxgiInfoQueue.ReleaseAndGetAddressOf()))))
 	{
-		ERR("DXGIGetDebugInterface not loaded");
-	}
-
-	if (FAILED(dxgiGetDebugInterface(__uuidof(IDXGIInfoQueue), reinterpret_cast<void**>(m_DxgiInfoQueue.ReleaseAndGetAddressOf()))))
-	{
-		ERR("DXGI Info Queue could not be loaded");
+		m_DxgiInfoQueue.Reset();
+		WARN("DXGI debug interface unavailable. It comes with Graphics Tools, an optional Windows feature. Only detailed DirectX messages are lost.");
 	}
 }
 
@@ -39,11 +36,24 @@ DxgiDebugInterface* DxgiDebugInterface::GetSingleton()
 
 void DxgiDebugInterface::set() noexcept
 {
+	if (!m_DxgiInfoQueue)
+	{
+		return;
+	}
 	next = m_DxgiInfoQueue->GetNumStoredMessages(DXGI_DEBUG_ALL);
 }
 
-void DxgiDebugInterface::getMessages(String file, String func) const
+void DxgiDebugInterface::getMessages(HRESULT result, String file, String func) const
 {
+	StringStream message;
+	message << "DirectX call failed with HRESULT 0x" << std::hex << std::uppercase << static_cast<unsigned long>(result);
+	ERR_CUSTOM(file, func, message.str());
+
+	if (!m_DxgiInfoQueue)
+	{
+		return;
+	}
+
 	const unsigned int end = m_DxgiInfoQueue->GetNumStoredMessages(DXGI_DEBUG_ALL);
 	for (auto i = next; i < end; i++)
 	{

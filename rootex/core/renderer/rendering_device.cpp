@@ -118,16 +118,31 @@ void RenderingDevice::initialize(HWND hWnd, int width, int height)
 
 	D3D_FEATURE_LEVEL featureLevel = {};
 
-	GFX_ERR_CHECK(D3D11CreateDevice(0, // Default adapter
-	    D3D_DRIVER_TYPE_HARDWARE,
-	    0, // No software device
-	    createDeviceFlags,
-	    0,
-	    0, // Default feature level array
-	    D3D11_SDK_VERSION,
-	    &m_Device,
-	    &featureLevel,
-	    &m_Context));
+	auto createDevice = [&]() {
+		return D3D11CreateDevice(0, // Default adapter
+		    D3D_DRIVER_TYPE_HARDWARE,
+		    0, // No software device
+		    createDeviceFlags,
+		    0,
+		    0, // Default feature level array
+		    D3D11_SDK_VERSION,
+		    &m_Device,
+		    &featureLevel,
+		    &m_Context);
+	};
+	auto createDeviceWithFallback = [&]() {
+		HRESULT result = createDevice();
+		// The debug layer is only present if Graphics Tools is installed
+		if (FAILED(result) && (createDeviceFlags & D3D11_CREATE_DEVICE_DEBUG))
+		{
+			WARN("Could not create a debug DirectX device (is the Graphics Tools optional Windows feature installed?). Retrying without the debug layer.");
+			createDeviceFlags &= ~D3D11_CREATE_DEVICE_DEBUG;
+			result = createDevice();
+		}
+		return result;
+	};
+
+	GFX_ERR_CHECK(createDeviceWithFallback());
 
 	PANIC(featureLevel != D3D_FEATURE_LEVEL_11_0, "Direct3D Feature Level 11 is not supported on this hardware.");
 
@@ -502,20 +517,26 @@ Microsoft::WRL::ComPtr<ID3DBlob> RenderingDevice::compileShader(const String& sh
 #endif
 
 	const D3D_SHADER_MACRO defines[1] = { NULL, NULL };
-	GFX_ERR_CHECK(
-	    D3DCompileFromFile(
-	        StringToWideString(shaderPath).c_str(),
-	        defines,
-	        D3D_COMPILE_STANDARD_FILE_INCLUDE,
-	        entryPoint,
-	        profile,
-	        flags,
-	        0,
-	        &shaderBlob,
-	        &errorBlob));
-	if (errorBlob)
+	const HRESULT result = D3DCompileFromFile(
+	    StringToWideString(shaderPath).c_str(),
+	    defines,
+	    D3D_COMPILE_STANDARD_FILE_INCLUDE,
+	    entryPoint,
+	    profile,
+	    flags,
+	    0,
+	    &shaderBlob,
+	    &errorBlob);
+
+	// errorBlob is also filled when compilation succeeds with warnings
+	const String messages = errorBlob ? String((char*)errorBlob->GetBufferPointer()) : String();
+	if (FAILED(result))
 	{
-		ERR("Shader compilation error: " + String((char*)errorBlob->GetBufferPointer()));
+		ERR("Shader compilation error: " + shaderPath + " (HRESULT " + std::to_string(result) + ") " + messages);
+	}
+	else if (errorBlob)
+	{
+		WARN("Shader compilation warning: " + shaderPath + " " + messages);
 	}
 
 	return shaderBlob;

@@ -5,6 +5,9 @@
 #include "scene.h"
 #include "system.h"
 
+#include <chrono>
+#include <thread>
+
 SceneLoader::SceneLoader()
     : m_RootScene(Scene::CreateRootScene())
 {
@@ -99,13 +102,13 @@ void SceneLoader::loadPreloadedScene(const String& sceneFile, const Vector<Strin
 
 void SceneLoader::loadScene(const String& sceneFile, const Vector<String>& arguments)
 {
-	Atomic<int> progress;
+	Atomic<int> progress(0);
 	int totalProgress = preloadScene(sceneFile, progress);
 
 	PRINT("Waiting for " + std::to_string(totalProgress) + " resources to load...");
 	while (progress.load() != totalProgress)
 	{
-		;
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
 	}
 	PRINT("Preloaded scene file (" + std::to_string(totalProgress) + " new resources)");
 

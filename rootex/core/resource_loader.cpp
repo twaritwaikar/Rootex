@@ -3,6 +3,8 @@
 #include "app/application.h"
 #include "os/thread.h"
 
+#include <algorithm>
+
 bool IsFileSupported(const String& extension, ResourceFile::Type supportedFileType)
 {
 	if (extension.empty())
@@ -86,40 +88,34 @@ int ResourceLoader::Preload(ResourceCollection paths, Atomic<int>& progress)
 		return 0;
 	}
 
-	std::sort(paths.begin(), paths.end(), [](const Pair<ResourceFile::Type, String>& a, const Pair<ResourceFile::Type, String>& b) {
-		return (int)a.first < (int)b.first && a.second < b.second;
-	});
-
-	ResourceCollection empericalPaths = { paths.front() };
-	for (auto& incomingPath : paths)
-	{
-		if (empericalPaths.back() != incomingPath)
-		{
-			empericalPaths.emplace_back(incomingPath);
-		}
-	}
+	std::sort(paths.begin(), paths.end());
+	paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
 
 	Vector<Ref<Task>> tasks;
 
-	for (auto& path : empericalPaths)
+	for (auto& path : paths)
 	{
 		ResourceFile::Type type = path.first;
 		String pathString = path.second;
 
 		tasks.push_back(std::make_shared<Task>([=, &progress]() {
-			Ref<ResourceFile> res = CreateResourceFile(type, pathString);
-			Persist(res);
-			progress++;
+			// Counts the task as done even if loading throws
+			struct ProgressGuard
+			{
+				Atomic<int>& m_Progress;
+				~ProgressGuard() { m_Progress++; }
+			} guard { progress };
+
+			if (Ref<ResourceFile> res = CreateResourceFile(type, pathString))
+			{
+				Persist(res);
+			}
 		}));
 	}
 
-	/// TODO: Fix the need for this dummy task (blocks the main thread if no resources are preloaded)
-	tasks.push_back(std::make_shared<Task>([]() {}));
-	progress++;
-
 	Application::GetSingleton()->getThreadPool().submit(tasks);
 
-	return tasks.size(); // One less for the dummy task
+	return tasks.size();
 }
 
 void ResourceLoader::Persist(Ref<ResourceFile> res)

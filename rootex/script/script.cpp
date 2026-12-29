@@ -5,12 +5,25 @@
 
 Script::Script(const JSON::json& script)
 {
-	String luaFilePath = script["path"];
-
-	m_ScriptFile = luaFilePath;
-	for (auto& element : JSON::json::iterator_wrapper(script["overrides"]))
+	// operator[] on a const json is undefined behaviour for a missing key, so look keys up with find()
+	auto path = script.find("path");
+	if (path != script.end() && path->is_string())
 	{
-		m_Overrides[element.key()] = (String)element.value();
+		m_ScriptFile = path->get<String>();
+	}
+
+	auto overrides = script.find("overrides");
+	if (overrides != script.end() && overrides->is_object())
+	{
+		for (auto& element : JSON::json::iterator_wrapper(*overrides))
+		{
+			if (!element.value().is_string())
+			{
+				WARN("Ignoring non-string script override: " + String(element.key()));
+				continue;
+			}
+			m_Overrides[element.key()] = element.value().get<String>();
+		}
 	}
 }
 

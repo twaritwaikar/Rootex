@@ -19,11 +19,18 @@ public:
 	static DxgiDebugInterface* GetSingleton();
 
 	void set() noexcept;
-	void getMessages(String file, String func) const;
+	/// Logs a failed HRESULT, along with any DirectX messages queued since set()
+	void getMessages(HRESULT result, String file, String func) const;
 };
 
 /// Used to get DIrectX errors/warnings from its debug interface
-#define GFX_ERR_CHECK(hr)                      \
-	DxgiDebugInterface::GetSingleton()->set(); \
-	if (FAILED(hr))                            \
-	DxgiDebugInterface::GetSingleton()->getMessages(__FILE__, __func__)
+#define GFX_ERR_CHECK(hr)                                                                \
+	do                                                                                   \
+	{                                                                                    \
+		DxgiDebugInterface::GetSingleton()->set();                                       \
+		const HRESULT gfxResult = (hr);                                                  \
+		if (FAILED(gfxResult))                                                           \
+		{                                                                                \
+			DxgiDebugInterface::GetSingleton()->getMessages(gfxResult, __FILE__, __func__); \
+		}                                                                                \
+	} while (0)
