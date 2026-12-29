@@ -60,7 +60,7 @@ LEVEL = {
         (6, -15, 0.5, 1.5, 3.0),
         (6, -20.5, 0.5, 1.0, 3.0),
         # Low plinth holding the Diamond
-        (0, -18, 0.5, 0.5, 1.0),
+        (0, -20.6, 0.5, 0.5, 1.0),
     ],
     "pillars": [
         (-9, 19), (-3.5, 17), (3.5, 17), (9, 19),          # antechamber
@@ -80,7 +80,7 @@ LEVEL = {
         (7, 3.0, -10.5, 5.0, COLD_LIGHT),
         (-12, 3.0, -20, 3.5, COLD_LIGHT),     # west flank: the darker side
         (9, 3.0, -18, 4.5, COLD_LIGHT),     # east vault door, lit
-        (0, 3.0, -18, 5.5, DIAMOND_LIGHT),    # the Diamond itself
+        (0, 3.0, -21.2, 6.5, DIAMOND_LIGHT),    # the Diamond itself
     ],
     "patrols": [
         [(-14, 15.2), (14, 15.2)],                                # antechamber
@@ -88,10 +88,10 @@ LEVEL = {
         [(13, 11), (13, -6)],                                     # east cloister
         [(-4.5, 11.5), (4.5, 11.5), (4.5, -6.5), (-4.5, -6.5)],   # nave
         [(14, -11.7), (-14, -11.7)],                              # sanctum front
-        [(-3.5, -15.3), (3.5, -15.3), (3.5, -20.3), (-3.5, -20.3)],  # vault
+        [(-3.5, -15.3), (3.5, -15.3), (3.5, -19.4), (-3.5, -19.4)],  # vault
     ],
     "start": (-6, 19.5),
-    "goal": (0, -18, 1.6),
+    "goal": (0, -20.6, 2.0),
     "dialogue": {
         "start": {
             "speaker": "Balthazar",

@@ -59,7 +59,8 @@ function Raid:setup(entity)
 	self.ui = Modules.load("ui", entity)
 	self.sfx = Modules.load("sfx", entity)
 	self.fx = Modules.load("fx", entity)
-	self.ui:show(false)
+	self.ui:prewarm()
+	self.fx:prewarm()
 	self.sfx:music("explore")
 	-- Test scripts drive the game through this: director.injected[key] = true presses a key
 	RaidDirector = self
@@ -306,8 +307,10 @@ function Raid:startBattle(warden, opening)
 	end
 	local camera = actors.Camera.transform:getPosition()
 	self.fighting = warden
+	-- the fight is staged at a spot of its own; both go back to where it started
+	self.origin = { player.x, player.z, warden and warden.x, warden and warden.z }
 	self.battleView = View.create({
-		config = Config, World = World, Level = Level, chapter = Level.chapter, enemy = enemy, opening = opening,
+		config = Config, World = World, arenas = self.name, chapter = Level.chapter, enemy = enemy, opening = opening,
 		boss = not warden, level = math.max(chapter.level, RaidProgress.level), xp = RaidProgress.xp,
 		player = { name = "hero", root = actors.Player, model = actors.PlayerModel, x = player.x, z = player.z },
 		foe = foe, camera = actors.Camera, light = actors.KeyLight, hud = self.hud,
@@ -340,18 +343,20 @@ function Raid:updateBattle(dt)
 	RaidProgress.level, RaidProgress.xp = battle.player.level, battle.player.xp
 	self.sfx:music("explore")
 
-	-- Back to where the fight was
-	local hero = view.hero
-	self.player.x, self.player.z = World.collide(hero.x, hero.z, Config.player.radius)
-	self.player.yaw = hero.yaw
-	self.yaw, self.pitch = hero.yaw - 0.35 * view.side, Config.camera.startPitch
+	-- Back to where the fight started
+	local from = self.origin
+	self.player.x, self.player.z = from[1], from[2]
+	if from[3] then
+		self.player.yaw = World.yawTo(from[3] - from[1], from[4] - from[2])
+	end
+	self.yaw, self.pitch = self.player.yaw - 0.35, Config.camera.startPitch
 	self:placePlayer()
 	self:animatePlayer("breathe")
 
 	local warden = self.fighting
 	if warden then
-		warden.x, warden.z = view.foe.x, view.foe.z
-		warden.yaw = view.foe.yaw
+		warden.x, warden.z = from[3], from[4]
+		warden.yaw = self.player.yaw + math.pi
 		Wardens.setStage(self.wardens, nil)
 		Wardens.putToSleep(warden)
 		-- the fight already showed the fall

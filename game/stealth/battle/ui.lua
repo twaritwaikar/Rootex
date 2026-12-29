@@ -179,7 +179,37 @@ function Ui:layout()
 	end
 end
 
+-- The first time RmlUi draws text at a new size or outline it rasterises the whole face, and a
+-- fight asks for two dozen at once: most of the stall at the start of the first battle. So every
+-- piece of the battle HUD is drawn once, all but transparent, while the opening card is up.
+function Ui:prewarm()
+	self:show(true)
+	self.document.style.opacity = "0.01"
+	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, ap = 1, maxAp = 1, isPlayer = true },
+		{ id = 1, name = "Foe", hp = 1, maxHp = 1, brk = 1, maxBrk = 1, isPlayer = false } })
+	self:menu({ { label = "Strike", cost = 1, enabled = true, desc = "Steel" } }, 1)
+	self:timing("attack", 0.5, 0.4, 0.6)
+	self:damage(1, 0.5, 0.5, "weak")
+	self:turn("Your turn")
+	self:splash("Ambush", "ambush")
+	self:result("victory")
+	-- result() closes the menu and banners; they are wanted on screen too
+	self:menu({ { label = "Strike", cost = 1, enabled = true, desc = "Steel" } }, 1)
+	self:timing("attack", 0.5, 0.4, 0.6)
+	self.turnData, self.splashData = { age = 0.5 }, { age = 0.3, style = { seconds = 9, big = true }, length = 6 }
+	self.warming = 3
+end
+
+function Ui:endPrewarm()
+	if self.warming then
+		self.warming = nil
+		self:show(false)
+		self.document.style.opacity = "1"
+	end
+end
+
 function Ui:show(visible)
+	self:endPrewarm()
 	visible = visible and true or false
 	local hud = rmlui.contexts["default"].documents["raid-hud"]
 	if hud then
@@ -811,6 +841,14 @@ function Ui:update(dt)
 	end
 	dt = math.min(dt or 0, 0.1)
 	self.time = self.time + dt
+	if self.warming then
+		self.warming = self.warming - 1
+		if self.warming <= 0 then
+			self:endPrewarm()
+			return
+		end
+		self.wipe, self.smooth, self.flash = nil, nil, 0
+	end
 	self:layout()
 	self:updateCombatants(dt)
 	self:updateMenu()
