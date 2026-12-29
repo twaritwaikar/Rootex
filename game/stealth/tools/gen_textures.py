@@ -1,10 +1,13 @@
-"""Procedural, tiling surface textures: albedo, normal and specular maps for the levels.
+"""Procedural, tiling collage textures: albedo, normal and specular maps for the levels.
 
-Run from anywhere: python game/stealth/tools/gen_textures.py
+Run from anywhere: python game/stealth/tools/gen_textures.py [name ...]
 Writes game/stealth/textures/surfaces/<name>_{albedo,normal,spec}.png. Standard library only.
 
+Every surface is built like the opening cinematic: torn pieces of printed paper laid over black card,
+with drop shadows, pale torn rims, halftone, hatching, woodcut lines and iron.
+
 Normal maps are in tangent space with +x along +u and +y along +v (down the image).
-The specular map's rgb is the shine, its alpha is where water or polish mirrors the sky and lamps.
+The specular map's rgb is the shine, its alpha is where water or polish mirrors the world.
 """
 import math
 import os
@@ -15,14 +18,28 @@ import zlib
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "textures", "surfaces"))
 SIZE = 512
 
+# The palette of the menu and the cinematic (ui/palette.lua, gen_opening_art.py), as fractions
+INK = (0.055, 0.045, 0.058)
+CARD = (0.11, 0.095, 0.115)
+CHARCOAL = (0.24, 0.215, 0.25)
+SLATE = (0.34, 0.31, 0.36)
+PLUM = (0.30, 0.16, 0.27)
+NIGHT = (0.17, 0.14, 0.25)
+BONE = (0.91, 0.87, 0.78)
+SAND = (0.79, 0.66, 0.48)
+AMBER = (1.0, 0.69, 0.18)
+ROSE = (1.0, 0.30, 0.43)
+WINE = (0.44, 0.09, 0.19)
+ICE = (0.62, 0.76, 0.88)
+STEEL = (0.39, 0.35, 0.37)
+
 
 def clamp(v, low=0.0, high=1.0):
     return low if v < low else high if v > high else v
 
 
-def smooth(a, b, x):
-    t = clamp((x - a) / (b - a))
-    return t * t * (3 - 2 * t)
+def mix(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
 
 
 def png(path, width, height, channels, data):
@@ -68,377 +85,486 @@ def noise(seed, cells_x, cells_y=None):
     return out
 
 
-def fbm(seed, cells, octaves=4, stretch=1):
-    total, weight, norm = [0.0] * (SIZE * SIZE), 1.0, 0.0
-    for i in range(octaves):
-        c = cells << i
-        layer = noise(seed + i * 101, c, c * stretch)
-        total = [a + b * weight for a, b in zip(total, layer)]
-        norm += weight
-        weight *= 0.55
-    return [a / norm for a in total]
-
-
-def cells(seed, count, jitter=0.85):
-    """Tiling Voronoi on a count x count grid: per pixel (cell id, distance to the border in uv, dx, dy)."""
-    rng = random.Random(seed)
-    points = [[((i + 0.5 + (rng.random() - 0.5) * jitter) / count, (j + 0.5 + (rng.random() - 0.5) * jitter) / count)
-               for i in range(count)] for j in range(count)]
-    warp_x, warp_y = fbm(seed + 7, 8, 3), fbm(seed + 8, 8, 3)
+# ------------------------------------------------------------------ shapes, in pixels, wrapping
+def torn(points, rough, rng, step=11.0):
+    """Breaks straight edges into the ragged line of torn paper."""
     out = []
-    for y in range(SIZE):
-        for x in range(SIZE):
-            i = y * SIZE + x
-            u = x / SIZE + (warp_x[i] - 0.5) * 0.05
-            v = y / SIZE + (warp_y[i] - 0.5) * 0.05
-            cx, cy = int(math.floor(u * count)), int(math.floor(v * count))
-            best = second = 9.0
-            ident, bx, by = 0, 0.0, 0.0
-            for dj in (-1, 0, 1):
-                for di in (-1, 0, 1):
-                    gx, gy = cx + di, cy + dj
-                    px, py = points[gy % count][gx % count]
-                    px += (gx // count)
-                    py += (gy // count)
-                    d = (u - px) * (u - px) + (v - py) * (v - py)
-                    if d < best:
-                        second = best
-                        best, ident, bx, by = d, (gy % count) * count + gx % count, u - px, v - py
-                    elif d < second:
-                        second = d
-            out.append((ident, math.sqrt(second) - math.sqrt(best), bx, by))
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        length = math.hypot(x1 - x0, y1 - y0)
+        n = max(1, int(length / step))
+        nx, ny = -(y1 - y0) / max(length, 1e-6), (x1 - x0) / max(length, 1e-6)
+        drift = 0.0
+        for i in range(n):
+            t = i / n
+            drift = drift * 0.55 + rng.uniform(-rough, rough)
+            d = drift if i else 0.0
+            out.append((x0 + (x1 - x0) * t + nx * d, y0 + (y1 - y0) * t + ny * d))
     return out
 
 
-def save(name, albedo, height, spec, strength):
-    """albedo: list of (r, g, b); height: list; spec: list of (shine, mirror)."""
-    colors, normals = bytearray(), bytearray()
-    for y in range(SIZE):
-        up, down = ((y - 1) % SIZE) * SIZE, ((y + 1) % SIZE) * SIZE
-        for x in range(SIZE):
-            i = y * SIZE + x
-            r, g, b = albedo[i]
-            colors += bytes((int(clamp(r) * 255), int(clamp(g) * 255), int(clamp(b) * 255)))
-            nx = -(height[y * SIZE + (x + 1) % SIZE] - height[y * SIZE + (x - 1) % SIZE]) * strength
-            ny = -(height[down + x] - height[up + x]) * strength
-            length = math.sqrt(nx * nx + ny * ny + 1)
-            normals += bytes((int((nx / length * 0.5 + 0.5) * 255), int((ny / length * 0.5 + 0.5) * 255),
-                              int((1 / length * 0.5 + 0.5) * 255)))
-    half = SIZE // 2
-    shine = bytearray()
-    for y in range(half):
-        for x in range(half):
-            s, m = spec[2 * y * SIZE + 2 * x]
-            v = int(clamp(s) * 255)
-            shine += bytes((v, v, v, int(clamp(m) * 255)))
-    png(os.path.join(OUT, name + "_albedo.png"), SIZE, SIZE, 3, colors)
-    png(os.path.join(OUT, name + "_normal.png"), SIZE, SIZE, 3, normals)
-    png(os.path.join(OUT, name + "_spec.png"), half, half, 4, shine)
-    print("surface", name)
-
-
-def blocks(seed, rows, per_row, joint, bevel):
-    """Running bond masonry: per pixel (stone id, 0 in the joint rising to 1 on the face)."""
-    rng = random.Random(seed)
-    layout = []
-    for _ in range(rows):
-        widths = [rng.uniform(0.7, 1.35) for _ in range(per_row)]
-        total = sum(widths)
-        edges, at = [], rng.random()
-        for w in widths:
-            edges.append(at % 1.0)
-            at += w / total
-        layout.append(sorted(edges))
-    wx, wy = fbm(seed + 3, 16, 3), fbm(seed + 4, 16, 3)
+def grown(points, by):
+    cx = sum(p[0] for p in points) / len(points)
+    cy = sum(p[1] for p in points) / len(points)
     out = []
-    for y in range(SIZE):
-        for x in range(SIZE):
-            i = y * SIZE + x
-            u = (x / SIZE + (wx[i] - 0.5) * 0.02) % 1.0
-            v = (y / SIZE + (wy[i] - 0.5) * 0.02) % 1.0
-            row = int(v * rows)
-            edges = layout[row]
-            index = per_row - 1
-            for k, e in enumerate(edges):
-                if u >= e:
-                    index = k
-            du = min(min(abs(u - e), 1 - abs(u - e)) for e in edges)
-            dv = min(v * rows - row, row + 1 - v * rows) / rows
-            out.append((row * per_row + index, smooth(joint, joint + bevel, min(du, dv))))
+    for x, y in points:
+        d = max(math.hypot(x - cx, y - cy), 1e-6)
+        out.append((x + (x - cx) / d * by, y + (y - cy) / d * by))
     return out
 
 
-def shades(seed, count, low, high):
+def box(x, y, w, h):
+    return [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+
+
+def oval(x, y, rx, ry, n=20, turn=0.0):
+    c, s = math.cos(turn), math.sin(turn)
+    out = []
+    for i in range(n):
+        a = math.tau * i / n
+        u, v = math.cos(a) * rx, math.sin(a) * ry
+        out.append((x + u * c - v * s, y + u * s + v * c))
+    return out
+
+
+def spans(points):
+    """Pixel indices inside the polygon, wrapped to the tile."""
+    ys = [p[1] for p in points]
+    edges = list(zip(points, points[1:] + points[:1]))
+    for y in range(int(math.floor(min(ys))), int(math.ceil(max(ys))) + 1):
+        py = y + 0.5
+        xs = sorted(x0 + (py - y0) / (y1 - y0) * (x1 - x0) for (x0, y0), (x1, y1) in edges if (y0 <= py) != (y1 <= py))
+        row = (y % SIZE) * SIZE
+        for a, b in zip(xs[::2], xs[1::2]):
+            for x in range(int(math.ceil(a - 0.5)), int(math.ceil(b - 0.5))):
+                yield row + x % SIZE, x, y
+
+
+# ------------------------------------------------------------------ prints: (x, y, colour) -> colour
+def halftone(ink, cell=9.0, low=0.0, high=0.45, axis=(0.0, 1 / 160.0), angle=0.42):
+    """Dots of `ink` which grow along the axis (per pixel)."""
+    c, s = math.cos(angle), math.sin(angle)
+
+    def draw(x, y, base):
+        u, v = (x * c + y * s) % cell - cell / 2, (y * c - x * s) % cell - cell / 2
+        t = (x * axis[0] + y * axis[1]) % 1.0
+        return ink if math.hypot(u, v) < cell * (low + (high - low) * t) else base
+    return draw
+
+
+def hatch(ink, gap=7, width=2, slope=1, where=None):
+    def draw(x, y, base):
+        if where and not where(x, y):
+            return base
+        return ink if (x + slope * y) % gap < width else base
+    return draw
+
+
+def newsprint(ink, seed):
+    """Lines of unreadable type."""
     rng = random.Random(seed)
-    return [(rng.uniform(low, high), rng.uniform(-1, 1), rng.random()) for _ in range(count)]
+    words = [[rng.random() > 0.22 for _ in range(64)] for _ in range(64)]
+
+    def draw(x, y, base):
+        if y % 9 < 4 and words[(y // 9) % 64][(x // 8) % 64] and x % 8 < 7:
+            return ink
+        return base
+    return draw
 
 
-def stonework(name, seed, rows, per_row, rough, wet_level, moss=0.0, joint=0.004, bevel=0.022):
-    layout = blocks(seed, rows, per_row, joint, bevel)
-    tone = shades(seed + 1, rows * per_row, 0.6, 0.95)
-    grain, fine = fbm(seed + 2, 6, 5), fbm(seed + 5, 64, 2)
-    puddle = fbm(seed + 9, 3, 4)
-    albedo, height, spec = [], [], []
-    for i, (ident, face) in enumerate(layout):
-        value, hue, lift = tone[ident]
-        g, f = grain[i], fine[i]
-        chip = smooth(0.62, 0.72, g) * rough
-        level = value * (0.8 + 0.4 * g) * (0.9 + 0.2 * f)
-        if face < 0.99:
-            level *= 0.42 + 0.58 * face
-        r, gr, b = level * (1 + 0.05 * hue), level, level * (1 - 0.06 * hue)
-        if moss:
-            m = smooth(0.52, 0.66, puddle[(i + 140 * SIZE + 90) % (SIZE * SIZE)] + (1 - face) * 0.14) * moss
-            r, gr, b = r * (1 - 0.35 * m), gr * (1 - 0.02 * m), b * (1 - 0.45 * m)
-        water = smooth(0.56, 0.62, puddle[i] + (1 - face) * 0.08) if wet_level else 0.0
-        h = face * (1.0 + 0.35 * (lift - 0.5)) + g * rough * 1.4 + f * 0.12 - chip * 0.5
-        if water:
-            h = h * (1 - water) + 1.05 * water
-        albedo.append((r, gr, b))
-        height.append(h)
-        spec.append((0.25 + 0.3 * g * face + 0.4 * water, water * wet_level + 0.08 * face * (wet_level > 0)))
-    save(name, albedo, height, spec, 3.2)
+class Sheet:
+    def __init__(self, seed, ground=INK, shine=0.05):
+        n = SIZE * SIZE
+        self.rng = random.Random(seed)
+        self.color = [ground] * n
+        self.height = [0.0] * n
+        self.shine = [shine] * n
+        self.mirror = [0.0] * n
+
+    def paint(self, points, color, height=None, shine=None, prints=(), alpha=1.0, mirror=None):
+        for i, x, y in spans(points):
+            c = color
+            for p in prints:
+                c = p(x, y, c)
+            self.color[i] = c if alpha >= 1 else mix(self.color[i], c, alpha)
+            if height is not None:
+                self.height[i] = height
+            if shine is not None:
+                self.shine[i] = shine
+            if mirror is not None:
+                self.mirror[i] = mirror
+
+    def shadow(self, points, dx=6, dy=9, strength=0.55):
+        for i, _, _ in spans([(x + dx, y + dy) for x, y in points]):
+            self.color[i] = mix(self.color[i], (0.0, 0.0, 0.0), strength)
+
+    def cut(self, points, color, height=1.0, prints=(), rim=BONE, border=3.0, rough=2.2, shadow=True, shine=0.08):
+        """A piece of torn paper: its shadow, the pale torn rim and the printed face."""
+        face = torn(points, rough, self.rng)
+        edge = torn(grown(points, border), rough * 1.5, self.rng, 7.0) if border else face
+        if shadow:
+            self.shadow(edge)
+        if border:
+            self.paint(edge, rim, height * 0.85, shine)
+        self.paint(face, color, height, shine, prints)
+
+    def line(self, a, b, width, color, height=None, shine=None, alpha=1.0):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        d = max(math.hypot(dx, dy), 1e-6)
+        nx, ny = -dy / d * width / 2, dx / d * width / 2
+        self.paint([(a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)],
+                   color, height, shine, alpha=alpha)
+
+    def rivet(self, x, y, r=7):
+        self.shadow(oval(x, y, r, r, 12), 3, 4, 0.6)
+        self.paint(oval(x, y, r, r, 14), STEEL, 2.4, 0.8)
+        self.paint(oval(x - r * 0.25, y - r * 0.3, r * 0.4, r * 0.4, 8), BONE, 2.8, 1.0)
+
+    def link(self, x, y, rx, ry, turn=0.0, thick=7):
+        """One flat chain link: a ring of iron."""
+        outer, inner = oval(x, y, rx, ry, 22, turn), oval(x, y, rx - thick, ry - thick, 22, turn)
+        ring = outer + [outer[0], inner[0]] + inner[::-1]
+        self.shadow(ring, 4, 6, 0.6)
+        self.paint(ring, STEEL, 2.2, 0.7, (halftone(CHARCOAL, 5.0, 0.1, 0.45, (0.0, 1 / (2.0 * ry + 1))),))
+        self.line(outer[13], outer[16], 2.0, BONE)
+
+    def chain(self, y, count, rx=34, ry=17):
+        step = SIZE / count
+        for i in range(count):
+            self.link(i * step + step / 2, y, rx, ry)
+            self.line((i * step + step / 2 + rx * 0.62, y), ((i + 1) * step + step / 2 - rx * 0.62, y), 9, STEEL, 2.6, 0.7)
+            self.line((i * step + step / 2 + rx * 0.62, y - 3), ((i + 1) * step + step / 2 - rx * 0.62, y - 3), 2, BONE)
+
+    def save(self, name, strength=2.0, grain=0.10):
+        fibre, blotch = noise(901, 170), noise(902, 11)
+        height = self.height
+        colors, normals = bytearray(), bytearray()
+        for y in range(SIZE):
+            up, down = ((y - 1) % SIZE) * SIZE, ((y + 1) % SIZE) * SIZE
+            for x in range(SIZE):
+                i = y * SIZE + x
+                k = 1.0 + (fibre[i] - 0.5) * grain * 2.2 + (blotch[i] - 0.5) * 0.28
+                r, g, b = self.color[i]
+                colors += bytes((int(clamp(r * k) * 255), int(clamp(g * k) * 255), int(clamp(b * k) * 255)))
+                nx = -(height[y * SIZE + (x + 1) % SIZE] - height[y * SIZE + (x - 1) % SIZE]) * strength \
+                     - (fibre[y * SIZE + (x + 1) % SIZE] - fibre[i]) * 0.35
+                ny = -(height[down + x] - height[up + x]) * strength - (fibre[down + x] - fibre[i]) * 0.35
+                length = math.sqrt(nx * nx + ny * ny + 1)
+                normals += bytes((int((nx / length * 0.5 + 0.5) * 255), int((ny / length * 0.5 + 0.5) * 255),
+                                  int((1 / length * 0.5 + 0.5) * 255)))
+        half = SIZE // 2
+        shine = bytearray()
+        for y in range(half):
+            for x in range(half):
+                i = 2 * y * SIZE + 2 * x
+                v = int(clamp(self.shine[i]) * 255)
+                shine += bytes((v, v, v, int(clamp(self.mirror[i]) * 255)))
+        os.makedirs(OUT, exist_ok=True)
+        png(os.path.join(OUT, name + "_albedo.png"), SIZE, SIZE, 3, colors)
+        png(os.path.join(OUT, name + "_normal.png"), SIZE, SIZE, 3, normals)
+        png(os.path.join(OUT, name + "_spec.png"), half, half, 4, shine)
+        print("surface", name)
 
 
-def cracked(name, seed):
-    """Dry broken ground for the ruins, with pebbles and a few dark pools."""
-    plates = cells(seed, 6)
-    small = cells(seed + 20, 22, 1.0)
-    grain, fine, puddle = fbm(seed + 2, 5, 5), fbm(seed + 5, 64, 2), fbm(seed + 9, 3, 4)
-    tone = shades(seed + 1, 36, 0.55, 0.85)
-    albedo, height, spec = [], [], []
-    for i, (ident, border, _, _) in enumerate(plates):
-        value, hue, lift = tone[ident]
-        crack = smooth(0.002, 0.016, border)
-        _, pebble_border, dx, dy = small[i]
-        pebble = smooth(0.0, 0.012, pebble_border) if (small[i][0] * 37) % 11 == 0 else 0.0
-        pebble *= clamp(1 - (dx * dx + dy * dy) * 2600)
-        g = grain[i]
-        level = value * (0.65 + 0.7 * g) * (0.85 + 0.3 * fine[i]) * (0.3 + 0.7 * crack) + pebble * 0.18
-        water = smooth(0.62, 0.68, puddle[i])
-        h = crack * (0.8 + 0.6 * lift) + g * 1.8 + fine[i] * 0.2 + pebble * 0.7
-        if water:
-            h = h * (1 - water) + 1.4 * water
-        albedo.append((level * (1 + 0.04 * hue), level * 0.98, level * 0.94))
-        height.append(h)
-        spec.append((0.12 + 0.6 * water, 0.85 * water))
-    save(name, albedo, height, spec, 3.0)
+def puddles(sheet, count, rx, ry):
+    """Cut-out pools of glossy black ink, ringed in pale paper: where the floor mirrors the world."""
+    rng = sheet.rng
+    for _ in range(count):
+        x, y = rng.uniform(0, SIZE), rng.uniform(0, SIZE)
+        turn = rng.uniform(0, math.tau)
+        a, b = rng.uniform(*rx), rng.uniform(*ry)
+        shape = [(px + rng.uniform(-9, 9), py + rng.uniform(-9, 9)) for px, py in oval(x, y, a, b, 14, turn)]
+        sheet.paint(torn(grown(shape, 4), 2.0, rng), SAND, 0.9, 0.2, alpha=0.55, mirror=0.0)
+        sheet.paint(torn(shape, 2.0, rng), INK, 0.7, 0.9, mirror=1.0)
 
 
-def planks(name, seed, count, mirror):
-    rng = random.Random(seed)
-    joints = [rng.random() for _ in range(count)]
-    tone = shades(seed + 1, count * 2, 0.55, 0.92)
-    wobble = fbm(seed + 2, 4, 4)
-    fine = noise(seed + 3, 8, 192)
-    streak = noise(seed + 4, 3, 64)
-    wear = fbm(seed + 5, 4, 4)
-    albedo, height, spec = [], [], []
-    for y in range(SIZE):
-        v = y * count / SIZE
-        row = int(v)
-        across = v - row
-        for x in range(SIZE):
-            i = y * SIZE + x
-            u = x / SIZE
-            part = (u - joints[row]) % 1.0
-            value, hue, _ = tone[row * 2 + (part > 0.5)]
-            gap = smooth(0.0, 0.05, min(across, 1 - across)) * smooth(0.0, 0.006, min(part, abs(part - 0.5), 1 - part))
-            ring = 0.5 + 0.5 * math.sin((across * 5 + wobble[i] * 9 + row * 1.7) * 2.6)
-            level = value * (0.72 + 0.28 * ring ** 0.6 + 0.3 * (fine[i] - 0.5) + 0.25 * (streak[i] - 0.5))
-            level *= 0.8 + 0.4 * wear[i]
-            level *= 0.25 + 0.75 * gap
-            nail = 0.0
-            for end in (0.02, 0.48, 0.52, 0.98):
-                d = math.hypot((part - end) * SIZE, (across - 0.5) * SIZE / count)
-                if d < 5:
-                    nail = max(nail, 1 - d / 5)
-            albedo.append((level * (1.0 + 0.05 * hue) * (1 - 0.6 * nail), level * 0.74 * (1 - 0.6 * nail),
-                           level * 0.52 * (1 - 0.6 * nail)))
-            height.append(gap + ring * 0.12 + fine[i] * 0.12 + nail * 0.3)
-            spec.append((0.35 * gap + 0.3 * wear[i] + nail, mirror * gap * smooth(0.45, 0.7, wear[i])))
-    save(name, albedo, height, spec, 2.4)
+def slabs(sheet, cols, rows, colors, jitter=16, gap=5, prints=(), border=2.5, rim=None):
+    """A grid of irregular torn pieces."""
+    rng = sheet.rng
+    w, h = SIZE / cols, SIZE / rows
+    corners = [[(rng.uniform(-jitter, jitter), rng.uniform(-jitter, jitter)) for _ in range(cols)] for _ in range(rows)]
+
+    def at(i, j):
+        dx, dy = corners[j % rows][i % cols]
+        return i * w + dx, j * h + dy
+
+    for j in range(rows):
+        for i in range(cols):
+            quad = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]
+            quad = grown(quad, -gap)
+            p = (rng.choice(prints)(quad),) if prints else ()
+            sheet.cut(quad, rng.choice(colors), rng.uniform(0.9, 1.3), p, rim or mix(CHARCOAL, BONE, 0.35), border)
 
 
-def marble(name, seed, tiles):
-    warp, warp2, fine = fbm(seed, 3, 6), fbm(seed + 30, 5, 5), fbm(seed + 2, 48, 2)
-    tone = shades(seed + 1, tiles * tiles, 0.62, 0.88)
-    albedo, height, spec = [], [], []
-    for y in range(SIZE):
-        v = y * tiles / SIZE
-        for x in range(SIZE):
-            i = y * SIZE + x
-            u = x * tiles / SIZE
-            tx, ty = int(u), int(v)
-            value, hue, lift = tone[ty * tiles + tx]
-            edge = min(u - tx, tx + 1 - u, v - ty, ty + 1 - v)
-            joint = smooth(0.006, 0.022, edge)
-            flip = 1 if lift > 0.5 else -1
-            vein = abs(math.sin(((x + flip * y) / SIZE * 3 + warp[i] * 7 + lift * 5) * math.pi))
-            vein = (1 - vein) ** 9
-            thin = (1 - abs(math.sin((x * 2.0 / SIZE - y * 1.0 / SIZE + warp2[i] * 6) * math.pi * 2))) ** 14
-            level = value * (0.72 + 0.5 * warp[i]) * (0.95 + 0.1 * fine[i])
-            r, g, b = level * (1 + 0.04 * hue), level * 0.98, level * (1.04 - 0.03 * hue)
-            light = max(vein, thin * 0.6)
-            r, g, b = r + light * 0.3, g + light * 0.34, b + light * 0.45
-            gold = smooth(0.022, 0.014, edge) * smooth(0.006, 0.01, edge)
-            r, g, b = r * (0.3 + 0.7 * joint) + gold * 0.45, g * (0.3 + 0.7 * joint) + gold * 0.32, b * (0.3 + 0.7 * joint)
-            albedo.append((r, g, b))
-            height.append(joint * 0.8 + fine[i] * 0.02)
-            spec.append((0.6 * joint + 0.4 * light + gold, 0.55 * joint))
-    save(name, albedo, height, spec, 2.0)
+def flagstone(name):
+    """The raid's courtyard: torn slabs of charcoal card, printed, with pools of ink."""
+    s = Sheet(3)
+    prints = (
+        lambda q: halftone(CARD, 10.0, 0.0, 0.45, (1 / 190.0, 1 / 230.0)),
+        lambda q: halftone(SLATE, 8.0, 0.0, 0.3, (-1 / 170.0, 1 / 150.0)),
+        lambda q: hatch(CARD, 9, 2, 1, lambda x, y: (x * 3 + y * 7) % 260 < 110),
+        lambda q: (lambda x, y, c: c),
+    )
+    slabs(s, 4, 4, (CHARCOAL, CHARCOAL, mix(CHARCOAL, PLUM, 0.5), mix(CHARCOAL, SLATE, 0.6), mix(CHARCOAL, NIGHT, 0.5)),
+          26, 4, prints)
+    for _ in range(3):
+        x, y = s.rng.uniform(0, SIZE), s.rng.uniform(0, SIZE)
+        s.cut([(x, y), (x + 62, y + 8), (x + 54, y + 30), (x - 6, y + 24)], SAND, 1.6, (newsprint(CHARCOAL, 5),), BONE, 2)
+    puddles(s, 5, (34, 78), (20, 44))
+    s.save(name, 1.8)
 
 
-def books(name, seed):
-    """Shelves of books between wooden uprights: the wizard's study. Covers 2.4 m square."""
-    rng = random.Random(seed)
-    rows, posts = 5, 2
-    hues = [(0.62, 0.2, 0.18), (0.2, 0.34, 0.5), (0.24, 0.42, 0.28), (0.66, 0.5, 0.24), (0.4, 0.24, 0.46),
-            (0.45, 0.3, 0.2), (0.7, 0.64, 0.5)]
-    shelves = []
-    for _ in range(rows):
-        row, x = [None] * SIZE, 0
-        while x < SIZE:
-            w = rng.randint(9, 24)
-            if rng.random() < 0.07:
+def ashlar(name):
+    """High walls: courses of torn paper blocks, inked like a woodcut, bound by one iron chain."""
+    s = Sheet(17)
+    rng = s.rng
+    rows = 5
+    h = SIZE / rows
+    for row in range(rows):
+        x = rng.uniform(0, 90)
+        end = x + SIZE
+        while x < end - 30:
+            w = min(rng.uniform(110, 210), end - x)
+            quad = [(x + 4, row * h + rng.uniform(2, 9)), (x + w - 4, row * h + rng.uniform(2, 9)),
+                    (x + w - 6, row * h + h - rng.uniform(3, 8)), (x + 6, row * h + h - rng.uniform(3, 8))]
+            base = rng.choice((CHARCOAL, CHARCOAL, mix(CHARCOAL, PLUM, 0.55), SLATE, mix(CHARCOAL, NIGHT, 0.6)))
+            low = row * h + h * rng.uniform(0.55, 0.7)
+            prints = [hatch(INK, 8, 3, rng.choice((1, -1)), lambda px, py, low=low: py > low + (px * 7 % 13)),
+                      halftone(mix(base, BONE, 0.28), 9.0, 0.0, 0.3, (1 / 420.0, -1 / 140.0))]
+            s.cut(quad, base, rng.uniform(1.0, 1.5), prints, mix(CHARCOAL, BONE, 0.42), 2.5)
+            x += w
+    s.chain(h * 2.0, 6, 34, 16)
+    s.save(name, 2.0)
+
+
+def rubble(name):
+    """Ruins: a heap of ripped newsprint, black card and scorched scraps."""
+    s = Sheet(29, CARD)
+    rng = s.rng
+    for n in range(150):
+        x, y = (n % 12) * SIZE / 12 + rng.uniform(-25, 25), (n // 12) * SIZE / 12.5 + rng.uniform(-20, 20)
+        w, h = rng.uniform(45, 110), rng.uniform(30, 70)
+        t = rng.uniform(-0.6, 0.6)
+        c, sn = math.cos(t), math.sin(t)
+        quad = [(x + u * c - v * sn, y + u * sn + v * c) for u, v in
+                ((-w / 2, -h / 2), (w / 2, -h / 2 + rng.uniform(-9, 9)), (w / 2 - rng.uniform(0, 20), h / 2), (-w / 2, h / 2))]
+        kind = rng.random()
+        if kind < 0.10:
+            color, prints = mix(SAND, CHARCOAL, 0.45), [newsprint(CARD, n % 7)]
+        elif kind < 0.16:
+            color, prints = WINE, [halftone(INK, 8.0, 0.1, 0.45, (1 / 80.0, 1 / 90.0))]
+        elif kind < 0.55:
+            color, prints = CHARCOAL, [hatch(INK, 7, 2, rng.choice((1, -1)))]
+        else:
+            color, prints = rng.choice((CARD, CHARCOAL, mix(CHARCOAL, SLATE, 0.5))), \
+                [halftone(SLATE, 9.0, 0.0, 0.28, (1 / 100.0, 1 / 120.0))]
+        s.cut(quad, color, 0.6 + 1.2 * n / 150, prints, mix(CARD, BONE, 0.4), 2.0)
+    s.save(name, 1.4)
+
+
+def coping(name):
+    """Tops and plinths: bands of black iron with rivets, and a torn edge of bone paper."""
+    s = Sheet(41)
+    for row in range(2):
+        y = row * SIZE / 2
+        for col in range(2):
+            x = col * SIZE / 2 + row * 90
+            s.cut(box(x + 5, y + 14, SIZE / 2 - 10, SIZE / 2 - 30), CHARCOAL, 1.4,
+                  [halftone(CARD, 8.0, 0.05, 0.45, (0.0, 1 / 256.0)), hatch(SLATE, 23, 1, 2)], STEEL, 3, 1.0, shine=0.6)
+            for px in (30, SIZE / 2 - 30):
+                for py in (44, SIZE / 2 - 48):
+                    s.rivet(x + px, y + py, 10)
+        s.cut([(0, y - 6), (SIZE, y - 6), (SIZE, y + 7), (0, y + 7)], mix(BONE, SAND, 0.5), 1.9, border=0, rough=2.8)
+    s.save(name, 2.0, 0.07)
+
+
+def cracked(name):
+    """Weak Island: scorched sheets torn apart, the rose of old fire showing through the rips."""
+    s = Sheet(5, WINE)
+    s.paint(box(0, 0, SIZE, SIZE), WINE, 0.0, 0.05, (halftone(ROSE, 11.0, 0.0, 0.34, (1 / 128.0, 1 / 171.0)),))
+    prints = (
+        lambda q: hatch(INK, 8, 2, 1, lambda x, y: (x + y * 2) % 300 < 150),
+        lambda q: halftone(CARD, 9.0, 0.0, 0.46, (1 / 210.0, 1 / 160.0)),
+        lambda q: halftone(SLATE, 7.0, 0.0, 0.25, (1 / 130.0, -1 / 200.0)),
+    )
+    slabs(s, 5, 5, (CARD, CHARCOAL, CHARCOAL, mix(CHARCOAL, WINE, 0.35)), 34, 3, prints, 2.0, mix(WINE, SAND, 0.45))
+    puddles(s, 5, (28, 66), (18, 38))
+    s.save(name, 2.2)
+
+
+def planks(name):
+    """The study's floor: black boards cut as a linocut, the grain carved out in sand."""
+    s = Sheet(11)
+    rng = s.rng
+    count = 8
+    h = SIZE / count
+    wobble = noise(13, 6, 5)
+    for row in range(count):
+        base = rng.choice((CARD, mix(CARD, WINE, 0.35), CHARCOAL, mix(CARD, SAND, 0.16)))
+        carve = mix(base, SAND, rng.uniform(0.28, 0.45))
+        phase, knot = rng.uniform(0, 9), rng.uniform(0, SIZE)
+        joint = rng.uniform(0, SIZE)
+
+        def grain(x, y, c, row=row, carve=carve, phase=phase, knot=knot):
+            v = y - row * h
+            w = wobble[(y % SIZE) * SIZE + x % SIZE]
+            d = math.hypot(((x - knot + SIZE / 2) % SIZE - SIZE / 2) / 2.6, v - h / 2)
+            swirl = 26.0 * math.exp(-d * d / 500.0)
+            ring = math.sin((v + swirl + w * 34 + 5 * math.sin(x * math.tau * 2 / SIZE + phase)) * 0.62)
+            return carve if ring > 0.80 - 0.18 * math.sin(x * math.tau * 3 / SIZE + phase * 2) else c
+        for part in range(2):
+            x = joint + part * SIZE / 2
+            s.cut(box(x + 2, row * h + 2, SIZE / 2 - 4, h - 4), base, rng.uniform(0.9, 1.15), [grain], CARD, 1.0, 0.8,
+                  False, 0.3)
+            for px in (x + 14, x + SIZE / 2 - 14):
+                s.rivet(px, row * h + h / 2, 4)
+    for i in range(SIZE * SIZE):
+        if s.color[i] != INK:
+            s.mirror[i] = 0.35
+    s.save(name, 1.5)
+
+
+def marble(name):
+    """The Diamond's floor: harlequin lozenges of black and wine paper with gilt seams."""
+    s = Sheet(23, SAND, 0.6)
+    half = SIZE / 8
+    for j in range(8):
+        for i in range(4):
+            x, y = i * SIZE / 4 + (j % 2) * half, j * SIZE / 8
+            quad = grown([(x, y - SIZE / 8), (x + half, y), (x, y + SIZE / 8), (x - half, y)], -4)
+            if j % 2:
+                base = WINE if (i + j // 2) % 2 else mix(WINE, PLUM, 0.6)
+                prints = [halftone(mix(base, ROSE, 0.55), 10.0, 0.0, 0.36, (1 / 250.0, 1 / 180.0))]
+            else:
+                base = CARD if (i + j // 2) % 3 else NIGHT
+                prints = [hatch(mix(base, SLATE, 0.6), 9, 1, 1 if i % 2 else -1)]
+            s.paint(torn(quad, 1.4, s.rng), base, 1.0, 0.7, prints, mirror=0.75)
+    for j in range(4):
+        for i in range(2):
+            x, y = i * SIZE / 2 + 0.0, j * SIZE / 4
+            s.paint(oval(x, y, 9, 9, 4), BONE, 1.3, 1.0, mirror=0.3)
+    s.save(name, 1.6, 0.06)
+
+
+def crystal(name):
+    """The vault's walls: cut shards of dark paper, one edge of each catching ice or rose."""
+    s = Sheet(43)
+    rng = s.rng
+    cols, rows = 4, 4
+    w, h = SIZE / cols, SIZE / rows
+    pts = [[(i * w + rng.uniform(-44, 44) + (j % 2) * w / 2, j * h + rng.uniform(-34, 34)) for i in range(cols)]
+           for j in range(rows)]
+
+    def at(i, j):
+        x, y = pts[j % rows][i % cols]
+        return x + (i // cols) * SIZE, y + (j // rows) * SIZE
+
+    for j in range(rows):
+        for i in range(cols):
+            odd = j % 2
+            tris = ([at(i, j), at(i + 1, j), at(i + odd, j + 1)],
+                    [at(i + odd, j + 1), at(i + 1 + odd, j + 1), at(i + 1 - odd, j)])
+            if odd:
+                tris = ([at(i, j), at(i + 1, j), at(i + 1, j + 1)], [at(i, j), at(i + 1, j + 1), at(i, j + 1)])
+            for k, tri in enumerate(tris):
+                base = rng.choice((CARD, CARD, NIGHT, PLUM, CHARCOAL, mix(NIGHT, ICE, 0.18)))
+                prints = [rng.choice((halftone(INK, 9.0, 0.0, 0.48, (1 / 140.0, 1 / 110.0)),
+                                      hatch(mix(base, ICE, 0.22), 11, 1, rng.choice((1, -1))),
+                                      (lambda x, y, c: c)))]
+                face = grown(tri, -3)
+                s.paint(torn(face, 0.8, rng), base, 0.8 + rng.random() * 0.9, 0.6, prints)
+                s.line(face[0], face[1], 2.5, rng.choice((ICE, ICE, ROSE, SLATE)), 2.0, 0.9)
+    s.save(name, 1.6, 0.06)
+
+
+def books(name):
+    """The study's walls: shelves of books cut from card, on iron brackets."""
+    s = Sheet(31, CARD)
+    rng = s.rng
+    rows = 5
+    step = SIZE / rows
+    s.paint(box(0, 0, SIZE, SIZE), CARD, 0.0, 0.05, (hatch(INK, 6, 3, 1),))
+    covers = (WINE, CHARCOAL, NIGHT, PLUM, SLATE, mix(AMBER, WINE, 0.45), mix(SAND, CHARCOAL, 0.3), INK)
+    for row in range(rows):
+        base = (row + 1) * step - 16
+        x = rng.uniform(0, 30)
+        end = x + SIZE
+        while x < end - 18:
+            w = min(rng.uniform(14, 36), end - x)
+            if rng.random() < 0.08:
                 x += w
                 continue
-            book = (rng.choice(hues), rng.uniform(0.55, 0.92), x, w, rng.uniform(0.75, 1.15), rng.random())
-            for k in range(x, min(SIZE, x + w)):
-                row[k] = book
+            tall = rng.uniform(0.55, 0.92) * (step - 22)
+            lean = rng.uniform(-7, 7) if rng.random() < 0.25 else 0.0
+            color = rng.choice(covers)
+            quad = [(x + 2 + lean, base - tall), (x + w - 1 + lean, base - tall), (x + w - 1, base), (x + 2, base)]
+            s.cut(quad, color, 1.0 + rng.random() * 0.5,
+                  [halftone(mix(color, INK, 0.55), 7.0, 0.0, 0.46, (1 / (w + 1), 0.0))], mix(CARD, BONE, 0.45), 1.5, 0.9)
+            for band in (0.16, 0.8):
+                y = base - tall + tall * band
+                s.line((x + 4 + lean * (1 - band), y), (x + w - 3 + lean * (1 - band), y), 3, SAND if rng.random() < 0.7 else BONE)
             x += w
-        shelves.append(row)
-    grain = noise(seed + 2, 6, 160)
-    fine = fbm(seed + 3, 32, 3)
-    albedo, height, spec = [], [], []
-    step = SIZE / rows
-    for y in range(SIZE):
-        row = min(rows - 1, int(y / step))
-        down = y - row * step
-        for x in range(SIZE):
-            i = y * SIZE + x
-            post = x % (SIZE // posts)
-            board = down > step - 14
-            if board or post < 16:
-                level = 0.5 + 0.3 * grain[i if not board else (x * SIZE + y) % (SIZE * SIZE)]
-                edge = smooth(0, 4, step - down if board else min(post, 16 - post))
-                albedo.append((level * 0.9, level * 0.6, level * 0.38))
-                height.append(3.0 + edge * 0.8)
-                spec.append((0.4, 0.0))
-                continue
-            book = shelves[row][x]
-            top = (step - 14) * (1 - 0.82 * book[1]) if book else 0
-            if not book or down < top:
-                shade = 0.06 + 0.1 * fine[i]
-                albedo.append((shade, shade * 0.8, shade * 0.7))
-                height.append(0.0)
-                spec.append((0.05, 0.0))
-                continue
-            color, _, left, width, light, band = book
-            s = (x - left) / width
-            round_ = math.sqrt(max(0.0, 1 - (2 * s - 1) ** 2))
-            tall = (down - top) / (step - 14 - top)
-            gilt = 1.0 if (abs(tall - 0.14) < 0.022 or abs(tall - 0.82) < 0.022 or
-                           (band > 0.5 and abs(tall - 0.34) < 0.05 and 0.2 < s < 0.8)) else 0.0
-            level = light * (0.6 + 0.4 * round_) * (0.85 + 0.3 * fine[i])
-            albedo.append(tuple(c * level * (1 - gilt) + g * gilt * (0.5 + 0.5 * round_)
-                                for c, g in zip(color, (0.85, 0.68, 0.3))))
-            height.append(1.0 + round_ * 1.6)
-            spec.append((0.2 + gilt * 0.8, 0.0))
-    save(name, albedo, height, spec, 1.6)
+        s.cut(box(-8, base, SIZE + 16, 14), STEEL, 2.0, [halftone(CARD, 6.0, 0.1, 0.45, (0.0, 1 / 14.0))],
+              mix(STEEL, BONE, 0.3), 1.0, 0.8, shine=0.5)
+        for px in range(40, SIZE, 128):
+            s.rivet(px, base + 7, 5)
+    s.save(name, 1.5)
 
 
-def hedge(name, seed):
-    """Clipped yew: overlapping leaves."""
-    rng = random.Random(seed)
-    base = fbm(seed + 1, 6, 4)
-    albedo = [(0.05 + 0.08 * b, 0.09 + 0.13 * b, 0.07 + 0.08 * b) for b in base]
-    height = [b * 2.0 for b in base]
-    spec = [(0.05, 0.0)] * (SIZE * SIZE)
-    for n in range(3200):
-        cx, cy = rng.random() * SIZE, rng.random() * SIZE
-        angle = rng.random() * math.tau
-        length, width = rng.uniform(10, 17), rng.uniform(4.5, 7)
-        cos, sin = math.cos(angle), math.sin(angle)
-        depth = n / 3200
-        big = base[int(cy) * SIZE + int(cx)]
-        light = (0.45 + 0.55 * depth) * (0.55 + 0.9 * big) * rng.uniform(0.8, 1.15)
-        warm = rng.random()
-        reach = int(length) + 1
-        for dy in range(-reach, reach + 1):
-            for dx in range(-reach, reach + 1):
-                a, b = (dx * cos + dy * sin) / length, (-dx * sin + dy * cos) / width
-                d = a * a + b * b
-                if d >= 1:
-                    continue
-                i = ((int(cy) + dy) % SIZE) * SIZE + (int(cx) + dx) % SIZE
-                rib = max(0.0, 1 - abs(b) * 7)
-                level = light * (0.75 + 0.25 * (1 - d) + 0.2 * rib)
-                albedo[i] = (level * (0.2 + 0.16 * warm), level * 0.46, level * (0.3 - 0.1 * warm))
-                height[i] = depth * 3.0 + big * 2.0 + (1 - d) * 1.2 - rib * 0.3
-                spec[i] = (0.3 * (1 - d), 0.0)
-    save(name, albedo, height, spec, 1.1)
+def hedge(name):
+    """Low walls in the courtyard: layer upon layer of leaves cut from dark paper."""
+    s = Sheet(37)
+    rng = s.rng
+    greens = (CARD, (0.10, 0.16, 0.15), (0.14, 0.22, 0.20), NIGHT, (0.20, 0.27, 0.25))
+    for n in range(620):
+        x, y = rng.random() * SIZE, rng.random() * SIZE
+        a = rng.random() * math.tau
+        length, width = rng.uniform(22, 38), rng.uniform(9, 15)
+        c, sn = math.cos(a), math.sin(a)
+        leaf = [(x + u * c - v * sn, y + u * sn + v * c) for u, v in
+                ((-length, 0), (-length * 0.4, -width), (length * 0.35, -width * 0.8), (length, 0),
+                 (length * 0.35, width * 0.8), (-length * 0.4, width))]
+        depth = n / 620
+        color = mix(INK, rng.choice(greens), 0.45 + 0.55 * depth)
+        s.shadow(leaf, 4, 6, 0.5)
+        if rng.random() < 0.035:
+            color = mix(SAND, CARD, 0.35)
+        s.paint(grown(leaf, 1.6), mix(color, BONE, 0.3), depth * 2.0 + 0.4, 0.1)
+        s.paint(leaf, color, depth * 2.0 + 0.5, 0.1, (halftone(INK, 6.0, 0.0, 0.3, (c / (length * 2), sn / (length * 2))),))
+        s.line((x - length * c, y - length * sn), (x + length * 0.6 * c, y + length * 0.6 * sn), 1.6, mix(color, BONE, 0.28))
+    s.save(name, 1.0)
 
 
-def crystal(name, seed):
-    """Faceted dark stone with lit seams, for the Diamond's vault."""
-    big = cells(seed, 5, 1.0)
-    grain, fine = fbm(seed + 2, 6, 4), fbm(seed + 3, 48, 2)
-    tone = shades(seed + 1, 25, 0.45, 0.85)
-    tilt = random.Random(seed + 4)
-    slopes = [(tilt.uniform(-6, 6), tilt.uniform(-6, 6)) for _ in range(25)]
-    albedo, height, spec = [], [], []
-    for i, (ident, border, dx, dy) in enumerate(big):
-        value, hue, _ = tone[ident]
-        seam = smooth(0.004, 0.018, border)
-        level = value * (0.75 + 0.5 * grain[i]) * (0.92 + 0.16 * fine[i])
-        lit = 1 - seam
-        albedo.append((level * (0.92 + 0.1 * hue) * seam + lit * 0.45, level * 0.86 * seam + lit * 0.35,
-                       level * 1.08 * seam + lit * 0.8))
-        sx, sy = slopes[ident]
-        height.append(smooth(0.0, 0.05, border) * 1.2 + (dx * sx + dy * sy) * 1.4)
-        spec.append((0.7 * seam + lit, 0.25 * seam))
-    save(name, albedo, height, spec, 2.2)
+def carved(name):
+    """Columns: black card with torn bone pilasters, an iron band and a hanging chain."""
+    s = Sheet(47)
+    s.paint(box(0, 0, SIZE, SIZE), CARD, 0.0, 0.1, (halftone(CHARCOAL, 9.0, 0.1, 0.45, (0.0, 1 / SIZE)),))
+    step = SIZE / 4
+    for i in range(4):
+        x = i * step
+        s.cut(box(x + 22, -20, step - 44, SIZE + 40), CHARCOAL, 1.2, [hatch(INK, 8, 3, 1, lambda px, py, x=x: (px - x) > 70)],
+              mix(CHARCOAL, BONE, 0.5), 3, 2.6, shadow=False)
+        s.line((x + 44, 0), (x + 44, SIZE), 3, SLATE, 1.5)
+    for y in (SIZE * 0.5,):
+        s.cut(box(-10, y - 34, SIZE + 20, 68), INK, 1.9, [halftone(CHARCOAL, 7.0, 0.05, 0.45, (0.0, 1 / 68.0))],
+              STEEL, 5, 1.0, shine=0.6)
+        for i in range(8):
+            s.rivet(i * SIZE / 8 + 32, y, 9)
+    for k in range(7):
+        ly = SIZE * 0.5 + 40 + k * 26
+        if k % 2:
+            s.line((step, ly - 16), (step, ly + 16), 10, STEEL, 2.6, 0.7)
+        else:
+            s.link(step, ly, 14, 22, 0.0, 6)
+    s.cut([(step * 3 - 24, 20), (step * 3 + 26, 26), (step * 3 + 20, 170), (step * 3, 148), (step * 3 - 22, 176)], WINE, 1.8,
+          [halftone(ROSE, 9.0, 0.0, 0.32, (0.0, 1 / 170.0))], SAND, 2.5)
+    s.save(name, 2.0)
 
 
-def carved(name, seed):
-    """Fluted column stone with a band every metre and a half."""
-    grain, fine = fbm(seed, 5, 5), fbm(seed + 1, 64, 2)
-    albedo, height, spec = [], [], []
-    for y in range(SIZE):
-        v = y / SIZE
-        for x in range(SIZE):
-            i = y * SIZE + x
-            u = x / SIZE
-            flute = abs(math.sin(u * math.pi * 7)) ** 0.6
-            band = smooth(0.11, 0.095, abs(v - 0.5))
-            stud = clamp(1 - math.hypot((u * 7) % 1 - 0.5, (v - 0.5) * 7) * 3.2) * band
-            groove = smooth(0.006, 0.012, abs(abs(v - 0.5) - 0.075))
-            h = flute * (1 - band) + band * 1.3 * groove + stud * 0.8 + grain[i] * 0.5
-            level = (0.5 + 0.4 * grain[i]) * (0.9 + 0.2 * fine[i]) * (0.72 + 0.28 * max(flute, band)) * (0.6 + 0.4 * groove)
-            albedo.append((level, level * 0.98, level * 0.97))
-            height.append(h)
-            spec.append((0.25 + 0.3 * stud + 0.2 * band, 0.0))
-    save(name, albedo, height, spec, 3.0)
-
-
-SURFACES = {
-    "flagstone": lambda: stonework("flagstone", 3, 6, 4, 0.35, 0.9, moss=0.5),
-    "ashlar": lambda: stonework("ashlar", 17, 5, 3, 0.45, 0.0, moss=0.35),
-    "rubble": lambda: stonework("rubble", 29, 7, 4, 1.0, 0.0, joint=0.006, bevel=0.035),
-    "coping": lambda: stonework("coping", 41, 3, 2, 0.3, 0.0),
-    "cracked": lambda: cracked("cracked", 5),
-    "planks": lambda: planks("planks", 11, 10, 0.45),
-    "marble": lambda: marble("marble", 23, 3),
-    "books": lambda: books("books", 31),
-    "hedge": lambda: hedge("hedge", 37),
-    "crystal": lambda: crystal("crystal", 43),
-    "carved": lambda: carved("carved", 47),
-}
+SURFACES = {f.__name__: (lambda f=f: f(f.__name__)) for f in
+            (flagstone, ashlar, rubble, coping, cracked, planks, marble, books, hedge, crystal, carved)}
 
 
 def main(names=None):
-    os.makedirs(OUT, exist_ok=True)
     for name in names or SURFACES:
         SURFACES[name]()
 

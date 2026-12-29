@@ -1,8 +1,8 @@
 {
     "color": {
-        "r": 0.5,
-        "g": 0.44,
-        "b": 0.6,
+        "r": 0.84,
+        "g": 0.8,
+        "b": 0.96,
         "a": 1.0
     },
     "isLit": 1,
@@ -10,8 +10,8 @@
     "normal": "game/stealth/textures/surfaces/crystal_normal.png",
     "specular": "game/stealth/textures/surfaces/crystal_spec.png",
     "hasNormal": 1,
-    "specIntensity": 0.4,
+    "specIntensity": 0.3,
     "specPower": 40.0,
-    "tiling": 0.35,
-    "wetness": 0.15
+    "tiling": 0.3,
+    "wetness": 0.2
 }

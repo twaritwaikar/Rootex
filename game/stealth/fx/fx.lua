@@ -678,6 +678,20 @@ function Fx:clear()
 	end
 end
 
+-- Effekseer reads an effect and its textures the first time it is played. Done under the opening
+-- card (far below the floor, stopped at once) rather than in the middle of the first fight.
+function Fx:prewarm()
+	if not RTX.VFX then
+		return
+	end
+	for _, name in ipairs({ "break", "crit", "eclipse", "hurt", "impact", "parry", "snuff", "spell_cast", "spell_hit" }) do
+		local handle = RTX.VFX.PlayEffect(EFFEKSEER .. name .. ".efkefc", 0, -100, 0, 0.1, 1)
+		if handle and handle >= 0 then
+			RTX.VFX.StopEffect(handle)
+		end
+	end
+end
+
 -- Slows or freezes (0) the Effekseer layers still playing
 function Fx:effectSpeed(speed)
 	for _, handle in ipairs(playing) do

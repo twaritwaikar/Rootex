@@ -32,3 +32,44 @@ public:
 	void bindToPS(bool enabled);
 	void unbindFromPS();
 };
+
+/// Shadow maps of a few static lamps, each looking straight down with a wide field of view,
+/// which covers the floor and the characters around a lamp post far more cheaply than a cube map
+class LampShadowMaps
+{
+public:
+	/// Size of each lamp's tile; four of them share one texture (comparison samples of arrays need a newer shader model)
+	static constexpr unsigned int RESOLUTION = 1024;
+	static constexpr unsigned int COUNT = 4;
+
+private:
+	Microsoft::WRL::ComPtr<ID3D11DepthStencilView> m_DSV;
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_SRV;
+	Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_RasterizerState;
+	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_DepthStencilState;
+public:
+	LampShadowMaps();
+
+	/// Makes a lamp's tile the only render target, clearing all tiles for the first. Restore with ShadowMap::end()
+	void begin(unsigned int slot);
+	ID3D11ShaderResourceView* getSRV() const { return m_SRV.Get(); }
+};
+
+/// Half resolution colour and depth of the scene mirrored in the floor plane y = 0
+class PlanarReflection
+{
+	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_RTV;
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_SRV;
+	Microsoft::WRL::ComPtr<ID3D11DepthStencilView> m_DSV;
+	Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_RasterizerState;
+	D3D11_VIEWPORT m_Viewport = {};
+	int m_Width = 0;
+	int m_Height = 0;
+
+public:
+	PlanarReflection();
+
+	/// Follows the size of the window, clears the target and draws into it with the winding of a mirror
+	void begin(int windowWidth, int windowHeight);
+	ID3D11ShaderResourceView* getSRV() const { return m_SRV.Get(); }
+};

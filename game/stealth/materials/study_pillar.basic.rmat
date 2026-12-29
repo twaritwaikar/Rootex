@@ -1,8 +1,8 @@
 {
     "color": {
-        "r": 0.6,
-        "g": 0.46,
-        "b": 0.44,
+        "r": 0.92,
+        "g": 0.76,
+        "b": 0.76,
         "a": 1.0
     },
     "isLit": 1,
@@ -10,8 +10,8 @@
     "normal": "game/stealth/textures/surfaces/carved_normal.png",
     "specular": "game/stealth/textures/surfaces/carved_spec.png",
     "hasNormal": 1,
-    "specIntensity": 0.3,
+    "specIntensity": 0.2,
     "specPower": 40.0,
-    "tiling": 0.7,
+    "tiling": 0.6,
     "wetness": 0.0
 }

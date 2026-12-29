@@ -60,7 +60,7 @@ local function sight(warden, player)
 	end
 	local fx, fz = World.forward(warden.yaw)
 	if World.raycast(warden.x + fx * 0.4, Settings.eyeHeight, warden.z + fz * 0.4,
-		player.x, Config.player.chestHeight, player.z) then
+		player.x, player.height or Config.player.chestHeight, player.z) then
 		return nil
 	end
 	return distance
@@ -142,7 +142,9 @@ function Wardens.update(list, player, dt)
 		else
 			local seen = sight(warden, player)
 			local dx, dz = player.x - warden.x, player.z - warden.z
-			local heard = player.running and math.sqrt(dx * dx + dz * dz) < Settings.hearRadius
+			local away = math.sqrt(dx * dx + dz * dz)
+			local heard = player.running and away < Settings.hearRadius
+			local stepped = player.walking and away < Settings.stepRadius
 			if warden.chasing then
 				engaged = chase(warden, player, seen or heard, dt) or engaged
 			else
@@ -155,11 +157,13 @@ function Wardens.update(list, player, dt)
 					warden.suspicion = warden.suspicion + Settings.fillRate * (0.4 + 1.6 * closeness) * lit * dt
 				elseif heard then
 					warden.suspicion = warden.suspicion + Settings.hearRate * dt
+				elseif stepped then
+					warden.suspicion = warden.suspicion + Settings.stepRate * dt
 				else
 					warden.suspicion = warden.suspicion - Settings.drainRate * dt
 				end
 				warden.suspicion = World.clamp(warden.suspicion, 0, 1)
-				if seen or heard then
+				if seen or heard or stepped then
 					warden.lastX, warden.lastZ = player.x, player.z
 				end
 

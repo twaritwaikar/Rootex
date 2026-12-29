@@ -29,6 +29,9 @@ local TOGGLES = {
 	{ "godMode", "HP and AP stay full", false },
 	{ "effects", "Particles and screen effects", true },
 	{ "shake", "Camera shake", true },
+	{ "stylise", "Collage look (post process)", true },
+	{ "reflections", "Floor reflections", true },
+	{ "lampShadows", "Lamp shadows", true },
 	{ "spots", "Show combat spots", false },
 }
 local ACTIONS = {
@@ -138,6 +141,15 @@ function Debug:apply()
 		self.values[spec[1]] = value
 	end
 	self:applyDetection()
+	self:applyRender()
+end
+
+-- The renderer's switches live in scripts/post.lua
+function Debug:applyRender()
+	PostFx = PostFx or { enabled = true, jolt = 0 }
+	PostFx.stylise = self.values.stylise
+	PostFx.reflections = self.values.reflections
+	PostFx.lampShadows = self.values.lampShadows
 end
 
 function Debug:applyDetection()
@@ -359,6 +371,7 @@ function Debug:flip(spec)
 	if id == "unseen" then
 		self:applyDetection()
 	end
+	self:applyRender()
 	self:remember(id, self.values[id], spec[3])
 end
 

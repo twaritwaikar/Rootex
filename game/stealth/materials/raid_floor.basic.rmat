@@ -1,8 +1,8 @@
 {
     "color": {
-        "r": 0.56,
-        "g": 0.54,
-        "b": 0.6,
+        "r": 0.82,
+        "g": 0.8,
+        "b": 0.84,
         "a": 1.0
     },
     "isLit": 1,
@@ -10,8 +10,8 @@
     "normal": "game/stealth/textures/surfaces/flagstone_normal.png",
     "specular": "game/stealth/textures/surfaces/flagstone_spec.png",
     "hasNormal": 1,
-    "specIntensity": 0.25,
+    "specIntensity": 0.2,
     "specPower": 40.0,
-    "tiling": 0.25,
-    "wetness": 0.9
+    "tiling": 0.22,
+    "wetness": 1.0
 }

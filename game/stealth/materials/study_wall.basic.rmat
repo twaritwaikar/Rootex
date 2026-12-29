@@ -1,8 +1,8 @@
 {
     "color": {
-        "r": 0.82,
-        "g": 0.74,
-        "b": 0.8,
+        "r": 0.9,
+        "g": 0.82,
+        "b": 0.84,
         "a": 1.0
     },
     "isLit": 1,
@@ -10,7 +10,7 @@
     "normal": "game/stealth/textures/surfaces/books_normal.png",
     "specular": "game/stealth/textures/surfaces/books_spec.png",
     "hasNormal": 1,
-    "specIntensity": 0.3,
+    "specIntensity": 0.2,
     "specPower": 40.0,
     "tiling": 0.4167,
     "wetness": 0.0

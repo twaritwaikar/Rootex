@@ -624,6 +624,14 @@ public:
 	}
 };
 
+/// Register b0 of the custom post processing shaders
+struct CustomPostProcessParams
+{
+	Vector4 grade; // style, combat, impact, grain
+	Vector4 camera; // projection x and y scale, near and far plane
+	Vector4 extra; // stylise strength
+};
+
 Variant CustomPostProcess::loadRTVAndSRV(const Event* event)
 {
 	RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
@@ -638,7 +646,7 @@ CustomPostProcess::CustomPostProcess(const String& path)
 
 	loadRTVAndSRV(nullptr);
 
-	m_ParamsCB = RenderingDevice::GetSingleton()->createBuffer<Vector4>(Vector4(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
+	m_ParamsCB = RenderingDevice::GetSingleton()->createBuffer<CustomPostProcessParams>(CustomPostProcessParams(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 
 	s_BufferFormat.push(VertexBufferElement::Type::FloatFloatFloat, "POSITION", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
 	s_BufferFormat.push(VertexBufferElement::Type::FloatFloatFloat, "NORMAL", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
@@ -663,10 +671,16 @@ void CustomPostProcess::draw(CameraComponent* camera, ID3D11ShaderResourceView*&
 		RenderingDevice::GetSingleton()->setRTV(m_CacheRTV.Get());
 
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> texture = nextSource;
-		ID3D11ShaderResourceView* textures[1] = { texture.Get() };
-		RenderingDevice::GetSingleton()->setPSSRV(0, 1, textures);
+		// The scene, its depth and the stencil, which is 2 where an animated character was drawn
+		ID3D11ShaderResourceView* textures[3] = { texture.Get(), RenderingDevice::GetSingleton()->getDepthSSRV().Get(), RenderingDevice::GetSingleton()->getStencilSRV().Get() };
+		RenderingDevice::GetSingleton()->setPSSRV(0, 3, textures);
 
-		RenderingDevice::GetSingleton()->editBuffer<Vector4>(Vector4(postProcessingDetails.gradeStyle, postProcessingDetails.gradeCombat, postProcessingDetails.gradeImpact, postProcessingDetails.gradeGrain), m_ParamsCB.Get());
+		const Matrix& projection = camera->getProjectionMatrix();
+		CustomPostProcessParams params;
+		params.grade = Vector4(postProcessingDetails.gradeStyle, postProcessingDetails.gradeCombat, postProcessingDetails.gradeImpact, postProcessingDetails.gradeGrain);
+		params.camera = Vector4(projection._11, projection._22, projection._43 / projection._33, projection._43 / (projection._33 + 1.0f));
+		params.extra = Vector4(postProcessingDetails.gradeStylise, 0.0f, 0.0f, 0.0f);
+		RenderingDevice::GetSingleton()->editBuffer<CustomPostProcessParams>(params, m_ParamsCB.Get());
 		RenderingDevice::GetSingleton()->setPSCB(0, 1, m_ParamsCB.GetAddressOf());
 
 		shader->bind();
@@ -674,6 +688,10 @@ void CustomPostProcess::draw(CameraComponent* camera, ID3D11ShaderResourceView*&
 		RenderingDevice::GetSingleton()->setInputLayout(nullptr);
 		RenderingDevice::GetSingleton()->setPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		RenderingDevice::GetSingleton()->draw(3, 0);
+
+		// The depth buffer is written again next frame
+		ID3D11ShaderResourceView* none[3] = {};
+		RenderingDevice::GetSingleton()->setPSSRV(0, 3, none);
 
 		nextSource = m_CacheSRV.Get();
 	}

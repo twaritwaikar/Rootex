@@ -45,6 +45,10 @@ class RenderSystem : public System
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_ShadowPerCameraVSCB;
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_ShadowPSCB;
 
+	Ptr<LampShadowMaps> m_LampShadows;
+	Ptr<PlanarReflection> m_Reflection;
+	Microsoft::WRL::ComPtr<ID3D11Buffer> m_WorldFxPSCB;
+
 	bool m_IsFrustumCullingEnabled;
 	/// World space planes of the camera frustum, normals pointing inwards
 	Vector4 m_FrustumPlanes[6];
@@ -59,6 +63,9 @@ class RenderSystem : public System
 	void renderPassRender(float deltaMilliseconds, RenderPass renderPass);
 	void renderShadowPass(float deltaMilliseconds, const DirectionalShadow& shadow);
 	void setShadowPSBinds(const Optional<DirectionalShadow>& shadow);
+	void renderDepthCasters(float deltaMilliseconds, const Vector3* skipAround);
+	/// Fills the lamp shadow maps and the mirrored image, and hands both to the pixel shaders
+	void renderWorldFx(float deltaMilliseconds, float fogStart, float fogEnd);
 	void updateFrustumPlanes();
 	bool isOutsideFrustum(TransformComponent* transform) const;
 

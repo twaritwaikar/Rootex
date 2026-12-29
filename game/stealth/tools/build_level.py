@@ -26,6 +26,8 @@ PLAYER_FBX = "game/assets/models/player/player.fbx"
 PLAYER_MATERIAL = "game/assets/materials/player/Akai_MAT.anim.rmat"
 PLAYER_TEXTURES = "game/assets/models/player/textures/"
 CUBE = "rootex/assets/cube.obj"
+CUTOUT_MODELS = BASE + "/models/cutouts"
+cutouts = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cutouts.py"))
 CUBE_MATERIAL = "rootex/assets/materials/default.basic.rmat"
 MODEL_SCALE = 0.9
 BOSS_SCALE = 1.3
@@ -78,32 +80,36 @@ MAX_LAMPS = 16
 MAX_WARDENS = 8
 
 # The sky's horizon, which distant scenery fades into (shaders/night_sky_pixel_shader.hlsl)
-HORIZON = (0.135, 0.118, 0.255)
+HORIZON = (0.085, 0.040, 0.075)
 
-# Surface of each part of a chapter: (texture, tint, repeats per metre, puddles/polish, shine)
+# Surface of each part of a chapter: (texture, tint, repeats per metre, puddles/polish, shine).
+# The textures carry the colour (tools/gen_textures.py); the tints only lean each chapter one way.
 THEMES = {
     "raid": {
-        "floor": ("flagstone", (0.56, 0.54, 0.60), 0.25, 0.9, 0.25),
-        "wall": ("ashlar", (0.54, 0.52, 0.62), 0.4, 0.0, 0.2),
-        "low": ("hedge", (0.90, 0.95, 1.10), 0.6, 0.0, 0.3),
-        "pillar": ("carved", (0.62, 0.60, 0.70), 0.7, 0.0, 0.2),
+        "floor": ("flagstone", (0.82, 0.80, 0.84), 0.22, 1.0, 0.2),
+        "wall": ("ashlar", (0.86, 0.82, 0.88), 0.34, 0.0, 0.15),
+        "low": ("hedge", (0.95, 0.95, 1.0), 0.6, 0.0, 0.15),
+        "pillar": ("carved", (0.92, 0.88, 0.92), 0.6, 0.0, 0.2),
     },
     "study": {
-        "floor": ("planks", (0.66, 0.56, 0.60), 0.4, 0.55, 0.35),
-        "wall": ("books", (0.82, 0.74, 0.80), 1 / 2.4, 0.0, 0.3),
-        "pillar": ("carved", (0.60, 0.46, 0.44), 0.7, 0.0, 0.3),
+        "floor": ("planks", (0.90, 0.80, 0.78), 0.34, 0.7, 0.3),
+        "wall": ("books", (0.90, 0.82, 0.84), 1 / 2.4, 0.0, 0.2),
+        "pillar": ("carved", (0.92, 0.76, 0.76), 0.6, 0.0, 0.2),
     },
     "ch3_weak_island": {
-        "floor": ("cracked", (0.58, 0.48, 0.48), 0.22, 0.85, 0.2),
-        "wall": ("rubble", (0.55, 0.44, 0.44), 0.4, 0.0, 0.15),
-        "pillar": ("rubble", (0.62, 0.50, 0.48), 0.6, 0.0, 0.15),
+        "floor": ("cracked", (0.88, 0.76, 0.74), 0.22, 1.0, 0.2),
+        "wall": ("rubble", (0.90, 0.76, 0.76), 0.34, 0.0, 0.1),
+        "pillar": ("rubble", (0.96, 0.82, 0.78), 0.6, 0.0, 0.1),
     },
     "ch4_diamond": {
-        "floor": ("marble", (0.40, 0.36, 0.55), 1 / 3.0, 0.8, 0.5),
-        "wall": ("crystal", (0.50, 0.44, 0.60), 0.35, 0.15, 0.4),
-        "pillar": ("marble", (0.50, 0.42, 0.62), 0.6, 0.0, 0.5),
+        "floor": ("marble", (0.66, 0.62, 0.78), 1 / 3.0, 0.9, 0.35),
+        "wall": ("crystal", (0.84, 0.80, 0.96), 0.3, 0.2, 0.3),
+        "pillar": ("marble", (0.78, 0.66, 0.84), 0.55, 0.0, 0.35),
     },
 }
+
+# The key light of each chapter, warmed away from plain moonlight: it casts the long moving shadows
+MOONS = {1: (0.64, 0.50, 0.74), 2: (0.74, 0.48, 0.60), 3: (0.82, 0.46, 0.44), 4: (0.60, 0.42, 0.84)}
 
 # Outline light which keeps each kind of character readable against the night
 HERO_RIM = (0.45, 0.64, 1.0, 0.55)
@@ -367,6 +373,19 @@ def build_scene(level):
         children.append(cube("Diamond", (x, 1.45, z), (0.55, 0.55, 0.55), "wardstone", yaw=math.pi / 4, shadows=False))
         children.append(point_light("DiamondGlow", (x, 2.0, z + 0.6), (0.5, 0.85, 1.0), 1.4, 4.0))
 
+    def cut_out(entity, mesh, pos, yaw, size, material):
+        children.append(scene(entity, {
+            "TransformComponent": transform(pos, yaw, 0.0, size),
+            "ModelComponent": {
+                "resFile": "%s/%s.obj" % (CUTOUT_MODELS, mesh),
+                "materialOverrides": {CUBE_MATERIAL: "%s/%s.basic.rmat" % (MATERIALS, material)},
+                "castShadows": False,
+                "affectingStaticLights": [],
+            },
+        }))
+
+    cutouts["place"](level, cut_out)
+
     start = (level["start"][0], 0, level["start"][1])
     player_model = character("PlayerModel", MATERIALS + "/hero.anim.rmat")
     player_model["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
@@ -434,11 +453,11 @@ def build_scene(level):
     children.append(scene("Moonlight", {
         "TransformComponent": moon,
         "DirectionalLightComponent": {
-            "diffuseColor": color(*ambience["moon_color"]),
-            "ambientColor": color(*(round(c * 0.30, 3) for c in ambience["moon_color"])),
-            "diffuseIntensity": round(ambience["moon_strength"] * 1.25, 3),
+            "diffuseColor": color(*MOONS[level["chapter"]]),
+            "ambientColor": color(*(round(c * 0.26, 3) for c in MOONS[level["chapter"]])),
+            "diffuseIntensity": round(ambience["moon_strength"] * 2.1, 3),
             "castShadows": True,
-            "shadowStrength": 0.8,
+            "shadowStrength": 0.92,
             "shadowDistance": 40.0,
         },
     }))
@@ -617,7 +636,7 @@ def post_processing(chapter):
     details = {"is" + name: False for name in ("GodRays", "ASSAO", "Sepia", "Monochrome", "GaussianBlur", "ToneMap")}
     details.update({
         "isPostProcessing": True, "isBloom": True, "isFXAA": True,
-        "gradeStyle": chapter, "gradeCombat": 0.0, "gradeImpact": 0.0, "gradeGrain": 0.022,
+        "gradeStyle": chapter, "gradeStylise": 1.0, "isPlanarReflections": True, "isLampShadows": True, "gradeCombat": 0.0, "gradeImpact": 0.0, "gradeGrain": 0.022,
         "bloomThreshold": 0.66, "bloomSize": 3.5, "bloomBrightness": 1.0, "bloomValue": 1.7, "bloomBase": 1.02,
         "bloomSaturation": 1.05, "bloomBaseSaturation": 1.0, "gaussianBlurMultiplier": 1.0,
         "toneMapExposure": 0.0, "toneMapOperator": 0, "toneMapTransferFunction": 0, "toneMapWhiteNits": 200.0,
@@ -632,8 +651,8 @@ def post_processing(chapter):
 def night_dds(size=128):
     """A small cube map of the sky in shaders/night_sky_pixel_shader.hlsl, for reflections."""
     rng = random.Random(11)
-    worlds = [((0.30, 0.30, -0.91), 0.135, (150, 100, 130)), ((-0.46, 0.43, -0.78), 0.046, (130, 185, 200)),
-              ((-0.70, 0.22, 0.68), 0.075, (140, 65, 60))]
+    worlds = [((0.30, 0.33, -0.91), 0.15, (210, 176, 118)), ((-0.58, 0.46, -0.67), 0.055, (190, 50, 76)),
+              ((-0.70, 0.30, 0.65), 0.085, (132, 40, 50))]
     worlds = [([c / math.sqrt(sum(d * d for d in centre)) for c in centre], radius, rgb)
               for centre, radius, rgb in worlds]
     faces = [
@@ -649,10 +668,10 @@ def night_dds(size=128):
                 length = math.sqrt(sum(c * c for c in d))
                 d = [c / length for c in d]
                 up = max(d[1], 0.0) ** 0.45
-                rgb = [255 * (h + (z - h) * up) for h, z in zip(HORIZON, (0.022, 0.026, 0.080))]
+                rgb = [255 * (h + (z - h) * up) for h, z in zip(HORIZON, (0.012, 0.008, 0.018))]
                 across = 0.55 * d[0] + 0.62 * d[1] + 0.56 * d[2]
                 mist = math.exp(-across * across * 11) * 30
-                rgb = [rgb[0] + mist, rgb[1] + mist * 0.7, rgb[2] + mist * 1.6]
+                rgb = [rgb[0] + mist * 0.8, rgb[1] + mist * 0.3, rgb[2] + mist * 0.7]
                 if d[1] > 0.02 and rng.random() < 0.006:
                     rgb = [rng.uniform(100, 220)] * 3
                 for centre, radius, tint in worlds:
@@ -692,11 +711,14 @@ def main():
     if not os.path.isdir(os.path.join(ROOT, SURFACES)):
         runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen_textures.py"))["main"]()
     write(TEXTURES + "/night.dds", night_dds())
+    cutouts["write"](write, CUTOUT_MODELS)
     materials = {
         "iron": dict(basic_material((0.12, 0.11, 0.14)), specIntensity=0.7, specPower=40.0),
         "door": surface_material(("planks", (0.50, 0.32, 0.22), 0.8, 0.0, 0.3)),
         "wardstone": basic_material((0.35, 0.80, 0.95), lit=False),
     }
+    for name, rgb in cutouts["MATERIALS"].items():
+        materials[name] = basic_material(rgb, lit=False)
     for level in levels:
         name, ambience = level["id"], level["ambience"]
         theme = THEMES[name]
