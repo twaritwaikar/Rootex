@@ -16,6 +16,8 @@ return {
 		maxPitch = 0.35,
 		wallMargin = 0.3,
 	},
+	-- Ground speed (m/s) at which the feet of each clip stay planted when played at normal rate
+	stride = { walk = 1.5, run = 3.2 },
 	-- Added to the yaw of character models, in case a model faces the other way (use math.pi)
 	modelYawOffset = 0.0,
 	light = {

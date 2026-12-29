@@ -47,6 +47,18 @@ UISystem::UISystem()
 {
 	m_Binder.bind(RootexEvents::UISystemEnableDebugger, this, &UISystem::enableDebugger);
 	m_Binder.bind(RootexEvents::UISystemDisableDebugger, this, &UISystem::disableDebugger);
+	m_Binder.bind(RootexEvents::WindowResized, this, &UISystem::windowResized);
+}
+
+Variant UISystem::windowResized(const Event* event)
+{
+	// Documents are laid out against the context, so it has to follow the window
+	if (m_Context)
+	{
+		const Vector2& newSize = Extract<Vector2>(event->getData());
+		m_Context->SetDimensions(Rml::Vector2i(newSize.x, newSize.y));
+	}
+	return true;
 }
 
 Variant UISystem::enableDebugger(const Event* event)

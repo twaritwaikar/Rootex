@@ -88,7 +88,11 @@ end
 function Raid:animatePlayer(name)
 	if self.player.animation ~= name then
 		self.player.animation = name
-		self.actors.PlayerModel.animatedModel:setAnimation("Armature|" .. name)
+		local model = self.actors.PlayerModel.animatedModel
+		model:setAnimation("Armature|" .. name)
+		-- Play the steps at the pace the player actually covers ground
+		local speed = Config.player[name .. "Speed"]
+		model:setSpeedMultiplier(speed and speed / Config.stride[name] or 1)
 	end
 end
 
@@ -290,6 +294,10 @@ function Raid:update(entity, delta)
 		end
 	elseif self.state == "play" then
 		self:updatePlay(dt)
+		if self.state == "cutscene" then
+			-- Reaching the goal has just placed the camera for the capture
+			return
+		end
 	elseif self.state == "caught" then
 		self.timer = self.timer - dt
 		if self.timer <= 0 then

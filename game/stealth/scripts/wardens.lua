@@ -8,6 +8,7 @@ local function animate(warden, name)
 	if warden.animation ~= name then
 		warden.animation = name
 		warden.model.animatedModel:setAnimation("Armature|" .. name)
+		warden.model.animatedModel:setSpeedMultiplier(name == "walk" and Settings.walkSpeed / Config.stride.walk or 1)
 	end
 end
 

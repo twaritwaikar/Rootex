@@ -616,6 +616,7 @@ void LuaInterpreter::registerTypes()
 		animatedModelComponent["play"] = &AnimatedModelComponent::play;
 		animatedModelComponent["stop"] = &AnimatedModelComponent::stop;
 		animatedModelComponent["setPlaying"] = &AnimatedModelComponent::setPlaying;
+		animatedModelComponent["setSpeedMultiplier"] = &AnimatedModelComponent::setSpeedMultiplier;
 	}
 	{
 		sol::usertype<ParticleEffectComponent> particleEffectComponent = rootex.new_usertype<ParticleEffectComponent>(

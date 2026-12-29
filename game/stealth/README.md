@@ -29,7 +29,8 @@ the distance. Very close in front counts as seen even in the dark. A full alert 
 - `scripts/config.lua`: gameplay tuning.
 - `tools/build_level.py`: layout, lamps, patrols, lights and materials. Run it after editing to
   regenerate the scene, `scripts/level.lua`, `materials/` and `textures/`. Don't hand-edit those.
-  Its key bindings are repeated in `game/game.app.json`.
+  Its key bindings live in the
+  scene the script generates.
 - `scripts/raid.lua` (flow, player, camera), `wardens.lua`, `world.lua` (collision, sight, light),
   `story.lua` (text), `ui/hud.rml`.
 

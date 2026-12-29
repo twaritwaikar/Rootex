@@ -1,92 +1,37 @@
 #include "animation.h"
 
+/// Finds the two keyframes around `time` and how far between them it lies.
+/// Times outside the track are held at the first or last keyframe.
+template <class Keyframe>
+static float findKeyframes(const Vector<Keyframe>& keys, float time, size_t& from, size_t& to)
+{
+	to = 0;
+	while (to + 1 < keys.size() && keys[to].m_Time < time)
+	{
+		to++;
+	}
+	from = to > 0 ? to - 1 : 0;
+
+	float timeBetween = keys[to].m_Time - keys[from].m_Time;
+	return timeBetween > 0.0f ? std::clamp((time - keys[from].m_Time) / timeBetween, 0.0f, 1.0f) : 0.0f;
+}
+
 Matrix BoneAnimation::interpolate(float time)
 {
-	if (time <= getStartTime())
-	{
-		Matrix transform = DirectX::XMMatrixAffineTransformation(
-		    m_Scaling[0].m_Scaling,
-		    Vector4::Zero,
-		    m_Rotation[0].m_Rotation,
-		    m_Translation[0].m_Translation);
-		return transform;
-	}
+	size_t from = 0;
+	size_t to = 0;
 
-	else if (time >= getEndTime())
-	{
-		Matrix transform = DirectX::XMMatrixAffineTransformation(
-		    m_Scaling.back().m_Scaling,
-		    Vector4::Zero,
-		    m_Rotation.back().m_Rotation,
-		    m_Translation.back().m_Translation);
-		return transform;
-	}
+	float lerpFactor = findKeyframes(m_Scaling, time, from, to);
+	Vector3 scaling = Vector3::Lerp(m_Scaling[from].m_Scaling, m_Scaling[to].m_Scaling, lerpFactor);
 
-	unsigned int index = m_Scaling.size();
-	for (unsigned int i = 1; i < m_Scaling.size(); i++)
-	{
-		if (m_Scaling[i].m_Time >= time)
-		{
-			index = i;
-			break;
-		}
-	}
-
-	Vector3 scaling = Vector3::Zero;
-	float timeSinceMostRecentKeyframe = time - m_Scaling[index - 1].m_Time;
-	float timeBetween = m_Scaling[index].m_Time - m_Scaling[index - 1].m_Time;
-	float lerpFactor = timeSinceMostRecentKeyframe / timeBetween;
-
-	scaling = Vector3::Lerp(
-	    m_Scaling[index - 1].m_Scaling,
-	    m_Scaling[index].m_Scaling,
-	    lerpFactor);
-
-	index = m_Rotation.size();
-	for (unsigned int i = 1; i < m_Rotation.size(); i++)
-	{
-		if (m_Rotation[i].m_Time >= time)
-		{
-			index = i;
-			break;
-		}
-	}
-
-	Quaternion rotation = Quaternion::Identity;
-	timeSinceMostRecentKeyframe = time - m_Rotation[index - 1].m_Time;
-	timeBetween = m_Rotation[index].m_Time - m_Rotation[index - 1].m_Time;
-	lerpFactor = timeSinceMostRecentKeyframe / timeBetween;
-
-	rotation = Quaternion::Slerp(
-	    m_Rotation[index - 1].m_Rotation,
-	    m_Rotation[index].m_Rotation,
-	    lerpFactor);
+	lerpFactor = findKeyframes(m_Rotation, time, from, to);
+	Quaternion rotation = Quaternion::Slerp(m_Rotation[from].m_Rotation, m_Rotation[to].m_Rotation, lerpFactor);
 	rotation.Normalize();
 
-	index = m_Translation.size();
-	for (unsigned int i = 1; i < m_Translation.size(); i++)
-	{
-		index = i;
-		break;
-	}
+	lerpFactor = findKeyframes(m_Translation, time, from, to);
+	Vector3 translation = Vector3::Lerp(m_Translation[from].m_Translation, m_Translation[to].m_Translation, lerpFactor);
 
-	Vector3 translation = Vector3::Zero;
-	timeSinceMostRecentKeyframe = time - m_Translation[index - 1].m_Time;
-	timeBetween = m_Translation[index].m_Time - m_Translation[index - 1].m_Time;
-	lerpFactor = timeSinceMostRecentKeyframe / timeBetween;
-
-	translation = Vector3::Lerp(
-	    m_Translation[index - 1].m_Translation,
-	    m_Translation[index].m_Translation,
-	    lerpFactor);
-
-	Matrix transform = DirectX::XMMatrixAffineTransformation(
-	    scaling,
-	    Vector4::Zero,
-	    rotation,
-	    translation);
-
-	return transform;
+	return DirectX::XMMatrixAffineTransformation(scaling, Vector4::Zero, rotation, translation);
 }
 
 float BoneAnimation::getStartTime() const

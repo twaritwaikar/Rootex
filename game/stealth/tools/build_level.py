@@ -321,7 +321,7 @@ def build_scene():
 
 
 def input_bindings():
-    """Keyboard bindings, shared with game/game.app.json. Codes are gainput::Key values."""
+    """Keyboard bindings. Codes are gainput::Key values."""
     keys = [
         ("RaidForward", 87), ("RaidLeft", 65), ("RaidBack", 83), ("RaidRight", 68),
         ("RaidRun", 129), ("RaidRunRight", 137), ("RaidStrike", 69), ("RaidRestart", 82),

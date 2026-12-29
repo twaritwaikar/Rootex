@@ -16,7 +16,7 @@
         #visfill { background-color: #f0b35a; }
         #alertfill { background-color: #e0485a; }
         #status { font-size: 28px; }
-        #objective { position: absolute; right: 32px; top: 28px; width: 420px; text-align: right; }
+        #objective { position: absolute; left: 50%; right: 32px; top: 28px; text-align: right; }
         #hint { position: absolute; left: 32px; bottom: 28px; width: 90%; font-size: 18px; color: #9aa3c4; }
         #prompt { position: absolute; left: 25%; width: 50%; bottom: 18%; text-align: center; font-size: 30px; }
         .panel {
