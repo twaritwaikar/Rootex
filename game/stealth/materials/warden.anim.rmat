@@ -1,0 +1,14 @@
+{
+    "color": {
+        "r": 0.45,
+        "g": 0.85,
+        "b": 0.75,
+        "a": 1.0
+    },
+    "diffuse": "game/assets/models/player/textures/akai_diffuse.png",
+    "normal": "game/assets/models/player/textures/akai_normal.png",
+    "hasNormal": 1,
+    "isLit": 1,
+    "specIntensity": 0.2,
+    "specPower": 100.0
+}
