@@ -1,11 +1,17 @@
 {
     "color": {
-        "r": 0.33,
-        "g": 0.27,
-        "b": 0.38,
+        "r": 0.82,
+        "g": 0.74,
+        "b": 0.8,
         "a": 1.0
     },
     "isLit": 1,
-    "specIntensity": 0.08,
-    "specPower": 30.0
+    "diffuse": "game/stealth/textures/surfaces/books_albedo.png",
+    "normal": "game/stealth/textures/surfaces/books_normal.png",
+    "specular": "game/stealth/textures/surfaces/books_spec.png",
+    "hasNormal": 1,
+    "specIntensity": 0.3,
+    "specPower": 40.0,
+    "tiling": 0.4167,
+    "wetness": 0.0
 }

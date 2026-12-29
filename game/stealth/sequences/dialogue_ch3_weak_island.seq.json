@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "markers": { "name": 5, "finale": 6, "reach": 1, "rematch": 2, "shadow": 3, "start": 0, "wake": 4 },
+  "clips": [
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "start",
+      "hold": true,
+      "params": { "speaker": "Tamsin", "line": "Halt. No one passes. The Diamond says no one.", "next": "reach" }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "reach",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "Quick, child. Give them something the Diamond cannot fake.",
+        "choices": [
+          { "text": "\"You owe me a rematch in this yard.\"", "next": "rematch" },
+          { "text": "\"Look down, Tamsin. You have a shadow.\"", "next": "shadow" }
+        ]
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "rematch",
+      "hold": true,
+      "params": {
+        "speaker": "Tamsin",
+        "line": "You never once beat me... I let you think you nearly did.",
+        "next": "wake"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "shadow",
+      "hold": true,
+      "params": { "speaker": "Tamsin", "line": "A shadow. Vampires cast none. Then what have I been?", "next": "wake" }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "wake",
+      "hold": true,
+      "params": {
+        "speaker": "Tamsin",
+        "line": "It's you. The night the grounds burned, I saw who led them.",
+        "next": "name"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "name",
+      "hold": true,
+      "params": {
+        "speaker": "Tamsin",
+        "line": "He carried the Diamond. He called himself Balthazar.",
+        "next": "finale"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "finale",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "Mogambo wore another name, once. Come, both of you. We take that stone."
+      }
+    }
+  ]
+}

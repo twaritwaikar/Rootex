@@ -5,102 +5,106 @@
         rmlui:LoadFontFace("game/stealth/ui/fonts/Teko-SemiBold.ttf")
     </script>
     <style>
-        body { font-family: Teko Light; font-size: 29px; color: #e6dfd0; width: 100%; height: 100%; }
+        body { font-family: Teko Light; font-size: 29px; color: #ece6da; width: 100%; height: 100%; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
         .group { display: none; left: 0px; top: 0px; transform-origin: 0px 0px; }
         .t { white-space: nowrap; }
-        .ink { image-color: #171a2ef2; }
+        .ink { image-color: #0c0b0df2; }
         .motif { decorator: image(img/motif_ward.png); }
 
         #vig, #dim, #flash, #hurtvig { display: none; left: 0px; top: 0px; }
-        #dim { background-color: #0b0c16ec; }
-        #flash { background-color: #e6dfd0; }
-        #vig { image-color: #0b0c16a0; }
+        #dim { background-color: #030304ec; }
+        #flash { background-color: #ece6da; }
+        #vig { image-color: #030304a0; }
         #hurtvig { image-color: #ff4d6d; }
 
         /* enemy cards */
         #enemies { width: 560px; height: 420px; }
         .card { display: none; width: 560px; height: 128px; left: 0px; }
         .ename { left: 76px; top: 10px; font-size: 50px; }
-        .etag { left: 420px; top: 20px; font-size: 24px; color: #9a9bb3; }
+        .etag { left: 420px; top: 20px; font-size: 24px; color: #9d958d; }
         .ehpnum { left: 406px; top: 58px; width: 110px; text-align: right; font-size: 32px; line-height: 32px; }
-        .track { background-color: #282c47; }
+        .track { background-color: #262226; }
         .elag, .ehp { left: 0px; top: 0px; height: 18px; }
-        .elag { background-color: #9a9bb3; }
+        .elag { background-color: #9d958d; }
         .ehp { background-color: #ff4d6d; }
         .ebrk { left: 0px; top: 0px; height: 8px; background-color: #ffb02e; }
         .broken { display: none; left: 300px; top: 92px; width: 190px; height: 34px; }
-        .broken .t { left: 0px; top: -2px; width: 190px; text-align: center; font-size: 37px; color: #171a2e; }
+        .broken .t { left: 0px; top: -2px; width: 190px; text-align: center; font-size: 37px; color: #0c0b0d; }
 
         /* player */
         #player { width: 700px; height: 280px; }
-        #pname { left: 62px; top: 50px; font-size: 58px; color: #e6dfd0; }
-        #plevel { left: 66px; top: 36px; font-size: 21px; color: #9a9bb3; }
-        #php { left: 290px; top: 14px; font-size: 132px; font-effect: outline(4px #0b0c16); }
-        #pmax { left: 468px; top: 82px; font-size: 40px; color: #9a9bb3; }
+        #pname { left: 62px; top: 50px; font-size: 58px; color: #ece6da; }
+        #plevel { left: 66px; top: 36px; font-size: 21px; color: #9d958d; }
+        #php { left: 290px; top: 14px; font-size: 132px; font-effect: outline(4px #030304); }
+        #pmax { left: 468px; top: 82px; font-size: 40px; color: #9d958d; }
         #ptrack { left: 62px; top: 132px; width: 460px; height: 24px; }
         #plag, #phpbar { left: 0px; top: 0px; height: 24px; }
-        #plag { background-color: #9a9bb3; }
-        #phpbar { background-color: #e6dfd0; }
+        #plag { background-color: #9d958d; }
+        #phpbar { background-color: #ece6da; }
         #aplabel { left: 62px; top: 176px; font-size: 53px; color: #c9a97a; }
 
         /* command menu */
-        #menu { width: 640px; height: 560px; }
-        .item { display: none; width: 480px; height: 70px; left: 100px; transform-origin: 100% 50%; }
+        /* it bursts out of the fighter: battle/ui.lua places every piece on screen */
+        #menu { left: 0px; top: 0px; width: 0px; height: 0px; }
+        .item { display: none; width: 480px; height: 70px; left: 0px; top: 0px; transform-origin: 0% 50%; }
+        .link { display: none; left: 0px; top: 0px; width: 256px; height: 64px; transform-origin: 0% 50%; }
+        #mchain { left: 0px; top: 0px; width: 100px; height: 20px; overflow: hidden; transform-origin: 0% 50%; }
+        .orbit { display: none; left: 0px; top: 0px; width: 46px; height: 46px; }
         .label { left: 74px; top: 10px; font-size: 50px; }
         .cost { left: 340px; top: 20px; width: 100px; text-align: right; font-size: 29px; }
-        #desc { width: 500px; height: 92px; left: 96px; }
+        #desc { width: 500px; height: 92px; left: 0px; top: 0px; transform-origin: 0% 0%; }
         #desctext { left: 34px; top: 16px; width: 440px; font-size: 26px; line-height: 34px; }
         #marker { width: 80px; height: 80px; }
 
         /* timing */
         #timing { width: 600px; height: 600px; }
-        #tname { left: 0px; top: 396px; width: 600px; text-align: center; font-size: 100px; font-effect: outline(5px #0b0c16); }
-        #tkey { left: 230px; top: 260px; width: 140px; text-align: center; font-size: 79px; font-effect: outline(4px #0b0c16); }
-        #tnow { left: 0px; top: 40px; width: 600px; text-align: center; font-size: 90px; color: #ffb02e; font-effect: outline(5px #0b0c16); }
-        #tbar { left: 100px; top: 494px; width: 400px; height: 20px; background-color: #0b0c16; }
+        #tname { left: 0px; top: 396px; width: 600px; text-align: center; font-size: 100px; font-effect: outline(5px #030304); }
+        #tkey { left: 230px; top: 260px; width: 140px; text-align: center; font-size: 79px; font-effect: outline(4px #030304); }
+        #tnow { left: 0px; top: 40px; width: 600px; text-align: center; font-size: 90px; color: #ffb02e; font-effect: outline(5px #030304); }
+        #tbar { left: 100px; top: 494px; width: 400px; height: 20px; background-color: #030304; }
         #twin { left: 0px; top: 0px; height: 20px; background-color: #ffb02e; }
-        #tneedle { left: 0px; top: -10px; width: 8px; height: 40px; background-color: #e6dfd0; }
+        #tneedle { left: 0px; top: -10px; width: 8px; height: 40px; background-color: #ece6da; }
 
         /* floating numbers */
         .dmg { display: none; width: 360px; height: 150px; }
-        .dnum { left: 0px; top: 24px; width: 360px; text-align: center; font-size: 111px; font-effect: outline(5px #0b0c16); }
-        .dtag { left: 0px; top: 0px; width: 360px; text-align: center; font-size: 40px; font-effect: outline(3px #0b0c16); }
+        .dnum { left: 0px; top: 24px; width: 360px; text-align: center; font-size: 111px; font-effect: outline(5px #030304); }
+        .dtag { left: 0px; top: 0px; width: 360px; text-align: center; font-size: 40px; font-effect: outline(3px #030304); }
 
         /* banners */
         #splash, #result { width: 1600px; height: 900px; }
         #turn { width: 700px; height: 130px; }
-        #turnmain { left: 60px; top: 14px; font-size: 90px; color: #e6dfd0; }
-        #turnsub { left: 66px; top: 96px; font-size: 24px; color: #e6dfd0; font-effect: outline(2px #0b0c16); }
+        #turnmain { left: 60px; top: 14px; font-size: 90px; color: #ece6da; }
+        #turnsub { left: 66px; top: 96px; font-size: 24px; color: #ece6da; font-effect: outline(2px #030304); }
         .layer { left: 0px; width: 1600px; text-align: center; }
         #s1, #s2, #s3 { top: 330px; font-size: 251px; }
-        #s1 { color: #7d86b8; }
+        #s1 { color: #645a5c; }
         #s2 { color: #ff4d6d; }
-        #s3 { color: #e6dfd0; font-effect: outline(8px #0b0c16); }
+        #s3 { color: #ece6da; font-effect: outline(8px #030304); }
         #r1, #r2, #r3 { top: 250px; font-size: 304px; }
-        #r1 { color: #7d86b8; }
+        #r1 { color: #645a5c; }
         #r2 { color: #ff4d6d; }
-        #r3 { color: #e6dfd0; font-effect: outline(9px #0b0c16); }
+        #r3 { color: #ece6da; font-effect: outline(9px #030304); }
         #rmotif.caught { decorator: image(img/motif_bars.png); }
         #rsubbox { left: 330px; top: 566px; width: 940px; height: 74px; }
         #rsubbg { left: 0px; top: 0px; width: 940px; height: 74px; }
-        #rsub { left: 0px; top: 16px; width: 940px; text-align: center; font-size: 48px; color: #e6dfd0; }
-        body.raid .ink { image-color: #171a2ef2; }
-        body.raid .solid { background-color: #171a2ef4; }
-        body.raid .track, body.raid .bar, body.raid .choice { background-color: #282c47; }
+        #rsub { left: 0px; top: 16px; width: 940px; text-align: center; font-size: 48px; color: #ece6da; }
+        body.raid .ink { image-color: #0c0b0df2; }
+        body.raid .solid { background-color: #0c0b0df4; }
+        body.raid .track, body.raid .bar, body.raid .choice { background-color: #262226; }
         body.raid .motif { decorator: image(img/motif_ward.png); }
-        body.study .ink { image-color: #1f182ff2; }
-        body.study .solid { background-color: #1f182ff4; }
-        body.study .track, body.study .bar, body.study .choice { background-color: #342a48; }
+        body.study .ink { image-color: #100a0df2; }
+        body.study .solid { background-color: #100a0df4; }
+        body.study .track, body.study .bar, body.study .choice { background-color: #2c2026; }
         body.study .motif { decorator: image(img/motif_pages.png); }
-        body.ch3_weak_island .ink { image-color: #13212df2; }
-        body.ch3_weak_island .solid { background-color: #13212df4; }
-        body.ch3_weak_island .track, body.ch3_weak_island .bar, body.ch3_weak_island .choice { background-color: #223743; }
+        body.ch3_weak_island .ink { image-color: #090d0cf2; }
+        body.ch3_weak_island .solid { background-color: #090d0cf4; }
+        body.ch3_weak_island .track, body.ch3_weak_island .bar, body.ch3_weak_island .choice { background-color: #1d2725; }
         body.ch3_weak_island .motif { decorator: image(img/motif_waves.png); }
-        body.ch4_diamond .ink { image-color: #27172af2; }
-        body.ch4_diamond .solid { background-color: #27172af4; }
-        body.ch4_diamond .track, body.ch4_diamond .bar, body.ch4_diamond .choice { background-color: #3d2741; }
+        body.ch4_diamond .ink { image-color: #120909f2; }
+        body.ch4_diamond .solid { background-color: #120909f4; }
+        body.ch4_diamond .track, body.ch4_diamond .bar, body.ch4_diamond .choice { background-color: #2f1d1e; }
         body.ch4_diamond .motif { decorator: image(img/motif_facets.png); }
     </style>
 </head>
@@ -108,9 +112,10 @@
 <img id="vig" src="img/vignette.png"/><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>
 <div id="enemies" class="group">
 <div class="card" id="e1">
-<img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#7d86b8;" id="e1back"/>
+<img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#645a5c;" id="e1back"/>
 <img src="img/shard_l.png" style="left:0px;top:0px;width:548px;height:112px;" class="ink"/>
-<div class="motif" style="left:180px;top:8px;width:340px;height:96px;image-color:#7d86b855;"></div>
+<img src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;image-color:#ece6da;"/>
+<div class="motif" style="left:180px;top:8px;width:340px;height:96px;image-color:#c9a97a20;"></div>
 <img src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;image-color:#ff4d6d;"/>
 <img src="img/diamond.png" style="left:27px;top:27px;width:24px;height:24px;" class="ink"/>
 <div class="t big ename" id="e1name"></div><div class="t mono etag" id="e1tag"></div>
@@ -120,9 +125,10 @@
 <div class="broken" id="e1broken"><img src="img/shard.png" style="left:0px;top:0px;width:190px;height:34px;image-color:#ffb02e;"/><div class="t big">BROKEN</div></div>
 </div>
 <div class="card" id="e2">
-<img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#7d86b8;" id="e2back"/>
+<img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#645a5c;" id="e2back"/>
 <img src="img/shard_l.png" style="left:0px;top:0px;width:548px;height:112px;" class="ink"/>
-<div class="motif" style="left:180px;top:8px;width:340px;height:96px;image-color:#7d86b855;"></div>
+<img src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;image-color:#ece6da;"/>
+<div class="motif" style="left:180px;top:8px;width:340px;height:96px;image-color:#c9a97a20;"></div>
 <img src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;image-color:#ff4d6d;"/>
 <img src="img/diamond.png" style="left:27px;top:27px;width:24px;height:24px;" class="ink"/>
 <div class="t big ename" id="e2name"></div><div class="t mono etag" id="e2tag"></div>
@@ -132,9 +138,10 @@
 <div class="broken" id="e2broken"><img src="img/shard.png" style="left:0px;top:0px;width:190px;height:34px;image-color:#ffb02e;"/><div class="t big">BROKEN</div></div>
 </div>
 <div class="card" id="e3">
-<img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#7d86b8;" id="e3back"/>
+<img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#645a5c;" id="e3back"/>
 <img src="img/shard_l.png" style="left:0px;top:0px;width:548px;height:112px;" class="ink"/>
-<div class="motif" style="left:180px;top:8px;width:340px;height:96px;image-color:#7d86b855;"></div>
+<img src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;image-color:#ece6da;"/>
+<div class="motif" style="left:180px;top:8px;width:340px;height:96px;image-color:#c9a97a20;"></div>
 <img src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;image-color:#ff4d6d;"/>
 <img src="img/diamond.png" style="left:27px;top:27px;width:24px;height:24px;" class="ink"/>
 <div class="t big ename" id="e3name"></div><div class="t mono etag" id="e3tag"></div>
@@ -145,104 +152,130 @@
 </div>
 </div>
 <div id="player" class="group">
-<img src="img/jag.png" style="left:0px;top:30px;width:600px;height:210px;image-color:#7d86b8;" id="pback"/>
+<img src="img/jag.png" style="left:0px;top:30px;width:600px;height:210px;image-color:#c9a97a;" id="pback"/>
 <img src="img/shard.png" style="left:8px;top:22px;width:580px;height:200px;" class="ink"/>
-<div class="motif" style="left:230px;top:34px;width:320px;height:174px;image-color:#7d86b870;"></div>
+<img src="img/shard_tex.png" style="left:8px;top:22px;width:580px;height:200px;image-color:#ece6da;"/>
+<div class="motif" style="left:230px;top:34px;width:320px;height:174px;image-color:#c9a97a24;"></div>
 <div class="t mono" id="plevel">// OPERATOR</div><div class="t big" id="pname"></div><div class="t big" id="php"></div><div class="t head" id="pmax"></div>
 <div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>
 <div class="t big" id="aplabel">AP</div>
-<img src="img/diamond.png" style="left:126px;top:174px;width:46px;height:46px;image-color:#282c47;" id="ap1"/>
-<img src="img/diamond.png" style="left:176px;top:174px;width:46px;height:46px;image-color:#282c47;" id="ap2"/>
-<img src="img/diamond.png" style="left:226px;top:174px;width:46px;height:46px;image-color:#282c47;" id="ap3"/>
-<img src="img/diamond.png" style="left:276px;top:174px;width:46px;height:46px;image-color:#282c47;" id="ap4"/>
-<img src="img/diamond.png" style="left:326px;top:174px;width:46px;height:46px;image-color:#282c47;" id="ap5"/>
-<img src="img/diamond.png" style="left:376px;top:174px;width:46px;height:46px;image-color:#282c47;" id="ap6"/>
-<img src="img/diamond.png" style="left:426px;top:174px;width:46px;height:46px;image-color:#282c47;" id="ap7"/>
-<img src="img/diamond.png" style="left:476px;top:174px;width:46px;height:46px;image-color:#282c47;" id="ap8"/>
+<img src="img/diamond.png" style="left:126px;top:174px;width:46px;height:46px;image-color:#262226;" id="ap1"/>
+<img src="img/diamond.png" style="left:176px;top:174px;width:46px;height:46px;image-color:#262226;" id="ap2"/>
+<img src="img/diamond.png" style="left:226px;top:174px;width:46px;height:46px;image-color:#262226;" id="ap3"/>
+<img src="img/diamond.png" style="left:276px;top:174px;width:46px;height:46px;image-color:#262226;" id="ap4"/>
+<img src="img/diamond.png" style="left:326px;top:174px;width:46px;height:46px;image-color:#262226;" id="ap5"/>
+<img src="img/diamond.png" style="left:376px;top:174px;width:46px;height:46px;image-color:#262226;" id="ap6"/>
+<img src="img/diamond.png" style="left:426px;top:174px;width:46px;height:46px;image-color:#262226;" id="ap7"/>
+<img src="img/diamond.png" style="left:476px;top:174px;width:46px;height:46px;image-color:#262226;" id="ap8"/>
 </div>
 <div id="menu" class="group">
-<img src="img/arrow.png" style="left:0px;top:0px;width:70px;height:70px;image-color:#ffb02e;" id="marker"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk1"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk2"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk3"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk4"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk5"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk6"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk7"/>
+<div id="mchain"><img src="img/chain.png" style="left:0px;top:0px;width:420px;height:20px;image-color:#c9a97a;"/></div>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o1"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o2"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o3"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o4"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o5"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o6"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o7"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o8"/>
 <div class="item" id="m1">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#0b0c16;" id="m1shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#171a2e;" id="m1bg"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#7d86b8;" id="m1ico"/>
+<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m1shadow"/>
+<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m1bg"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m1ico"/>
 <div class="t big label" id="m1label"></div><div class="t mono cost" id="m1cost"></div></div>
 <div class="item" id="m2">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#0b0c16;" id="m2shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#171a2e;" id="m2bg"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#7d86b8;" id="m2ico"/>
+<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m2shadow"/>
+<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m2bg"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m2ico"/>
 <div class="t big label" id="m2label"></div><div class="t mono cost" id="m2cost"></div></div>
 <div class="item" id="m3">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#0b0c16;" id="m3shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#171a2e;" id="m3bg"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#7d86b8;" id="m3ico"/>
+<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m3shadow"/>
+<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m3bg"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m3ico"/>
 <div class="t big label" id="m3label"></div><div class="t mono cost" id="m3cost"></div></div>
 <div class="item" id="m4">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#0b0c16;" id="m4shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#171a2e;" id="m4bg"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#7d86b8;" id="m4ico"/>
+<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m4shadow"/>
+<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m4bg"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m4ico"/>
 <div class="t big label" id="m4label"></div><div class="t mono cost" id="m4cost"></div></div>
 <div class="item" id="m5">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#0b0c16;" id="m5shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#171a2e;" id="m5bg"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#7d86b8;" id="m5ico"/>
+<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m5shadow"/>
+<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m5bg"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m5ico"/>
 <div class="t big label" id="m5label"></div><div class="t mono cost" id="m5cost"></div></div>
 <div class="item" id="m6">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#0b0c16;" id="m6shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#171a2e;" id="m6bg"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#7d86b8;" id="m6ico"/>
+<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m6shadow"/>
+<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m6bg"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m6ico"/>
 <div class="t big label" id="m6label"></div><div class="t mono cost" id="m6cost"></div></div>
 <div class="item" id="m7">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#0b0c16;" id="m7shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#171a2e;" id="m7bg"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#7d86b8;" id="m7ico"/>
+<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m7shadow"/>
+<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m7bg"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m7ico"/>
 <div class="t big label" id="m7label"></div><div class="t mono cost" id="m7cost"></div></div>
-<div id="desc"><img src="img/shard_l.png" style="left:8px;top:6px;width:500px;height:90px;image-color:#7d86b8;"/><img src="img/shard_l.png" style="left:0px;top:0px;width:500px;height:90px;" class="ink"/><div id="desctext" class="head"></div></div>
+<div id="desc"><img src="img/shard_l.png" style="left:8px;top:6px;width:500px;height:90px;image-color:#645a5c;"/><img src="img/shard_l.png" style="left:0px;top:0px;width:500px;height:90px;" class="ink"/><img src="img/shard_l_tex.png" style="left:0px;top:0px;width:500px;height:90px;image-color:#ece6da;"/><div id="desctext" class="head"></div></div>
 </div>
 <div id="timing" class="group">
 <img src="img/burst.png" style="left:40px;top:40px;width:520px;height:520px;image-color:#ffb02ec0;" id="tburst"/>
-<img src="img/ring_fat.png" style="left:172px;top:172px;width:256px;height:256px;image-color:#0b0c16d0;"/>
-<img src="img/ring.png" style="left:156px;top:156px;width:288px;height:288px;image-color:#e6dfd0;" id="ttarget"/>
-<img src="img/ring_fat.png" style="left:156px;top:156px;width:288px;height:288px;image-color:#e6dfd0;" id="tclose"/>
+<img src="img/ring_fat.png" style="left:172px;top:172px;width:256px;height:256px;image-color:#030304d0;"/>
+<img src="img/ring.png" style="left:156px;top:156px;width:288px;height:288px;image-color:#ece6da;" id="ttarget"/>
+<img src="img/ring_fat.png" style="left:156px;top:156px;width:288px;height:288px;image-color:#ece6da;" id="tclose"/>
 <div class="t big" id="tkey"></div><div class="t big" id="tname"></div><div class="t big" id="tnow">NOW!</div>
 <div id="tbar"><div id="twin"></div><div id="tneedle"></div></div></div>
-<div class="dmg group" id="d1"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d1bg"/><div class="t big dnum" id="d1num"></div><div class="t big dtag" id="d1tag"></div></div>
-<div class="dmg group" id="d2"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d2bg"/><div class="t big dnum" id="d2num"></div><div class="t big dtag" id="d2tag"></div></div>
-<div class="dmg group" id="d3"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d3bg"/><div class="t big dnum" id="d3num"></div><div class="t big dtag" id="d3tag"></div></div>
-<div class="dmg group" id="d4"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d4bg"/><div class="t big dnum" id="d4num"></div><div class="t big dtag" id="d4tag"></div></div>
-<div class="dmg group" id="d5"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d5bg"/><div class="t big dnum" id="d5num"></div><div class="t big dtag" id="d5tag"></div></div>
-<div class="dmg group" id="d6"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d6bg"/><div class="t big dnum" id="d6num"></div><div class="t big dtag" id="d6tag"></div></div>
-<div class="dmg group" id="d7"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d7bg"/><div class="t big dnum" id="d7num"></div><div class="t big dtag" id="d7tag"></div></div>
-<div class="dmg group" id="d8"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d8bg"/><div class="t big dnum" id="d8num"></div><div class="t big dtag" id="d8tag"></div></div>
-<div class="dmg group" id="d9"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d9bg"/><div class="t big dnum" id="d9num"></div><div class="t big dtag" id="d9tag"></div></div>
-<div class="dmg group" id="d10"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d10bg"/><div class="t big dnum" id="d10num"></div><div class="t big dtag" id="d10tag"></div></div>
-<div class="dmg group" id="d11"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d11bg"/><div class="t big dnum" id="d11num"></div><div class="t big dtag" id="d11tag"></div></div>
-<div class="dmg group" id="d12"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#171a2ec0;" id="d12bg"/><div class="t big dnum" id="d12num"></div><div class="t big dtag" id="d12tag"></div></div>
+<div class="dmg group" id="d1"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d1bg"/><div class="t big dnum" id="d1num"></div><div class="t big dtag" id="d1tag"></div></div>
+<div class="dmg group" id="d2"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d2bg"/><div class="t big dnum" id="d2num"></div><div class="t big dtag" id="d2tag"></div></div>
+<div class="dmg group" id="d3"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d3bg"/><div class="t big dnum" id="d3num"></div><div class="t big dtag" id="d3tag"></div></div>
+<div class="dmg group" id="d4"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d4bg"/><div class="t big dnum" id="d4num"></div><div class="t big dtag" id="d4tag"></div></div>
+<div class="dmg group" id="d5"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d5bg"/><div class="t big dnum" id="d5num"></div><div class="t big dtag" id="d5tag"></div></div>
+<div class="dmg group" id="d6"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d6bg"/><div class="t big dnum" id="d6num"></div><div class="t big dtag" id="d6tag"></div></div>
+<div class="dmg group" id="d7"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d7bg"/><div class="t big dnum" id="d7num"></div><div class="t big dtag" id="d7tag"></div></div>
+<div class="dmg group" id="d8"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d8bg"/><div class="t big dnum" id="d8num"></div><div class="t big dtag" id="d8tag"></div></div>
+<div class="dmg group" id="d9"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d9bg"/><div class="t big dnum" id="d9num"></div><div class="t big dtag" id="d9tag"></div></div>
+<div class="dmg group" id="d10"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d10bg"/><div class="t big dnum" id="d10num"></div><div class="t big dtag" id="d10tag"></div></div>
+<div class="dmg group" id="d11"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d11bg"/><div class="t big dnum" id="d11num"></div><div class="t big dtag" id="d11tag"></div></div>
+<div class="dmg group" id="d12"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d12bg"/><div class="t big dnum" id="d12num"></div><div class="t big dtag" id="d12tag"></div></div>
 <div id="turn" class="group">
 <img src="img/shard.png" style="left:-30px;top:18px;width:660px;height:112px;" class="ink"/>
-<img src="img/shard.png" style="left:-60px;top:4px;width:660px;height:100px;image-color:#7d86b8;" id="turnbg"/>
-<img src="img/hazard.png" style="left:0px;top:124px;width:512px;height:16px;image-color:#c9a97a;"/>
+<img src="img/shard_tex.png" style="left:-30px;top:18px;width:660px;height:112px;image-color:#ece6da;"/>
+<img src="img/shard.png" style="left:-60px;top:4px;width:660px;height:100px;image-color:#645a5c;" id="turnbg"/>
+<img src="img/chain.png" style="left:0px;top:122px;width:512px;height:24px;image-color:#c9a97a;"/>
 <div class="t big" id="turnmain"></div><div class="t mono" id="turnsub"></div></div>
 <div id="splash" class="group">
-<img src="img/burst.png" style="left:300px;top:-50px;width:1000px;height:1000px;image-color:#e6dfd048;" id="sburst"/>
+<img src="img/burst.png" style="left:300px;top:-50px;width:1000px;height:1000px;image-color:#ece6da48;" id="sburst"/>
 <img src="img/band.png" style="left:-300px;top:300px;width:2200px;height:300px;" class="ink" id="sband1"/>
 <img src="img/band.png" style="left:-300px;top:330px;width:2200px;height:240px;image-color:#ff4d6d;" id="sband2"/>
-<img src="img/slash.png" style="left:-100px;top:540px;width:1800px;height:90px;image-color:#e6dfd0;" id="sslash"/>
-<img src="img/glitch.png" style="left:200px;top:250px;width:500px;height:110px;image-color:#7d86b8;" id="sg1"/>
+<img src="img/tex_strip.png" style="left:-300px;top:390px;width:2200px;height:110px;image-color:#030304b0;" id="stex"/>
+<img src="img/slash.png" style="left:-100px;top:540px;width:1800px;height:90px;image-color:#ece6da;" id="sslash"/>
+<img src="img/glitch.png" style="left:200px;top:250px;width:500px;height:110px;image-color:#645a5c;" id="sg1"/>
 <img src="img/glitch.png" style="left:950px;top:550px;width:500px;height:110px;image-color:#ffb02e;" id="sg2"/>
 <div class="t big layer" id="s1"></div><div class="t big layer" id="s2"></div><div class="t big layer" id="s3"></div></div>
 <div id="result" class="group">
-<div class="motif" id="rmotif" style="left:-200px;top:-60px;width:2000px;height:1000px;image-color:#7d86b858;"></div>
-<img src="img/burst.png" style="left:250px;top:-100px;width:1100px;height:1100px;image-color:#e6dfd012;"/>
-<img src="img/band.png" style="left:-300px;top:200px;width:2200px;height:380px;image-color:#7d86b8;" id="rband1"/>
+<div class="motif" id="rmotif" style="left:-200px;top:-60px;width:2000px;height:1000px;image-color:#645a5c58;"></div>
+<img src="img/tex_panel.png" style="left:-200px;top:-60px;width:2000px;height:1000px;image-color:#ece6dac0;"/>
+<img src="img/burst.png" style="left:250px;top:-100px;width:1100px;height:1100px;image-color:#ece6da12;"/>
+<img src="img/band.png" style="left:-300px;top:200px;width:2200px;height:380px;image-color:#645a5c;" id="rband1"/>
 <img src="img/hazard.png" style="left:-100px;top:196px;width:1800px;height:26px;image-color:#ffb02e;" id="rhaz"/>
 <div class="t big layer" id="r1"></div><div class="t big layer" id="r2"></div><div class="t big layer" id="r3"></div>
-<div id="rsubbox"><img src="img/shard_l.png" style="left:0px;top:0px;width:940px;height:74px;" class="ink" id="rsubbg"/><div class="t head" id="rsub"></div></div></div>
-<img id="w1" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#171a2e;"/>
+<div id="rsubbox"><img src="img/shard_l.png" style="left:0px;top:0px;width:940px;height:74px;" class="ink" id="rsubbg"/><img src="img/shard_l_tex.png" style="left:0px;top:0px;width:940px;height:74px;image-color:#ece6da;"/><div class="t head" id="rsub"></div></div></div>
+<img id="w1" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#0c0b0d;"/>
 <img id="w2" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#ff4d6d;"/>
-<img id="w3" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#171a2e;"/>
-<img id="w4" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#7d86b8;"/>
-<img id="w5" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#171a2e;"/>
+<img id="w3" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#0c0b0d;"/>
+<img id="w4" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#645a5c;"/>
+<img id="w5" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#0c0b0d;"/>
 <div id="flash"></div>
 </body>
 </rml>

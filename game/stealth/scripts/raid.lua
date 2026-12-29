@@ -5,6 +5,9 @@ local Hud = dofile(folder .. "hud.lua")
 local Anim = dofile(folder .. "anim.lua")
 local View = dofile("game/stealth/battle/view.lua")
 local Modules = dofile(folder .. "modules.lua")
+local Beats = dofile("game/stealth/battle/beats.lua")
+Beats.register(dofile("game/stealth/battle/clips_story.lua"))
+local Debug = dofile(folder .. "debug.lua")
 -- The current chapter and the modules which read it, loaded once the scene's name is known
 local Level, World, Wardens
 
@@ -80,6 +83,50 @@ function Raid:setup(entity)
 	self.hud:text("objective", Level.objective)
 	self.hud:text("hint", EXPLORE_HINT)
 	self.state = "intro"
+	-- F1 or `: the debug panel
+	self.debug = Debug.attach(self, { config = Config, level = Level, world = World, wardens = Wardens }, entity)
+	self.card = self:story("card_" .. self.name)
+	local preview = os.getenv("RTX_SEQUENCE")
+	if preview then
+		self:previewSequence(preview:match("([^/\\]+)%.seq%.json$") or preview)
+	end
+end
+
+-- Story sequences stop at each card or line until the player answers. nil: there is no such file
+-- (or nothing in it waits), and the director shows the level's own text.
+function Raid:story(name)
+	local sequence = Beats.play(name, { director = self, hud = self.hud })
+	if sequence and not sequence:isHeld() then
+		sequence:stop()
+		return nil
+	end
+	return sequence
+end
+
+-- Starts the game at one sequence: RTX_SEQUENCE names its file. Restart (R) reads it again.
+function Raid:previewSequence(name)
+	if name:find("^card_") then
+		return
+	end
+	self.hud:show("card", false)
+	if name:find("^dialogue_") then
+		self:startCapture()
+	elseif name:find("^ending") then
+		for _, id in ipairs({ "topleft", "hint", "objective" }) do
+			self.hud:show(id, false)
+		end
+		self:showEnding(name)
+	elseif View.PREVIEW[name] then
+		local warden
+		if name ~= "intro_boss" then
+			warden = self.wardens[1]
+		end
+		self:startBattle(warden, "normal")
+		self.battleView:preview(name)
+	else
+		print("No preview for sequence " .. name)
+		self.state = "play"
+	end
 end
 
 function Raid:readKeys()
@@ -356,12 +403,26 @@ function Raid:startCapture()
 	self.hud:text("objective", "")
 	self.hud:show("dialogue", true)
 	self.state = "cutscene"
-	self:showNode("start")
+	self.talk = self:story("dialogue_" .. self.name)
+	if not self.talk then
+		self:showNode("start")
+	end
 end
 
 function Raid:showNode(name)
-	local node = Level.dialogue[name]
+	self:showLine(Level.dialogue[name])
+end
+
+-- node: speaker, line, next (a node, or a marker of the dialogue sequence), choices {text, next}
+function Raid:showLine(node)
 	self.node = node
+	-- A cue for each new line, another when someone else starts speaking: a sound, and a class on the
+	-- dialogue box. The class goes on a frame later, so that the style starts over on every line.
+	local changed = node.speaker ~= self.speaker
+	self.speaker = node.speaker
+	self.sfx:play(changed and "dialogue_speaker" or "dialogue_next")
+	self:lineClass(nil)
+	self.cue = changed and "speaker-change" or "line-change"
 	self.hud:text("speaker", node.speaker)
 	self.hud:text("line", node.line)
 	for i = 1, 2 do
@@ -377,25 +438,72 @@ function Raid:showNode(name)
 	self.hud:text("continue", footer)
 end
 
+function Raid:lineClass(name)
+	local box = self.hud.document:GetElementById("dialogue")
+	if box then
+		box:SetClass("line-change", name == "line-change")
+		box:SetClass("speaker-change", name == "speaker-change")
+	end
+end
+
+-- Card and dialogue text rolls out by itself: a press while it does only shows the rest
+function Raid:skipTyping(pressed)
+	-- only once per advance, so that text which never finishes can't hold the player
+	if pressed and not self.skipped and self.ui:typing() then
+		self.skipped = true
+		self.ui:finishTyping()
+		return true
+	end
+	if pressed then
+		self.skipped = false
+	end
+	return false
+end
+
 function Raid:updateCapture()
 	local node = self.node
+	if self:skipTyping(self:confirmed() or self:pressed("RaidChoice1") or self:pressed("RaidChoice2")) then
+		return
+	end
 	if node.choices then
 		for i = 1, 2 do
-			if self:pressed("RaidChoice" .. i) then
-				self:showNode(node.choices[i].next)
+			if node.choices[i] and self:pressed("RaidChoice" .. i) then
+				self:follow(node.choices[i].next)
 				return
 			end
 		end
 	elseif self:confirmed() then
 		if node.next then
-			self:showNode(node.next)
-		elseif Level.nextScene then
+			self:follow(node.next)
+			return
+		end
+		if self.talk then
+			self.talk:stop()
+			self.talk = nil
+		end
+		if Level.nextScene then
 			self:load(Level.nextScene)
 		else
-			self.hud:show("dialogue", false)
-			self.hud:show("ending", true)
-			self.state = "ending"
+			self:showEnding("ending_" .. self.name)
 		end
+	end
+end
+
+function Raid:follow(name)
+	if self.talk then
+		self.talk:jump(name)
+		self.talk:update(0)
+	else
+		self:showNode(name)
+	end
+end
+
+function Raid:showEnding(name)
+	self.state = "ending"
+	self.finale = self:story(name)
+	if not self.finale then
+		self.hud:show("dialogue", false)
+		self.hud:show("ending", true)
 	end
 end
 
@@ -419,7 +527,23 @@ function Raid:update(entity, delta)
 	end
 	local dt = math.min(delta / 1000, 0.05)
 	self:readKeys()
+	if self.debug then
+		dt = self.debug:update(dt)
+		if not dt then
+			return
+		end
+	end
 	self:updateModules(dt)
+	if self.cue then
+		self:lineClass(self.cue)
+		self.cue = nil
+	end
+	-- Story sequences run alongside; a finished or waiting one costs nothing
+	for _, key in ipairs({ "card", "talk", "finale" }) do
+		if self[key] and not self[key]:update(dt) then
+			self[key] = nil
+		end
+	end
 
 	if self:pressed("RaidEscape") then
 		self.wantMouse = not self.wantMouse
@@ -437,7 +561,11 @@ function Raid:update(entity, delta)
 				return
 			end
 		end
-		if self:confirmed() then
+		if self:confirmed() and not self:skipTyping(true) then
+			if self.card then
+				self.card:resume()
+				self.card:update(0)
+			end
 			self.hud:show("card", false)
 			self.state = "play"
 		end
@@ -454,7 +582,7 @@ function Raid:update(entity, delta)
 		self:updateCapture()
 		return
 	elseif self.state == "ending" then
-		if self:confirmed() then
+		if self:confirmed() and not self:skipTyping(true) then
 			self:load(Level.firstScene)
 		end
 		return

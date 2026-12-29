@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "$sound" } },
+    { "track": "vfx", "type": "fx", "at": 0, "params": { "role": "foe", "name": "$hitfx", "height": 1.15 } },
+    {
+      "track": "vfx",
+      "type": "fx",
+      "at": 0,
+      "params": { "role": "foe", "name": "slash", "dir": "forward", "height": 1.2 }
+    },
+    { "track": "foe", "type": "shudder", "at": 0, "when": "big", "params": { "role": "foe", "amount": 1 } },
+    { "track": "foe", "type": "shudder", "at": 0, "when": "!big", "params": { "role": "foe", "amount": 0.6 } },
+    {
+      "track": "foe move",
+      "type": "slide",
+      "at": 0,
+      "duration": 0.12,
+      "ease": "out",
+      "params": { "role": "foe", "distance": "$knock", "to": "recoil" }
+    },
+    {
+      "track": "foe lean",
+      "type": "lean",
+      "at": 0,
+      "duration": 0.6,
+      "when": "big",
+      "params": { "role": "foe", "angle": 0.5 }
+    },
+    {
+      "track": "foe lean",
+      "type": "lean",
+      "at": 0,
+      "duration": 0.35,
+      "when": "!big",
+      "params": { "role": "foe", "angle": 0.28 }
+    },
+    {
+      "track": "foe",
+      "type": "anim",
+      "at": 0,
+      "params": { "role": "foe", "clip": "hit", "fade": 0.06, "onlyIfExists": true, "speed": 1.6, "unlessDown": true }
+    },
+    {
+      "track": "foe move",
+      "type": "slide",
+      "at": 0.35,
+      "duration": 0.3,
+      "ease": "smooth",
+      "params": { "role": "foe", "to": "origin", "unlessDown": true }
+    },
+    { "track": "foe", "type": "stance", "at": 0.35, "params": { "role": "foe", "fade": 0.3 } },
+    {
+      "track": "ui",
+      "type": "number",
+      "at": 0,
+      "params": { "role": "foe", "amount": "$amount", "kind": "$kind" }
+    }
+  ]
+}

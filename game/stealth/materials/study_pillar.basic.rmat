@@ -1,11 +1,17 @@
 {
     "color": {
-        "r": 0.462,
-        "g": 0.378,
-        "b": 0.532,
+        "r": 0.6,
+        "g": 0.46,
+        "b": 0.44,
         "a": 1.0
     },
     "isLit": 1,
-    "specIntensity": 0.08,
-    "specPower": 30.0
+    "diffuse": "game/stealth/textures/surfaces/carved_albedo.png",
+    "normal": "game/stealth/textures/surfaces/carved_normal.png",
+    "specular": "game/stealth/textures/surfaces/carved_spec.png",
+    "hasNormal": 1,
+    "specIntensity": 0.3,
+    "specPower": 40.0,
+    "tiling": 0.7,
+    "wetness": 0.0
 }

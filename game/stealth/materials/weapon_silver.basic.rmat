@@ -1,0 +1,11 @@
+{
+    "color": {
+        "r": 0.78,
+        "g": 0.8,
+        "b": 0.86,
+        "a": 1.0
+    },
+    "isLit": 1,
+    "specIntensity": 1.0,
+    "specPower": 60.0
+}

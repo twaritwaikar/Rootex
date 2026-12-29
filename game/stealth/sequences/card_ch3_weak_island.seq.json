@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    {
+      "track": "card",
+      "type": "card",
+      "at": 0,
+      "hold": true,
+      "params": {
+        "title": "Weak Island",
+        "lines": [
+          "Weak Island, where you learned to hunt. Now it is ash and broken stone.",
+          "Ysolde says your old friend Tamsin stands guard at the far end.",
+          "\"The Diamond has them,\" she says. \"A voice they know may loosen it.\"",
+          "Stay out of the firelight. Put sentries to sleep; harm none of them."
+        ],
+        "objective": "Cross the ruined grounds and wake Tamsin among the sentries."
+      }
+    },
+    { "track": "card", "type": "card_hide", "at": 0, "params": {} }
+  ]
+}

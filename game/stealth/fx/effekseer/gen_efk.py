@@ -53,14 +53,43 @@ def textures():
     png("brush.png", 256, lambda u, v: (0.25 + 1.2 * n(u * 3 + 9, v * 22) * n(u * 7, v * 9 + 3))
         * min(1, (1 - abs(v)) * 3))
 
+    # Billowing smoke: warped noise, soft all round
     def smoke(u, v):
-        f = n(u * 3 + 20, v * 3 + 20) * 0.65 + n(u * 8, v * 8) * 0.35
-        return (1 - math.hypot(u, v) - (0.55 - f) * 0.9) * 2.2 * f
+        wu, wv = n(u * 2.2 + 5, v * 2.2 + 1) - 0.5, n(u * 2.2 + 31, v * 2.2 + 17) - 0.5
+        x, y = u + wu * 0.7, v + wv * 0.7
+        f = n(x * 3 + 20, y * 3 + 20) * 0.55 + n(x * 7, y * 7) * 0.3 + n(x * 15, y * 15) * 0.15
+        fall = max(0.0, 1 - math.hypot(u, v) ** 2)
+        return fall * fall * max(0.0, f - 0.25) * 2.6
 
-    png("smoke.png", 128, smoke)
+    png("smoke.png", 256, smoke)
 
-    # A jagged ray pointing up from the bottom edge
-    png("ray.png", 128, lambda u, v: (1 - abs(u) / max(0.02, (v + 1) / 2 * 0.8)) * 2.5 * min(1, (v + 1) * 1.5))
+    # A hot core with fine uneven rays, for the instant of contact
+    def flash(u, v):
+        r = math.hypot(u, v)
+        turn = (math.atan2(v, u) / (2 * math.pi)) % 1.0
+        ray = n(turn * 63.99, 3.0) ** 4 * n(turn * 23.0, 9.0) * 2.2
+        return math.exp(-r * r * 22) + ray * max(0.0, 1 - r) ** 1.6
+
+    png("flash.png", 256, flash)
+
+    # A broken chip of stone: a ragged, lopsided polygon
+    corners = [(0.0, 0.95), (0.9, 0.35), (1.9, 0.55), (2.7, 0.2), (3.6, 0.8), (4.4, 0.3), (5.3, 0.5)]
+
+    def chip(u, v):
+        angle = math.atan2(v, u) % (2 * math.pi)
+        pts = corners + [(corners[0][0] + 2 * math.pi, corners[0][1])]
+        for (a0, r0), (a1, r1) in zip(pts, pts[1:]):
+            if a0 <= angle <= a1:
+                p0 = (r0 * math.cos(a0), r0 * math.sin(a0))
+                p1 = (r1 * math.cos(a1), r1 * math.sin(a1))
+                d = (math.cos(angle), math.sin(angle))
+                e = (p1[0] - p0[0], p1[1] - p0[1])
+                edge = (p0[0] * e[1] - p0[1] * e[0]) / (d[0] * e[1] - d[1] * e[0])
+                return (edge - math.hypot(u, v)) * 24
+        return 0.0
+
+    png("debris.png", 64, chip)
+
 
 
 # Project files -----------------------------------------------------------------
@@ -80,10 +109,6 @@ def vec(name, x=0.0, y=0.0, z=0.0, sx=0.0, sy=0.0, sz=0.0):
 
 def rgba(name, c):
     return tag(name, *[tag(k, int(v)) for k, v in zip("RGBA", c)])
-
-
-def rgba_range(name, c):
-    return tag(name, *[rand(k, int(v)) for k, v in zip("RGBA", c)])
 
 
 def node(name, kind, life, count=1, every=1.0, start=0, color=(255, 255, 255, 255), color_end=None,
@@ -115,6 +140,9 @@ def node(name, kind, life, count=1, every=1.0, start=0, color=(255, 255, 255, 25
     if radius is not None:
         generation = tag("GenerationLocationValues", tag("EffectsRotation", "True"), tag("Type", 1),
                          tag("Sphere", rand("Radius", radius), rand("RotationX", 0, 180), rand("RotationY", 0, 180)))
+    # Sprites keep one colour and fade out: colour easing on a sprite exports to one which never draws
+    if kind == "sprite" and color_end is not None and color_end[3] == 0 and not fade_out:
+        fade_out = max(1, int(life * 0.7))
     renderer = tag("RendererCommonValues",
                    tag("ColorTexture", "textures/" + texture) if texture else None,
                    tag("AlphaBlend", 2 if additive else 1),
@@ -122,7 +150,6 @@ def node(name, kind, life, count=1, every=1.0, start=0, color=(255, 255, 255, 25
                    tag("ZWrite", "False"),
                    tag("FadeInType", 1) + tag("FadeIn", tag("Frame", fade_in)) if fade_in else None,
                    tag("FadeOutType", 1) + tag("FadeOut", tag("Frame", fade_out)) if fade_out else None)
-    end = color_end or color
     if kind == "sprite":
         corners = None
         if raise_quad:  # pivot at the bottom edge
@@ -130,8 +157,7 @@ def node(name, kind, life, count=1, every=1.0, start=0, color=(255, 255, 255, 25
                 tag("Position_Fixed_" + k, tag("X", x), tag("Y", y))
                 for k, x, y in (("LL", -0.5, 0), ("LR", 0.5, 0), ("UL", -0.5, 1), ("UR", 0.5, 1)))
         drawing = tag("DrawingValues", tag("Type", 2), tag("Sprite",
-                      tag("Billboard", billboard), tag("ColorAll", 2),
-                      tag("ColorAll_Easing", rgba_range("Start", color), rgba_range("End", end)),
+                      tag("Billboard", billboard), tag("ColorAll", 0), rgba("ColorAll_Fixed", color),
                       corners))
     elif kind == "ring":
         outer, inner, sweep, ratio = ring["outer"], ring["inner"], ring.get("sweep", 360), ring.get("mid", 0.5)
@@ -176,65 +202,57 @@ def fade(c, a=0):
 
 
 def effects():
-    def flash(color, size, life=10, start=0):
-        return node("Flash", "sprite", life, texture="flare.png", color=color, color_end=fade(color),
+    def flash(color, size, life=7, start=0):
+        return node("Flash", "sprite", life, texture="flash.png", color=color, color_end=fade(color),
+                    size=(size * 0.55, size), angle=0, angle_spread=180, start=start)
+
+    def halo(color, size, life=12, start=0):
+        return node("Halo", "sprite", life, texture="glow.png", color=fade(color, 150), color_end=fade(color),
                     size=(size * 0.6, size), start=start)
 
-    def halo(color, size, life=18, start=0):
-        return node("Halo", "sprite", life, texture="glow.png", color=fade(color, 130), color_end=fade(color),
-                    size=(size * 0.7, size), start=start)
-
     def shock(color, radius, life=18, start=0, width=0.3):
-        return node("Shock", "ring", life, texture="brush.png", color=fade(color, 210), start=start, fade_out=life - 4,
-                    ring={"outer": (radius * 0.3, radius), "inner": (0.02, radius * (1 - width)), "mid": 0.8})
+        return node("Shock", "ring", life, texture="brush.png", color=fade(color, 170), start=start, fade_out=life - 4,
+                    ring={"outer": (radius * 0.3, radius), "inner": (0.02, radius * (1 - width)), "mid": 0.85})
 
-    def rays(color, count, length, life=12, start=0):
-        return node("Rays", "sprite", life, count=count, every=0, texture="ray.png", color=color,
-                    color_end=fade(color), size=(length * 0.55, length), angle=0, angle_spread=180,
-                    fade_out=life - 2, start=start, raise_quad=True, life_spread=3)
+    def dust(color, count, size, speed, life=30, start=0, additive=False):
+        return node("Smoke", "sprite", life, count=count, every=0.35, texture="smoke.png", additive=additive,
+                    color=color, color_end=fade(color), size=(size * 0.45, size * 1.6), angle=0, angle_spread=180,
+                    spin=0.8, velocity=(0, 0.006, 0), speed_spread=(speed, speed * 0.6, speed), radius=0.12,
+                    fade_in=2, fade_out=int(life * 0.65), life_spread=6, start=start)
 
-    def dust(color, count, size, speed, life=36, start=0, additive=False):
-        return node("Smoke", "sprite", life, count=count, every=0.4, texture="smoke.png", additive=additive,
-                    color=color, color_end=fade(color), size=(size * 0.5, size * 1.5), angle=0, angle_spread=180,
-                    velocity=(0, 0.006, 0), speed_spread=(speed, speed * 0.6, speed), radius=0.15,
-                    fade_in=3, fade_out=20, life_spread=8, start=start)
+    def debris(color, count, size, speed, life=24, start=0):
+        return node("Debris", "sprite", life, count=count, every=0, texture="debris.png", additive=False,
+                    color=color, color_end=color, size=(size, size * 0.6), angle=0, angle_spread=180, spin=11,
+                    velocity=(0, speed * 0.6, 0), speed_spread=(speed, speed * 0.8, speed), gravity=speed * 0.11,
+                    radius=0.08, fade_out=7, life_spread=8, start=start)
 
-    def crescent(color, radius, sweep, width, angle, spin, life, start=0):
-        return node("Crescent", "ring", life, texture="brush.png", color=color, start=start, angle=angle, spin=spin,
-                    fade_in=2, fade_out=int(life * 0.6),
-                    ring={"outer": (radius * 0.85, radius * 1.1), "inner": (radius * (0.85 - width), radius * (1.1 - width * 0.5)),
-                          "sweep": sweep, "mid": 0.75})
-
+    ROCK = (128, 104, 90, 255)
+    BLOOD = (120, 8, 14, 235)
+    SOOT = (84, 72, 88, 210)
     return {
-        "impact": ([flash(CREAM, 1.3, 8), halo(AMBER, 1.6, 12), rays(AMBER, 7, 0.9, 11),
-                    shock(EMBER, 0.95, 16)], 40),
-        "slash": ([crescent(AMBER, 1.15, 160, 0.4, 25, -13, 15), crescent(CREAM, 1.12, 120, 0.12, 40, -14, 11),
-                   crescent(fade(EMBER, 200), 1.35, 180, 0.2, 10, -10, 18, 1)], 40),
-        "crit": ([flash(CREAM, 2.4, 11), halo(EMBER, 2.6, 22), rays(AMBER, 14, 1.9, 15),
-                  shock(AMBER, 1.8, 20), shock(EMBER, 2.5, 28, 4, 0.18),
-                  crescent(CREAM, 1.5, 110, 0.1, -35, -3, 14, 2), dust(ASH, 8, 0.8, 0.02, 34, 3)], 60),
-        "break": ([flash(CREAM, 2.0, 10), rays(VIOLET, 11, 1.7, 18), shock(VIOLET, 2.2, 24),
-                   shock(INDIGO, 1.4, 20, 6, 0.5), dust(ASH, 6, 0.7, 0.018, 30, 2)], 60),
-        "parry": ([flash(CREAM, 2.0, 9), flash((150, 170, 255, 220), 1.3, 14, 2), shock((170, 180, 255, 255), 1.2, 14, 0, 0.12),
-                   rays(CREAM, 5, 1.0, 9)], 40),
-        "spell_cast": ([halo(VIOLET, 1.4, 24),
-                        node("Draw", "ring", 24, texture="brush.png", color=VIOLET, spin=9, angle=0, fade_in=8, fade_out=8,
-                             ring={"outer": (1.2, 0.35), "inner": (0.9, 0.2), "sweep": 290, "mid": 0.6}),
-                        dust(fade(INDIGO, 120), 6, 0.45, 0.012, 24, 0, True)], 60),
-        "spell_hit": ([flash((222, 200, 255, 230), 1.8, 10), halo(VIOLET, 2.2, 20), rays(VIOLET, 9, 1.4, 15),
-                       shock(INDIGO, 1.7, 22), crescent(VIOLET, 1.0, 230, 0.3, 90, -9, 22, 2),
-                       dust((60, 40, 110, 200), 8, 0.8, 0.015, 36, 2)], 60),
-        "snuff": ([dust(ASH, 26, 1.0, 0.016, 55), shock((70, 60, 130, 255), 1.6, 26, 0, 0.6),
+        "impact": ([dust(SOOT, 7, 0.8, 0.022, 28), debris(ROCK, 16, 0.21, 0.055), halo(EMBER, 1.3, 9),
+                    flash(CREAM, 1.5, 6)], 45),
+        "crit": ([dust(SOOT, 12, 1.2, 0.035, 40), debris(ROCK, 30, 0.24, 0.075, 30), halo(EMBER, 2.4, 16), flash(CREAM, 2.8, 9), flash(AMBER, 1.6, 9, 5),
+                  dust((90, 30, 20, 150), 5, 0.7, 0.02, 30, 3)], 60),
+        "hurt": ([dust((52, 3, 8, 235), 9, 0.95, 0.028, 30), debris((70, 6, 10, 255), 18, 0.13, 0.065, 22),
+                  halo(BLOOD, 1.7, 12), flash((255, 90, 60, 255), 1.5, 6)], 45),
+        "break": ([dust(ASH, 9, 1.0, 0.03, 36, 1), debris((150, 160, 215, 255), 34, 0.15, 0.08, 32),
+                   halo(INDIGO, 2.2, 18), flash((220, 228, 255, 255), 2.5, 9)], 60),
+        "parry": ([flash((255, 240, 205, 255), 1.9, 6), halo(AMBER, 1.0, 9)], 40),
+        "spell_cast": ([halo(VIOLET, 1.2, 24), dust((70, 50, 150, 130), 8, 0.45, 0.012, 24, 0)], 60),
+        "spell_hit": ([dust((28, 8, 48, 230), 10, 1.0, 0.025, 36), debris((46, 22, 70, 255), 14, 0.14, 0.055),
+                       halo(VIOLET, 1.9, 16), flash((222, 200, 255, 255), 1.9, 8)], 60),
+        "snuff": ([dust(ASH, 26, 1.0, 0.016, 55),
                    node("Motes", "sprite", 40, count=14, every=1, texture="glow.png", color=AMBER, color_end=fade(EMBER),
-                        size=(0.14, 0.02), velocity=(0, 0.02, 0), speed_spread=(0.015, 0.012, 0.015), radius=0.35)], 90),
+                        size=(0.08, 0.01), velocity=(0, 0.018, 0), speed_spread=(0.015, 0.012, 0.015), radius=0.35)], 90),
         "eclipse": ([node("Core", "sprite", 100, texture="glow.png", additive=False, color=(8, 5, 20, 255),
                           color_end=(8, 5, 20, 255), size=(0.3, 3.0), fade_out=14, ztest=False),
                      node("Corona", "ring", 100, texture="brush.png", color=VIOLET, spin=2, angle=0, fade_in=10,
                           fade_out=20, ztest=False, ring={"outer": (0.4, 1.55), "inner": (0.2, 1.05), "mid": 0.35}),
                      node("Rim", "ring", 100, texture="brush.png", color=AMBER, spin=-3, angle=0, fade_in=14,
                           fade_out=16, ztest=False, ring={"outer": (0.3, 1.2), "inner": (0.22, 1.02), "mid": 0.4}),
-                     flash(CREAM, 4.0, 16, 78), shock(AMBER, 3.6, 30, 78, 0.22), shock(VIOLET, 2.8, 30, 82, 0.4),
-                     rays(AMBER, 16, 3.0, 22, 78)], 140),
+                     flash(CREAM, 4.0, 14, 78), shock(AMBER, 3.6, 24, 78, 0.1),
+                     dust(SOOT, 16, 1.6, 0.05, 50, 79), debris(ROCK, 40, 0.22, 0.1, 40, 78)], 140),
     }
 
 

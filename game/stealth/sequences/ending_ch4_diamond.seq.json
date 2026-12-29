@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    {
+      "track": "card",
+      "type": "ending",
+      "at": 0,
+      "hold": true,
+      "params": {
+        "text": "The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.",
+        "title": "THE END"
+      }
+    }
+  ]
+}

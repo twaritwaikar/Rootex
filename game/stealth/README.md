@@ -16,6 +16,7 @@ Run `Game.exe` from a build of this repo; `game/game.app.json` starts `game/stea
 | E | Shadow strike: behind a warden, close, while hidden |
 | Esc | Release or capture the mouse |
 | R | Restart |
+| F1 or ` | Debug panel (mouse or keys): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
 | Enter / Space | Continue |
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
@@ -37,7 +38,8 @@ The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages the
 
 ## Stealth
 
-Ward lamps and warden lanterns make you visible; walls block them. Below the threshold you are
+Ward lamps and warden lanterns make you visible; walls block them. The lanterns and view cones are not
+drawn: standing in front of a warden raises your visibility all the same. Below the threshold you are
 "Hidden". A warden sees you inside its view cone if nothing is in the way and you are lit enough for
 the distance. Very close in front counts as seen even in the dark.
 
@@ -52,6 +54,19 @@ the distance. Very close in front counts as seen even in the dark.
   `ui/hud.rml`.
 
 A chapter may have up to 16 lamps and 8 wardens (the renderer's light limits).
+
+## Sequences
+
+The fight choreography, opening cards, dialogue and ending are in `sequences/*.seq.json` (one per
+moment), played by the engine sequencer (`docs/engine/sequencer.rst`). Their clip types are in
+`battle/clips_fight.lua` and `battle/clips_story.lua`. Where a file is missing, the Lua in
+`battle/view.lua` and the level's own text stand in; where it exists, it wins.
+
+To watch one, set `RTX_SEQUENCE` to its file and start the chapter's scene. Fight sequences loop on
+stage and are read again when saved; for the others, save and press R.
+
+    $env:RTX_SEQUENCE = "game/stealth/sequences/skill_eclipse.seq.json"
+    build\game\Release\Game.exe game/stealth/scenes/raid.scene.json
 
 ## Needed locally
 
@@ -70,3 +85,15 @@ and `game/assets/materials/player/Akai_MAT.anim.rmat`.
 
 Levels use `game/assets/music/{battle,boss,boss_final}.wav` (kept out of git) when `tools/build_level.py`
 finds them, and the generated loops otherwise. ALUT reads WAV only, so convert MP3s with ffmpeg.
+
+## Look
+
+- `tools/gen_textures.py` makes the tiling albedo, normal and specular maps in `textures/surfaces/`
+  (about half a minute, standard library only). `tools/build_level.py` picks a set per chapter
+  (`THEMES`) and writes the materials. It runs the generator only if the folder is missing.
+- Basic materials take `tiling` (repeats per metre, mapped from world space), `wetness` (puddles and
+  polish, masked by the specular map's alpha) and `rim` (outline light for characters).
+- `shaders/night_sky_pixel_shader.hlsl` draws the sky; `textures/night.dds` is only for reflections.
+- `shaders/grade_pixel_shader.hlsl` is the grade per chapter, vignette, grain and colour split.
+  `scripts/post.lua` drives it: stronger in fights, a jolt on each blow. `PostFx.toggle()`,
+  `PostFx.setEnabled(false)` and `PostFx.impact(0.8)` work from Lua.

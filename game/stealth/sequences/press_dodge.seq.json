@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "dodge" } },
+    {
+      "track": "hero move",
+      "type": "slide",
+      "at": 0,
+      "duration": 0.14,
+      "ease": "out",
+      "params": { "role": "hero", "back": 0.55, "out": 0.75, "side": "$side", "to": "dodge" }
+    },
+    {
+      "track": "hero move",
+      "type": "hop",
+      "at": 0,
+      "duration": 0.36,
+      "params": { "role": "hero", "height": 0.35 }
+    },
+    {
+      "track": "hero",
+      "type": "anim",
+      "at": 0,
+      "params": { "role": "hero", "clip": "dodge", "fade": 0.06, "speed": 1.8 }
+    },
+    {
+      "track": "vfx",
+      "type": "fx",
+      "at": 0,
+      "params": { "role": "hero", "name": "dodge_trail", "dir": "dodge", "height": 0.8, "out": 0.75, "side": "$side" }
+    },
+    {
+      "track": "hero move",
+      "type": "slide",
+      "at": 0.42,
+      "duration": 0.22,
+      "ease": "smooth",
+      "params": { "role": "hero", "to": "home" }
+    },
+    { "track": "hero", "type": "stance", "at": 0.42, "params": { "role": "hero", "fade": 0.2 } }
+  ]
+}

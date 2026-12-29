@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "ui", "type": "splash", "at": 0, "params": { "text": "Stunned - turn lost", "kind": "stun" } },
+    { "track": "foe", "type": "shudder", "at": 0, "params": { "role": "foe", "amount": 0.8 } },
+    {
+      "track": "foe lean",
+      "type": "lean",
+      "at": 0,
+      "duration": 0.8,
+      "params": { "role": "foe", "angle": -0.3 }
+    }
+  ]
+}

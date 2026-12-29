@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    {
+      "track": "card",
+      "type": "card",
+      "at": 0,
+      "hold": true,
+      "params": {
+        "title": "The Raid",
+        "lines": [
+          "Past midnight, on the wizards' island.",
+          "Your coven has one law: strike from shadow, never stand in the light.",
+          "Balthazar, keeper of the Diamond, sends you to raid the wizard Ysolde's study.",
+          "Slip past the wardens and reach the ward stone by the north door."
+        ],
+        "objective": "Reach the ward stone at the north door"
+      }
+    },
+    { "track": "card", "type": "card_hide", "at": 0, "params": {} }
+  ]
+}

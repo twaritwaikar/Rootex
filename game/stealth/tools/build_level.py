@@ -19,6 +19,8 @@ LEVELS = BASE + "/levels"
 SCRIPTS = BASE + "/scripts"
 MATERIALS = BASE + "/materials"
 TEXTURES = BASE + "/textures"
+SURFACES = TEXTURES + "/surfaces"  # made by tools/gen_textures.py
+SHADERS = BASE + "/shaders"
 
 PLAYER_FBX = "game/assets/models/player/player.fbx"
 PLAYER_MATERIAL = "game/assets/materials/player/Akai_MAT.anim.rmat"
@@ -66,10 +68,47 @@ def find_clips():
 
 
 CLIPS = find_clips()
+# Crouch, combat movement and more attacks, named after their files: CrouchWalk.fbx is "crouchWalk"
+for _path in sorted(glob.glob(os.path.join(ROOT, ANIMATIONS, "combat", "*.fbx"))):
+    _stem = os.path.basename(_path)[:-4]
+    CLIPS[_stem[0].lower() + _stem[1:]] = "%s/combat/%s.fbx" % (ANIMATIONS, _stem)
 
 # The engine's limits (register_locations_pixel_shader.h)
 MAX_LAMPS = 16
 MAX_WARDENS = 8
+
+# The sky's horizon, which distant scenery fades into (shaders/night_sky_pixel_shader.hlsl)
+HORIZON = (0.135, 0.118, 0.255)
+
+# Surface of each part of a chapter: (texture, tint, repeats per metre, puddles/polish, shine)
+THEMES = {
+    "raid": {
+        "floor": ("flagstone", (0.56, 0.54, 0.60), 0.25, 0.9, 0.25),
+        "wall": ("ashlar", (0.54, 0.52, 0.62), 0.4, 0.0, 0.2),
+        "low": ("hedge", (0.90, 0.95, 1.10), 0.6, 0.0, 0.3),
+        "pillar": ("carved", (0.62, 0.60, 0.70), 0.7, 0.0, 0.2),
+    },
+    "study": {
+        "floor": ("planks", (0.66, 0.56, 0.60), 0.4, 0.55, 0.35),
+        "wall": ("books", (0.82, 0.74, 0.80), 1 / 2.4, 0.0, 0.3),
+        "pillar": ("carved", (0.60, 0.46, 0.44), 0.7, 0.0, 0.3),
+    },
+    "ch3_weak_island": {
+        "floor": ("cracked", (0.58, 0.48, 0.48), 0.22, 0.85, 0.2),
+        "wall": ("rubble", (0.55, 0.44, 0.44), 0.4, 0.0, 0.15),
+        "pillar": ("rubble", (0.62, 0.50, 0.48), 0.6, 0.0, 0.15),
+    },
+    "ch4_diamond": {
+        "floor": ("marble", (0.40, 0.36, 0.55), 1 / 3.0, 0.8, 0.5),
+        "wall": ("crystal", (0.50, 0.44, 0.60), 0.35, 0.15, 0.4),
+        "pillar": ("marble", (0.50, 0.42, 0.62), 0.6, 0.0, 0.5),
+    },
+}
+
+# Outline light which keeps each kind of character readable against the night
+HERO_RIM = (0.45, 0.64, 1.0, 0.55)
+WARDEN_RIM = (0.30, 1.0, 0.72, 0.4)
+NPC_RIM = (1.0, 0.74, 0.50, 0.4)
 
 # Tint of the character the player meets at the goal, by who speaks first
 NPC_TINTS = {"Ysolde": (0.9, 0.65, 1.0), "Tamsin": (0.95, 0.8, 0.45), "Balthazar": (1.0, 0.25, 0.25)}
@@ -285,7 +324,7 @@ def build_scene(level):
             "StaticPointLightComponent": {
                 "diffuseColor": color(*rgb),
                 "ambientColor": color(*(round(c * 0.1, 3) for c in rgb)),
-                "diffuseIntensity": 3.5,
+                "diffuseIntensity": 3.7,
                 "attConst": 0.5,
                 "attLin": 0.3,
                 "attQuad": 0.12,
@@ -294,14 +333,27 @@ def build_scene(level):
         }, scene_id=lamp_id))
         children.append(cube(lamp + "Post", (x, (y - 0.3) / 2, z), (0.14, y - 0.3, 0.14), "iron"))
         children.append(cube(lamp + "Glass", (x, y, z), (0.3, 0.4, 0.3), glass_name(rgb), shadows=False))
+        children.append(cube(lamp + "Hood", (x, y + 0.24, z), (0.46, 0.08, 0.46), "iron", shadows=False))
+        children.append(cube(lamp + "Finial", (x, y + 0.33, z), (0.14, 0.12, 0.14), "iron", yaw=math.pi / 4, shadows=False))
+        children.append(cube(lamp + "Collar", (x, y - 0.24, z), (0.4, 0.07, 0.4), "iron", shadows=False))
 
     half_x = max(abs(x) + hx for x, _, hx, _, _ in level["walls"])
     half_z = max(abs(z) + hz for _, z, _, hz, _ in level["walls"])
     children.append(cube("Floor", (0, -0.1, 0), (2 * half_x, 0.2, 2 * half_z), name + "_floor", shadows=False))
     for i, (x, z, hx, hz, height) in enumerate(level["walls"]):
-        children.append(cube("Wall%d" % (i + 1), (x, height / 2, z), (2 * hx, height, 2 * hz), name + "_wall", solid=True))
+        low = height < 3 and "low" in THEMES[name]
+        material = name + ("_low" if low else "_wall")
+        children.append(cube("Wall%d" % (i + 1), (x, height / 2, z), (2 * hx, height, 2 * hz), material, solid=True))
+        if not low:
+            # Coping stones and a plinth break up the plain box
+            children.append(cube("Wall%dCap" % (i + 1), (x, height + 0.07, z), (2 * hx + 0.16, 0.14, 2 * hz + 0.16),
+                                 name + "_coping", shadows=False))
+            children.append(cube("Wall%dFoot" % (i + 1), (x, 0.13, z), (2 * hx + 0.1, 0.26, 2 * hz + 0.1),
+                                 name + "_coping", shadows=False))
     for i, (x, z) in enumerate(level["pillars"]):
         children.append(cube("Pillar%d" % (i + 1), (x, 1.5, z), (1.4, 3.0, 1.4), name + "_pillar", solid=True))
+        children.append(cube("Pillar%dCap" % (i + 1), (x, 3.09, z), (1.66, 0.18, 1.66), name + "_coping", shadows=False))
+        children.append(cube("Pillar%dFoot" % (i + 1), (x, 0.13, z), (1.58, 0.26, 1.58), name + "_coping", shadows=False))
 
     if "door" in level:
         x, z = level["door"]
@@ -316,7 +368,7 @@ def build_scene(level):
         children.append(point_light("DiamondGlow", (x, 2.0, z + 0.6), (0.5, 0.85, 1.0), 1.4, 4.0))
 
     start = (level["start"][0], 0, level["start"][1])
-    player_model = character("PlayerModel", PLAYER_MATERIAL)
+    player_model = character("PlayerModel", MATERIALS + "/hero.anim.rmat")
     player_model["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
     children.append(actor("Player", start, 0.0, [player_model], {
         "CapsuleColliderComponent": {
@@ -336,17 +388,6 @@ def build_scene(level):
         (x, z), (nx, nz) = path[0], path[1]
         lantern = actor(warden + "Lantern", (0.25, 1.35, -0.45), 0.0)
         lantern["entity"]["components"]["TransformComponent"] = transform((0.25, 1.35, -0.45), 0.0, -0.22)
-        lantern["entity"]["components"]["SpotLightComponent"] = {
-            "diffuseColor": color(0.55, 1.0, 0.75),
-            "ambientColor": color(0.0, 0.0, 0.0),
-            "diffuseIntensity": 5.0,
-            "attConst": 0.5,
-            "attLin": 0.2,
-            "attQuad": 0.04,
-            "range": 10.0,
-            "spot": 2.0,
-            "angleRange": 0.52,
-        }
         model = character(warden + "Model", MATERIALS + "/warden.anim.rmat")
         model["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
         children.append(actor(warden, (x, 0, z), yaw_to(nx - x, nz - z), [model, lantern]))
@@ -378,8 +419,13 @@ def build_scene(level):
         "CameraComponent": {"fov": 0.9, "near": 0.1, "far": 120.0, "aspectRatio": {"x": 16.0, "y": 9.0}},
     })
     camera["ID"] = camera_id
+    camera["entity"]["components"]["CameraComponent"]["postProcessingDetails"] = post_processing(level["chapter"])
     camera["entity"]["components"]["TransformComponent"] = transform((start[0], 3.0, start[2] + 2.8), 0.0, -0.25)
     children.append(camera)
+    # Weapons, straps and enemy models
+    runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "character_entities.py"))["apply"](
+        types.SimpleNamespace(level=level, children=children, lamp_ids=LAMP_IDS, clips=CLIPS, scene=scene,
+                              transform=transform, v3=v3))
 
     # Moonlight falls towards +x, -y, -z so the faces the camera usually sees are lit
     fx, fy, fz = 0.4, -0.8, -0.45
@@ -389,12 +435,16 @@ def build_scene(level):
         "TransformComponent": moon,
         "DirectionalLightComponent": {
             "diffuseColor": color(*ambience["moon_color"]),
-            "ambientColor": color(*(round(c * 0.22, 3) for c in ambience["moon_color"])),
-            "diffuseIntensity": ambience["moon_strength"],
+            "ambientColor": color(*(round(c * 0.30, 3) for c in ambience["moon_color"])),
+            "diffuseIntensity": round(ambience["moon_strength"] * 1.25, 3),
             "castShadows": True,
             "shadowStrength": 0.8,
             "shadowDistance": 40.0,
         },
+    }))
+    children.append(scene("Haze", {
+        "TransformComponent": transform(),
+        "FogComponent": {"near": 14.0, "far": 85.0, "color": color(*HORIZON)},
     }))
     children.append(scene("NightSky", {
         "TransformComponent": transform(),
@@ -411,14 +461,14 @@ def build_scene(level):
 
 
 def module_entities(level):
-    """Entities asked for by tools/{ui,audio,fx}_entities.py, each with entities(ctx) -> [scenes].
+    """Entities asked for by tools/{ui,audio,fx,debug,post}_entities.py, each with entities(ctx) -> [scenes].
 
     ctx has level, next_id(), and the helpers scene, actor, transform, point_light, v3 and color.
     """
     ctx = types.SimpleNamespace(level=level, next_id=Ids.take, scene=scene, actor=actor, transform=transform,
                                 point_light=point_light, v3=v3, color=color)
     found = []
-    for module in ("ui", "audio", "fx"):
+    for module in ("ui", "audio", "fx", "debug", "post"):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), module + "_entities.py")
         if os.path.exists(path):
             found.extend(runpy.run_path(path)["entities"](ctx))
@@ -532,47 +582,60 @@ def basic_material(rgb, lit=True, diffuse=None):
     return material
 
 
-def anim_material(rgb):
+def anim_material(rgb, rim):
     return {
         "color": color(*rgb),
         "diffuse": PLAYER_TEXTURES + "akai_diffuse.png",
         "normal": PLAYER_TEXTURES + "akai_normal.png",
         "hasNormal": 1,
         "isLit": 1,
-        "specIntensity": 0.2,
-        "specPower": 100.0,
+        "specIntensity": 0.16,
+        "specPower": 60.0,
+        "rim": color(*rim),
     }
 
 
-def floor_png(size=512, columns=11, rows=14):
-    """Flagstones, so that movement over the floor is readable."""
-    rng = random.Random(7)
-    shades = [[rng.uniform(0.75, 1.0) for _ in range(columns)] for _ in range(rows)]
-    raw = bytearray()
-    for y in range(size):
-        raw.append(0)
-        row = int(y * rows / size)
-        for x in range(size):
-            shifted = x * columns / size + 0.5 * (row % 2)
-            column = int(shifted) % columns
-            edge = (shifted % 1) < 0.04 or ((y * rows / size) % 1) < 0.05
-            level = 0.45 if edge else shades[row][column] * rng.uniform(0.93, 1.0)
-            value = int(255 * level)
-            raw += bytes((value, value, value, 255))
+def surface_material(surface):
+    """A textured, normal mapped material, mapped from world space so that it tiles at one scale everywhere."""
+    texture, tint, tiling, wetness, shine = surface
+    return {
+        "color": color(*tint),
+        "isLit": 1,
+        "diffuse": "%s/%s_albedo.png" % (SURFACES, texture),
+        "normal": "%s/%s_normal.png" % (SURFACES, texture),
+        "specular": "%s/%s_spec.png" % (SURFACES, texture),
+        "hasNormal": 1,
+        "specIntensity": shine,
+        "specPower": 40.0,
+        "tiling": round(tiling, 4),
+        "wetness": wetness,
+    }
 
-    def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
+def post_processing(chapter):
+    """Bloom on what is brighter than the lit stone (lamps, wards, stars), FXAA and the colour grade."""
+    details = {"is" + name: False for name in ("GodRays", "ASSAO", "Sepia", "Monochrome", "GaussianBlur", "ToneMap")}
+    details.update({
+        "isPostProcessing": True, "isBloom": True, "isFXAA": True,
+        "gradeStyle": chapter, "gradeCombat": 0.0, "gradeImpact": 0.0, "gradeGrain": 0.022,
+        "bloomThreshold": 0.66, "bloomSize": 3.5, "bloomBrightness": 1.0, "bloomValue": 1.7, "bloomBase": 1.02,
+        "bloomSaturation": 1.05, "bloomBaseSaturation": 1.0, "gaussianBlurMultiplier": 1.0,
+        "toneMapExposure": 0.0, "toneMapOperator": 0, "toneMapTransferFunction": 0, "toneMapWhiteNits": 200.0,
+        "assaoRadius": 0.9, "assaoDetailShadowStrength": 0.5, "assaoBlurPassCount": 2, "assaoFadeOutFrom": 40.0,
+        "assaoFadeOutTo": 80.0, "assaoHorizonAngleThreshold": 0.06, "assaoQualityLevel": 2, "assaoShadowClamp": 0.98,
+        "assaoShadowMultiplier": 1.0, "assaoShadowPower": 1.5, "assaoSharpness": 0.98, "assaoAdaptiveQualityLimit": 0.45,
+        "customPostProcessing": {SHADERS + "/grade_pixel_shader.hlsl": True},
+    })
+    return details
 
 
 def night_dds(size=128):
-    """A small cube map: dark blue gradient, stars and a moon."""
+    """A small cube map of the sky in shaders/night_sky_pixel_shader.hlsl, for reflections."""
     rng = random.Random(11)
-    mx, my, mz = -0.4, 0.55, -0.73
-    ml = math.sqrt(mx * mx + my * my + mz * mz)
-    moon = (mx / ml, my / ml, mz / ml)
+    worlds = [((0.30, 0.30, -0.91), 0.135, (150, 100, 130)), ((-0.46, 0.43, -0.78), 0.046, (130, 185, 200)),
+              ((-0.70, 0.22, 0.68), 0.075, (140, 65, 60))]
+    worlds = [([c / math.sqrt(sum(d * d for d in centre)) for c in centre], radius, rgb)
+              for centre, radius, rgb in worlds]
     faces = [
         lambda u, v: (1, -v, -u), lambda u, v: (-1, -v, u),
         lambda u, v: (u, 1, v), lambda u, v: (u, -1, -v),
@@ -585,18 +648,18 @@ def night_dds(size=128):
                 d = face(2 * (x + 0.5) / size - 1, 2 * (y + 0.5) / size - 1)
                 length = math.sqrt(sum(c * c for c in d))
                 d = [c / length for c in d]
-                up = max(d[1], 0.0)
-                r, g, b = 22 - 17 * up, 30 - 22 * up, 56 - 36 * up
-                facing = sum(a * c for a, c in zip(d, moon))
-                if facing > 0.9988:
-                    r, g, b = 232, 236, 245
-                elif facing > 0.97:
-                    glow = ((facing - 0.97) / 0.0288) ** 3 * 60
-                    r, g, b = r + glow, g + glow, b + glow
-                elif d[1] > 0.02 and rng.random() < 0.004:
-                    star = rng.uniform(90, 210)
-                    r, g, b = star, star, star
-                pixels += bytes((int(r), int(g), int(b), 255))
+                up = max(d[1], 0.0) ** 0.45
+                rgb = [255 * (h + (z - h) * up) for h, z in zip(HORIZON, (0.022, 0.026, 0.080))]
+                across = 0.55 * d[0] + 0.62 * d[1] + 0.56 * d[2]
+                mist = math.exp(-across * across * 11) * 30
+                rgb = [rgb[0] + mist, rgb[1] + mist * 0.7, rgb[2] + mist * 1.6]
+                if d[1] > 0.02 and rng.random() < 0.006:
+                    rgb = [rng.uniform(100, 220)] * 3
+                for centre, radius, tint in worlds:
+                    away = math.sqrt(sum((a - c) ** 2 for a, c in zip(d, centre)))
+                    if away < radius:
+                        rgb = list(tint)
+                pixels += bytes([min(255, int(c)) for c in rgb] + [255])
 
     header = struct.pack("<4sIIIIIII44x", b"DDS ", 124, 0x100F, size, size, size * 4, 0, 0)
     header += struct.pack("<II4sIIIII", 32, 0x41, b"\0\0\0\0", 32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000)
@@ -626,32 +689,38 @@ def main():
     levels = load_levels()
     for level in levels:
         check_level(level)
-    write(TEXTURES + "/floor.png", floor_png())
+    if not os.path.isdir(os.path.join(ROOT, SURFACES)):
+        runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen_textures.py"))["main"]()
     write(TEXTURES + "/night.dds", night_dds())
     materials = {
-        "iron": basic_material((0.12, 0.11, 0.12)),
-        "door": basic_material((0.30, 0.17, 0.08)),
+        "iron": dict(basic_material((0.12, 0.11, 0.14)), specIntensity=0.7, specPower=40.0),
+        "door": surface_material(("planks", (0.50, 0.32, 0.22), 0.8, 0.0, 0.3)),
         "wardstone": basic_material((0.35, 0.80, 0.95), lit=False),
     }
     for level in levels:
         name, ambience = level["id"], level["ambience"]
-        materials[name + "_floor"] = basic_material(ambience["floor_color"], diffuse=TEXTURES + "/floor.png")
-        materials[name + "_wall"] = basic_material(ambience["wall_color"])
-        materials[name + "_pillar"] = basic_material(scaled(ambience["wall_color"], 1.4))
+        theme = THEMES[name]
+        for part, surface in theme.items():
+            materials["%s_%s" % (name, part)] = surface_material(surface)
+        wall_tint = theme["wall"][1] if theme["wall"][0] != "books" else (0.62, 0.45, 0.40)
+        materials[name + "_coping"] = surface_material(("coping", scaled(wall_tint, 1.2), 0.8, 0.0, 0.25))
         for lamp in level["lamps"]:
             r, g, b = lamp[4]
             materials[glass_name(lamp[4])] = basic_material(scaled((r, g * 1.15, b * 1.4), 1.0), lit=False)
         speaker = level["dialogue"]["start"]["speaker"]
-        write_json("%s/%s_npc.anim.rmat" % (MATERIALS, name), anim_material(scaled_up(NPC_TINTS.get(speaker, (0.9, 0.65, 1.0)), 3.5)))
+        write_json("%s/%s_npc.anim.rmat" % (MATERIALS, name), anim_material(scaled_up(NPC_TINTS.get(speaker, (0.9, 0.65, 1.0)), 1.7), NPC_RIM))
     for level in levels:
+        tint = BOSS_TINTS[BOSSES[level["chapter"]]]
         write_json("%s/%s_boss.anim.rmat" % (MATERIALS, level["id"]),
-                   anim_material(BOSS_TINTS[BOSSES[level["chapter"]]]))
+                   anim_material(scaled_up(tint, 0.6), scaled(tint, 1 / max(tint)) + (0.6,)))
     write("%s/clips.lua" % SCRIPTS, "-- Generated by game/stealth/tools/build_level.py. Do not edit by hand.\n"
           "return " + lua({clip: True for clip in CLIPS} or {"none": True}) + "\n")
     for name, material in materials.items():
         write_json("%s/%s.basic.rmat" % (MATERIALS, name), material)
-    write_json(MATERIALS + "/warden.anim.rmat", anim_material((0.45, 0.85, 0.75)))
-    write_json(MATERIALS + "/night.sky.rmat", {"sky": TEXTURES + "/night.dds"})
+    write_json(MATERIALS + "/warden.anim.rmat", anim_material((0.60, 1.08, 0.98), WARDEN_RIM))
+    write_json(MATERIALS + "/hero.anim.rmat", anim_material((1.10, 1.06, 1.14), HERO_RIM))
+    write_json(MATERIALS + "/night.sky.rmat",
+               {"sky": TEXTURES + "/night.dds", "shader": SHADERS + "/night_sky_pixel_shader.hlsl"})
     for level in levels:
         write("%s/levels/%s.lua" % (SCRIPTS, level["id"]), level_lua(level, levels))
         write_json(scene_path_of(level), build_scene(level))

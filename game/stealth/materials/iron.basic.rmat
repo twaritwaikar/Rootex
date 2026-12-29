@@ -2,10 +2,10 @@
     "color": {
         "r": 0.12,
         "g": 0.11,
-        "b": 0.12,
+        "b": 0.14,
         "a": 1.0
     },
     "isLit": 1,
-    "specIntensity": 0.08,
-    "specPower": 30.0
+    "specIntensity": 0.7,
+    "specPower": 40.0
 }

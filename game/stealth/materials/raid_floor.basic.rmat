@@ -1,12 +1,17 @@
 {
     "color": {
-        "r": 0.42,
-        "g": 0.44,
-        "b": 0.52,
+        "r": 0.56,
+        "g": 0.54,
+        "b": 0.6,
         "a": 1.0
     },
     "isLit": 1,
-    "specIntensity": 0.08,
-    "specPower": 30.0,
-    "diffuse": "game/stealth/textures/floor.png"
+    "diffuse": "game/stealth/textures/surfaces/flagstone_albedo.png",
+    "normal": "game/stealth/textures/surfaces/flagstone_normal.png",
+    "specular": "game/stealth/textures/surfaces/flagstone_spec.png",
+    "hasNormal": 1,
+    "specIntensity": 0.25,
+    "specPower": 40.0,
+    "tiling": 0.25,
+    "wetness": 0.9
 }

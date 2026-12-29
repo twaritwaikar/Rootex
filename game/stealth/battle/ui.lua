@@ -9,11 +9,19 @@
 --                                     kind "weak"|"perfect"|"crit"|"heal"|"hurt"|"break"|nil
 --   Ui:splash(text, kind)             kind "ambush"|"spotted"|"break"|"parry"|"perfect"|"onemore"|...
 --   Ui:turn(name)   Ui:result("victory"|"defeat", subtitle)   Ui:update(dt)   -- dt in seconds
+--   Ui:typing()   Ui:finishTyping()    dialogue and card text rolls out by itself (ui/typewriter.lua);
+--                                     confirm should finish it first and advance only afterwards
 --
 -- Pass Ui:update the real frame time, so the UI keeps moving through hit-stop and slow motion.
 -- The key caps of the timing prompt are Ui.keys.
 local Ui = {}
 Ui.__index = Ui
+
+local function lerp(a, b, t)
+	return a + (b - a) * t
+end
+
+local Typewriter = dofile("game/stealth/ui/typewriter.lua")
 
 local DESIGN_W, DESIGN_H = 1600, 900
 -- All colours live in ui/palette.lua
@@ -85,6 +93,21 @@ function Ui.create(rootEntity)
 		flash = 0,
 		chapter = P.chapters.raid,
 	}, Ui)
+	-- the voice has sound sources of its own
+	local ok, sfx = pcall(function()
+		return dofile("game/stealth/battle/sfx.lua").create(rootEntity)
+	end)
+	-- the menu comes out of the player's character
+	for _, child in pairs(rootEntity:getScene().children) do
+		if child.name == "Player" then
+			self.heroTransform = child.entity.transform
+		end
+	end
+	self.typewriter = Typewriter.create(function()
+		if ok then
+			sfx:play("dialogue_tick", { volume = 0.8 + 0.4 * math.random() })
+		end
+	end)
 	-- each level has its own base tint and background pattern
 	local ok, level = pcall(function() return rootEntity:getName() end)
 	if ok and P.chapters[level] then
@@ -173,7 +196,8 @@ function Ui:show(visible)
 		self:layout()
 		self.shown = self.time
 		self.wipe = 0
-		self.flash = 0.6
+		-- a fight's first frames can stall for seconds; the wipe would hang there, covering everything
+		self.smooth, self.clock = 0, os.clock()
 		if hud then
 			-- only its key hint is up during a fight; keep that above the vignette
 			hud:PullToFront()
@@ -250,7 +274,7 @@ function Ui:updateCombatants(dt)
 		self:width_("plag", 460 * p.lag)
 		self:style("phpbar", "background-color", low and P.rose or P.text)
 		self:style("php", "color", (hit > 0.3 or low) and P.rose or P.text)
-		self:style("pback", "image-color", (hit > 0 or low) and P.rose or P.slate)
+		self:style("pback", "image-color", (hit > 0 or low) and P.rose or P.sand)
 		for i = 1, 8 do
 			local id = "ap" .. i
 			self:display(id, i <= p.maxAp)
@@ -289,7 +313,7 @@ function Ui:updateCombatants(dt)
 			self:width_(card .. "hp", 370 * f)
 			self:width_(card .. "lag", 370 * e.lag)
 			self:width_(card .. "brk", e.maxBrk > 0 and 260 * clamp(e.brk / e.maxBrk, 0, 1) or 0)
-			self:style(card .. "back", "image-color", broken and P.amber or (hit > 0 and P.rose or P.slate))
+			self:style(card .. "back", "image-color", broken and P.amber or (hit > 0 and P.rose or P.steel))
 			self:style(card, "top", (i - 1) * 134 .. "px")
 			self:style(card, "opacity", e.hp <= 0 and "0.4" or "1")
 			self:style(card, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg)",
@@ -322,6 +346,31 @@ function Ui:menu(items, selected)
 	m.items = items
 end
 
+-- Where the fighter is on screen: its chest, and the chest-to-head distance which sizes everything
+function Ui:anchor()
+	local x, y, b = 0.38 * self.width, 0.52 * self.height, 0.11 * self.height
+	if self.heroTransform and RTX.VFX then
+		local p = self.heroTransform:getPosition()
+		local u, v = RTX.VFX.Project(p.x, p.y + 1.15, p.z)
+		local _, top = RTX.VFX.Project(p.x, p.y + 1.7, p.z)
+		if u and top then
+			x = clamp(u, 0.18, 0.52) * self.width
+			y = clamp(v, 0.3, 0.68) * self.height
+			b = clamp(v - top, 0.07, 0.2) * self.height
+		end
+	end
+	return x, y, b
+end
+
+-- A strip from one point towards another, "grown" from 0 to 1 of the way
+function Ui:strip(id, x1, y1, x2, y2, length, height, grown)
+	local dx, dy = x2 - x1, y2 - y1
+	local d = math.sqrt(dx * dx + dy * dy) * grown
+	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg) scale(%.4f, %.4f)",
+		x1, y1 - height / 2, math.deg(math.atan(dy, dx)), d / length, self.scale))
+end
+
+-- The commands burst out of the fighter and fan around the body, below the face
 function Ui:updateMenu()
 	local m = self.menuData
 	self:display("menu", m ~= nil)
@@ -330,48 +379,79 @@ function Ui:updateMenu()
 	end
 	local t = self.time
 	local count = math.min(#m.items, 7)
-	local step = count > 5 and 66 or 76
-	local top = 560 - 116 - count * step
+	local s, W, H = self.scale, self.width, self.height
+	local ax, ay, b = self:anchor()
+	local k = s * (count > 5 and 0.8 or 0.9)
+	local step = 76 * k
+	local mid = (count + 1) / 2
+	local top = math.min(ay + b * 0.8 - (mid - 1) * step, H - (count - 1) * step - 140 * s)
 	local pick = backOut((t - m.picked) / 0.22)
 	for i = 1, 7 do
-		local id = "m" .. i
+		local id, link = "m" .. i, "lk" .. i
 		local item = m.items[i]
 		self:display(id, i <= count)
+		self:display(link, i <= count)
 		if i <= count then
 			local chosen = i == m.selected
 			local enabled = item.enabled ~= false
 			local intro = backOut((t - m.since - (i - 1) * 0.04) / 0.3)
-			local lean = -4 + (i - (count + 1) / 2) * 0.9
-			local x = 700 * (1 - intro) + (count - i) * 9 - (chosen and 66 * pick or 0)
-			local scale = chosen and (1 + 0.14 * pick) or 0.96
+			local d = count > 1 and (i - mid) / (mid - 1) or 0
+			local x = ax + b * (1.0 + 0.9 * (1 - d * d)) + (chosen and 30 * s * pick or 0)
+			x = math.min(x, W - 500 * k)
+			local y = top + (i - 1) * step
+			-- out of the chest
+			local px, py = lerp(ax, x, intro), lerp(ay, y, intro)
+			local scale = k * (chosen and (1 + 0.14 * pick) or 0.95) * lerp(0.2, 1, intro)
+			local lean = d * 7
 			self:text(id .. "label", (item.label or ""):upper())
 			local cost = item.cost or 0
 			self:text(id .. "cost", cost > 0 and (cost .. " AP") or "FREE")
-			self:style(id, "top", int(top + (i - 1) * step) .. "px")
-			self:style(id, "opacity", (enabled or chosen) and "1" or "0.55")
-			self:style(id, "transform", string.format("translateX(%.1fpx) rotate(%.2fdeg) scale(%.3f)", x, lean, scale))
+			self:style(id, "opacity", (enabled or chosen) and "1" or "0.6")
+			self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg) scale(%.3f)",
+				px, py - 35, lean, scale))
 			local base = self.chapter.base
 			local ink = enabled and base or self.chapter.raise
 			self:style(id .. "bg", "image-color", chosen and (enabled and P.amber or P.dim) or ink)
 			self:style(id .. "shadow", "image-color", chosen and P.rose or P.shade)
-			self:style(id .. "ico", "image-color", chosen and base or (enabled and P.slate or P.dim))
+			self:style(id .. "ico", "image-color", chosen and base or (enabled and P.steel or P.dim))
 			self:style(id .. "label", "color", chosen and base or (enabled and P.text or P.dim))
 			self:style(id .. "cost", "color", chosen and base or (enabled and P.sand or P.dim))
+			-- the sliver which ties the command to the body
+			local sx, sy = ax + b * 0.25, ay + b * 0.25 + d * b * 0.3
+			self:strip(link, sx, sy, px + 30 * k, py, 256, 64, intro)
+			self:style(link, "image-color", chosen and P.rose or self.chapter.base)
 			if chosen then
-				self:style("marker", "top", int(top + (i - 1) * step - 4) .. "px")
-				self:style("marker", "transform", string.format("translateX(%.1fpx) rotate(-4deg)",
-					x - 20 + 3 * math.sin(t * 2.5)))
+				self:strip("mchain", sx, sy, px + 24 * k, py, 420, 20, intro)
+				self:style("mchain", "width", "420px")
 			end
 		end
 	end
+
+	-- action points circle the other shoulder; what the chosen command costs is lit
+	local p = self.playerData
 	local item = m.items[m.selected]
+	local cost = item and item.cost or 0
+	local grow = backOut((t - m.since) / 0.35)
+	for i = 1, 8 do
+		local id = "o" .. i
+		local shown = p and i <= p.maxAp
+		self:display(id, shown and true or false)
+		if shown then
+			local a = math.rad(135 + (i - 1) * 14)
+			local r = b * 1.3 * grow
+			local lit = i <= p.ap
+			local spent = lit and i > p.ap - cost
+			self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
+				ax + math.cos(a) * r - 23, ay + math.sin(a) * r - 23, s * (spent and 1.0 or lit and 0.75 or 0.55)))
+			self:style(id, "image-color", spent and P.amber or lit and P.sand or P.steel)
+		end
+	end
 	local desc = item and item.desc or ""
 	self:display("desc", desc ~= "")
 	self:text("desctext", desc)
-	self:style("desc", "top", 560 - 104 .. "px")
-	self:style("desc", "transform", string.format("rotate(1.5deg) translateX(%.1fpx)",
-		600 * (1 - easeOut((t - m.since) / 0.35))))
-	self:place("menu", 1, 1, 640, 560, 1, 1, -4, -6, 0)
+	local dx = math.min(ax + b * 1.0, W - 520 * k)
+	self:style("desc", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(1.5deg) scale(%.3f)",
+		dx, top + (count - 1) * step + 48 * s + 200 * (1 - easeOut((t - m.since) / 0.35)), k))
 end
 
 -- Timing prompt ------------------------------------------------------------
@@ -410,7 +490,7 @@ function Ui:drawTiming()
 	local late = p > d.to
 	local mid = clamp(d.from + (d.to - d.from) * 0.68, 0.05, 1)
 	-- the closing ring meets the target ring about when the blow lands, late in the window
-	local closing = clamp(1 + (mid - p) / mid * 1.3, 0.62, 2.3)
+	local closing = clamp(1 + (mid - p) / mid * 1.3, 0.62, 1.7)
 	local color = inside and P.amber or (late and P.dim or style.color)
 	self:text("tname", style.name)
 	self:text("tkey", self.keys[d.kind] or "")
@@ -431,7 +511,8 @@ function Ui:drawTiming()
 	self:width_("twin", 400 * (d.to - d.from))
 	self:style("tneedle", "left", int(400 * p - 4) .. "px")
 	self:style("tneedle", "background-color", inside and P.rose or P.text)
-	self:place("timing", 0.5, 0.48, 600, 600, 0.5, 0.5, 0, 0, 0, 0.8 + 0.2 * backOut((t - d.since) / 0.2))
+	-- above the fighters' heads and small enough not to hide them
+	self:place("timing", 0.5, 0.21, 600, 600, 0.5, 0.5, 0, 0, 0, (0.8 + 0.2 * backOut((t - d.since) / 0.2)) * 0.6)
 end
 
 -- Floating numbers ---------------------------------------------------------
@@ -492,10 +573,10 @@ local SPLASH = {
 	spotted = { band = P.rose, seconds = 1.5, big = true },
 	boss = { band = P.rose, seconds = 1.8, big = true, flash = 0.5 },
 	level = { band = P.amber, seconds = 1.2, big = true },
-	-- move names: a short ribbon high up, clear of the fighters
-	skill = { band = P.slate, seconds = 0.8, ribbon = true },
+	-- move names: a short ribbon at the left edge
+	skill = { band = P.steel, seconds = 0.8, ribbon = true },
 	enemy = { band = P.rose, seconds = 0.9, ribbon = true },
-	stun = { band = P.slate, seconds = 1.0, ribbon = true },
+	stun = { band = P.steel, seconds = 1.0, ribbon = true },
 	denied = { band = P.rose, seconds = 0.7, ribbon = true },
 	dodge = { band = P.amber, seconds = 0.55, ink = P.amber },
 	["break"] = { band = P.amber, seconds = 1.3, big = true, flash = 0.8 },
@@ -523,7 +604,8 @@ function Ui:splash(text, kind)
 	end
 	self:style("sband2", "image-color", style.band)
 	self:style("s3", "color", style.ink or P.text)
-	self:display("sburst", style.big or false)
+	self:display("sburst", false)
+	self:display("stex", style.big or false)
 	self:display("sslash", style.big or false)
 	self:display("sband1", style.big or style.ribbon or false)
 	self:display("sband2", style.big or style.ribbon or false)
@@ -567,12 +649,14 @@ function Ui:updateSplash(dt)
 	self:style("sg1", "transform", string.format("translateX(%.0fpx) scale(%.2f)", glitch == 1 and noise(tick + 5) * 200 or 0, glitch))
 	self:style("sg2", "transform", string.format("translateX(%.0fpx) scale(%.2f)", glitch == 1 and noise(tick + 9) * 200 or 0, glitch))
 	self:style("splash", "opacity", string.format("%.2f", 1 - leave))
+	-- clear of the fighters in the middle: big calls along the top, move names at the left edge,
+	-- DODGE, PARRY and the like at the right
 	if style.big then
-		self:place("splash", 0.5, 0.48, 1600, 900, 0.5, 0.5, 0, 0, -5)
+		self:place("splash", 0.5, 0.17, 1600, 900, 0.5, 0.5, 0, 0, -3, 0.5)
 	elseif style.ribbon then
-		self:place("splash", 0.4, 0.2, 1600, 900, 0.5, 0.5, 0, 0, -4, 0.36)
+		self:place("splash", 0.14, 0.15, 1600, 900, 0.5, 0.5, 0, 0, -4, 0.28)
 	else
-		self:place("splash", 0.5, 0.23, 1600, 900, 0.5, 0.5, 0, 0, -7, 0.5)
+		self:place("splash", 0.82, 0.34, 1600, 900, 0.5, 0.5, 0, 0, -7, 0.36)
 	end
 end
 
@@ -586,7 +670,7 @@ function Ui:turn(name)
 	self.turnData = { age = 0 }
 	self:text("turnmain", label)
 	self:text("turnsub", mine and ">> ACCESS GRANTED // MAKE YOUR MOVE" or ">> HOSTILE ACTION // GET READY")
-	self:style("turnbg", "image-color", mine and P.slate or P.rose)
+	self:style("turnbg", "image-color", mine and P.steel or P.rose)
 end
 
 function Ui:updateTurn(dt)
@@ -600,7 +684,7 @@ function Ui:updateTurn(dt)
 	self:display("turn", d ~= nil)
 	if d then
 		local x = -800 * (1 - backOut(d.age / 0.3)) - 900 * clamp((d.age - 1.15) / 0.25, 0, 1) ^ 2
-		self:place("turn", 0, 0.22, 700, 130, 0, 0.5, x + 30 * d.age, 0, -5)
+		self:place("turn", 0, 0.27, 700, 130, 0, 0.5, x + 30 * d.age, 0, -5, 0.72)
 		self:style("turnmain", "transform", string.format("translateX(%.1fpx) skewX(-9deg)",
 			d.age < 0.4 and noise(math.floor(self.time * 24)) * 18 or 0))
 	end
@@ -629,7 +713,7 @@ function Ui:result(kind, subtitle)
 	-- its own backdrop: the level's pattern when won, bars when caught
 	self:style("rband1", "image-color", won and P.amber or P.rose)
 	self:element("rmotif"):SetClass("caught", not won)
-	self:style("rmotif", "image-color", (won and P.slate or P.rose) .. "a0")
+	self:style("rmotif", "image-color", (won and P.steel or P.rose) .. "a0")
 	self:style("rhaz", "image-color", won and P.sand or P.shade)
 	self.flash = 0.8
 end
@@ -661,6 +745,18 @@ function Ui:updateWipe(dt)
 	if not self.wipe then
 		return
 	end
+	if self.smooth then
+		local now = os.clock()
+		self.smooth = now - self.clock < 0.12 and self.smooth + 1 or 0
+		self.clock = now
+		if self.smooth < 6 then
+			for i = 1, 5 do
+				self:display("w" .. i, false)
+			end
+			return
+		end
+		self.smooth, self.flash = nil, 0.6
+	end
 	self.wipe = self.wipe + dt
 	local w, h = self.width, self.height
 	for i = 1, 5 do
@@ -678,6 +774,14 @@ function Ui:updateWipe(dt)
 	end
 end
 
+function Ui:typing()
+	return self.typewriter:typing()
+end
+
+function Ui:finishTyping()
+	self.typewriter:finish()
+end
+
 -- raid.lua sets the Hidden / Exposed word's colour; this keeps it in the palette
 function Ui:tintStatus()
 	local hud = rmlui.contexts["default"].documents["raid-hud"]
@@ -685,10 +789,23 @@ function Ui:tintStatus()
 	if status then
 		status.style.color = status.inner_rml == "Exposed" and P.amber or P.text
 	end
+	-- which side the name plate hangs on
+	local speaker = hud and hud:GetElementById("speaker")
+	if speaker then
+		hud:GetElementById("dialogue"):SetClass("hero", speaker.inner_rml == "You")
+	end
+	local hint = hud and hud:GetElementById("hint")
+	if hint then
+		hint.style.color = self.visible and P.text or P.dim
+	end
 end
 
 function Ui:update(dt)
 	self:tintStatus()
+	local hud = rmlui.contexts["default"].documents["raid-hud"]
+	if hud then
+		self.typewriter:update(hud, math.min(dt or 0, 0.05))
+	end
 	if not self.visible then
 		return
 	end

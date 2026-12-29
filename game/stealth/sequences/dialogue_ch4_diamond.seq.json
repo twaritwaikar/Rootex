@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "markers": {
+    "borne": 7,
+    "break": 8,
+    "charm": 4,
+    "choice": 5,
+    "finale": 9,
+    "named": 1,
+    "offer": 3,
+    "refused": 2,
+    "start": 0,
+    "truth": 6
+  },
+  "clips": [
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "start",
+      "hold": true,
+      "params": {
+        "speaker": "Balthazar",
+        "line": "A wizard walks to my Diamond. I had a better name once. Do you know it?",
+        "choices": [
+          { "text": "\"Mogambo.\"", "next": "named" },
+          { "text": "\"I don't care. Let them go.\"", "next": "refused" }
+        ]
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "named",
+      "hold": true,
+      "params": {
+        "speaker": "Balthazar",
+        "line": "Mogambo. They praised him, then they forgot him. Vampires do not forget.",
+        "next": "offer"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "refused",
+      "hold": true,
+      "params": {
+        "speaker": "Balthazar",
+        "line": "Go where? They sleep soundly. They have a name, a coven, a purpose.",
+        "next": "offer"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "offer",
+      "hold": true,
+      "params": {
+        "speaker": "Balthazar",
+        "line": "You were happy as my creature. Put your hand down and you will be again.",
+        "next": "charm"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "charm",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "Don't you dare, fledgling. I did not nearly kill you for nothing.",
+        "next": "choice"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "choice",
+      "hold": true,
+      "params": {
+        "speaker": "Balthazar",
+        "line": "Break it, and every one of them wakes knowing what they did. Can you bear that?",
+        "choices": [
+          { "text": "\"They deserve to know who they are.\"", "next": "truth" },
+          { "text": "\"I bore it. So can they.\"", "next": "borne" }
+        ]
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "truth",
+      "hold": true,
+      "params": { "speaker": "You", "line": "A kind dream is still your cage. It opens tonight.", "next": "break" }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "borne",
+      "hold": true,
+      "params": {
+        "speaker": "You",
+        "line": "I woke up a wizard and I am still standing. They will not wake alone.",
+        "next": "break"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "break",
+      "hold": true,
+      "params": { "speaker": "You", "line": "Your shadow strike put them to sleep. This wakes them.", "next": "finale" }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "finale",
+      "hold": true,
+      "params": { "speaker": "Ysolde", "line": "Hear that? Whole islands yawning. Now, who is going to feed them all?" }
+    }
+  ]
+}

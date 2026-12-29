@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "ui", "type": "splash", "at": 0, "params": { "text": "$splash", "kind": "onemore" } },
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "perfect" } }
+  ]
+}

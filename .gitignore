@@ -350,3 +350,6 @@ exports/
 # Don't ignore OpenAL-soft binaries
 !/rootex/vendor/OpenALSoft/bin/
 
+
+# Saved by the stealth game's debug panel
+/game/stealth/debug_settings.lua

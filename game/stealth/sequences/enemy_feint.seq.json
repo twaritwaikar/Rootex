@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "markers": { "impact": 0.5 },
+  "clips": [
+    {
+      "track": "foe lean",
+      "type": "lean",
+      "at": 0,
+      "duration": "impact",
+      "ease": "into",
+      "params": { "role": "foe", "angle": -0.3, "mode": "reach" }
+    },
+    {
+      "track": "foe lean",
+      "type": "lean",
+      "at": "impact",
+      "duration": 0.25,
+      "params": { "role": "foe", "angle": 0.2 }
+    }
+  ]
+}

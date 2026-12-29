@@ -11,6 +11,7 @@ AUDIO = "game/stealth/audio"
 # name -> (voices, WAV variants, volume). Voices let a sound overlap itself.
 VOICES = {
     "ui_move": (3, 1, 0.8), "ui_select": (2, 1, 0.8), "ui_back": (2, 1, 0.8),
+    "dialogue_tick": (3, 1, 0.45), "dialogue_next": (2, 1, 0.7), "dialogue_speaker": (2, 1, 0.8),
     "swing": (3, 3, 0.8), "hit_light": (3, 3, 0.85), "hit_heavy": (2, 2, 0.9),
     "crit": (2, 1, 0.95), "break": (2, 1, 1.0), "parry": (3, 1, 0.9), "dodge": (2, 1, 0.9),
     "perfect": (2, 1, 0.8), "hurt": (2, 1, 0.9), "spell": (2, 1, 0.85), "snuff": (2, 1, 0.85),
@@ -21,6 +22,9 @@ VOICES = {
 TRACKS = ("explore", "battle", "boss", "victory")
 # Licensed tracks kept out of git (game/assets is ignored) replace the generated loop when present.
 LOCAL_MUSIC = "game/assets/music"
+# Downloaded samples (credits: game/stealth/audio/CREDITS.md) stay out of git too, and likewise
+# replace the synthesised WAV of the same name, which tools/gen_audio.py never writes there.
+LOCAL_SFX = "game/assets/sfx"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 
@@ -33,6 +37,11 @@ def _music_path(level_id, name):
         if os.path.exists(os.path.join(ROOT, path)):
             return path
     return "%s/music_%s.wav" % (AUDIO, name)
+
+
+def _sound_path(name):
+    path = "%s/%s.wav" % (LOCAL_SFX, name)
+    return path if os.path.exists(os.path.join(ROOT, path)) else "%s/%s.wav" % (AUDIO, name)
 
 
 def _v3(x, y, z):
@@ -69,7 +78,7 @@ def entities(ctx):
     for name, (voices, variants, volume) in VOICES.items():
         for i in range(voices):
             sounds.append(_sound(ctx, "Sfx_%s_%d" % (name, i + 1), "ShortMusicComponent",
-                                 "%s/%s_%d.wav" % (AUDIO, name, i % variants + 1), volume, False, "SFX"))
+                                 _sound_path("%s_%d" % (name, i % variants + 1)), volume, False, "SFX"))
     for name in TRACKS:
         sounds.append(_sound(ctx, "Music_" + name, "MusicComponent",
                              _music_path(ctx.level["id"], name), 0.0, True, "Music"))

@@ -174,7 +174,101 @@ def motifs():
         field(name, w, h, fn)
 
 
+def textures():
+    """Faint marks to lay over black panels: halftone, hatching, scratches and grain. White, low
+    alpha; the shard versions are cut to the shard's outline."""
+    rng = random.Random(11)
+
+    def marks(w, h):
+        alpha = [0.0] * (w * h)
+        # grain
+        for i in range(w * h):
+            r = rng.random()
+            alpha[i] = r * 0.05 if r > 0.55 else 0.0
+        for y in range(h):
+            for x in range(w):
+                i = y * w + x
+                # halftone growing towards the right end
+                cell = 9.0
+                u, v = (x + y) / math.sqrt(2), (x - y) / math.sqrt(2)
+                d = math.hypot(u % cell - cell / 2, v % cell - cell / 2)
+                radius = 3.6 * smooth(0.55, 1.0, x / w)
+                if radius > 0.5:
+                    alpha[i] = max(alpha[i], 0.17 * smooth(radius + 0.7, radius - 0.7, d))
+                # diagonal hatching at the left end and along the bottom corner
+                hatch = smooth(2.2, 1.0, abs((x + y * 1.0) % 11 - 5.5))
+                amount = max(smooth(0.30, 0.0, x / w), smooth(0.7, 1.0, y / h) * smooth(0.3, 0.6, x / w) * smooth(0.8, 0.6, x / w))
+                alpha[i] = max(alpha[i], 0.13 * hatch * amount)
+        # scratches: long thin slightly slanted lines
+        for _ in range(int(w * h / 2600)):
+            x0, y0 = rng.uniform(0, w), rng.uniform(0, h)
+            length, slope = rng.uniform(12, 90), rng.uniform(-0.5, -0.15)
+            strength = rng.uniform(0.07, 0.24)
+            for step in range(int(length)):
+                x, y = int(x0 + step), int(y0 + step * slope)
+                if 0 <= x < w and 0 <= y < h:
+                    fade = math.sin(math.pi * step / length)
+                    alpha[y * w + x] = max(alpha[y * w + x], strength * fade)
+        return alpha
+
+    for name, points in (("shard", [(34, 10), (512, 0), (478, 116), (0, 128)]),
+                         ("shard_l", [(0, 0), (500, 16), (468, 128), (26, 110)])):
+        cover = [0.0] * (512 * 128)
+        fill(cover, 512, 128, points)
+        alpha = [a * c for a, c in zip(marks(512, 128), cover)]
+        # a thin lit edge along the top
+        for x in range(512):
+            for y in range(128):
+                if cover[y * 512 + x] > 0.5:
+                    for k in range(2):
+                        alpha[(y + k) * 512 + x] = max(alpha[(y + k) * 512 + x], 0.28 - 0.2 * x / 512)
+                    break
+        png(name + "_tex", 512, 128, alpha)
+    png("tex_panel", 1024, 512, marks(1024, 512))
+    png("tex_strip", 512, 64, marks(512, 64))
+
+
+def iron():
+    """A chain to run along panel edges, and the shackle which says "there is more"."""
+    def link(x, y, cx, rx, ry, thick):
+        # a stadium-shaped ring
+        dx, dy = max(abs(x - cx) - (rx - ry), 0.0), y - 16
+        return smooth(thick + 0.7, thick - 0.7, abs(math.hypot(dx, dy) - ry))
+
+    def chain(x, y):
+        u = x % 48
+        flat = max(link(u, y, 16, 17, 10, 3.0), link(u - 48, y, 16, 17, 10, 3.0))
+        edge = smooth(4.0, 2.6, abs(y - 16)) * smooth(15.0, 13.0, abs(u - 38))
+        # a dark slit down each flat link and a shine along the top of each ring
+        return max(flat * (1.0 if y < 14 else 0.75), edge)
+
+    field("chain", 512, 32, chain)
+
+    def shackle(x, y):
+        dy = min(y - 26, 0.0)
+        bow = smooth(5.7, 4.3, abs(math.hypot(x - 32, dy) - 17)) if y < 40 else 0.0
+        pin = smooth(5.5, 4.0, abs(y - 42)) * smooth(27, 25, abs(x - 32))
+        point = smooth(1.0, -1.0, abs(x - 32) - (62 - y) * 1.1) if 50 <= y < 62 else 0.0
+        return max(bow, pin, point)
+
+    field("shackle", 64, 64, shackle)
+
+
+def wedge():
+    """A torn sliver from the fighter (thin end) to a command (wide end)."""
+    def f(x, y):
+        t = x / 256.0
+        half = 2.0 + 20.0 * t ** 1.5
+        tear = 3.0 * ((x * 7 // 23) % 3 - 1) * t
+        return smooth(1.0, -1.0, abs(y - 32 - tear) - half) * min(1.0, 0.25 + t * 1.5)
+
+    field("wedge", 256, 64, f)
+
+
 if __name__ == "__main__":
     main()
     motifs()
+    textures()
+    iron()
+    wedge()
     print("art written to", OUT)

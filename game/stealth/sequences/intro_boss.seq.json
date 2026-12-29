@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "ui", "type": "splash", "at": 0, "params": { "text": "$name", "kind": "boss" } },
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "alert" } },
+    { "track": "vfx", "type": "fx", "at": 0, "params": { "role": "foe", "name": "aura", "height": 0.1 } },
+    { "track": "camera", "type": "shake", "at": 0, "params": { "amount": 0.4, "stop": 0 } },
+    { "track": "camera", "type": "shot", "at": 0, "params": { "name": "low_angle", "speed": 3 } }
+  ]
+}
