@@ -18,7 +18,7 @@ local KEYS = {
 	"RaidRestart", "RaidEscape", "RaidConfirm", "RaidSpace", "RaidChoice1", "RaidChoice2",
 	"RaidChoice3", "RaidChoice4", "RaidChoice5", "RaidChoice6", "RaidParry", "RaidUp", "RaidDown", "RaidDodge",
 }
-local EXPLORE_HINT = "WASD sneak - Shift run - Mouse look - E shadow strike (from behind, in shadow) - Esc mouse - R restart"
+local EXPLORE_HINT = "WASD move - C crouch - Shift run - Mouse look - E shadow strike (from behind, in shadow) - Esc mouse - R restart"
 -- What the player has earned, kept from level to level
 RaidProgress = RaidProgress or { level = 1, xp = 0 }
 local Raid = class("Raid")
@@ -61,7 +61,8 @@ function Raid:setup(entity)
 	self.ui = Modules.load("ui", entity)
 	self.sfx = Modules.load("sfx", entity)
 	self.fx = Modules.load("fx", entity)
-	self.ui:show(false)
+	self.ui:prewarm()
+	self.fx:prewarm()
 	self.sfx:music("explore")
 	-- Test scripts drive the game through this: director.injected[key] = true presses a key
 	RaidDirector = self
@@ -77,6 +78,7 @@ function Raid:setup(entity)
 		-- Keys already held when the level loads don't count as presses
 		self.keys[name] = { down = RTX.Input.IsPressed(name), pressed = false }
 	end
+	self.crouch = assert(loadfile(folder .. "crouch.lua"))(Config, self)
 	self.wantMouse = true
 	RTX.SetMouseCaptured(true)
 
@@ -187,10 +189,13 @@ function Raid:movePlayer(dt)
 	local dx, dz = fx * ahead - fz * side, fz * ahead + fx * side
 	local length = math.sqrt(dx * dx + dz * dz)
 
-	player.running = false
+	local run = length > 0 and (keys.RaidRun.down or keys.RaidRunRight.down)
+	local crouched = self.crouch:update(dt, run)
+	player.crouched = crouched
+	player.running, player.walking = false, false
 	if length > 0 then
-		player.running = keys.RaidRun.down or keys.RaidRunRight.down
-		local speed = player.running and settings.runSpeed or settings.walkSpeed
+		player.running, player.walking = run, not run and not crouched
+		local speed = run and settings.runSpeed or (crouched and settings.crouchSpeed or settings.walkSpeed)
 		dx, dz = dx / length, dz / length
 		local x, z = player.x + dx * speed * dt, player.z + dz * speed * dt
 		for _, warden in ipairs(self.wardens) do
@@ -204,13 +209,18 @@ function Raid:movePlayer(dt)
 			end
 		end
 		player.x, player.z = World.collide(x, z, settings.radius)
-		player.yaw = World.turnToward(player.yaw, World.yawTo(dx, dz), settings.turnSpeed * dt)
-		self:animatePlayer(player.running and "run" or (self.hidden and "sneak" or "walk"))
+		-- Crouched, the player keeps facing where the camera looks and steps sideways or back
+		local facing = crouched and self.yaw or World.yawTo(dx, dz)
+		player.yaw = World.turnToward(player.yaw, facing, settings.turnSpeed * dt)
+		if crouched then
+			self.crouch:animate(self.actors.PlayerModel, ahead, side)
+		else
+			self:animatePlayer(run and "run" or "walk")
+		end
 	else
-		-- Crouched in the dark or behind a warden, upright in the light
-		self:animatePlayer((self.hidden or Wardens.behind(self.wardens, player)) and "crouch" or "breathe")
+		self.crouch:animate(self.actors.PlayerModel, 0, 0)
 	end
-	self.sfx:footsteps(dt, length > 0, player.running)
+	self.sfx:footsteps(dt, length > 0 and not crouched, player.running)
 	self:placePlayer()
 end
 
@@ -247,7 +257,10 @@ end
 function Raid:updatePlay(dt)
 	local player = self.player
 	self:movePlayer(dt)
-	player.visibility = World.visibility(player.x, Config.player.chestHeight, player.z, self.wardens)
+	local crouched = player.crouched
+	player.height = crouched and Config.player.crouchChestHeight or Config.player.chestHeight
+	player.visibility = World.visibility(player.x, player.height, player.z, self.wardens)
+		* (crouched and Config.player.crouchVisibility or 1)
 	local hidden = player.visibility < Config.light.shadowThreshold
 	self.hidden = hidden
 
@@ -309,15 +322,16 @@ function Raid:startBattle(warden, opening)
 		foe = { name = "foe", root = actors.Boss, model = actors.BossModel, yawOnRoot = true, x = nx, z = nz, scale = 1.3 }
 		Wardens.setStage(self.wardens, false)
 	end
-	local camera = actors.Camera.transform:getPosition()
+	self.crouch.on, player.crouched = false, false
 	self.fighting = warden
+	-- the fight is staged at a spot of its own; both go back to where it started
+	self.origin = { player.x, player.z, warden and warden.x, warden and warden.z }
 	self.battleView = View.create({
-		config = Config, World = World, Level = Level, chapter = Level.chapter, enemy = enemy, opening = opening,
+		config = Config, World = World, arenas = self.name, chapter = Level.chapter, enemy = enemy, opening = opening,
 		boss = not warden, level = math.max(chapter.level, RaidProgress.level), xp = RaidProgress.xp,
 		player = { name = "hero", root = actors.Player, model = actors.PlayerModel, x = player.x, z = player.z },
 		foe = foe, camera = actors.Camera, light = actors.KeyLight, hud = self.hud,
 		ui = self.ui, sfx = self.sfx, fx = self.fx,
-		start = { x = camera.x, y = camera.y, z = camera.z },
 	})
 	self.barks:watch(self.battleView, Level.chapter, enemy)
 	self.state = "battle"
@@ -347,18 +361,20 @@ function Raid:updateBattle(dt)
 	RaidProgress.level, RaidProgress.xp = battle.player.level, battle.player.xp
 	self.sfx:music("explore")
 
-	-- Back to where the fight was
-	local hero = view.hero
-	self.player.x, self.player.z = World.collide(hero.x, hero.z, Config.player.radius)
-	self.player.yaw = hero.yaw
-	self.yaw, self.pitch = hero.yaw - 0.35 * view.side, Config.camera.startPitch
+	-- Back to where the fight started
+	local from = self.origin
+	self.player.x, self.player.z = from[1], from[2]
+	if from[3] then
+		self.player.yaw = World.yawTo(from[3] - from[1], from[4] - from[2])
+	end
+	self.yaw, self.pitch = self.player.yaw - 0.35, Config.camera.startPitch
 	self:placePlayer()
 	self:animatePlayer("breathe")
 
 	local warden = self.fighting
 	if warden then
-		warden.x, warden.z = view.foe.x, view.foe.z
-		warden.yaw = view.foe.yaw
+		warden.x, warden.z = from[3], from[4]
+		warden.yaw = self.player.yaw + math.pi
 		Wardens.setStage(self.wardens, nil)
 		Wardens.putToSleep(warden)
 		-- the fight already showed the fall
@@ -384,6 +400,7 @@ function Raid:updateMeters()
 	local hidden = self.player.visibility < Config.light.shadowThreshold
 	self.hud:text("status", hidden and "Hidden" or "Exposed")
 	self.hud:style("status", "color", hidden and "#8fa8ff" or "#f0b35a")
+	self.hud:text("vislabel", self.player.crouched and "// VISIBILITY - CROUCHED" or "// VISIBILITY")
 	self.hud:bar("visfill", self.player.visibility)
 	self.hud:bar("alertfill", alert)
 end

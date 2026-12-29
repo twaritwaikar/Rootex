@@ -4,9 +4,9 @@ local Modules = {}
 
 local METHODS = {
 	ui = { "show", "setCombatants", "menu", "timing", "damage", "splash", "turn", "result", "update",
-		"typing", "finishTyping" },
+		"typing", "finishTyping", "prewarm" },
 	sfx = { "play", "music", "update", "footsteps" },
-	fx = { "play", "update", "stop", "clear", "screen" },
+	fx = { "play", "update", "stop", "clear", "screen", "prewarm" },
 }
 
 function Modules.load(kind, root)

@@ -6,6 +6,9 @@ return {
 		radius = 0.35,
 		turnSpeed = 12.0, -- radians per second
 		chestHeight = 1.1,
+		crouchSpeed = 1.5,
+		crouchChestHeight = 0.65, -- what lamps and wardens look for: low walls hide a crouched player
+		crouchVisibility = 0.6, -- share of the light on a crouched player which gives them away
 	},
 	camera = {
 		distance = 5.0,
@@ -45,6 +48,8 @@ return {
 		alertAt = 0.3, -- suspicion at which a warden stops and turns to look
 		hearRadius = 5.0, -- running players are heard inside this
 		hearRate = 0.5,
+		stepRadius = 2.2, -- walking upright is heard inside this; crouched steps are silent
+		stepRate = 0.25,
 		strikeRange = 1.8,
 		strikeBehind = -0.25, -- dot(warden forward, to player) must be below this
 		radius = 0.35,

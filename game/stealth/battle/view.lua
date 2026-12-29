@@ -5,6 +5,7 @@ local Rules = dofile(folder .. "rules.lua")
 local Data = dofile(folder .. "data.lua")
 local Anim = dofile("game/stealth/scripts/anim.lua")
 local Beats = dofile(folder .. "beats.lua")
+local Arenas = dofile(folder .. "arenas.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
 
 local DESCRIPTIONS = {
@@ -173,69 +174,32 @@ end
 
 -- Arena ---------------------------------------------------------------------
 
--- Finds room near the engagement for two fighters face to face with space for the cameras
-local function findArena(World, Level, px, pz, ex, ez)
-	local function open(x, z, radius)
-		local cx, cz = World.collide(x, z, radius)
-		return math.abs(cx - x) < 0.001 and math.abs(cz - z) < 0.001
-	end
-	-- nothing solid between two spots, however low (a plinth hides a fight as well as a wall)
-	local function sight(ax, az, bx, bz)
-		for i = 1, 11 do
-			if not open(ax + (bx - ax) * i / 12, az + (bz - az) * i / 12, 0.45) then
-				return false
+local FACES = { n = { 0, -1 }, s = { 0, 1 }, e = { 1, 0 }, w = { -1, 0 } }
+
+-- The spot from arenas.lua which belongs to where the fight started (x, z)
+local function pickArena(World, list, x, z, boss)
+	local spot = boss and list.boss
+	if not spot then
+		local best
+		for _, other in ipairs(list) do
+			local dx, dz = other.x - x, other.z - z
+			local score = math.sqrt(dx * dx + dz * dz)
+			-- not one the other side of a wall, if there is one this side
+			if World.raycast(x, 1.6, z, other.x, 1.6, other.z) then
+				score = score + 8
+			end
+			if not best or score < best then
+				spot, best = other, score
 			end
 		end
-		return true
 	end
-	local function clear(ax, az, bx, bz)
-		return sight(ax, az, bx, bz) and not World.raycast(ax, 1.1, az, bx, 2.0, bz) and open(bx, bz, 0.8)
-	end
-	local mx, mz = (px + ex) / 2, (pz + ez) / 2
-	local preferred = World.yawTo(ex - px, ez - pz)
-	local best, bestScore
-	for _, radius in ipairs({ 0, 1.2, 2.4, 3.8, 5.2, 6.5 }) do
-		for around = 0, radius == 0 and 0 or 7 do
-			local cx = mx + radius * math.cos(around * math.pi / 4)
-			local cz = mz + radius * math.sin(around * math.pi / 4)
-			for turn = 0, 7 do
-				local yaw = preferred + turn * math.pi / 4
-				local fx, fz = World.forward(yaw)
-				local ax, az = cx - fx * APART / 2, cz - fz * APART / 2
-				local bx, bz = cx + fx * APART / 2, cz + fz * APART / 2
-				if open(ax, az, 0.6) and open(bx, bz, 0.6) and sight(ax, az, bx, bz) then
-					local rx, rz = -fz, fx
-					for _, side in ipairs({ 1, -1 }) do
-						local score = -radius * 0.4 - math.abs((turn + 4) % 8 - 4) * 0.1
-						-- wide, over the shoulder and beside the player
-						local wx, wz = cx + rx * side * 5.2, cz + rz * side * 5.2
-						local sx, sz = ax - fx * 3.2 + rx * side * 1.6, az - fz * 3.2 + rz * side * 1.6
-						local ox, oz = ax - fx * 2.0 + rx * side * 2.4, az - fz * 2.0 + rz * side * 2.4
-						if clear(ax, az, wx, wz) and clear(bx, bz, wx, wz) then score = score + 4 end
-						if clear(ax, az, sx, sz) and clear(bx, bz, sx, sz) then score = score + 5 end
-						if clear(ax, az, ox, oz) and clear(bx, bz, ox, oz) then score = score + 3 end
-						if not bestScore or score > bestScore then
-							best, bestScore = { cx = cx, cz = cz, fx = fx, fz = fz, side = side, yaw = yaw }, score
-						end
-					end
-				end
-			end
-		end
-		if bestScore and bestScore > 10.5 then
-			break
-		end
-	end
-	if best then
-		return best
-	end
-	-- Nowhere roomy: fight where they stand
-	local fx, fz = World.forward(preferred)
-	return { cx = mx, cz = mz, fx = fx, fz = fz, side = 1, yaw = preferred }
+	local fx, fz = FACES[spot.face][1], FACES[spot.face][2]
+	return { cx = spot.x, cz = spot.z, fx = fx, fz = fz, side = spot.side, yaw = World.yawTo(fx, fz), room = spot.room }
 end
 
 -- Setup ---------------------------------------------------------------------
 
--- opts: config, World, Level, player, foe (fighter specs: name, root, model, yawOnRoot, x, z),
+-- opts: config, World, arenas (the level's name in arenas.lua), player, foe (fighter specs: name, root, model, yawOnRoot, x, z),
 -- enemy (id in data.lua), chapter, level, xp, opening, boss, camera (entity), light (entity),
 -- hud, ui, sfx, fx, start {x, y, z, yaw, pitch} of the camera
 function View.create(opts)
@@ -251,7 +215,8 @@ function View.create(opts)
 		level = opts.level, xp = opts.xp,
 	})
 
-	local arena = findArena(opts.World, opts.Level, opts.player.x, opts.player.z, opts.foe.x, opts.foe.z)
+	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
+		(opts.player.z + opts.foe.z) / 2, opts.boss)
 	self.arena = arena
 	self.side = arena.side
 	self.fx_, self.fz_ = arena.fx, arena.fz
@@ -270,8 +235,10 @@ function View.create(opts)
 	self.light.transform:setPosition(vec(arena.cx + rx * 2.2, 2.9, arena.cz + rz * 2.2))
 	self.light.pointLight:setDiffuseIntensity(5.5)
 
-	local start = opts.start
-	self.cam = { x = start.x, y = start.y, z = start.z, tx = arena.cx, ty = 1.1, tz = arena.cz }
+	-- A cut, not a glide: the spot may be the other side of a wall. The battle's wipe covers it.
+	local pos, look = self:framing("wide")
+	self.cam = { x = lerp(look[1], pos[1], 1.12), y = pos[2] + 0.3, z = lerp(look[3], pos[3], 1.12),
+		tx = look[1], ty = look[2], tz = look[3] }
 	self.ui:show(true)
 	self.sfx:music(opts.boss and "boss" or "battle")
 	self:shot("wide", 5)
@@ -284,8 +251,25 @@ end
 
 -- Camera --------------------------------------------------------------------
 
--- Where a named shot wants the camera and what it looks at
+-- Where a named shot wants the camera and what it looks at, kept inside the spot's room
 function View:framing(name)
+	local pos, look = self:shotFraming(name)
+	local arena = self.arena
+	local rx, rz = -self.fz_ * arena.side, self.fx_ * arena.side
+	local over = (pos[1] - arena.cx) * rx + (pos[3] - arena.cz) * rz - (arena.room - 0.3)
+	if over > 0 then
+		pos[1], pos[3] = pos[1] - rx * over, pos[3] - rz * over
+		if name == "wide" or name == "close_up" then
+			-- drawn in from the side it would lose a fighter off the edge, so it swings round behind the hero
+			local along = (pos[1] - arena.cx) * self.fx_ + (pos[3] - arena.cz) * self.fz_
+			local back = math.max(0, along - math.max(-4.4, along - over * 4))
+			pos[1], pos[3] = pos[1] - self.fx_ * back, pos[3] - self.fz_ * back
+		end
+	end
+	return pos, look
+end
+
+function View:shotFraming(name)
 	local hero, foe = self.hero, self.foe
 	local fx, fz = self.fx_, self.fz_
 	local rx, rz = -fz * self.side, fx * self.side
@@ -303,8 +287,10 @@ function View:framing(name)
 		return { px - fx * 2.2 + rx * 2.5, 2.0, pz - fz * 2.2 + rz * 2.5 },
 			{ lerp(px, ex, 0.55), 0.8 * tall, lerp(pz, ez, 0.55) }
 	elseif name == "close_up" then
-		return { mx + rx * 3.0 - fx * (0.9 - age * 0.15), 1.35, mz + rz * 3.0 - fz * (0.9 - age * 0.15) },
-			{ lerp(px, ex, 0.55), 1.05, lerp(pz, ez, 0.55) }
+		-- both fighters stay well inside the picture: it looks between them, from further off the further apart
+		local apart = math.sqrt((ex - px) ^ 2 + (ez - pz) ^ 2)
+		local out, back = math.max(3.1, apart * 0.95), 0.9 - age * 0.15
+		return { mx + rx * out - fx * back, 1.4, mz + rz * out - fz * back }, { mx, 1.05 * (1 + (tall - 1) * 0.5), mz }
 	elseif name == "low_angle" then
 		local turn = age * 0.12
 		return { px + fx * (1.0 - turn) + rx * 2.6, 0.45, pz + fz * (1.0 - turn) + rz * 2.6 },
