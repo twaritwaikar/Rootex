@@ -305,6 +305,20 @@ HUD = """<rml>
             animation: 1.1s sine-in-out infinite alternate breathe;
         }
 
+        /* what enemies shout, typed out (scripts/barks.lua) */
+        #bark {
+            display: none; position: absolute; left: 28%; width: 40%; top: 17%; padding: 16px 30px 10px 30px;
+            border-left-width: 12px; border-left-color: @rose@; transform: rotate(-1.4deg);
+        }
+        #barkname {
+            position: absolute; left: 12px; top: -26px; padding: 0px 18px;
+            font-family: @font@; font-size: 26px; color: @base@; background-color: @rose@;
+            transform: rotate(-2.5deg);
+        }
+        #barkline { position: relative; font-size: 27px; }
+        /* in a fight: up between the hint and the enemy's card, clear of the dodge ring */
+        body.battle #bark { left: 35%; width: 24%; top: 4%; }
+
         .panel {
             position: absolute; left: 18%; width: 56%; padding: 30px 4% 26px 4%;
             border-left-width: 18px; border-left-color: @steel@;
@@ -383,6 +397,10 @@ HUD = """<rml>
     <div id="objective" class="solid"></div>
     <div id="hint" class="solid">WASD move - Shift run - Mouse look - E shadow strike - Esc mouse - R restart</div>
     <div id="prompt"></div>
+    <div id="bark" class="solid">
+        <div id="barkname"></div>
+        <div id="barkline"></div>
+    </div>
     <div id="card" class="panel solid">
         <div class="motif"></div>
         <div class="grain"></div>

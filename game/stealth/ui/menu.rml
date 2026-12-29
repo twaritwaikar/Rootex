@@ -1,0 +1,130 @@
+<rml>
+<head>
+    <!-- The start menu; scripts/menu.lua moves it. -->
+    <title>Menu</title>
+    <script>
+        rmlui:LoadFontFace("game/stealth/ui/fonts/Teko-SemiBold.ttf")
+    </script>
+    <style>
+        body { font-family: Teko Light; color: #ece6da; width: 100%; height: 100%; }
+        div { display: block; position: absolute; left: 0px; top: 0px; }
+        img { display: block; position: absolute; left: 0px; top: 0px; }
+        #black, #fade { width: 100%; height: 100%; background-color: #070608; }
+        #fade, #grain, .bar { pointer-events: none; }
+        #stage { width: 1600px; height: 900px; }
+        .bar { background-color: #070608; }
+        #sky { left: -100px; top: -70px; width: 1800px; height: 1040px; }
+        #rays { width: 1100px; height: 1100px; opacity: 0.45; }
+        #grain { width: 1660px; height: 960px; opacity: 0.35; }
+
+        /* the iron panel hanging on two chains */
+        #hanging { width: 700px; height: 900px; left: 70px; transform-origin: 350px 0px; }
+        .chain { width: 420px; height: 34px; top: 30px; decorator: image(img/chain.png);
+            image-color: #8a7f80; transform: rotate(90deg); }
+        #slab { left: 0px; top: 92px; width: 640px; height: 770px; background-color: #0c0b0df6;
+            border-left-width: 18px; border-left-color: #645a5c; border-right-width: 8px; border-right-color: #ff4d6d; }
+        #slabtex { left: 18px; top: 92px; width: 640px; height: 770px; decorator: image(img/tex_panel.png); image-color: #ece6da; }
+        #motif { left: 18px; top: 92px; width: 640px; height: 770px; decorator: image(img/motif_ward.png); image-color: #c9a97a1f; }
+        #jag { left: -40px; top: 100px; width: 740px; height: 270px; image-color: #645a5c; transform: rotate(-4deg); }
+        #ink { left: -20px; top: 108px; width: 700px; height: 240px; image-color: #0c0b0d; transform: rotate(-4deg); }
+        #title { left: 30px; top: 138px; width: 620px; height: 170px; text-align: center; font-size: 180px;
+            line-height: 170px; color: #ece6da; font-effect: shadow(8px 7px #ff4d6d); }
+        #heading { left: 58px; top: 328px; width: 500px; height: 30px; font-size: 28px; color: #9d958d; }
+        #cursor { left: 6px; width: 670px; height: 70px; decorator: image(img/band.png); image-color: #c9a97a; }
+        #shackle { left: 34px; width: 34px; height: 34px; image-color: #0c0b0d; }
+        .row { left: 66px; width: 560px; height: 70px; }
+        .label { left: 24px; top: 6px; width: 320px; height: 62px; font-size: 56px; line-height: 62px; white-space: nowrap; }
+        .volume { left: 236px; width: 330px; height: 70px; display: none; }
+        .step { width: 42px; height: 52px; top: 10px; text-align: center; font-size: 54px; line-height: 50px; }
+        .more { left: 188px; }
+        .track { left: 50px; top: 29px; width: 120px; height: 14px; background-color: #645a5c80; }
+        .fill { width: 0px; height: 14px; }
+        .number { left: 244px; top: 12px; width: 70px; height: 50px; font-size: 44px; line-height: 50px; text-align: right; }
+        #hint { left: 58px; top: 810px; width: 560px; height: 30px; font-size: 24px; color: #9d958d; }
+    </style>
+</head>
+<body id="menu">
+    <div id="black"></div>
+    <div id="stage">
+        <img id="sky" src="opening/bg_night.png"/>
+        <img id="rays" src="opening/rays_ice.png"/>
+        <div id="art">
+            <img id="moon" src="opening/moon.png" style="width: 340px; height: 340px;" pose="1330 190 340 340 0 6 11 2"/>
+            <img id="diamond" src="opening/diamond.png" style="width: 330px; height: 394px;" pose="1180 320 330 394 0 12 6 2.5"/>
+            <img id="sea_far" src="opening/sea_far.png" style="width: 1900px; height: 260px;" pose="900 610 1900 260 0 22 9 0"/>
+            <img id="island" src="opening/island.png" style="width: 820px; height: 475px;" pose="1140 620 820 475 0 4 8 0.6"/>
+            <img id="sea_mid" src="opening/sea_mid.png" style="width: 1900px; height: 280px;" pose="800 760 1900 280 0 34 7 0"/>
+            <img id="shard1" src="opening/shard_bone.png" style="width: 110px; height: 110px;" pose="860 240 110 110 0 18 5 14"/>
+            <img id="shard2" src="opening/shard_rose.png" style="width: 130px; height: 130px;" pose="1490 470 130 130 0 22 6 16"/>
+            <img id="shard3" src="opening/shard_amber.png" style="width: 90px; height: 90px;" pose="810 520 90 90 0 14 4 12"/>
+            <img id="fledgling" src="opening/fledgling.png" style="width: 420px; height: 480px;" pose="1365 690 420 480 2 7 7 1.6"/>
+            <img id="sea_near" src="opening/sea_near.png" style="width: 2000px; height: 320px;" pose="800 900 2000 320 0 46 6 0"/>
+        </div>
+        <img id="grain" src="opening/grain.png"/>
+        <div id="hanging">
+            <div class="chain" style="left: -90px; top: -110px;"></div>
+            <div class="chain" style="left: 340px; top: -110px;"></div>
+            <div id="slab"></div>
+            <div id="slabtex"></div>
+            <div id="motif"></div>
+            <img id="jag" src="img/jag.png"/>
+            <img id="ink" src="img/shard_l.png"/>
+            <div id="title">THE RAID</div>
+            <div id="heading"></div>
+            <div id="cursor"></div>
+            <img id="shackle" src="img/shackle.png"/>
+            <div id="row1" class="row" style="top: 372px;">
+                <div id="label1" class="label"></div>
+                <div id="volume1" class="volume">
+                    <div id="less1" class="step less">-</div>
+                    <div class="track"><div id="fill1" class="fill"></div></div>
+                    <div id="more1" class="step more">+</div>
+                    <div id="number1" class="number"></div>
+                </div>
+            </div>
+            <div id="row2" class="row" style="top: 450px;">
+                <div id="label2" class="label"></div>
+                <div id="volume2" class="volume">
+                    <div id="less2" class="step less">-</div>
+                    <div class="track"><div id="fill2" class="fill"></div></div>
+                    <div id="more2" class="step more">+</div>
+                    <div id="number2" class="number"></div>
+                </div>
+            </div>
+            <div id="row3" class="row" style="top: 528px;">
+                <div id="label3" class="label"></div>
+                <div id="volume3" class="volume">
+                    <div id="less3" class="step less">-</div>
+                    <div class="track"><div id="fill3" class="fill"></div></div>
+                    <div id="more3" class="step more">+</div>
+                    <div id="number3" class="number"></div>
+                </div>
+            </div>
+            <div id="row4" class="row" style="top: 606px;">
+                <div id="label4" class="label"></div>
+                <div id="volume4" class="volume">
+                    <div id="less4" class="step less">-</div>
+                    <div class="track"><div id="fill4" class="fill"></div></div>
+                    <div id="more4" class="step more">+</div>
+                    <div id="number4" class="number"></div>
+                </div>
+            </div>
+            <div id="row5" class="row" style="top: 684px;">
+                <div id="label5" class="label"></div>
+                <div id="volume5" class="volume">
+                    <div id="less5" class="step less">-</div>
+                    <div class="track"><div id="fill5" class="fill"></div></div>
+                    <div id="more5" class="step more">+</div>
+                    <div id="number5" class="number"></div>
+                </div>
+            </div>
+            <div id="hint">Up / Down to choose - Enter to take it - Esc goes back</div>
+        </div>
+    </div>
+    <div id="bar_left" class="bar"></div>
+    <div id="bar_right" class="bar"></div>
+    <div id="bar_top" class="bar"></div>
+    <div id="bar_bottom" class="bar"></div>
+    <div id="fade"></div>
+</body>
+</rml>

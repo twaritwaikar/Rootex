@@ -8,6 +8,8 @@ local Modules = dofile(folder .. "modules.lua")
 local Beats = dofile("game/stealth/battle/beats.lua")
 Beats.register(dofile("game/stealth/battle/clips_story.lua"))
 local Debug = dofile(folder .. "debug.lua")
+local Barks = dofile(folder .. "barks.lua")
+local Settings = dofile(folder .. "settings.lua")
 -- The current chapter and the modules which read it, loaded once the scene's name is known
 local Level, World, Wardens
 
@@ -68,6 +70,8 @@ function Raid:setup(entity)
 	self.yaw, self.pitch = 0, Config.camera.startPitch
 	self.wardens = Wardens.create(actors)
 	self.hud = Hud.create(actors.HUD)
+	self.barks = Barks.create(self.hud, self.sfx, Config.warden.alertAt)
+	Settings.reached(Level.chapter, RaidProgress)
 	self.keys = {}
 	for _, name in ipairs(KEYS) do
 		-- Keys already held when the level loads don't count as presses
@@ -248,6 +252,7 @@ function Raid:updatePlay(dt)
 	self.hidden = hidden
 
 	local engaged, spotted = Wardens.update(self.wardens, player, dt)
+	self.barks:explore(Level.chapter, View.Data.chapters[Level.chapter].enemies, self.wardens, dt)
 	if spotted then
 		self.sfx:play("alert")
 		self.fx:play("ambush", { x = spotted.x, y = 2.1, z = spotted.z })
@@ -314,6 +319,7 @@ function Raid:startBattle(warden, opening)
 		ui = self.ui, sfx = self.sfx, fx = self.fx,
 		start = { x = camera.x, y = camera.y, z = camera.z },
 	})
+	self.barks:watch(self.battleView, Level.chapter, enemy)
 	self.state = "battle"
 	for _, id in ipairs({ "topleft", "objective" }) do
 		self.hud:show(id, false)
@@ -331,6 +337,7 @@ function Raid:updateBattle(dt)
 	end
 	local battle = view.battle
 	view:close()
+	self.barks:clear()
 	self.battleView = nil
 	self.hud:overlay(false)
 	if result == "lost" then
@@ -401,6 +408,7 @@ function Raid:startCapture()
 	self.hud:show("hint", false)
 	self.hud:text("prompt", "")
 	self.hud:text("objective", "")
+	self.barks:clear()
 	self.hud:show("dialogue", true)
 	self.state = "cutscene"
 	self.talk = self:story("dialogue_" .. self.name)
@@ -508,6 +516,7 @@ function Raid:showEnding(name)
 end
 
 function Raid:updateModules(dt)
+	self.barks:update(dt)
 	self.ui:update(dt)
 	self.sfx:update(dt)
 	-- A fight feeds effects its own time, which stops and slows with the blows
