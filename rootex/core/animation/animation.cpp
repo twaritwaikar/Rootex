@@ -16,7 +16,7 @@ static float findKeyframes(const Vector<Keyframe>& keys, float time, size_t& fro
 	return timeBetween > 0.0f ? std::clamp((time - keys[from].m_Time) / timeBetween, 0.0f, 1.0f) : 0.0f;
 }
 
-Matrix BoneAnimation::interpolate(float time)
+BonePose BoneAnimation::sample(float time) const
 {
 	size_t from = 0;
 	size_t to = 0;
@@ -31,7 +31,7 @@ Matrix BoneAnimation::interpolate(float time)
 	lerpFactor = findKeyframes(m_Translation, time, from, to);
 	Vector3 translation = Vector3::Lerp(m_Translation[from].m_Translation, m_Translation[to].m_Translation, lerpFactor);
 
-	return DirectX::XMMatrixAffineTransformation(scaling, Vector4::Zero, rotation, translation);
+	return { scaling, rotation, translation };
 }
 
 float BoneAnimation::getStartTime() const
@@ -44,15 +44,12 @@ float BoneAnimation::getEndTime() const
 	return std::max(m_Translation.back().m_Time, std::max(m_Rotation.back().m_Time, m_Scaling.back().m_Time));
 }
 
-Matrix SkeletalAnimation::interpolate(const String& nodeName, float currentTime)
+void SkeletalAnimation::sample(const String& nodeName, float currentTime, BonePose& pose) const
 {
-	if (m_BoneAnimations.find(nodeName) != m_BoneAnimations.end())
+	auto findIt = m_BoneAnimations.find(nodeName);
+	if (findIt != m_BoneAnimations.end())
 	{
-		return m_BoneAnimations[nodeName].interpolate(currentTime);
-	}
-	else
-	{
-		return Matrix::Identity;
+		pose = findIt->second.sample(currentTime);
 	}
 }
 

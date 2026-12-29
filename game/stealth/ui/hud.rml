@@ -34,6 +34,7 @@
         .choice { margin: 4px 0; padding: 4px 10px; }
         .continue { color: #9aa3c4; font-size: 18px; }
         #caught { top: 34%; text-align: center; display: none; }
+        #ending { top: 30%; text-align: center; display: none; }
         h1 { display: block; font-size: 44px; margin-bottom: 14px; }
     </style>
 </head>
@@ -49,12 +50,12 @@
     <div id="hint">WASD move - Shift run - Mouse look - E shadow strike - Esc mouse - R restart</div>
     <div id="prompt"></div>
     <div id="card" class="panel">
-        <h1>The Raid</h1>
+        <h1 id="title"></h1>
         <p id="card1"></p>
         <p id="card2"></p>
         <p id="card3"></p>
         <p id="card4"></p>
-        <p class="continue">Press Enter or Space</p>
+        <p class="continue">Press Enter or Space - 1 to 4 picks a chapter</p>
     </div>
     <div id="dialogue" class="panel">
         <div id="speaker"></div>
@@ -65,7 +66,12 @@
     </div>
     <div id="caught" class="panel">
         <h1>Caught</h1>
-        <p>The lantern found you. The raid begins again...</p>
+        <p>The lantern found you. Try that again...</p>
+    </div>
+    <div id="ending" class="panel">
+        <h1>The End</h1>
+        <p>The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
+        <p class="continue">Press Enter to play again from the first chapter</p>
     </div>
 </body>
 </rml>

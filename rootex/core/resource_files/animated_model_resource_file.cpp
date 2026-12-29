@@ -8,6 +8,7 @@
 #include "utility/maths.h"
 
 #include "assimp/Importer.hpp"
+#include "assimp/config.h"
 #include "assimp/postprocess.h"
 
 #include "meshoptimizer.h"
@@ -28,6 +29,40 @@ Matrix AnimatedModelResourceFile::AiMatrixToMatrix(const aiMatrix4x4& aiMatrix)
 	    aiMatrix.c1, aiMatrix.c2, aiMatrix.c3, aiMatrix.c4,
 	    aiMatrix.d1, aiMatrix.d2, aiMatrix.d3, aiMatrix.d4)
 	    .Transpose();
+}
+
+/// Mixamo exports differ in whether node names carry the "mixamorig:" prefix
+static String StripRigPrefix(const char* name)
+{
+	String result(name);
+	if (result.rfind("mixamorig", 0) == 0)
+	{
+		size_t separator = result.find_first_of(":_");
+		if (separator != String::npos)
+		{
+			result = result.substr(separator + 1);
+		}
+	}
+	return result;
+}
+
+struct RestNode
+{
+	Matrix m_Global;
+	Matrix m_ParentGlobal;
+	bool m_IsUnderHips;
+};
+
+static void CollectRestNodes(const SkeletonNode& node, const Matrix& parentGlobal, bool isUnderHips, HashMap<String, RestNode>& nodes)
+{
+	Matrix global = node.m_LocalBindTransform * parentGlobal;
+	isUnderHips = isUnderHips || node.m_Name == "Hips";
+	nodes[node.m_Name] = { global, parentGlobal, isUnderHips };
+
+	for (auto& child : node.m_Children)
+	{
+		CollectRestNodes(*child, global, isUnderHips, nodes);
+	}
 }
 
 Vector<String> AnimatedModelResourceFile::getAnimationNames()
@@ -52,8 +87,10 @@ float AnimatedModelResourceFile::getAnimationEndTime(const String& animationName
 
 void AnimatedModelResourceFile::setNodeHierarchy(aiNode* currentAiNode, Ptr<SkeletonNode>& currentNode)
 {
-	currentNode->m_Name = String(currentAiNode->mName.C_Str());
+	currentNode->m_Name = StripRigPrefix(currentAiNode->mName.C_Str());
 	currentNode->m_LocalBindTransform = AiMatrixToMatrix(currentAiNode->mTransformation);
+	Matrix bindTransform = currentNode->m_LocalBindTransform;
+	bindTransform.Decompose(currentNode->m_BindPose.m_Scaling, currentNode->m_BindPose.m_Rotation, currentNode->m_BindPose.m_Translation);
 
 	currentNode->m_Children.resize(currentAiNode->mNumChildren);
 	for (int i = 0; i < currentAiNode->mNumChildren; i++)
@@ -63,44 +100,69 @@ void AnimatedModelResourceFile::setNodeHierarchy(aiNode* currentAiNode, Ptr<Skel
 	}
 }
 
-void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, const String& animationName, float currentTime, float transitionTightness, RootExclusion rootExclusion)
+void AnimatedModelResourceFile::getPose(Vector<BonePose>& pose, const SkeletalAnimation& clip, float time) const
 {
 	ZoneScoped;
 
-	bool rootFoundFlag = false;
-	setAnimationTransforms(m_RootNode, currentTime, animationName, Matrix::Identity, transitionTightness, rootExclusion, rootFoundFlag);
+	pose.clear();
+	if (m_RootNode)
+	{
+		appendPose(pose, *m_RootNode, clip, time);
+	}
+}
+
+void AnimatedModelResourceFile::appendPose(Vector<BonePose>& pose, const SkeletonNode& node, const SkeletalAnimation& clip, float time) const
+{
+	BonePose bonePose = node.m_BindPose;
+	clip.sample(node.m_Name, time, bonePose);
+	pose.push_back(bonePose);
+
+	for (auto& child : node.m_Children)
+	{
+		appendPose(pose, *child, clip, time);
+	}
+}
+
+void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, const Vector<BonePose>& pose, RootExclusion rootExclusion) const
+{
+	ZoneScoped;
+
+	transforms.assign(getBoneCount(), Matrix::Identity);
+	Matrix rootInverseTransform = Matrix::Identity;
+	if (m_RootNode && !pose.empty())
+	{
+		size_t nodeIndex = 0;
+		computeModelTransforms(transforms, *m_RootNode, pose, nodeIndex, Matrix::Identity, rootExclusion, false, rootInverseTransform);
+	}
 
 	for (unsigned int i = 0; i < getBoneCount(); i++)
 	{
 		ZoneNamedN(matrixMultiplications, "Matrix transformation", true);
-		transforms[i] = m_BoneOffsets[i] * m_AnimationTransforms[i] * m_RootInverseTransform;
+		transforms[i] = m_BoneOffsets[i] * transforms[i] * rootInverseTransform;
 	}
 }
 
-void AnimatedModelResourceFile::setAnimationTransforms(Ptr<SkeletonNode>& node, float currentTime, const String& animationName, const Matrix& parentModelTransform, float transitionTightness, RootExclusion rootExclusion, bool isRootFound)
+void AnimatedModelResourceFile::computeModelTransforms(Vector<Matrix>& transforms, const SkeletonNode& node, const Vector<BonePose>& pose, size_t& nodeIndex, const Matrix& parentModelTransform, RootExclusion rootExclusion, bool isRootFound, Matrix& rootInverseTransform) const
 {
-	Matrix boneSpaceTransform = m_Animations[animationName].interpolate(node->m_Name.c_str(), currentTime);
-	if (boneSpaceTransform == Matrix::Identity)
-	{
-		boneSpaceTransform = node->m_LocalBindTransform;
-	}
-
+	const BonePose& bonePose = pose[nodeIndex++];
+	Matrix boneSpaceTransform = DirectX::XMMatrixAffineTransformation(bonePose.m_Scaling, Vector4::Zero, bonePose.m_Rotation, bonePose.m_Translation);
 	Matrix currentModelTransform = boneSpaceTransform * parentModelTransform;
 
-	if (m_BoneMapping.find(node->m_Name.c_str()) != m_BoneMapping.end())
+	auto bone = m_BoneMapping.find(node.m_Name);
+	if (bone != m_BoneMapping.end())
 	{
 		if (!isRootFound)
 		{
 			switch (rootExclusion)
 			{
 			case RootExclusion::None:
-				m_RootInverseTransform = Matrix::Identity;
+				rootInverseTransform = Matrix::Identity;
 				break;
 			case RootExclusion::Translation:
-				m_RootInverseTransform = Matrix::CreateTranslation(-currentModelTransform.Translation());
+				rootInverseTransform = Matrix::CreateTranslation(-currentModelTransform.Translation());
 				break;
 			case RootExclusion::All:
-				m_RootInverseTransform = currentModelTransform.Invert();
+				rootInverseTransform = currentModelTransform.Invert();
 				break;
 			default:
 				WARN("Unknown root exclusion setting found");
@@ -110,14 +172,176 @@ void AnimatedModelResourceFile::setAnimationTransforms(Ptr<SkeletonNode>& node, 
 			isRootFound = true;
 		}
 
-		Matrix& animationMatrix = m_AnimationTransforms[m_BoneMapping[node->m_Name]];
-		animationMatrix = Interpolate(animationMatrix, currentModelTransform, transitionTightness);
+		transforms[bone->second] = currentModelTransform;
 	}
 
-	for (auto& child : node->m_Children)
+	for (auto& child : node.m_Children)
 	{
-		setAnimationTransforms(child, currentTime, animationName, currentModelTransform, transitionTightness, rootExclusion, isRootFound);
+		computeModelTransforms(transforms, *child, pose, nodeIndex, currentModelTransform, rootExclusion, isRootFound, rootInverseTransform);
 	}
+}
+
+const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
+{
+	if (!m_RootNode)
+	{
+		return nullptr;
+	}
+
+	auto cached = m_ExternalClips.find(path);
+	if (cached != m_ExternalClips.end())
+	{
+		return cached->second.get();
+	}
+	Ref<SkeletalAnimation>& clip = m_ExternalClips[path];
+
+	if (!OS::IsExists(path))
+	{
+		WARN("Animation file not found: " + path);
+		return nullptr;
+	}
+
+	Assimp::Importer clipLoader;
+	clipLoader.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
+	const aiScene* scene = clipLoader.ReadFile(path, aiProcess_ConvertToLeftHanded);
+	if (!scene || !scene->mRootNode || scene->mNumAnimations == 0)
+	{
+		WARN("No animation could be loaded from: " + path + " " + String(clipLoader.GetErrorString()));
+		return nullptr;
+	}
+
+	const aiAnimation* anim = scene->mAnimations[0];
+	for (unsigned int i = 1; i < scene->mNumAnimations; i++)
+	{
+		if (scene->mAnimations[i]->mNumChannels > anim->mNumChannels)
+		{
+			anim = scene->mAnimations[i];
+		}
+	}
+
+	Ptr<SkeletonNode> clipRoot = std::make_unique<SkeletonNode>(SkeletonNode());
+	setNodeHierarchy(scene->mRootNode, clipRoot);
+
+	HashMap<String, RestNode> clipNodes;
+	HashMap<String, RestNode> modelNodes;
+	CollectRestNodes(*clipRoot, Matrix::Identity, false, clipNodes);
+	CollectRestNodes(*m_RootNode, Matrix::Identity, false, modelNodes);
+
+	// Ratio of bone lengths converts between the units of the two files, whatever pose they rest in
+	float clipLength = 0.0f;
+	float modelLength = 0.0f;
+	for (auto& [name, clipNode] : clipNodes)
+	{
+		auto modelNode = modelNodes.find(name);
+		if (name != "Hips" && clipNode.m_IsUnderHips && modelNode != modelNodes.end())
+		{
+			clipLength += Vector3::Distance(clipNode.m_Global.Translation(), clipNode.m_ParentGlobal.Translation());
+			modelLength += Vector3::Distance(modelNode->second.m_Global.Translation(), modelNode->second.m_ParentGlobal.Translation());
+		}
+	}
+	float unitRatio = clipLength > 0.0f && modelLength > 0.0f ? modelLength / clipLength : 1.0f;
+
+	bool hasHips = modelNodes.find("Hips") != modelNodes.end();
+	float ticksPerSecond = anim->mTicksPerSecond ? anim->mTicksPerSecond : 25.0f;
+
+	SkeletalAnimation animation;
+	animation.setDuration(anim->mDuration / ticksPerSecond);
+
+	Vector<SkeletonNode*> pending = { m_RootNode.get() };
+	HashMap<String, BonePose> bindPoses;
+	while (!pending.empty())
+	{
+		SkeletonNode* node = pending.back();
+		pending.pop_back();
+		bindPoses[node->m_Name] = node->m_BindPose;
+		for (auto& child : node->m_Children)
+		{
+			pending.push_back(child.get());
+		}
+	}
+
+	unsigned int matchedChannels = 0;
+	for (unsigned int j = 0; j < anim->mNumChannels; j++)
+	{
+		const aiNodeAnim* nodeAnim = anim->mChannels[j];
+		String name = StripRigPrefix(nodeAnim->mNodeName.C_Str());
+
+		auto modelNode = modelNodes.find(name);
+		auto clipNode = clipNodes.find(name);
+		if (modelNode == modelNodes.end() || clipNode == clipNodes.end())
+		{
+			continue;
+		}
+		// Channels above the skeleton would override the model's own unit and axis conversion
+		if (hasHips ? !modelNode->second.m_IsUnderHips : m_BoneMapping.find(name) == m_BoneMapping.end())
+		{
+			continue;
+		}
+		matchedChannels++;
+
+		bool isHips = name == "Hips";
+		const BonePose& bindPose = bindPoses[name];
+		BoneAnimation boneAnims;
+
+		Matrix clipParent = clipNode->second.m_ParentGlobal;
+		Matrix modelParent = modelNode->second.m_ParentGlobal;
+		Matrix modelParentInverse = modelParent.Invert();
+		Vector3 scaling;
+		Vector3 translation;
+		Quaternion clipParentRotation;
+		Quaternion modelParentRotation;
+		clipParent.Decompose(scaling, clipParentRotation, translation);
+		modelParent.Decompose(scaling, modelParentRotation, translation);
+
+		for (unsigned int k = 0; k < nodeAnim->mNumRotationKeys; k++)
+		{
+			const aiQuaternion& value = nodeAnim->mRotationKeys[k].mValue;
+			RotationKeyframe keyframe;
+			keyframe.m_Time = nodeAnim->mRotationKeys[k].mTime / ticksPerSecond;
+			keyframe.m_Rotation = Quaternion(value.x, value.y, value.z, value.w);
+			if (isHips)
+			{
+				keyframe.m_Rotation = Quaternion::CreateFromRotationMatrix(
+				    Matrix::CreateFromQuaternion(keyframe.m_Rotation)
+				    * Matrix::CreateFromQuaternion(clipParentRotation)
+				    * Matrix::CreateFromQuaternion(modelParentRotation).Transpose());
+			}
+			boneAnims.addRotationKeyframe(keyframe);
+		}
+
+		// Only the hips move; other bones keep the model's own proportions
+		if (isHips)
+		{
+			for (unsigned int k = 0; k < nodeAnim->mNumPositionKeys; k++)
+			{
+				const aiVector3D& value = nodeAnim->mPositionKeys[k].mValue;
+				TranslationKeyframe keyframe;
+				keyframe.m_Time = nodeAnim->mPositionKeys[k].mTime / ticksPerSecond;
+				Vector3 world = Vector3::Transform(Vector3(value.x, value.y, value.z), clipParent) * unitRatio;
+				keyframe.m_Translation = Vector3::Transform(world, modelParentInverse);
+				boneAnims.addTranslationKeyframe(keyframe);
+			}
+		}
+		else
+		{
+			TranslationKeyframe keyframe { 0.0f, bindPose.m_Translation };
+			boneAnims.addTranslationKeyframe(keyframe);
+		}
+
+		ScalingKeyframe scalingKeyframe { 0.0f, bindPose.m_Scaling };
+		boneAnims.addScalingKeyframe(scalingKeyframe);
+
+		animation.addBoneAnimation(name, boneAnims);
+	}
+
+	if (matchedChannels == 0)
+	{
+		WARN("Animation file does not match the skeleton of " + getPath().generic_string() + ": " + path);
+		return nullptr;
+	}
+
+	clip = std::make_shared<SkeletalAnimation>(animation);
+	return clip.get();
 }
 
 void AnimatedModelResourceFile::reimport()
@@ -125,6 +349,7 @@ void AnimatedModelResourceFile::reimport()
 	ResourceFile::reimport();
 
 	Assimp::Importer animatedModelLoader;
+	animatedModelLoader.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
 	const aiScene* scene = animatedModelLoader.ReadFile(
 	    getPath().generic_string(),
 	    aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_SplitLargeMeshes | aiProcess_GenBoundingBoxes | aiProcess_OptimizeMeshes | aiProcess_CalcTangentSpace | aiProcess_ValidateDataStructure | aiProcess_ConvertToLeftHanded);
@@ -145,9 +370,8 @@ void AnimatedModelResourceFile::reimport()
 	m_Meshes.clear();
 	m_BoneMapping.clear();
 	m_BoneOffsets.clear();
-	m_AnimationTransforms.clear();
-	m_RootInverseTransform = Matrix::Identity;
 	m_Animations.clear();
+	m_ExternalClips.clear();
 
 	for (int i = 0; i < scene->mNumMeshes; i++)
 	{
@@ -355,19 +579,21 @@ void AnimatedModelResourceFile::reimport()
 			unsigned int boneIndex = 0;
 			const aiBone* bone = mesh->mBones[j];
 
-			if (m_BoneMapping.find(bone->mName.C_Str()) == m_BoneMapping.end())
+			String boneName = StripRigPrefix(bone->mName.C_Str());
+
+			if (m_BoneMapping.find(boneName) == m_BoneMapping.end())
 			{
 				boneIndex = boneCount;
 				boneCount++;
 
-				m_BoneMapping[bone->mName.C_Str()] = boneIndex;
+				m_BoneMapping[boneName] = boneIndex;
 
 				Matrix offsetMatrix = AiMatrixToMatrix(bone->mOffsetMatrix);
 				m_BoneOffsets.push_back(offsetMatrix);
 			}
 			else
 			{
-				boneIndex = m_BoneMapping[bone->mName.C_Str()];
+				boneIndex = m_BoneMapping[boneName];
 			}
 
 			for (int weightIndex = 0; weightIndex < bone->mNumWeights; weightIndex++)
@@ -439,8 +665,6 @@ void AnimatedModelResourceFile::reimport()
 	m_RootNode = std::make_unique<SkeletonNode>(SkeletonNode());
 	setNodeHierarchy(scene->mRootNode, m_RootNode);
 
-	m_AnimationTransforms.resize(boneCount);
-
 	for (int i = 0; i < scene->mNumAnimations; i++)
 	{
 		const aiAnimation* anim = scene->mAnimations[i];
@@ -497,7 +721,7 @@ void AnimatedModelResourceFile::reimport()
 
 				boneAnims.addScalingKeyframe(keyframe);
 			}
-			animation.addBoneAnimation(nodeAnim->mNodeName.C_Str(), boneAnims);
+			animation.addBoneAnimation(StripRigPrefix(nodeAnim->mNodeName.C_Str()), boneAnims);
 		}
 		m_Animations[anim->mName.C_Str()] = animation;
 	}

@@ -1,4 +1,5 @@
 #include "splash_window.h"
+#include "main/test_window.h"
 
 SplashWindow::SplashWindow(const String& title, const String& icon, const String& image, int width, int height)
 {
@@ -22,8 +23,15 @@ SplashWindow::SplashWindow(const String& title, const String& icon, const String
 	int x = (OS::GetDisplayWidth() - width) / 2;
 	int y = (OS::GetDisplayHeight() - height) / 2;
 
+	// Tiled test runs ask for unscaled pixels, so that a small window still has room for the UI
+	if (std::getenv("RTX_DPI_AWARE"))
+	{
+		SetProcessDPIAware();
+	}
+
+	const bool noFocus = std::getenv("RTX_NO_FOCUS");
 	m_SplashWindow = CreateWindowEx(
-	    WS_EX_TOPMOST,
+	    noFocus ? WS_EX_NOACTIVATE : WS_EX_TOPMOST,
 	    className,
 	    title.c_str(),
 	    WS_POPUP,
@@ -35,7 +43,12 @@ SplashWindow::SplashWindow(const String& title, const String& icon, const String
 	    nullptr,
 	    hInstance,
 	    nullptr);
-	ShowWindow(m_SplashWindow, true);
+	int testX, testY, testWidth, testHeight;
+	if (GetTestWindowRect(testX, testY, testWidth, testHeight))
+	{
+		PlaceTestWindow(m_SplashWindow, testX + (testWidth - width) / 2, testY + (testHeight - height) / 2, width, height, SWP_NOSIZE);
+	}
+	ShowWindow(m_SplashWindow, noFocus ? SW_SHOWNA : SW_SHOWNORMAL);
 
 	RECT rect;
 	GetClientRect(m_SplashWindow, &rect);

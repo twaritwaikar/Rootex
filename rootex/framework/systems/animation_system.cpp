@@ -20,7 +20,7 @@ void AnimationSystem::update(float deltaMilliseconds)
 	{
 		if (!(amc.getOwner().getScene()->getIsScenePaused() && m_IsSystemPaused))
 		{
-			if (amc.isPlaying() && !amc.hasEnded())
+			if (amc.isPlaying() && (!amc.hasEnded() || amc.isTransitioning()))
 			{
 				amc.update(deltaMilliseconds);
 			}

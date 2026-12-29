@@ -1,0 +1,12 @@
+{
+    "color": {
+        "r": 0.3,
+        "g": 0.28,
+        "b": 0.42,
+        "a": 1.0
+    },
+    "isLit": 1,
+    "specIntensity": 0.08,
+    "specPower": 30.0,
+    "diffuse": "game/stealth/textures/floor.png"
+}

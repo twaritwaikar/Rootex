@@ -24,11 +24,14 @@ private:
 
 	HashMap<String, unsigned int> m_BoneMapping;
 	Vector<Matrix> m_BoneOffsets;
-	Vector<Matrix> m_AnimationTransforms;
-	Matrix m_RootInverseTransform;
 
 	Ptr<SkeletonNode> m_RootNode;
 	HashMap<String, SkeletalAnimation> m_Animations;
+	/// Clips loaded from other files, by path. Null if loading failed.
+	HashMap<String, Ref<SkeletalAnimation>> m_ExternalClips;
+
+	void appendPose(Vector<BonePose>& pose, const SkeletonNode& node, const SkeletalAnimation& clip, float time) const;
+	void computeModelTransforms(Vector<Matrix>& transforms, const SkeletonNode& node, const Vector<BonePose>& pose, size_t& nodeIndex, const Matrix& parentModelTransform, RootExclusion rootExclusion, bool isRootFound, Matrix& rootInverseTransform) const;
 
 	friend class ResourceLoader;
 
@@ -46,11 +49,16 @@ public:
 	size_t getBoneCount() const { return m_BoneOffsets.size(); }
 
 	void setNodeHierarchy(aiNode* currentAiNode, Ptr<SkeletonNode>& currentNode);
-	void setAnimationTransforms(Ptr<SkeletonNode>& node, float currentTime, const String& animationName, const Matrix& parentModelTransform, float transitionTightness, RootExclusion rootExclusion, bool isRootFound);
 
 	Vector<String> getAnimationNames();
 	float getAnimationStartTime(const String& animationName) const;
 	float getAnimationEndTime(const String& animationName) const;
 
-	void getFinalTransforms(Vector<Matrix>& transforms, const String& animationName, float currentTime, float transitionTightness, RootExclusion rootExclusion);
+	/// Loads the animation in `path`, which must use the same skeleton as this model. Returns null on failure.
+	const SkeletalAnimation* getClip(const String& path);
+
+	/// Local transforms of every node of the hierarchy at `time`.
+	void getPose(Vector<BonePose>& pose, const SkeletalAnimation& clip, float time) const;
+	/// Bone matrices for a pose obtained from getPose().
+	void getFinalTransforms(Vector<Matrix>& transforms, const Vector<BonePose>& pose, RootExclusion rootExclusion) const;
 };

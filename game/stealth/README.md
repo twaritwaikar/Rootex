@@ -1,7 +1,8 @@
-# The Raid (first playable slice)
+# The Raid (four chapters)
 
-You are a young vampire trainee raiding the wizards' island at night. Cross the walled courtyard
-and reach the ward stone by Balthazar's study door.
+A young vampire trainee, a wizard under Balthazar's hypnosis without knowing it, goes from
+raiding the wizards' island to breaking the Diamond: The Raid, The Study, Weak Island and The
+Diamond. Each chapter ends at its goal with a dialogue which leads into the next one.
 
 Run `Game.exe` from a build of this repo; `game/game.app.json` starts `game/stealth/scenes/raid.scene.json`.
 
@@ -17,6 +18,7 @@ Run `Game.exe` from a build of this repo; `game/game.app.json` starts `game/stea
 | R | Restart |
 | Enter / Space | Continue |
 | 1 / 2 | Pick a reply |
+| 1 - 4 | On the opening card: jump to that chapter |
 
 ## Stealth
 
@@ -26,13 +28,15 @@ the distance. Very close in front counts as seen even in the dark. A full alert 
 
 ## Files
 
-- `scripts/config.lua`: gameplay tuning.
-- `tools/build_level.py`: layout, lamps, patrols, lights and materials. Run it after editing to
-  regenerate the scene, `scripts/level.lua`, `materials/` and `textures/`. Don't hand-edit those.
-  Its key bindings live in the
-  scene the script generates.
+- `levels/chN_*.py`: one chapter each: layout, lamps, patrols, colours and all of its text.
+- `scripts/config.lua`: gameplay tuning, shared by all chapters.
+- `tools/build_level.py`: checks every chapter (patrols clear, goal reachable) and generates
+  `scenes/`, `scripts/levels/`, `materials/` and `textures/`. Run it after editing a level and
+  don't hand-edit those. Key bindings live in the scenes it generates.
 - `scripts/raid.lua` (flow, player, camera), `wardens.lua`, `world.lua` (collision, sight, light),
-  `story.lua` (text), `ui/hud.rml`.
+  `ui/hud.rml`.
+
+A chapter may have up to 16 lamps and 8 wardens (the renderer's light limits).
 
 ## Needed locally
 

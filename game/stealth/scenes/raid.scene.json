@@ -1,11 +1,11 @@
 {
-    "ID": 59,
+    "ID": 60,
     "name": "raid",
     "importStyle": 0,
     "sceneFile": "game/stealth/scenes/raid.scene.json",
     "pause": true,
     "settings": {
-        "camera": 54,
+        "camera": 55,
         "listener": 1,
         "inputSchemes": {
             "Raid": {
@@ -75,6 +75,16 @@
                         "device": 1,
                         "button": 50,
                         "inputEvent": "RaidChoice2"
+                    },
+                    {
+                        "device": 1,
+                        "button": 51,
+                        "inputEvent": "RaidChoice3"
+                    },
+                    {
+                        "device": 1,
+                        "button": 52,
+                        "inputEvent": "RaidChoice4"
                     }
                 ],
                 "floats": []
@@ -152,8 +162,8 @@
                         },
                         "ambientColor": {
                             "r": 0.1,
-                            "g": 0.05,
-                            "b": 0.01,
+                            "g": 0.062,
+                            "b": 0.025,
                             "a": 1.0
                         },
                         "diffuseIntensity": 3.5,
@@ -254,7 +264,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_ff9e3f.basic.rmat"
                         },
                         "castShadows": false,
                         "affectingStaticLights": [
@@ -312,8 +322,8 @@
                         },
                         "ambientColor": {
                             "r": 0.1,
-                            "g": 0.05,
-                            "b": 0.01,
+                            "g": 0.062,
+                            "b": 0.025,
                             "a": 1.0
                         },
                         "diffuseIntensity": 3.5,
@@ -414,7 +424,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_ff9e3f.basic.rmat"
                         },
                         "castShadows": false,
                         "affectingStaticLights": [
@@ -472,8 +482,8 @@
                         },
                         "ambientColor": {
                             "r": 0.1,
-                            "g": 0.05,
-                            "b": 0.01,
+                            "g": 0.062,
+                            "b": 0.025,
                             "a": 1.0
                         },
                         "diffuseIntensity": 3.5,
@@ -574,7 +584,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_ff9e3f.basic.rmat"
                         },
                         "castShadows": false,
                         "affectingStaticLights": [
@@ -632,8 +642,8 @@
                         },
                         "ambientColor": {
                             "r": 0.1,
-                            "g": 0.05,
-                            "b": 0.01,
+                            "g": 0.062,
+                            "b": 0.025,
                             "a": 1.0
                         },
                         "diffuseIntensity": 3.5,
@@ -734,7 +744,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_ff9e3f.basic.rmat"
                         },
                         "castShadows": false,
                         "affectingStaticLights": [
@@ -792,8 +802,8 @@
                         },
                         "ambientColor": {
                             "r": 0.1,
-                            "g": 0.05,
-                            "b": 0.01,
+                            "g": 0.062,
+                            "b": 0.025,
                             "a": 1.0
                         },
                         "diffuseIntensity": 3.5,
@@ -894,7 +904,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_ff9e3f.basic.rmat"
                         },
                         "castShadows": false,
                         "affectingStaticLights": [
@@ -952,8 +962,8 @@
                         },
                         "ambientColor": {
                             "r": 0.1,
-                            "g": 0.05,
-                            "b": 0.01,
+                            "g": 0.062,
+                            "b": 0.025,
                             "a": 1.0
                         },
                         "diffuseIntensity": 3.5,
@@ -1054,7 +1064,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_ff9e3f.basic.rmat"
                         },
                         "castShadows": false,
                         "affectingStaticLights": [
@@ -1098,7 +1108,7 @@
                             "w": 1.0
                         },
                         "scale": {
-                            "x": 32.0,
+                            "x": 32,
                             "y": 0.2,
                             "z": 42.0
                         }
@@ -1106,7 +1116,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/floor.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_floor.basic.rmat"
                         },
                         "castShadows": false,
                         "affectingStaticLights": [
@@ -1124,7 +1134,7 @@
         },
         {
             "ID": 21,
-            "name": "NorthWall",
+            "name": "Wall1",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -1152,13 +1162,13 @@
                         "scale": {
                             "x": 32,
                             "y": 3.6,
-                            "z": 1
+                            "z": 1.0
                         }
                     },
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/wall.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_wall.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1191,7 +1201,7 @@
         },
         {
             "ID": 22,
-            "name": "SouthWall",
+            "name": "Wall2",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -1219,13 +1229,13 @@
                         "scale": {
                             "x": 32,
                             "y": 3.6,
-                            "z": 1
+                            "z": 1.0
                         }
                     },
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/wall.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_wall.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1258,7 +1268,7 @@
         },
         {
             "ID": 23,
-            "name": "WestWall",
+            "name": "Wall3",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -1284,7 +1294,7 @@
                             "w": 1.0
                         },
                         "scale": {
-                            "x": 1,
+                            "x": 1.0,
                             "y": 3.6,
                             "z": 40
                         }
@@ -1292,7 +1302,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/wall.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_wall.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1325,7 +1335,7 @@
         },
         {
             "ID": 24,
-            "name": "EastWall",
+            "name": "Wall4",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -1351,7 +1361,7 @@
                             "w": 1.0
                         },
                         "scale": {
-                            "x": 1,
+                            "x": 1.0,
                             "y": 3.6,
                             "z": 40
                         }
@@ -1359,7 +1369,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/wall.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_wall.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1392,7 +1402,7 @@
         },
         {
             "ID": 25,
-            "name": "HedgeSouth",
+            "name": "Wall5",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -1420,13 +1430,13 @@
                         "scale": {
                             "x": 8,
                             "y": 2.6,
-                            "z": 1
+                            "z": 1.0
                         }
                     },
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/wall.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_wall.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1459,7 +1469,7 @@
         },
         {
             "ID": 26,
-            "name": "HedgeEast",
+            "name": "Wall6",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -1485,7 +1495,7 @@
                             "w": 1.0
                         },
                         "scale": {
-                            "x": 1,
+                            "x": 1.0,
                             "y": 2.6,
                             "z": 8
                         }
@@ -1493,7 +1503,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/wall.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_wall.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1526,7 +1536,7 @@
         },
         {
             "ID": 27,
-            "name": "HedgeMiddle",
+            "name": "Wall7",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -1554,13 +1564,13 @@
                         "scale": {
                             "x": 10,
                             "y": 2.6,
-                            "z": 1
+                            "z": 1.0
                         }
                     },
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/wall.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_wall.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1593,7 +1603,7 @@
         },
         {
             "ID": 28,
-            "name": "HedgeWest",
+            "name": "Wall8",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -1619,15 +1629,15 @@
                             "w": 1.0
                         },
                         "scale": {
-                            "x": 1,
+                            "x": 1.0,
                             "y": 2.6,
-                            "z": 7
+                            "z": 7.0
                         }
                     },
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/wall.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_wall.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1660,7 +1670,7 @@
         },
         {
             "ID": 29,
-            "name": "HedgeNorth",
+            "name": "Wall9",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -1688,13 +1698,13 @@
                         "scale": {
                             "x": 6,
                             "y": 2.6,
-                            "z": 1
+                            "z": 1.0
                         }
                     },
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/wall.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_wall.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1761,7 +1771,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/pillar.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_pillar.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1828,7 +1838,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/pillar.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_pillar.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1895,7 +1905,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/pillar.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_pillar.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -1962,7 +1972,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/pillar.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_pillar.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -2029,7 +2039,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/pillar.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_pillar.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -2096,7 +2106,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/pillar.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_pillar.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -2163,7 +2173,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/pillar.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_pillar.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -2230,7 +2240,7 @@
                     "ModelComponent": {
                         "resFile": "rootex/assets/cube.obj",
                         "materialOverrides": {
-                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/pillar.basic.rmat"
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/raid_pillar.basic.rmat"
                         },
                         "castShadows": true,
                         "affectingStaticLights": [
@@ -3054,7 +3064,7 @@
         },
         {
             "ID": 53,
-            "name": "Wizard",
+            "name": "Npc",
             "importStyle": 0,
             "sceneFile": "",
             "pause": true,
@@ -3094,7 +3104,7 @@
             "children": [
                 {
                     "ID": 52,
-                    "name": "WizardModel",
+                    "name": "NpcModel",
                     "importStyle": 0,
                     "sceneFile": "",
                     "pause": true,
@@ -3128,7 +3138,7 @@
                             "AnimatedModelComponent": {
                                 "resFile": "game/assets/models/player/player.fbx",
                                 "materialOverrides": {
-                                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/stealth/materials/wizard.anim.rmat"
+                                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/stealth/materials/raid_npc.anim.rmat"
                                 },
                                 "currentAnimationName": "Armature|idle",
                                 "animationMode": 1,
@@ -3157,6 +3167,66 @@
         },
         {
             "ID": 54,
+            "name": "KeyLight",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 1.08,
+                            "y": 2.3,
+                            "z": -17.035
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "PointLightComponent": {
+                        "diffuseColor": {
+                            "r": 1.0,
+                            "g": 0.86,
+                            "b": 0.72,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.0,
+                            "g": 0.0,
+                            "b": 0.0,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 0.0,
+                        "attConst": 0.6,
+                        "attLin": 0.5,
+                        "attQuad": 0.2,
+                        "range": 6.0
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 55,
             "name": "Camera",
             "importStyle": 0,
             "sceneFile": "",
@@ -3206,7 +3276,7 @@
             "children": []
         },
         {
-            "ID": 56,
+            "ID": 57,
             "name": "Moonlight",
             "importStyle": 0,
             "sceneFile": "",
@@ -3246,9 +3316,9 @@
                             "a": 1.0
                         },
                         "ambientColor": {
-                            "r": 0.09,
-                            "g": 0.11,
-                            "b": 0.2,
+                            "r": 0.092,
+                            "g": 0.114,
+                            "b": 0.187,
                             "a": 1.0
                         },
                         "diffuseIntensity": 0.45,
@@ -3261,7 +3331,7 @@
             "children": []
         },
         {
-            "ID": 57,
+            "ID": 58,
             "name": "NightSky",
             "importStyle": 0,
             "sceneFile": "",
@@ -3302,7 +3372,7 @@
             "children": []
         },
         {
-            "ID": 58,
+            "ID": 59,
             "name": "HUD",
             "importStyle": 0,
             "sceneFile": "",

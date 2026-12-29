@@ -1,0 +1,4219 @@
+{
+    "ID": 72,
+    "name": "study",
+    "importStyle": 0,
+    "sceneFile": "game/stealth/scenes/study.scene.json",
+    "pause": true,
+    "settings": {
+        "camera": 67,
+        "listener": 1,
+        "inputSchemes": {
+            "Raid": {
+                "active": true,
+                "bools": [
+                    {
+                        "device": 1,
+                        "button": 87,
+                        "inputEvent": "RaidForward"
+                    },
+                    {
+                        "device": 1,
+                        "button": 65,
+                        "inputEvent": "RaidLeft"
+                    },
+                    {
+                        "device": 1,
+                        "button": 83,
+                        "inputEvent": "RaidBack"
+                    },
+                    {
+                        "device": 1,
+                        "button": 68,
+                        "inputEvent": "RaidRight"
+                    },
+                    {
+                        "device": 1,
+                        "button": 129,
+                        "inputEvent": "RaidRun"
+                    },
+                    {
+                        "device": 1,
+                        "button": 137,
+                        "inputEvent": "RaidRunRight"
+                    },
+                    {
+                        "device": 1,
+                        "button": 69,
+                        "inputEvent": "RaidStrike"
+                    },
+                    {
+                        "device": 1,
+                        "button": 82,
+                        "inputEvent": "RaidRestart"
+                    },
+                    {
+                        "device": 1,
+                        "button": 0,
+                        "inputEvent": "RaidEscape"
+                    },
+                    {
+                        "device": 1,
+                        "button": 127,
+                        "inputEvent": "RaidConfirm"
+                    },
+                    {
+                        "device": 1,
+                        "button": 32,
+                        "inputEvent": "RaidSpace"
+                    },
+                    {
+                        "device": 1,
+                        "button": 49,
+                        "inputEvent": "RaidChoice1"
+                    },
+                    {
+                        "device": 1,
+                        "button": 50,
+                        "inputEvent": "RaidChoice2"
+                    },
+                    {
+                        "device": 1,
+                        "button": 51,
+                        "inputEvent": "RaidChoice3"
+                    },
+                    {
+                        "device": 1,
+                        "button": 52,
+                        "inputEvent": "RaidChoice4"
+                    }
+                ],
+                "floats": []
+            }
+        },
+        "preloads": [],
+        "startScheme": "Raid"
+    },
+    "entity": {
+        "components": {
+            "TransformComponent": {
+                "position": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0
+                },
+                "rotation": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": -0.0,
+                    "w": 1.0
+                },
+                "scale": {
+                    "x": 1,
+                    "y": 1,
+                    "z": 1
+                }
+            }
+        },
+        "script": {
+            "path": "game/stealth/scripts/raid.lua",
+            "overrides": {}
+        }
+    },
+    "children": [
+        {
+            "ID": 2,
+            "name": "Lamp1",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 2.8,
+                            "z": 15.2
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "StaticPointLightComponent": {
+                        "diffuseColor": {
+                            "r": 1.0,
+                            "g": 0.62,
+                            "b": 0.25,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.1,
+                            "g": 0.062,
+                            "b": 0.025,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 3.5,
+                        "attConst": 0.5,
+                        "attLin": 0.3,
+                        "attQuad": 0.12,
+                        "range": 5.0
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 9,
+            "name": "Lamp1Post",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 1.25,
+                            "z": 15.2
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.14,
+                            "y": 2.5,
+                            "z": 0.14
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/iron.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 10,
+            "name": "Lamp1Glass",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 2.8,
+                            "z": 15.2
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.3,
+                            "y": 0.4,
+                            "z": 0.3
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_ff9e3f.basic.rmat"
+                        },
+                        "castShadows": false,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 3,
+            "name": "Lamp2",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -8.8,
+                            "y": 2.8,
+                            "z": 3.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "StaticPointLightComponent": {
+                        "diffuseColor": {
+                            "r": 1.0,
+                            "g": 0.62,
+                            "b": 0.25,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.1,
+                            "g": 0.062,
+                            "b": 0.025,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 3.5,
+                        "attConst": 0.5,
+                        "attLin": 0.3,
+                        "attQuad": 0.12,
+                        "range": 5.5
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 11,
+            "name": "Lamp2Post",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -8.8,
+                            "y": 1.25,
+                            "z": 3.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.14,
+                            "y": 2.5,
+                            "z": 0.14
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/iron.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 12,
+            "name": "Lamp2Glass",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -8.8,
+                            "y": 2.8,
+                            "z": 3.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.3,
+                            "y": 0.4,
+                            "z": 0.3
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_ff9e3f.basic.rmat"
+                        },
+                        "castShadows": false,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 4,
+            "name": "Lamp3",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -2.4,
+                            "y": 2.8,
+                            "z": -4.6
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "StaticPointLightComponent": {
+                        "diffuseColor": {
+                            "r": 1.0,
+                            "g": 0.62,
+                            "b": 0.25,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.1,
+                            "g": 0.062,
+                            "b": 0.025,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 3.5,
+                        "attConst": 0.5,
+                        "attLin": 0.3,
+                        "attQuad": 0.12,
+                        "range": 4.5
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 13,
+            "name": "Lamp3Post",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -2.4,
+                            "y": 1.25,
+                            "z": -4.6
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.14,
+                            "y": 2.5,
+                            "z": 0.14
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/iron.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 14,
+            "name": "Lamp3Glass",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -2.4,
+                            "y": 2.8,
+                            "z": -4.6
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.3,
+                            "y": 0.4,
+                            "z": 0.3
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_ff9e3f.basic.rmat"
+                        },
+                        "castShadows": false,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 5,
+            "name": "Lamp4",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 6.75,
+                            "y": 2.8,
+                            "z": 3.7
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "StaticPointLightComponent": {
+                        "diffuseColor": {
+                            "r": 0.45,
+                            "g": 1.0,
+                            "b": 0.55,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.045,
+                            "g": 0.1,
+                            "b": 0.055,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 3.5,
+                        "attConst": 0.5,
+                        "attLin": 0.3,
+                        "attQuad": 0.12,
+                        "range": 6.0
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 15,
+            "name": "Lamp4Post",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 6.75,
+                            "y": 1.25,
+                            "z": 3.7
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.14,
+                            "y": 2.5,
+                            "z": 0.14
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/iron.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 16,
+            "name": "Lamp4Glass",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 6.75,
+                            "y": 2.8,
+                            "z": 3.7
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.3,
+                            "y": 0.4,
+                            "z": 0.3
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_72ff8c.basic.rmat"
+                        },
+                        "castShadows": false,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 6,
+            "name": "Lamp5",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 2.3,
+                            "y": 2.8,
+                            "z": -10.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "StaticPointLightComponent": {
+                        "diffuseColor": {
+                            "r": 0.7,
+                            "g": 0.35,
+                            "b": 1.0,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.07,
+                            "g": 0.035,
+                            "b": 0.1,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 3.5,
+                        "attConst": 0.5,
+                        "attLin": 0.3,
+                        "attQuad": 0.12,
+                        "range": 6.0
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 17,
+            "name": "Lamp5Post",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 2.3,
+                            "y": 1.25,
+                            "z": -10.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.14,
+                            "y": 2.5,
+                            "z": 0.14
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/iron.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 18,
+            "name": "Lamp5Glass",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 2.3,
+                            "y": 2.8,
+                            "z": -10.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.3,
+                            "y": 0.4,
+                            "z": 0.3
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_b259ff.basic.rmat"
+                        },
+                        "castShadows": false,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 7,
+            "name": "Lamp6",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 12.6,
+                            "y": 2.8,
+                            "z": -10.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "StaticPointLightComponent": {
+                        "diffuseColor": {
+                            "r": 0.45,
+                            "g": 1.0,
+                            "b": 0.55,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.045,
+                            "g": 0.1,
+                            "b": 0.055,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 3.5,
+                        "attConst": 0.5,
+                        "attLin": 0.3,
+                        "attQuad": 0.12,
+                        "range": 4.0
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 19,
+            "name": "Lamp6Post",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 12.6,
+                            "y": 1.25,
+                            "z": -10.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.14,
+                            "y": 2.5,
+                            "z": 0.14
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/iron.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 20,
+            "name": "Lamp6Glass",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 12.6,
+                            "y": 2.8,
+                            "z": -10.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.3,
+                            "y": 0.4,
+                            "z": 0.3
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_72ff8c.basic.rmat"
+                        },
+                        "castShadows": false,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 8,
+            "name": "Lamp7",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 2.8,
+                            "z": -18.2
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "StaticPointLightComponent": {
+                        "diffuseColor": {
+                            "r": 0.35,
+                            "g": 0.85,
+                            "b": 1.0,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.035,
+                            "g": 0.085,
+                            "b": 0.1,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 3.5,
+                        "attConst": 0.5,
+                        "attLin": 0.3,
+                        "attQuad": 0.12,
+                        "range": 5.0
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 21,
+            "name": "Lamp7Post",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 1.25,
+                            "z": -18.2
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.14,
+                            "y": 2.5,
+                            "z": 0.14
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/iron.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 22,
+            "name": "Lamp7Glass",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 2.8,
+                            "z": -18.2
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.3,
+                            "y": 0.4,
+                            "z": 0.3
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/lampglass_59d8ff.basic.rmat"
+                        },
+                        "castShadows": false,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 23,
+            "name": "Floor",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": -0.1,
+                            "z": 0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 30,
+                            "y": 0.2,
+                            "z": 40.0
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_floor.basic.rmat"
+                        },
+                        "castShadows": false,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 24,
+            "name": "Wall1",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 1.9,
+                            "z": -19.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 30,
+                            "y": 3.8,
+                            "z": 1.0
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 15.0,
+                            "y": 1.9,
+                            "z": 0.5
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 25,
+            "name": "Wall2",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 1.9,
+                            "z": 19.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 30,
+                            "y": 3.8,
+                            "z": 1.0
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 15.0,
+                            "y": 1.9,
+                            "z": 0.5
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 26,
+            "name": "Wall3",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -14.5,
+                            "y": 1.9,
+                            "z": 0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 3.8,
+                            "z": 38
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.5,
+                            "y": 1.9,
+                            "z": 19.0
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 27,
+            "name": "Wall4",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 14.5,
+                            "y": 1.9,
+                            "z": 0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 3.8,
+                            "z": 38
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.5,
+                            "y": 1.9,
+                            "z": 19.0
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 28,
+            "name": "Wall5",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -11.5,
+                            "y": 1.7,
+                            "z": 12.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 5.0,
+                            "y": 3.4,
+                            "z": 0.8
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 2.5,
+                            "y": 1.7,
+                            "z": 0.4
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 29,
+            "name": "Wall6",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 1.7,
+                            "z": 12.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 13.0,
+                            "y": 3.4,
+                            "z": 0.8
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 6.5,
+                            "y": 1.7,
+                            "z": 0.4
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 30,
+            "name": "Wall7",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 11.5,
+                            "y": 1.7,
+                            "z": 12.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 5.0,
+                            "y": 3.4,
+                            "z": 0.8
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 2.5,
+                            "y": 1.7,
+                            "z": 0.4
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 31,
+            "name": "Wall8",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 1.7,
+                            "z": -2.25
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.8,
+                            "y": 3.4,
+                            "z": 8.5
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.4,
+                            "y": 1.7,
+                            "z": 4.25
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 32,
+            "name": "Wall9",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 1.7,
+                            "z": 8.3
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.8,
+                            "y": 3.4,
+                            "z": 7.6
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.4,
+                            "y": 1.7,
+                            "z": 3.8
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 33,
+            "name": "Wall10",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -10,
+                            "y": 1.6,
+                            "z": 3.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 3.2,
+                            "z": 9.0
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.5,
+                            "y": 1.6,
+                            "z": 4.5
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 34,
+            "name": "Wall11",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -5,
+                            "y": 1.6,
+                            "z": 3.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 3.2,
+                            "z": 10.0
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.5,
+                            "y": 1.6,
+                            "z": 5.0
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 35,
+            "name": "Wall12",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 6.75,
+                            "y": 0.45,
+                            "z": 6.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 4.0,
+                            "y": 0.9,
+                            "z": 1.2
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 2.0,
+                            "y": 0.45,
+                            "z": 0.6
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 36,
+            "name": "Wall13",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 6.75,
+                            "y": 0.45,
+                            "z": 1.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 4.0,
+                            "y": 0.9,
+                            "z": 1.2
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 2.0,
+                            "y": 0.45,
+                            "z": 0.6
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 37,
+            "name": "Wall14",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 12.1,
+                            "y": 1.6,
+                            "z": 4.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 0.6,
+                            "y": 3.2,
+                            "z": 8.0
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.3,
+                            "y": 1.6,
+                            "z": 4.0
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 38,
+            "name": "Wall15",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -6.5,
+                            "y": 1.7,
+                            "z": -6.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 10.0,
+                            "y": 3.4,
+                            "z": 0.8
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 5.0,
+                            "y": 1.7,
+                            "z": 0.4
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 39,
+            "name": "Wall16",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 6.5,
+                            "y": 1.7,
+                            "z": -6.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 10.0,
+                            "y": 3.4,
+                            "z": 0.8
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 5.0,
+                            "y": 1.7,
+                            "z": 0.4
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 40,
+            "name": "Wall17",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 1.5,
+                            "z": -10.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 3.0,
+                            "y": 3.0,
+                            "z": 2.8
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 1.5,
+                            "y": 1.5,
+                            "z": 1.4
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 41,
+            "name": "Wall18",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -12,
+                            "y": 1.7,
+                            "z": -13.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 4.0,
+                            "y": 3.4,
+                            "z": 0.8
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 2.0,
+                            "y": 1.7,
+                            "z": 0.4
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 42,
+            "name": "Wall19",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 1.7,
+                            "z": -13.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 16.0,
+                            "y": 3.4,
+                            "z": 0.8
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 8.0,
+                            "y": 1.7,
+                            "z": 0.4
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 43,
+            "name": "Wall20",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 12,
+                            "y": 1.7,
+                            "z": -13.5
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 4.0,
+                            "y": 3.4,
+                            "z": 0.8
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 2.0,
+                            "y": 1.7,
+                            "z": 0.4
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 44,
+            "name": "Wall21",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -4.5,
+                            "y": 0.45,
+                            "z": -17.4
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 2.4,
+                            "y": 0.9,
+                            "z": 1.0
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 1.2,
+                            "y": 0.45,
+                            "z": 0.5
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 45,
+            "name": "Wall22",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 4.5,
+                            "y": 0.45,
+                            "z": -17.4
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 2.4,
+                            "y": 0.9,
+                            "z": 1.0
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_wall.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 1.2,
+                            "y": 0.45,
+                            "z": 0.5
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 46,
+            "name": "Pillar1",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -5,
+                            "y": 1.5,
+                            "z": 15.8
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1.4,
+                            "y": 3.0,
+                            "z": 1.4
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_pillar.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.7,
+                            "y": 1.5,
+                            "z": 0.7
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 47,
+            "name": "Pillar2",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 5,
+                            "y": 1.5,
+                            "z": 15.8
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1.4,
+                            "y": 3.0,
+                            "z": 1.4
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_pillar.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.7,
+                            "y": 1.5,
+                            "z": 0.7
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 48,
+            "name": "Pillar3",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -9,
+                            "y": 1.5,
+                            "z": -10.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1.4,
+                            "y": 3.0,
+                            "z": 1.4
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_pillar.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.7,
+                            "y": 1.5,
+                            "z": 0.7
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 49,
+            "name": "Pillar4",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 9,
+                            "y": 1.5,
+                            "z": -10.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1.4,
+                            "y": 3.0,
+                            "z": 1.4
+                        }
+                    },
+                    "ModelComponent": {
+                        "resFile": "rootex/assets/cube.obj",
+                        "materialOverrides": {
+                            "rootex/assets/materials/default.basic.rmat": "game/stealth/materials/study_pillar.basic.rmat"
+                        },
+                        "castShadows": true,
+                        "affectingStaticLights": [
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8
+                        ]
+                    },
+                    "BoxColliderComponent": {
+                        "dimensions": {
+                            "x": 0.7,
+                            "y": 1.5,
+                            "z": 0.7
+                        },
+                        "isMoveable": false,
+                        "isKinematic": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 51,
+            "name": "Player",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 17.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "CapsuleColliderComponent": {
+                        "radius": 0.3,
+                        "sideHeight": 0.9,
+                        "offset": {
+                            "x": 0,
+                            "y": 0.85,
+                            "z": 0
+                        },
+                        "isMoveable": false,
+                        "isKinematic": true,
+                        "isSleepable": false,
+                        "gravity": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "material": 2
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": [
+                {
+                    "ID": 50,
+                    "name": "PlayerModel",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": -0.0,
+                                    "w": 1.0
+                                },
+                                "scale": {
+                                    "x": 0.9,
+                                    "y": 0.9,
+                                    "z": 0.9
+                                }
+                            },
+                            "AnimatedModelComponent": {
+                                "resFile": "game/assets/models/player/player.fbx",
+                                "materialOverrides": {
+                                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/assets/materials/player/Akai_MAT.anim.rmat"
+                                },
+                                "currentAnimationName": "Armature|idle",
+                                "animationMode": 1,
+                                "isPlayOnStart": true,
+                                "speedMultiplier": 1.0,
+                                "rootExclusion": 0,
+                                "affectingStaticLights": [
+                                    2,
+                                    3,
+                                    4,
+                                    5,
+                                    6,
+                                    7,
+                                    8
+                                ],
+                                "isVisible": true
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "ID": 54,
+            "name": "Warden1",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -7.4,
+                            "y": 0,
+                            "z": -3.6
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0,
+                            "w": 6.123233995736766e-17
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": [
+                {
+                    "ID": 53,
+                    "name": "Warden1Model",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": -0.0,
+                                    "w": 1.0
+                                },
+                                "scale": {
+                                    "x": 0.9,
+                                    "y": 0.9,
+                                    "z": 0.9
+                                }
+                            },
+                            "AnimatedModelComponent": {
+                                "resFile": "game/assets/models/player/player.fbx",
+                                "materialOverrides": {
+                                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/stealth/materials/warden.anim.rmat"
+                                },
+                                "currentAnimationName": "Armature|idle",
+                                "animationMode": 1,
+                                "isPlayOnStart": true,
+                                "speedMultiplier": 1.0,
+                                "rootExclusion": 0,
+                                "affectingStaticLights": [
+                                    2,
+                                    3,
+                                    4,
+                                    5,
+                                    6,
+                                    7,
+                                    8
+                                ],
+                                "isVisible": true
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 52,
+                    "name": "Warden1Lantern",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0.25,
+                                    "y": 1.35,
+                                    "z": -0.45
+                                },
+                                "rotation": {
+                                    "x": -0.10977830083717481,
+                                    "y": 0.0,
+                                    "z": 0.0,
+                                    "w": 0.9939560979566968
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "SpotLightComponent": {
+                                "diffuseColor": {
+                                    "r": 0.55,
+                                    "g": 1.0,
+                                    "b": 0.75,
+                                    "a": 1.0
+                                },
+                                "ambientColor": {
+                                    "r": 0.0,
+                                    "g": 0.0,
+                                    "b": 0.0,
+                                    "a": 1.0
+                                },
+                                "diffuseIntensity": 5.0,
+                                "attConst": 0.5,
+                                "attLin": 0.2,
+                                "attQuad": 0.04,
+                                "range": 10.0,
+                                "spot": 2.0,
+                                "angleRange": 0.52
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "ID": 57,
+            "name": "Warden2",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 3.0,
+                            "y": 0,
+                            "z": 9.6
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": -0.7071067811865476,
+                            "z": 0.0,
+                            "w": 0.7071067811865476
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": [
+                {
+                    "ID": 56,
+                    "name": "Warden2Model",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": -0.0,
+                                    "w": 1.0
+                                },
+                                "scale": {
+                                    "x": 0.9,
+                                    "y": 0.9,
+                                    "z": 0.9
+                                }
+                            },
+                            "AnimatedModelComponent": {
+                                "resFile": "game/assets/models/player/player.fbx",
+                                "materialOverrides": {
+                                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/stealth/materials/warden.anim.rmat"
+                                },
+                                "currentAnimationName": "Armature|idle",
+                                "animationMode": 1,
+                                "isPlayOnStart": true,
+                                "speedMultiplier": 1.0,
+                                "rootExclusion": 0,
+                                "affectingStaticLights": [
+                                    2,
+                                    3,
+                                    4,
+                                    5,
+                                    6,
+                                    7,
+                                    8
+                                ],
+                                "isVisible": true
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 55,
+                    "name": "Warden2Lantern",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0.25,
+                                    "y": 1.35,
+                                    "z": -0.45
+                                },
+                                "rotation": {
+                                    "x": -0.10977830083717481,
+                                    "y": 0.0,
+                                    "z": 0.0,
+                                    "w": 0.9939560979566968
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "SpotLightComponent": {
+                                "diffuseColor": {
+                                    "r": 0.55,
+                                    "g": 1.0,
+                                    "b": 0.75,
+                                    "a": 1.0
+                                },
+                                "ambientColor": {
+                                    "r": 0.0,
+                                    "g": 0.0,
+                                    "b": 0.0,
+                                    "a": 1.0
+                                },
+                                "diffuseIntensity": 5.0,
+                                "attConst": 0.5,
+                                "attLin": 0.2,
+                                "attQuad": 0.04,
+                                "range": 10.0,
+                                "spot": 2.0,
+                                "angleRange": 0.52
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "ID": 60,
+            "name": "Warden3",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -5.0,
+                            "y": 0,
+                            "z": -7.8
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": -0.7071067811865476,
+                            "z": 0.0,
+                            "w": 0.7071067811865476
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": [
+                {
+                    "ID": 59,
+                    "name": "Warden3Model",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": -0.0,
+                                    "w": 1.0
+                                },
+                                "scale": {
+                                    "x": 0.9,
+                                    "y": 0.9,
+                                    "z": 0.9
+                                }
+                            },
+                            "AnimatedModelComponent": {
+                                "resFile": "game/assets/models/player/player.fbx",
+                                "materialOverrides": {
+                                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/stealth/materials/warden.anim.rmat"
+                                },
+                                "currentAnimationName": "Armature|idle",
+                                "animationMode": 1,
+                                "isPlayOnStart": true,
+                                "speedMultiplier": 1.0,
+                                "rootExclusion": 0,
+                                "affectingStaticLights": [
+                                    2,
+                                    3,
+                                    4,
+                                    5,
+                                    6,
+                                    7,
+                                    8
+                                ],
+                                "isVisible": true
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 58,
+                    "name": "Warden3Lantern",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0.25,
+                                    "y": 1.35,
+                                    "z": -0.45
+                                },
+                                "rotation": {
+                                    "x": -0.10977830083717481,
+                                    "y": 0.0,
+                                    "z": 0.0,
+                                    "w": 0.9939560979566968
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "SpotLightComponent": {
+                                "diffuseColor": {
+                                    "r": 0.55,
+                                    "g": 1.0,
+                                    "b": 0.75,
+                                    "a": 1.0
+                                },
+                                "ambientColor": {
+                                    "r": 0.0,
+                                    "g": 0.0,
+                                    "b": 0.0,
+                                    "a": 1.0
+                                },
+                                "diffuseIntensity": 5.0,
+                                "attConst": 0.5,
+                                "attLin": 0.2,
+                                "attQuad": 0.04,
+                                "range": 10.0,
+                                "spot": 2.0,
+                                "angleRange": 0.52
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "ID": 63,
+            "name": "Warden4",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -8.5,
+                            "y": 0,
+                            "z": -15.4
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": -0.7071067811865476,
+                            "z": 0.0,
+                            "w": 0.7071067811865476
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": [
+                {
+                    "ID": 62,
+                    "name": "Warden4Model",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": -0.0,
+                                    "w": 1.0
+                                },
+                                "scale": {
+                                    "x": 0.9,
+                                    "y": 0.9,
+                                    "z": 0.9
+                                }
+                            },
+                            "AnimatedModelComponent": {
+                                "resFile": "game/assets/models/player/player.fbx",
+                                "materialOverrides": {
+                                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/stealth/materials/warden.anim.rmat"
+                                },
+                                "currentAnimationName": "Armature|idle",
+                                "animationMode": 1,
+                                "isPlayOnStart": true,
+                                "speedMultiplier": 1.0,
+                                "rootExclusion": 0,
+                                "affectingStaticLights": [
+                                    2,
+                                    3,
+                                    4,
+                                    5,
+                                    6,
+                                    7,
+                                    8
+                                ],
+                                "isVisible": true
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 61,
+                    "name": "Warden4Lantern",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0.25,
+                                    "y": 1.35,
+                                    "z": -0.45
+                                },
+                                "rotation": {
+                                    "x": -0.10977830083717481,
+                                    "y": 0.0,
+                                    "z": 0.0,
+                                    "w": 0.9939560979566968
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "SpotLightComponent": {
+                                "diffuseColor": {
+                                    "r": 0.55,
+                                    "g": 1.0,
+                                    "b": 0.75,
+                                    "a": 1.0
+                                },
+                                "ambientColor": {
+                                    "r": 0.0,
+                                    "g": 0.0,
+                                    "b": 0.0,
+                                    "a": 1.0
+                                },
+                                "diffuseIntensity": 5.0,
+                                "attConst": 0.5,
+                                "attLin": 0.2,
+                                "attQuad": 0.04,
+                                "range": 10.0,
+                                "spot": 2.0,
+                                "angleRange": 0.52
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "ID": 65,
+            "name": "Npc",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0.9,
+                            "y": 0,
+                            "z": -18.4
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0,
+                            "w": 6.123233995736766e-17
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": [
+                {
+                    "ID": 64,
+                    "name": "NpcModel",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": -0.0,
+                                    "w": 1.0
+                                },
+                                "scale": {
+                                    "x": 0.9,
+                                    "y": 0.9,
+                                    "z": 0.9
+                                }
+                            },
+                            "AnimatedModelComponent": {
+                                "resFile": "game/assets/models/player/player.fbx",
+                                "materialOverrides": {
+                                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/stealth/materials/study_npc.anim.rmat"
+                                },
+                                "currentAnimationName": "Armature|idle",
+                                "animationMode": 1,
+                                "isPlayOnStart": true,
+                                "speedMultiplier": 1.0,
+                                "rootExclusion": 0,
+                                "affectingStaticLights": [
+                                    2,
+                                    3,
+                                    4,
+                                    5,
+                                    6,
+                                    7,
+                                    8
+                                ],
+                                "isVisible": false
+                            }
+                        },
+                        "script": {
+                            "path": "game/stealth/scripts/actor.lua",
+                            "overrides": {}
+                        }
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "ID": 66,
+            "name": "KeyLight",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 1.98,
+                            "y": 2.3,
+                            "z": -16.735
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "PointLightComponent": {
+                        "diffuseColor": {
+                            "r": 1.0,
+                            "g": 0.86,
+                            "b": 0.72,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.0,
+                            "g": 0.0,
+                            "b": 0.0,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 0.0,
+                        "attConst": 0.6,
+                        "attLin": 0.5,
+                        "attQuad": 0.2,
+                        "range": 6.0
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 67,
+            "name": "Camera",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 3.0,
+                            "z": 19.8
+                        },
+                        "rotation": {
+                            "x": -0.12467473338522769,
+                            "y": 0.0,
+                            "z": 0.0,
+                            "w": 0.992197667229329
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "CameraComponent": {
+                        "fov": 0.9,
+                        "near": 0.1,
+                        "far": 120.0,
+                        "aspectRatio": {
+                            "x": 16.0,
+                            "y": 9.0
+                        }
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 69,
+            "name": "Moonlight",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 10,
+                            "z": 0
+                        },
+                        "rotation": {
+                            "x": -0.417325481105351,
+                            "y": -0.3179939725414183,
+                            "z": -0.15866686511524025,
+                            "w": 0.8363875310895167
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "DirectionalLightComponent": {
+                        "diffuseColor": {
+                            "r": 0.45,
+                            "g": 0.4,
+                            "b": 0.75,
+                            "a": 1.0
+                        },
+                        "ambientColor": {
+                            "r": 0.099,
+                            "g": 0.088,
+                            "b": 0.165,
+                            "a": 1.0
+                        },
+                        "diffuseIntensity": 0.25,
+                        "castShadows": true,
+                        "shadowStrength": 0.8,
+                        "shadowDistance": 40.0
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 70,
+            "name": "NightSky",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "SkyComponent": {
+                        "skyMaterial": "game/stealth/materials/night.sky.rmat",
+                        "skySphere": "rootex/assets/sky.obj"
+                    }
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 71,
+            "name": "HUD",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "UIComponent": {
+                        "filePath": "game/stealth/ui/hud.rml"
+                    }
+                },
+                "script": {
+                    "path": "game/stealth/scripts/actor.lua",
+                    "overrides": {}
+                }
+            },
+            "children": []
+        }
+    ]
+}

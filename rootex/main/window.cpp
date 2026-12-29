@@ -1,4 +1,5 @@
 #include "main/window.h"
+#include "main/test_window.h"
 
 #include "core/event_manager.h"
 #include "core/ui/input_interface.h"
@@ -14,7 +15,8 @@
 
 void Window::show()
 {
-	ShowWindow(m_WindowHandle, SW_SHOW);
+	// Test runs set RTX_NO_FOCUS so that the window doesn't take focus or the mouse from the user
+	ShowWindow(m_WindowHandle, std::getenv("RTX_NO_FOCUS") ? SW_SHOWNA : SW_SHOW);
 }
 
 std::optional<int> Window::processMessages()
@@ -259,11 +261,15 @@ Window::Window(int xOffset, int yOffset, int width, int height, const String& ti
 	RegisterClassEx(&windowClass);
 	m_IsEditorWindow = isEditor;
 
+	int testX, testY, testWidth, testHeight;
+	const bool isTestWindow = GetTestWindowRect(testX, testY, testWidth, testHeight);
+	const DWORD maximize = isTestWindow ? 0 : WS_MAXIMIZE;
+
 	m_WindowHandle = CreateWindowEx(
 	    0,
 	    className,
 	    title.c_str(),
-	    WS_CAPTION | WS_BORDER | WS_MAXIMIZE | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU | WS_SIZEBOX,
+	    WS_CAPTION | WS_BORDER | maximize | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU | WS_SIZEBOX,
 	    xOffset,
 	    yOffset,
 	    width,
@@ -272,6 +278,15 @@ Window::Window(int xOffset, int yOffset, int width, int height, const String& ti
 	    nullptr,
 	    hInstance,
 	    nullptr);
+
+	if (isTestWindow)
+	{
+		PlaceTestWindow(m_WindowHandle, testX, testY, testWidth, testHeight);
+		RECT testClient;
+		GetClientRect(m_WindowHandle, &testClient);
+		m_Width = testClient.right - testClient.left;
+		m_Height = testClient.bottom - testClient.top;
+	}
 
 	s_CaptureWindow = m_WindowHandle;
 

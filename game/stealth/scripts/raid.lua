@@ -1,24 +1,15 @@
 -- The level's director: input, player, camera, game flow and HUD. Sits on the level's root entity.
 local folder = "game/stealth/scripts/"
 local Config = dofile(folder .. "config.lua")
-local Level = dofile(folder .. "level.lua")
-local Story = dofile(folder .. "story.lua")
 local Hud = dofile(folder .. "hud.lua")
-local World = assert(loadfile(folder .. "world.lua"))(Config, Level)
-local Wardens = assert(loadfile(folder .. "wardens.lua"))(Config, Level, World)
+-- The current chapter and the modules which read it, loaded once the scene's name is known
+local Level, World, Wardens
 
-local SCENE = "game/stealth/scenes/raid.scene.json"
 local KEYS = {
 	"RaidForward", "RaidBack", "RaidLeft", "RaidRight", "RaidRun", "RaidRunRight", "RaidStrike",
 	"RaidRestart", "RaidEscape", "RaidConfirm", "RaidSpace", "RaidChoice1", "RaidChoice2",
+	"RaidChoice3", "RaidChoice4",
 }
-local ACTORS = { "Player", "PlayerModel", "Camera", "HUD", "Wizard", "WizardModel" }
-for i = 1, #Level.patrols do
-	for _, suffix in ipairs({ "", "Model", "Lantern" }) do
-		table.insert(ACTORS, "Warden" .. i .. suffix)
-	end
-end
-
 local Raid = class("Raid")
 
 function Raid:initialize(entity)
@@ -27,12 +18,23 @@ function Raid:initialize(entity)
 end
 
 -- Runs once every actor script has registered its entity
-function Raid:setup()
+function Raid:setup(entity)
+	if not Level then
+		Level = dofile(folder .. "levels/" .. entity:getName() .. ".lua")
+		World = assert(loadfile(folder .. "world.lua"))(Config, Level)
+		Wardens = assert(loadfile(folder .. "wardens.lua"))(Config, Level, World)
+	end
 	local actors = RaidActors
 	if not actors then
 		return
 	end
-	for _, name in ipairs(ACTORS) do
+	local names = { "Player", "PlayerModel", "Camera", "HUD", "Npc", "NpcModel", "KeyLight" }
+	for i = 1, #Level.patrols do
+		for _, suffix in ipairs({ "", "Model", "Lantern" }) do
+			table.insert(names, "Warden" .. i .. suffix)
+		end
+	end
+	for _, name in ipairs(names) do
 		if not actors[name] then
 			return
 		end
@@ -55,10 +57,11 @@ function Raid:setup()
 	self.wantMouse = true
 	RTX.SetMouseCaptured(true)
 
-	for i, line in ipairs(Story.opening) do
-		self.hud:text("card" .. i, line)
+	self.hud:text("title", Level.title)
+	for i = 1, 4 do
+		self.hud:text("card" .. i, Level.opening[i] or "")
 	end
-	self.hud:text("objective", "Reach the ward stone at the north door")
+	self.hud:text("objective", Level.objective)
 	self.state = "intro"
 end
 
@@ -78,10 +81,19 @@ function Raid:confirmed()
 	return self:pressed("RaidConfirm") or self:pressed("RaidSpace")
 end
 
-function Raid:restart()
+function Raid:load(scene)
 	if self.state ~= "leaving" then
 		self.state = "leaving"
-		RTX.LoadScene(SCENE, {})
+		RTX.LoadScene(scene, {})
+	end
+end
+
+function Raid:restart()
+	for _, scene in pairs(Level.chapters) do
+		if scene:find("/" .. self.name .. ".scene.json", 1, true) then
+			self:load(scene)
+			return
+		end
 	end
 end
 
@@ -215,15 +227,19 @@ function Raid:updateMeters()
 end
 
 function Raid:startCapture()
-	local player = self.player
-	player.x, player.z, player.yaw = 0, -16.6, 0
+	local player, stage = self.player, Level.cutscene
+	local nx, nz = stage.npc[1], stage.npc[2]
+	player.x, player.z = stage.player[1], stage.player[2]
+	player.yaw = World.yawTo(nx - player.x, nz - player.z)
 	self:placePlayer()
 	self:animatePlayer("idle")
 	Wardens.hide(self.wardens)
-	self.actors.WizardModel.animatedModel:setVisible(true)
+	self.actors.NpcModel.animatedModel:setVisible(true)
+	self.actors.KeyLight.pointLight:setDiffuseIntensity(8.0)
 
-	local x, y, z = 3.6, 2.1, -15.0
-	local dx, dy, dz = 0 - x, 1.3 - y, -17.7 - z
+	-- Looks at a point between the two, a little closer to the one at the goal
+	local x, y, z = stage.camera[1], 2.1, stage.camera[2]
+	local dx, dy, dz = nx + (player.x - nx) * 0.45 - x, 1.3 - y, nz + (player.z - nz) * 0.45 - z
 	self:placeCamera(x, y, z, World.yawTo(dx, dz), math.atan(dy / math.sqrt(dx * dx + dz * dz)))
 
 	self.hud:show("topleft", false)
@@ -236,7 +252,7 @@ function Raid:startCapture()
 end
 
 function Raid:showNode(name)
-	local node = Story.dialogue[name]
+	local node = Level.dialogue[name]
 	self.node = node
 	self.hud:text("speaker", node.speaker)
 	self.hud:text("line", node.line)
@@ -248,7 +264,7 @@ function Raid:showNode(name)
 	if node.choices then
 		footer = "Press 1 or 2"
 	elseif not node.next then
-		footer = "To be continued - press R to play again"
+		footer = "To be continued - press Enter"
 	end
 	self.hud:text("continue", footer)
 end
@@ -262,14 +278,23 @@ function Raid:updateCapture()
 				return
 			end
 		end
-	elseif node.next and self:confirmed() then
-		self:showNode(node.next)
+	elseif self:confirmed() then
+		if node.next then
+			self:showNode(node.next)
+		elseif Level.nextScene then
+			self:load(Level.nextScene)
+		else
+			self.hud:show("dialogue", false)
+			self.hud:show("ending", true)
+			self.state = "ending"
+		end
 	end
 end
 
 function Raid:update(entity, delta)
 	if self.state == "loading" then
-		self:setup()
+		self.name = entity:getName()
+		self:setup(entity)
 		return
 	end
 	if self.state == "leaving" then
@@ -288,6 +313,12 @@ function Raid:update(entity, delta)
 	end
 
 	if self.state == "intro" then
+		for i = 1, 4 do
+			if self:pressed("RaidChoice" .. i) and Level.chapters[i] then
+				self:load(Level.chapters[i])
+				return
+			end
+		end
 		if self:confirmed() then
 			self.hud:show("card", false)
 			self.state = "play"
@@ -306,6 +337,11 @@ function Raid:update(entity, delta)
 		end
 	elseif self.state == "cutscene" then
 		self:updateCapture()
+		return
+	elseif self.state == "ending" then
+		if self:confirmed() then
+			self:load(Level.firstScene)
+		end
 		return
 	end
 

@@ -18,6 +18,13 @@ ApplicationSettings::ApplicationSettings(Ref<TextResourceFile> settingsFile)
 
 ApplicationSettings::~ApplicationSettings()
 {
+	// Test runs set this so that the settings file is left untouched
+	const char* noSave = std::getenv("RTX_NO_SAVE");
+	if (noSave && String(noSave) == "1")
+	{
+		return;
+	}
+
 	m_TextSettingsFile->putString(m_Settings.dump(4));
 	PANIC(!m_TextSettingsFile->save(), "Could not save application settings file");
 }

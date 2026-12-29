@@ -613,6 +613,10 @@ void LuaInterpreter::registerTypes()
 		animatedModelComponent["setAnimation"] = &AnimatedModelComponent::setAnimation;
 
 		animatedModelComponent["transition"] = &AnimatedModelComponent::transition;
+		animatedModelComponent["playOnce"] = &AnimatedModelComponent::playOnce;
+		animatedModelComponent["hasEnded"] = &AnimatedModelComponent::hasEnded;
+		animatedModelComponent["isTransitioning"] = &AnimatedModelComponent::isTransitioning;
+		animatedModelComponent["getAnimationDuration"] = &AnimatedModelComponent::getAnimationDuration;
 		animatedModelComponent["play"] = &AnimatedModelComponent::play;
 		animatedModelComponent["stop"] = &AnimatedModelComponent::stop;
 		animatedModelComponent["setPlaying"] = &AnimatedModelComponent::setPlaying;

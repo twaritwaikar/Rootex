@@ -169,11 +169,11 @@ static_assert(offsetof(LightsInfo, directionalLightPresent) == 272);
 static_assert(offsetof(LightsInfo, directionalLightInfo) == 288);
 static_assert(offsetof(LightsInfo, spotLightCount) == 336);
 static_assert(offsetof(LightsInfo, spotLightInfos) == 352);
-static_assert(sizeof(LightsInfo) == 736);
+static_assert(sizeof(LightsInfo) == 1120);
 
 static_assert(offsetof(PerFramePSCB, lights) == 0);
-static_assert(offsetof(PerFramePSCB, fogColor) == 736);
-static_assert(sizeof(PerFramePSCB) == 752);
+static_assert(offsetof(PerFramePSCB, fogColor) == 1120);
+static_assert(sizeof(PerFramePSCB) == 1136);
 
 static_assert(offsetof(PerFrameVSCB, view) == 0);
 static_assert(offsetof(PerFrameVSCB, fogStart) == 64);

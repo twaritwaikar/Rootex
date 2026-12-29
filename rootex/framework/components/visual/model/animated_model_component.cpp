@@ -17,6 +17,7 @@ AnimatedModelComponent::AnimatedModelComponent(Entity& owner, const JSON::json& 
     , m_AnimationMode((AnimationMode)data.value("animationMode", (int)AnimationMode::None))
     , m_CurrentAnimationName(data.value("currentAnimationName", ""))
     , m_CurrentTimePosition(0.0f)
+    , m_ExtraAnimations(data.value("extraAnimations", HashMap<String, String>()))
 {
 	assignOverrides(ResourceLoader::CreateAnimatedModelResourceFile(data.value("resFile", "rootex/assets/animation.dae")), data.value("materialOverrides", HashMap<String, String>()));
 	m_FinalTransforms.resize(m_AnimatedModelResourceFile->getBoneCount());
@@ -89,21 +90,75 @@ void AnimatedModelComponent::renderDepth(float viewDistance)
 	}
 }
 
-void AnimatedModelComponent::checkCurrentAnimationExists()
+const SkeletalAnimation* AnimatedModelComponent::findAnimation(const String& name)
 {
-	const HashMap<String, SkeletalAnimation>& animations = m_AnimatedModelResourceFile->getAnimations();
-	if (animations.find(m_CurrentAnimationName) == animations.end())
+	auto extra = m_ExtraAnimations.find(name);
+	if (extra != m_ExtraAnimations.end())
 	{
-		WARN("Animation " + m_CurrentAnimationName + " doesn't exist on " + m_AnimatedModelResourceFile->getPath().generic_string());
-		setAnimation(animations.begin()->first);
+		if (const SkeletalAnimation* clip = m_AnimatedModelResourceFile->getClip(extra->second))
+		{
+			return clip;
+		}
 	}
+
+	HashMap<String, SkeletalAnimation>& animations = m_AnimatedModelResourceFile->getAnimations();
+	auto embedded = animations.find(name);
+	return embedded != animations.end() ? &embedded->second : nullptr;
+}
+
+bool AnimatedModelComponent::warnIfMissing(const String& name)
+{
+	if (findAnimation(name))
+	{
+		return false;
+	}
+	// Scripts may ask every frame, so warn only once per name
+	if (name != m_LastMissingName)
+	{
+		WARN("Animation " + name + " doesn't exist on " + m_AnimatedModelResourceFile->getPath().generic_string());
+		m_LastMissingName = name;
+	}
+	return true;
+}
+
+Vector<String> AnimatedModelComponent::getAnimationNames()
+{
+	Vector<String> names = m_AnimatedModelResourceFile->getAnimationNames();
+	for (auto& [name, path] : m_ExtraAnimations)
+	{
+		if (m_AnimatedModelResourceFile->getAnimations().count(name) == 0 && findAnimation(name))
+		{
+			names.push_back(name);
+		}
+	}
+	return names;
+}
+
+bool AnimatedModelComponent::checkCurrentAnimationExists()
+{
+	if (!warnIfMissing(m_CurrentAnimationName))
+	{
+		return true;
+	}
+	const HashMap<String, SkeletalAnimation>& animations = m_AnimatedModelResourceFile->getAnimations();
+	if (animations.empty())
+	{
+		return false;
+	}
+	setAnimation(animations.begin()->first);
+	return true;
 }
 
 void AnimatedModelComponent::update(float deltaMilliseconds)
 {
-	checkCurrentAnimationExists();
+	if (!checkCurrentAnimationExists())
+	{
+		return;
+	}
 
-	switch (m_AnimationMode)
+	float elapsedSeconds = deltaMilliseconds * MS_TO_S;
+
+	switch (m_IsPlayingOnce ? AnimationMode::None : m_AnimationMode)
 	{
 	case AnimationMode::None:
 		break;
@@ -123,10 +178,28 @@ void AnimatedModelComponent::update(float deltaMilliseconds)
 		break;
 	}
 	m_CurrentTimePosition += deltaMilliseconds * m_SpeedMultiplier * MS_TO_S;
-	m_RemainingTransitionTime -= deltaMilliseconds * MS_TO_S;
-	m_RemainingTransitionTime = std::max(m_RemainingTransitionTime, 0.0f);
+	m_RemainingTransitionTime = std::max(m_RemainingTransitionTime - elapsedSeconds, 0.0f);
 
-	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_CurrentAnimationName, m_CurrentTimePosition, m_TransitionTime > 0.0f ? std::max(0.2f, 1.0f - m_RemainingTransitionTime / m_TransitionTime) : 1.0f, m_RootExclusion);
+	updatePose();
+}
+
+void AnimatedModelComponent::updatePose()
+{
+	m_AnimatedModelResourceFile->getPose(m_Pose, *findAnimation(m_CurrentAnimationName), m_CurrentTimePosition);
+
+	if (isTransitioning() && m_FromPose.size() == m_Pose.size())
+	{
+		float weight = 1.0f - m_RemainingTransitionTime / m_TransitionTime;
+		weight = weight * weight * (3.0f - 2.0f * weight);
+		for (size_t i = 0; i < m_Pose.size(); i++)
+		{
+			m_Pose[i].m_Scaling = Vector3::Lerp(m_FromPose[i].m_Scaling, m_Pose[i].m_Scaling, weight);
+			m_Pose[i].m_Rotation = Quaternion::Slerp(m_FromPose[i].m_Rotation, m_Pose[i].m_Rotation, weight);
+			m_Pose[i].m_Translation = Vector3::Lerp(m_FromPose[i].m_Translation, m_Pose[i].m_Translation, weight);
+		}
+	}
+
+	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_Pose, m_RootExclusion);
 }
 
 void AnimatedModelComponent::setPlaying(bool enabled)
@@ -146,20 +219,29 @@ void AnimatedModelComponent::stop()
 
 void AnimatedModelComponent::setAnimation(const String& name)
 {
+	if (warnIfMissing(name))
+	{
+		return;
+	}
 	swapAnimation(name);
 	m_CurrentTimePosition = 0.0f;
+	m_RemainingTransitionTime = 0.0f;
 }
 
 void AnimatedModelComponent::swapAnimation(const String& name)
 {
-	PANIC(m_AnimatedModelResourceFile->getAnimations().find(name) == m_AnimatedModelResourceFile->getAnimations().end(), "Animation name not found: " + name);
+	if (warnIfMissing(name))
+	{
+		return;
+	}
 	m_CurrentAnimationName = name;
+	m_IsPlayingOnce = false;
 }
 
 void AnimatedModelComponent::transition(const String& name, float transitionTime)
 {
 	// Scripts may call this every frame, which must not hold the animation at its first frame
-	if (name == m_CurrentAnimationName && !hasEnded())
+	if ((name == m_CurrentAnimationName && !hasEnded()) || warnIfMissing(name))
 	{
 		return;
 	}
@@ -169,24 +251,50 @@ void AnimatedModelComponent::transition(const String& name, float transitionTime
 
 void AnimatedModelComponent::swapTransition(const String& name, float transitionTime)
 {
+	if (warnIfMissing(name))
+	{
+		return;
+	}
 	swapAnimation(name);
+	// Fading from what is on screen also covers interrupting an unfinished fade
+	m_FromPose = m_Pose;
 	m_TransitionTime = transitionTime;
-	m_RemainingTransitionTime = m_TransitionTime;
+	m_RemainingTransitionTime = std::max(transitionTime, 0.0f);
 }
 
-float AnimatedModelComponent::getStartTime() const
+void AnimatedModelComponent::playOnce(const String& name, float transitionTime)
 {
-	return m_AnimatedModelResourceFile->getAnimationStartTime(m_CurrentAnimationName);
+	if (warnIfMissing(name))
+	{
+		return;
+	}
+	swapTransition(name, transitionTime);
+	m_CurrentTimePosition = 0.0f;
+	m_IsPlayingOnce = true;
+	m_IsPlaying = true;
 }
 
-float AnimatedModelComponent::getEndTime() const
+float AnimatedModelComponent::getStartTime()
 {
-	return m_AnimatedModelResourceFile->getAnimationEndTime(m_CurrentAnimationName);
+	const SkeletalAnimation* animation = findAnimation(m_CurrentAnimationName);
+	return animation ? animation->getStartTime() : 0.0f;
 }
 
-bool AnimatedModelComponent::hasEnded() const
+float AnimatedModelComponent::getEndTime()
 {
-	return m_AnimationMode == AnimationMode::None && m_CurrentTimePosition > getEndTime();
+	return getAnimationDuration(m_CurrentAnimationName);
+}
+
+float AnimatedModelComponent::getAnimationDuration(const String& name)
+{
+	const SkeletalAnimation* animation = findAnimation(name);
+	return animation ? animation->getEndTime() : 0.0f;
+}
+
+bool AnimatedModelComponent::hasEnded()
+{
+	bool isOneShot = m_IsPlayingOnce || m_AnimationMode == AnimationMode::None;
+	return isOneShot && findAnimation(m_CurrentAnimationName) && m_CurrentTimePosition >= getEndTime();
 }
 
 void AnimatedModelComponent::assignBoundingBox()
@@ -252,6 +360,9 @@ void AnimatedModelComponent::setAnimatedResourceFile(Ref<AnimatedModelResourceFi
 	assignBoundingBox();
 	m_FinalTransforms.resize(m_AnimatedModelResourceFile->getBoneCount());
 	m_CurrentAnimationName = m_AnimatedModelResourceFile->getAnimationNames().front();
+	m_IsPlayingOnce = false;
+	m_RemainingTransitionTime = 0.0f;
+	m_Pose.clear();
 }
 
 JSON::json AnimatedModelComponent::getJSON() const
@@ -265,6 +376,7 @@ JSON::json AnimatedModelComponent::getJSON() const
 	j["transitionTime"] = m_TransitionTime;
 	j["speedMultiplier"] = m_SpeedMultiplier;
 	j["rootExclusion"] = m_RootExclusion;
+	j["extraAnimations"] = m_ExtraAnimations;
 
 	return j;
 }
@@ -306,7 +418,7 @@ void AnimatedModelComponent::draw()
 		play();
 	}
 	ImGui::SameLine();
-	ImGui::SliderFloat("", &m_CurrentTimePosition, 0.0f, m_AnimatedModelResourceFile->getAnimationEndTime(m_CurrentAnimationName));
+	ImGui::SliderFloat("", &m_CurrentTimePosition, 0.0f, getEndTime());
 	ImGui::SameLine();
 	if (ImGui::Button("Stop"))
 	{
@@ -317,7 +429,7 @@ void AnimatedModelComponent::draw()
 
 	if (ImGui::BeginCombo("Animation Name", m_CurrentAnimationName.c_str()))
 	{
-		for (auto& animationName : m_AnimatedModelResourceFile->getAnimationNames())
+		for (auto& animationName : getAnimationNames())
 		{
 			if (ImGui::Selectable(animationName.c_str()))
 			{

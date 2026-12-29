@@ -1,18 +1,20 @@
-"""Regenerates the raid level: scene JSON, level.lua, materials and textures.
+"""Regenerates every chapter from levels/*.py: a scene, its Lua data, materials and the shared textures.
 
 Run from anywhere: python game/stealth/tools/build_level.py
 Uses only the standard library.
 """
+import glob
 import json
 import math
 import os
 import random
+import runpy
 import struct
 import zlib
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 BASE = "game/stealth"
-SCENE_PATH = BASE + "/scenes/raid.scene.json"
+LEVELS = BASE + "/levels"
 SCRIPTS = BASE + "/scripts"
 MATERIALS = BASE + "/materials"
 TEXTURES = BASE + "/textures"
@@ -24,44 +26,12 @@ CUBE = "rootex/assets/cube.obj"
 CUBE_MATERIAL = "rootex/assets/materials/default.basic.rmat"
 MODEL_SCALE = 0.9
 
-# ---------------------------------------------------------------- layout (x east, z south)
-HALF_X, HALF_Z = 15.0, 20.0
-WALL_HEIGHT = 2.6
+# The engine's limits (register_locations_pixel_shader.h)
+MAX_LAMPS = 16
+MAX_WARDENS = 8
 
-# name, centre x, centre z, size x, size z, height, material
-WALLS = [
-    ("NorthWall", 0, -20.5, 32, 1, 3.6, "wall"),
-    ("SouthWall", 0, 20.5, 32, 1, 3.6, "wall"),
-    ("WestWall", -15.5, 0, 1, 40, 3.6, "wall"),
-    ("EastWall", 15.5, 0, 1, 40, 3.6, "wall"),
-    ("HedgeSouth", -6, 9, 8, 1, WALL_HEIGHT, "wall"),
-    ("HedgeEast", 7, 5, 1, 8, WALL_HEIGHT, "wall"),
-    ("HedgeMiddle", 0, -3, 10, 1, WALL_HEIGHT, "wall"),
-    ("HedgeWest", -10, -10, 1, 7, WALL_HEIGHT, "wall"),
-    ("HedgeNorth", 8, -11, 6, 1, WALL_HEIGHT, "wall"),
-]
-PILLARS = [(-3, 14), (5, 13), (-11.5, 1.5), (-2, 4), (3, -10), (11.5, -4), (-4, -14.8), (5, -15.5)]
-
-# name, x, z, range. Warm ward lamps (static point lights)
-LAMPS = [
-    ("Lamp1", 1, 10, 6.5),
-    ("Lamp2", -10, 3.5, 6.5),
-    ("Lamp3", 11, 3, 6.5),
-    ("Lamp4", -1, -7, 6.5),
-    ("Lamp5", 10.5, -8, 6.0),
-    ("Lamp6", -8, -16.5, 6.0),
-]
-LAMP_HEIGHT = 3.0
-
-WARD_STONE = (1.8, -19.3)
-GOAL = (1.4, -18.4, 1.8)  # x, z, radius
-PLAYER_START = (0, 17)
-
-PATROLS = [
-    [(-12, 11.5), (11, 11.5)],
-    [(-7, 1), (5.5, 1), (5.5, -5), (-7, -5)],
-    [(-6, -12.5), (11.5, -12.8), (11.5, -17.5), (-1, -17.5), (-1, -12.5)],
-]
+# Tint of the character the player meets at the goal, by who speaks first
+NPC_TINTS = {"Ysolde": (0.9, 0.65, 1.0), "Tamsin": (0.95, 0.8, 0.45), "Balthazar": (1.0, 0.25, 0.25)}
 
 
 # ---------------------------------------------------------------- helpers
@@ -166,17 +136,27 @@ def actor(name, pos, yaw, children=None, extra=None):
 
 
 # ---------------------------------------------------------------- obstacles and checks
-def obstacles():
+def lamps_of(level):
+    """Lamps which count for visibility. The ward stone glows like one."""
+    lamps = [(x, y, z, reach) for x, y, z, reach, _ in level["lamps"]]
+    if "wardstone" in level:
+        x, z = level["wardstone"]
+        lamps.append((x, 1.6, z + 0.6, 4.0))
+    return lamps
+
+
+def obstacles(level):
     """Axis aligned boxes (x, z, half x, half z) which block walking."""
-    boxes = [(x, z, sx / 2, sz / 2) for _, x, z, sx, sz, _, _ in WALLS]
-    boxes += [(x, z, 0.7, 0.7) for x, z in PILLARS]
-    boxes += [(x, z, 0.15, 0.15) for _, x, z, _ in LAMPS]
-    boxes.append((WARD_STONE[0], WARD_STONE[1], 0.4, 0.3))
+    boxes = [(x, z, hx, hz) for x, z, hx, hz, _ in level["walls"]]
+    boxes += [(x, z, 0.7, 0.7) for x, z in level["pillars"]]
+    boxes += [(x, z, 0.15, 0.15) for x, _, z, _, _ in level["lamps"]]
+    if "wardstone" in level:
+        boxes.append((level["wardstone"][0], level["wardstone"][1], 0.4, 0.3))
     return boxes
 
 
-def blocked(x, z, radius):
-    for bx, bz, hx, hz in obstacles():
+def blocked(boxes, x, z, radius):
+    for bx, bz, hx, hz in boxes:
         dx = max(abs(x - bx) - hx, 0)
         dz = max(abs(z - bz) - hz, 0)
         if dx * dx + dz * dz < radius * radius:
@@ -184,31 +164,85 @@ def blocked(x, z, radius):
     return False
 
 
-def check_layout():
-    for path in PATROLS:
-        for i, (ax, az) in enumerate(path):
-            bx, bz = path[(i + 1) % len(path)]
-            steps = int(math.hypot(bx - ax, bz - az) * 10) + 1
-            for s in range(steps + 1):
-                x, z = ax + (bx - ax) * s / steps, az + (bz - az) * s / steps
-                assert not blocked(x, z, 0.45), "patrol crosses an obstacle at (%.1f, %.1f)" % (x, z)
-    assert not blocked(PLAYER_START[0], PLAYER_START[1], 0.5), "player starts inside an obstacle"
-    assert not blocked(GOAL[0], GOAL[1], 0.4), "goal is blocked"
+def clear_line(boxes, a, b, radius=0.1):
+    steps = int(math.hypot(b[0] - a[0], b[1] - a[1]) * 10) + 1
+    return not any(blocked(boxes, a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps, radius)
+                   for s in range(steps + 1))
+
+
+def reachable(level):
+    boxes = obstacles(level)
+    step = 0.25
+    gx, gz, radius = level["goal"]
+    first = tuple(round(v / step) for v in level["start"])
+    seen, queue = {first}, [first]
+    for i, j in queue:
+        if math.hypot(i * step - gx, j * step - gz) < radius:
+            return True
+        for cell in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+            if cell not in seen and not blocked(boxes, cell[0] * step, cell[1] * step, 0.35):
+                seen.add(cell)
+                queue.append(cell)
+    return False
+
+
+def check_level(level):
+    boxes = obstacles(level)
+    name = level["id"]
+    assert len(lamps_of(level)) <= MAX_LAMPS, "%s: too many lamps" % name
+    assert len(level["patrols"]) <= MAX_WARDENS, "%s: too many wardens" % name
+    for path in level["patrols"]:
+        for i, a in enumerate(path):
+            assert clear_line(boxes, a, path[(i + 1) % len(path)], 0.45), "%s: patrol crosses an obstacle near %s" % (name, a)
+    assert not blocked(boxes, *level["start"], 0.5), "%s: player starts inside an obstacle" % name
+    assert reachable(level), "%s: the goal cannot be reached" % name
+    nodes = level["dialogue"]
+    for node in nodes.values():
+        for target in [node.get("next")] + [c["next"] for c in node.get("choices", [])]:
+            assert target is None or target in nodes, "%s: dialogue points at missing node %s" % (name, target)
+
+
+def cutscene(level):
+    """Where the character at the goal, the player and the camera stand for the closing dialogue."""
+    if "cutscene" in level:
+        return level["cutscene"]
+    boxes = obstacles(level)
+    # What the camera can't see past: anything taller than a bench
+    tall = [(x, z, hx, hz) for x, z, hx, hz, h in level["walls"] if h > 1.5]
+    tall += [(x, z, 0.7, 0.7) for x, z in level["pillars"]]
+    gx, gz, _ = level["goal"]
+    for npc_x, npc_z in [(x, z) for x in (0, 0.9, -0.9) for z in (-0.9, -0.6, -1.2, 0, 0.6)]:
+        for gap in (2.1, 1.8, 1.5):
+            for side, back in ((3.6, 3.7), (-3.6, 3.7), (3.0, 3.0), (-3.0, 3.0), (2.2, 3.6), (-2.2, 3.6)):
+                npc = (round(gx + npc_x, 2), round(gz + npc_z, 2))
+                player = (npc[0], round(npc[1] + gap, 2))
+                camera = (round(npc[0] + side, 2), round(npc[1] + back, 2))
+                if (not blocked(boxes, *npc, 0.35) and not blocked(boxes, *player, 0.35)
+                        and not blocked(boxes, *camera, 0.3)
+                        and clear_line(tall, camera, npc) and clear_line(tall, camera, player)):
+                    return {"npc": npc, "player": player, "camera": camera}
+    raise AssertionError("%s: no room for the closing dialogue; give it a \"cutscene\" entry" % level["id"])
 
 
 # ---------------------------------------------------------------- scene
-def build_scene():
+def build_scene(level):
+    name = level["id"]
+    scene_path = scene_path_of(level)
+    ambience = level["ambience"]
+    stage = cutscene(level)
+    materials = "%s/%s_" % (MATERIALS, name)
     Ids.next = 2
     LAMP_IDS.clear()
-    LAMP_IDS.extend(Ids.take() for _ in LAMPS)
+    LAMP_IDS.extend(Ids.take() for _ in level["lamps"])
     children = []
 
-    for lamp_id, (name, x, z, reach) in zip(LAMP_IDS, LAMPS):
-        children.append(scene(name, {
-            "TransformComponent": transform((x, LAMP_HEIGHT, z)),
+    for number, (lamp_id, (x, y, z, reach, rgb)) in enumerate(zip(LAMP_IDS, level["lamps"]), 1):
+        lamp = "Lamp%d" % number
+        children.append(scene(lamp, {
+            "TransformComponent": transform((x, y, z)),
             "StaticPointLightComponent": {
-                "diffuseColor": color(1.0, 0.62, 0.25),
-                "ambientColor": color(0.10, 0.05, 0.01),
+                "diffuseColor": color(*rgb),
+                "ambientColor": color(*(round(c * 0.1, 3) for c in rgb)),
                 "diffuseIntensity": 3.5,
                 "attConst": 0.5,
                 "attLin": 0.3,
@@ -216,33 +250,33 @@ def build_scene():
                 "range": reach,
             },
         }, scene_id=lamp_id))
-        children.append(cube(name + "Post", (x, 1.35, z), (0.14, 2.7, 0.14), "iron"))
-        children.append(cube(name + "Glass", (x, LAMP_HEIGHT, z), (0.3, 0.4, 0.3), "lampglass", shadows=False))
+        children.append(cube(lamp + "Post", (x, (y - 0.3) / 2, z), (0.14, y - 0.3, 0.14), "iron"))
+        children.append(cube(lamp + "Glass", (x, y, z), (0.3, 0.4, 0.3), glass_name(rgb), shadows=False))
 
-    children.append(cube("Floor", (0, -0.1, 0), (2 * HALF_X + 2, 0.2, 2 * HALF_Z + 2), "floor", shadows=False))
-    for name, x, z, sx, sz, height, material in WALLS:
-        children.append(cube(name, (x, height / 2, z), (sx, height, sz), material, solid=True))
-    for i, (x, z) in enumerate(PILLARS):
-        children.append(cube("Pillar%d" % (i + 1), (x, 1.5, z), (1.4, 3.0, 1.4), "pillar", solid=True))
+    half_x = max(abs(x) + hx for x, _, hx, _, _ in level["walls"])
+    half_z = max(abs(z) + hz for _, z, _, hz, _ in level["walls"])
+    children.append(cube("Floor", (0, -0.1, 0), (2 * half_x, 0.2, 2 * half_z), name + "_floor", shadows=False))
+    for i, (x, z, hx, hz, height) in enumerate(level["walls"]):
+        children.append(cube("Wall%d" % (i + 1), (x, height / 2, z), (2 * hx, height, 2 * hz), name + "_wall", solid=True))
+    for i, (x, z) in enumerate(level["pillars"]):
+        children.append(cube("Pillar%d" % (i + 1), (x, 1.5, z), (1.4, 3.0, 1.4), name + "_pillar", solid=True))
 
-    children.append(cube("StudyDoor", (0, 1.6, -19.95), (2.8, 3.2, 0.15), "door"))
-    children.append(cube("WardStone", (WARD_STONE[0], 0.6, WARD_STONE[1]), (0.8, 1.2, 0.6), "wardstone",
-                         solid=True, shadows=False))
-    children.append(scene("WardGlow", {
-        "TransformComponent": transform((WARD_STONE[0], 1.6, WARD_STONE[1] + 0.6)),
-        "PointLightComponent": {
-            "diffuseColor": color(0.35, 0.85, 1.0),
-            "ambientColor": color(0.0, 0.0, 0.0),
-            "diffuseIntensity": 1.6,
-            "attConst": 0.6,
-            "attLin": 0.5,
-            "attQuad": 0.2,
-            "range": 4.0,
-        },
-    }))
+    if "door" in level:
+        x, z = level["door"]
+        children.append(cube("StudyDoor", (x, 1.6, z), (2.8, 3.2, 0.15), "door"))
+    if "wardstone" in level:
+        x, z = level["wardstone"]
+        children.append(cube("WardStone", (x, 0.6, z), (0.8, 1.2, 0.6), "wardstone", solid=True, shadows=False))
+        children.append(point_light("WardGlow", (x, 1.6, z + 0.6), (0.35, 0.85, 1.0), 1.6, 4.0))
+    if "diamond" in name:
+        x, z, _ = level["goal"]
+        children.append(cube("Diamond", (x, 1.45, z), (0.55, 0.55, 0.55), "wardstone", yaw=math.pi / 4, shadows=False))
+        children.append(point_light("DiamondGlow", (x, 2.0, z + 0.6), (0.5, 0.85, 1.0), 1.4, 4.0))
 
-    start = (PLAYER_START[0], 0, PLAYER_START[1])
-    children.append(actor("Player", start, 0.0, [character("PlayerModel", PLAYER_MATERIAL)], {
+    start = (level["start"][0], 0, level["start"][1])
+    player_model = character("PlayerModel", PLAYER_MATERIAL)
+    player_model["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
+    children.append(actor("Player", start, 0.0, [player_model], {
         "CapsuleColliderComponent": {
             "radius": 0.3,
             "sideHeight": 0.9,
@@ -255,10 +289,10 @@ def build_scene():
         },
     }))
 
-    for i, path in enumerate(PATROLS):
-        name = "Warden%d" % (i + 1)
+    for i, path in enumerate(level["patrols"]):
+        warden = "Warden%d" % (i + 1)
         (x, z), (nx, nz) = path[0], path[1]
-        lantern = actor(name + "Lantern", (0.25, 1.35, -0.45), 0.0)
+        lantern = actor(warden + "Lantern", (0.25, 1.35, -0.45), 0.0)
         lantern["entity"]["components"]["TransformComponent"] = transform((0.25, 1.35, -0.45), 0.0, -0.22)
         lantern["entity"]["components"]["SpotLightComponent"] = {
             "diffuseColor": color(0.55, 1.0, 0.75),
@@ -271,24 +305,29 @@ def build_scene():
             "spot": 2.0,
             "angleRange": 0.52,
         }
-        model = character(name + "Model", MATERIALS + "/warden.anim.rmat")
+        model = character(warden + "Model", MATERIALS + "/warden.anim.rmat")
         model["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
-        children.append(actor(name, (x, 0, z), yaw_to(nx - x, nz - z), [model, lantern]))
+        children.append(actor(warden, (x, 0, z), yaw_to(nx - x, nz - z), [model, lantern]))
 
-    wizard_model = character("WizardModel", MATERIALS + "/wizard.anim.rmat")
-    wizard_model["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
-    children.append(actor("Wizard", (0, 0, -18.7), math.pi, [wizard_model]))
-    # The player's model is driven by script too
-    for child in children:
-        if child["name"] == "Player":
-            child["children"][0]["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
+    npc_x, npc_z = stage["npc"]
+    player_x, player_z = stage["player"]
+    npc_model = character("NpcModel", materials + "npc.anim.rmat")
+    npc_model["entity"]["components"]["AnimatedModelComponent"]["isVisible"] = False
+    npc_model["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
+    children.append(actor("Npc", (npc_x, 0, npc_z), yaw_to(player_x - npc_x, player_z - npc_z), [npc_model]))
+    # Off until the closing dialogue, where it lights the face of whoever stands at the goal
+    camera_x, camera_z = stage["camera"]
+    key = point_light("KeyLight", (npc_x + (camera_x - npc_x) * 0.3, 2.3, npc_z + (camera_z - npc_z) * 0.45),
+                      (1.0, 0.86, 0.72), 0.0, 6.0)
+    key["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
+    children.append(key)
 
     camera_id = Ids.take()
     camera = actor("Camera", (0, 3.0, 22), 0.0, extra={
         "CameraComponent": {"fov": 0.9, "near": 0.1, "far": 120.0, "aspectRatio": {"x": 16.0, "y": 9.0}},
     })
     camera["ID"] = camera_id
-    camera["entity"]["components"]["TransformComponent"] = transform((0, 3.0, 19.8), 0.0, -0.25)
+    camera["entity"]["components"]["TransformComponent"] = transform((start[0], 3.0, start[2] + 2.8), 0.0, -0.25)
     children.append(camera)
 
     # Moonlight falls towards +x, -y, -z so the faces the camera usually sees are lit
@@ -298,9 +337,9 @@ def build_scene():
     children.append(scene("Moonlight", {
         "TransformComponent": moon,
         "DirectionalLightComponent": {
-            "diffuseColor": color(0.42, 0.52, 0.85),
-            "ambientColor": color(0.09, 0.11, 0.20),
-            "diffuseIntensity": 0.45,
+            "diffuseColor": color(*ambience["moon_color"]),
+            "ambientColor": color(*(round(c * 0.22, 3) for c in ambience["moon_color"])),
+            "diffuseIntensity": ambience["moon_strength"],
             "castShadows": True,
             "shadowStrength": 0.8,
             "shadowDistance": 40.0,
@@ -312,12 +351,27 @@ def build_scene():
     }))
     children.append(actor("HUD", (0, 0, 0), 0.0, extra={"UIComponent": {"filePath": BASE + "/ui/hud.rml"}}))
 
-    level = scene("raid", {"TransformComponent": transform()}, children, script=SCRIPTS + "/raid.lua")
-    level["sceneFile"] = SCENE_PATH
-    level["settings"]["camera"] = camera_id
-    level["settings"]["inputSchemes"] = {"Raid": {"active": True, "bools": input_bindings(), "floats": []}}
-    level["settings"]["startScheme"] = "Raid"
-    return level
+    root = scene(name, {"TransformComponent": transform()}, children, script=SCRIPTS + "/raid.lua")
+    root["sceneFile"] = scene_path
+    root["settings"]["camera"] = camera_id
+    root["settings"]["inputSchemes"] = {"Raid": {"active": True, "bools": input_bindings(), "floats": []}}
+    root["settings"]["startScheme"] = "Raid"
+    return root
+
+
+def point_light(name, pos, rgb, intensity, reach):
+    return scene(name, {
+        "TransformComponent": transform(pos),
+        "PointLightComponent": {
+            "diffuseColor": color(*rgb),
+            "ambientColor": color(0.0, 0.0, 0.0),
+            "diffuseIntensity": intensity,
+            "attConst": 0.6,
+            "attLin": 0.5,
+            "attQuad": 0.2,
+            "range": reach,
+        },
+    })
 
 
 def input_bindings():
@@ -326,7 +380,7 @@ def input_bindings():
         ("RaidForward", 87), ("RaidLeft", 65), ("RaidBack", 83), ("RaidRight", 68),
         ("RaidRun", 129), ("RaidRunRight", 137), ("RaidStrike", 69), ("RaidRestart", 82),
         ("RaidEscape", 0), ("RaidConfirm", 127), ("RaidSpace", 32),
-        ("RaidChoice1", 49), ("RaidChoice2", 50),
+        ("RaidChoice1", 49), ("RaidChoice2", 50), ("RaidChoice3", 51), ("RaidChoice4", 52),
     ]
     return [{"device": 1, "button": button, "inputEvent": event} for event, button in keys]
 
@@ -343,29 +397,62 @@ def write_json(path, value):
     write(path, json.dumps(value, indent=4) + "\n")
 
 
-def level_lua():
-    def row(values):
-        return "{ " + ", ".join("%g" % v for v in values) + " }"
+def scene_path_of(level):
+    return "%s/scenes/%s.scene.json" % (BASE, level["id"])
 
-    lights = [(x, LAMP_HEIGHT, z, reach) for _, x, z, reach in LAMPS]
-    lights.append((WARD_STONE[0], 1.6, WARD_STONE[1] + 0.6, 4.0))
-    out = ["-- Generated by game/stealth/tools/build_level.py. Do not edit by hand.", "return {"]
-    out.append("\t-- x, z, half x, half z")
-    out.append("\tobstacles = {")
-    out += ["\t\t%s," % row(b) for b in obstacles()]
-    out.append("\t},")
-    out.append("\t-- x, y, z, range")
-    out.append("\tlamps = {")
-    out += ["\t\t%s," % row(light) for light in lights]
-    out.append("\t},")
-    out.append("\tpatrols = {")
-    out += ["\t\t{ %s }," % ", ".join(row(p) for p in path) for path in PATROLS]
-    out.append("\t},")
-    out.append("\tstart = %s," % row(PLAYER_START))
-    out.append("\t-- x, z, radius")
-    out.append("\tgoal = %s," % row(GOAL))
-    out.append("}")
-    return "\n".join(out) + "\n"
+
+def glass_name(rgb):
+    return "lampglass_" + "".join("%02x" % int(c * 255) for c in rgb)
+
+
+LUA_KEYWORDS = set("and break do else elseif end false for function goto if in local nil not or repeat "
+                   "return then true until while".split())
+
+
+def lua(value, indent=""):
+    """A Python value as a Lua literal. Text is shown by RmlUi, so markup characters are escaped."""
+    if isinstance(value, str):
+        return json.dumps(value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"),
+                          ensure_ascii=False)
+    if isinstance(value, (int, float)):
+        return "%g" % value
+    inner = indent + "\t"
+    if isinstance(value, dict):
+        items = ["%s = %s" % (k if k.isidentifier() and k not in LUA_KEYWORDS else "[%s]" % lua(k), lua(v, inner)) for k, v in value.items()]
+    else:
+        items = [lua(v, inner) for v in value]
+        if all(isinstance(v, (int, float)) for v in value):
+            return "{ %s }" % ", ".join(items)
+    return "{\n%s%s}" % ("".join("%s%s,\n" % (inner, item) for item in items), indent)
+
+
+def level_lua(level, levels):
+    number = levels.index(level)
+    data = {
+        "title": level["title"],
+        "objective": level["objective"],
+        "opening": level["opening"],
+        "dialogue": level["dialogue"],
+        # x, z, half x, half z
+        "obstacles": obstacles(level),
+        # x, y, z, range
+        "lamps": lamps_of(level),
+        "patrols": level["patrols"],
+        "start": level["start"],
+        # x, z, radius
+        "goal": level["goal"],
+        "cutscene": cutscene(level),
+        # Scene files by chapter number
+        "chapters": {"[%d]" % other["chapter"]: scene_path_of(other) for other in levels},
+    }
+    if number + 1 < len(levels):
+        data["nextScene"] = scene_path_of(levels[number + 1])
+    data["firstScene"] = scene_path_of(levels[0])
+    chapters = data.pop("chapters")
+    text = lua(data)
+    rows = "".join("\t\t[%d] = %s,\n" % (other["chapter"], lua(scene_path_of(other))) for other in levels)
+    text = text[:-1] + "\tchapters = {\n%s\t},\n}" % rows
+    return "-- Generated by game/stealth/tools/build_level.py. Do not edit by hand.\nreturn " + text + "\n"
 
 
 def basic_material(rgb, lit=True, diffuse=None):
@@ -448,27 +535,52 @@ def night_dds(size=128):
     return header + bytes(pixels)
 
 
+def load_levels():
+    paths = sorted(glob.glob(os.path.join(ROOT, LEVELS, "*.py")))
+    levels = sorted((runpy.run_path(path)["LEVEL"] for path in paths), key=lambda level: level["chapter"])
+    assert len({level["id"] for level in levels}) == len(levels), "two chapters share an id"
+    assert len({level["chapter"] for level in levels}) == len(levels), "two chapters share a number"
+    return levels
+
+
+def scaled_up(rgb, factor):
+    """Past 1 to lift the character texture, which is very dark."""
+    return tuple(round(c * factor, 3) for c in rgb)
+
+
+def scaled(rgb, factor):
+    return tuple(round(min(c * factor, 1.0), 3) for c in rgb)
+
+
 def main():
-    check_layout()
+    levels = load_levels()
+    for level in levels:
+        check_level(level)
     write(TEXTURES + "/floor.png", floor_png())
     write(TEXTURES + "/night.dds", night_dds())
     materials = {
-        "floor": basic_material((0.42, 0.44, 0.52), diffuse=TEXTURES + "/floor.png"),
-        "wall": basic_material((0.36, 0.35, 0.40)),
-        "pillar": basic_material((0.50, 0.48, 0.52)),
         "iron": basic_material((0.12, 0.11, 0.12)),
         "door": basic_material((0.30, 0.17, 0.08)),
-        "lampglass": basic_material((1.0, 0.72, 0.35), lit=False),
         "wardstone": basic_material((0.35, 0.80, 0.95), lit=False),
     }
+    for level in levels:
+        name, ambience = level["id"], level["ambience"]
+        materials[name + "_floor"] = basic_material(ambience["floor_color"], diffuse=TEXTURES + "/floor.png")
+        materials[name + "_wall"] = basic_material(ambience["wall_color"])
+        materials[name + "_pillar"] = basic_material(scaled(ambience["wall_color"], 1.4))
+        for lamp in level["lamps"]:
+            r, g, b = lamp[4]
+            materials[glass_name(lamp[4])] = basic_material(scaled((r, g * 1.15, b * 1.4), 1.0), lit=False)
+        speaker = level["dialogue"]["start"]["speaker"]
+        write_json("%s/%s_npc.anim.rmat" % (MATERIALS, name), anim_material(scaled_up(NPC_TINTS.get(speaker, (0.9, 0.65, 1.0)), 3.5)))
     for name, material in materials.items():
         write_json("%s/%s.basic.rmat" % (MATERIALS, name), material)
     write_json(MATERIALS + "/warden.anim.rmat", anim_material((0.45, 0.85, 0.75)))
-    write_json(MATERIALS + "/wizard.anim.rmat", anim_material((0.75, 0.35, 1.0)))
     write_json(MATERIALS + "/night.sky.rmat", {"sky": TEXTURES + "/night.dds"})
-    write(SCRIPTS + "/level.lua", level_lua())
-    write_json(SCENE_PATH, build_scene())
-    print("Wrote %s with %d scenes" % (SCENE_PATH, Ids.next - 1))
+    for level in levels:
+        write("%s/levels/%s.lua" % (SCRIPTS, level["id"]), level_lua(level, levels))
+        write_json(scene_path_of(level), build_scene(level))
+        print("Chapter %d: wrote %s with %d scenes" % (level["chapter"], scene_path_of(level), Ids.next - 1))
 
 
 if __name__ == "__main__":
