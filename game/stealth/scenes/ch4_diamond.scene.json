@@ -28337,7 +28337,7 @@
                                 }
                             },
                             "MusicComponent": {
-                                "audio": "game/assets/music/explore.wav",
+                                "audio": "game/assets/music/explore_ch4.wav",
                                 "volume": 0.0,
                                 "isLooping": true,
                                 "isAttenuated": false,

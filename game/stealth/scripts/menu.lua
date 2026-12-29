@@ -1,0 +1,342 @@
+-- The start menu: a black iron panel on chains over moving paper collage. Sits on the root of
+-- scenes/menu.scene.json (tools/build_menu.py); the layout is ui/menu.rml.
+--
+-- Up/Down or W/S or the mouse to choose, Enter/Space or a click to take it, Left/Right or A/D to
+-- change a volume, Esc to go back. Test scripts press keys with RaidMenu.injected.MenuDown = true.
+local Sfx = dofile("game/stealth/battle/sfx.lua")
+local Settings = dofile("game/stealth/scripts/settings.lua")
+local FIRST = dofile("game/stealth/scripts/levels/raid.lua")
+
+local W, H = 1600, 900
+local ROWS = 5
+local ROW_TOP, ROW_HEIGHT = 372, 78
+local LEAVE_SECONDS = 0.9
+
+local KEYS = { "MenuUp", "MenuDown", "MenuLeft", "MenuRight", "MenuW", "MenuS", "MenuA", "MenuD",
+	"MenuConfirm", "MenuSpace", "MenuBack" }
+
+local Menu = class("Menu")
+
+function Menu:initialize(entity)
+	self.exports = {}
+end
+
+local function chapterName(number)
+	local scene = FIRST.chapters[number]
+	local name = scene and scene:match("([^/]+)%.scene%.json$")
+	return name and dofile("game/stealth/scripts/levels/" .. name .. ".lua").title
+end
+
+-- Every page is a list of rows: label, and go() or a volume key
+function Menu:rows(page)
+	local rows = {}
+	local function add(label, go, value)
+		rows[#rows + 1] = { label = label, go = go, value = value }
+	end
+	if page == "chapters" then
+		for i, numeral in ipairs({ "I", "II", "III", "IV" }) do
+			local title = chapterName(i)
+			if title then
+				add(numeral .. ".  " .. title, function() self:start(i, 1, 0) end)
+			end
+		end
+		add("Back", function() self:open("main", "Chapters") end)
+	elseif page == "settings" then
+		add("Volume", nil, "master")
+		add("Music", nil, "music")
+		add("Effects", nil, "sfx")
+		add("Back", function() self:open("main", "Settings") end)
+	else
+		if Settings.chapter and FIRST.chapters[Settings.chapter] then
+			add("Continue", function() self:start(Settings.chapter, Settings.level or 1, Settings.xp or 0) end)
+		end
+		add("New Game", function() self:start(1, 1, 0) end)
+		add("Chapters", function() self:open("chapters") end)
+		add("Settings", function() self:open("settings") end)
+		add("Quit", function() self:start(nil) end)
+	end
+	return rows
+end
+
+function Menu:element(id)
+	local element = self.elements[id]
+	if not element then
+		element = assert(self.document:GetElementById(id), "no element " .. id)
+		self.elements[id] = element
+	end
+	return element
+end
+
+function Menu:style(id, property, value)
+	local key = id .. "." .. property
+	if self.cache[key] ~= value then
+		self.cache[key] = value
+		self:element(id).style[property] = value
+	end
+end
+
+function Menu:text(id, value)
+	local key = id .. ":text"
+	if self.cache[key] ~= value then
+		self.cache[key] = value
+		self:element(id).inner_rml = value
+	end
+end
+
+function Menu:open(page, from)
+	self.page, self.items, self.selected, self.pageAge = page, self:rows(page), 1, 0
+	for i, row in ipairs(self.items) do
+		if row.label == from then
+			self.selected = i
+		end
+	end
+	self:text("heading", page == "chapters" and "// CHOOSE A CHAPTER" or (page == "settings" and "// SOUND" or ""))
+	for i = 1, ROWS do
+		local row = self.items[i]
+		self:style("row" .. i, "display", row and "block" or "none")
+		if row then
+			self:text("label" .. i, row.label)
+			self:style("volume" .. i, "display", row.value and "block" or "none")
+		end
+	end
+	if self.opened then
+		self.sfx:play("chain", { volume = 0.7 })
+	end
+	self.opened = true
+end
+
+-- chapter nil: quit
+function Menu:start(chapter, level, xp)
+	if self.leaving then
+		return
+	end
+	if chapter then
+		RaidProgress = { level = level, xp = xp }
+	end
+	self.leaving = { time = 0, scene = chapter and FIRST.chapters[chapter] }
+	self.sfx:play("iron")
+	self.sfx:music("none")
+end
+
+function Menu:leave()
+	for _, track in pairs(self.sfx.tracks) do
+		track.component:stop()
+	end
+	self.left = true
+	if self.leaving.scene then
+		RTX.LoadScene(self.leaving.scene, {})
+	else
+		RTX.Call("QuitWindowRequest", true)
+	end
+end
+
+function Menu:choose(index)
+	if self.selected ~= index then
+		self.selected = index
+		self.sfx:play("ui_move")
+	end
+end
+
+function Menu:accept(index)
+	local row = self.items[index]
+	if not row or self.leaving then
+		return
+	end
+	self.selected = index
+	if row.go then
+		self.sfx:play("ui_select")
+		row.go()
+	end
+end
+
+function Menu:turn(index, direction)
+	local row = self.items[index]
+	if not (row and row.value) or self.leaving then
+		return
+	end
+	self.selected = index
+	local value = math.max(0, math.min(100, Settings[row.value] + 10 * direction))
+	if value ~= Settings[row.value] then
+		Settings[row.value] = value
+		Settings.save()
+		-- heard at the new volume
+		self.sfx:play(row.value == "music" and "ui_move" or "chain", { volume = 0.8 })
+	end
+end
+
+function Menu:setup(entity)
+	for _, child in pairs(entity:getScene().children) do
+		if child.name == "MenuUI" then
+			self.document = rmlui.contexts["default"].documents[child.entity.ui:getDocumentID()]
+		end
+	end
+	self.elements, self.cache = {}, {}
+	self.sfx = Sfx.create(entity)
+	self.sfx:music("explore")
+	self.time, self.selectedShown = 0, 1
+	RTX.SetMouseCaptured(false)
+
+	-- The moving pieces: pose="x y w h turn(deg) drift(px) period(s) swing(deg)", by their centre
+	self.pieces = {}
+	local child = self:element("art").first_child
+	while child do
+		local n = {}
+		for value in tostring(child:GetAttribute("pose")):gmatch("%S+") do
+			n[#n + 1] = tonumber(value)
+		end
+		self.pieces[#self.pieces + 1] = { id = child.id, x = n[1], y = n[2], w = n[3], h = n[4], r = n[5],
+			drift = n[6], period = n[7], swing = n[8], phase = #self.pieces * 1.7 }
+		child = child.next_sibling
+	end
+
+	self.keys = {}
+	for _, name in ipairs(KEYS) do
+		-- Keys already held don't count as presses
+		self.keys[name] = RTX.Input.IsPressed(name)
+	end
+	RaidMenu = self
+	self.injected = {}
+	self:open("main")
+
+	for i = 1, ROWS do
+		local function listen(id, event, fn)
+			self:element(id):AddEventListener(event, function()
+				local ok, problem = pcall(fn)
+				if not ok then
+					print("ERROR: menu: " .. tostring(problem))
+				end
+			end)
+		end
+		listen("row" .. i, "mouseover", function() self:choose(i) end)
+		listen("row" .. i, "click", function() self:accept(i) end)
+		listen("less" .. i, "click", function() self:turn(i, -1) end)
+		listen("more" .. i, "click", function() self:turn(i, 1) end)
+	end
+end
+
+function Menu:input()
+	local pressed = {}
+	for name, was in pairs(self.keys) do
+		local now = RTX.Input.IsPressed(name)
+		pressed[name] = (now and not was) or self.injected[name] or false
+		self.keys[name] = now
+	end
+	self.injected = {}
+	if self.leaving then
+		return
+	end
+	local count = #self.items
+	if pressed.MenuUp or pressed.MenuW then
+		self:choose((self.selected - 2) % count + 1)
+	elseif pressed.MenuDown or pressed.MenuS then
+		self:choose(self.selected % count + 1)
+	elseif pressed.MenuLeft or pressed.MenuA then
+		self:turn(self.selected, -1)
+	elseif pressed.MenuRight or pressed.MenuD then
+		self:turn(self.selected, 1)
+	elseif pressed.MenuConfirm or pressed.MenuSpace then
+		self:accept(self.selected)
+	elseif pressed.MenuBack and self.page ~= "main" then
+		self.sfx:play("ui_back")
+		self.items[count].go()
+	end
+end
+
+local function easeOut(t)
+	t = 1 - math.max(0, math.min(1, t))
+	return 1 - t * t * t
+end
+
+function Menu:draw(dt)
+	local body = self:element("black")
+	local width, height = body.offset_width, body.offset_height
+	if width > 0 and height > 0 then
+		local k = math.min(width / W, height / H)
+		self:style("stage", "transform",
+			string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f)", (width - W) / 2, (height - H) / 2, k))
+		-- black bars where the window is not 16:9
+		local side, top = math.ceil((width - W * k) / 2), math.ceil((height - H * k) / 2)
+		for id, box in pairs({ bar_left = { 0, 0, side, height }, bar_right = { width - side, 0, side, height },
+			bar_top = { 0, 0, width, top }, bar_bottom = { 0, height - top, width, top } }) do
+			self:style(id, "left", box[1] .. "px")
+			self:style(id, "top", box[2] .. "px")
+			self:style(id, "width", math.max(box[3], 0) .. "px")
+			self:style(id, "height", math.max(box[4], 0) .. "px")
+		end
+	end
+
+	local rise = easeOut(self.time / 1.6)
+	for i, piece in ipairs(self.pieces) do
+		local wave = self.time * 6.2832 / piece.period + piece.phase
+		-- the collage is dealt into place when the menu opens
+		local from = (1 - easeOut((self.time - i * 0.06) / 1.2)) * 420
+		self:style(piece.id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg)",
+			piece.x - piece.w / 2 + piece.drift * math.sin(wave) + from,
+			piece.y - piece.h / 2 + piece.drift * 0.4 * math.cos(wave * 0.8),
+			piece.r + piece.swing * math.sin(wave * 0.9 + 1)))
+	end
+	-- the rays turn all the way round
+	self:style("rays", "transform", string.format("translateX(580px) translateY(-250px) rotate(%.2fdeg)", self.time * 4 % 360))
+
+	-- The panel drops in on its chains and keeps swaying a little
+	local bounce = math.exp(-self.time * 3.2) * math.cos(self.time * 9)
+	local leaving = self.leaving and easeOut(self.leaving.time / LEAVE_SECONDS) or 0
+	self:style("hanging", "transform", string.format("translateY(%.1fpx) rotate(%.3fdeg)",
+		-900 * (1 - rise) - 40 * bounce * rise, 0.25 * math.sin(self.time * 0.9) + 1.2 * bounce))
+	self:style("title", "transform", string.format("rotate(-4deg) scale(%.3f)",
+		1 + 1.4 * (1 - easeOut((self.time - 0.7) / 0.4))))
+	self:style("title", "opacity", string.format("%.2f", easeOut((self.time - 0.7) / 0.4)))
+
+	-- The plate behind the chosen row slides to it
+	self.pageAge = self.pageAge + dt
+	self.selectedShown = self.selectedShown + (self.selected - self.selectedShown) * math.min(1, dt * 16)
+	local y = ROW_TOP + (self.selectedShown - 1) * ROW_HEIGHT
+	self:style("cursor", "transform", string.format("translateY(%.1fpx) rotate(-1.6deg)", y))
+	self:style("shackle", "transform", string.format("translateY(%.1fpx) rotate(%.1fdeg)", y + 18,
+		12 * math.sin(self.time * 4)))
+
+	for i, row in ipairs(self.items) do
+		local slide = (1 - easeOut((self.pageAge - (i - 1) * 0.05) / 0.3)) * -90
+		self:style("row" .. i, "transform", string.format("translateX(%.1fpx)", slide + (i == self.selected and 26 or 0)))
+		self:style("row" .. i, "color", i == self.selected and "#0c0b0d" or "#ece6da")
+		if row.value then
+			self:style("fill" .. i, "width", math.floor(Settings[row.value] * 1.2 + 0.5) .. "px")
+			self:style("fill" .. i, "background-color", i == self.selected and "#0c0b0d" or "#c9a97a")
+			self:text("number" .. i, tostring(Settings[row.value]))
+		end
+	end
+
+	local frame = math.floor(self.time * 12)
+	self:style("grain", "transform", string.format("translateX(%dpx) translateY(%dpx)",
+		-((frame * 37) % 59), -((frame * 23) % 53)))
+	local fade = math.max(1 - self.time / 0.8, leaving)
+	self:style("fade", "opacity", string.format("%.2f", math.max(0, math.min(1, fade))))
+end
+
+function Menu:update(entity, delta)
+	if self.left then
+		return
+	end
+	if not self.sfx then
+		self:setup(entity)
+		return
+	end
+	local dt = math.min(delta / 1000, 0.05)
+	self.time = self.time + dt
+	self:input()
+	self.sfx:update(dt)
+	if self.leaving then
+		self.leaving.time = self.leaving.time + dt
+		if self.leaving.time >= LEAVE_SECONDS then
+			self:leave()
+			return
+		end
+	end
+	self:draw(dt)
+end
+
+function Menu:destroy(entity)
+	RaidMenu = nil
+end
+
+return Menu

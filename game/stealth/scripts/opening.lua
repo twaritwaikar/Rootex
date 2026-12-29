@@ -15,8 +15,10 @@
 -- Esc or Enter, held or pressed twice, skips. Test runs (RTX_TEST_SCRIPT) skip it outright unless
 -- RTX_CINEMATIC=1; RTX_CINEMATIC=0 turns it off; RTX_SEQUENCE naming another sequence skips it too.
 
--- Where the cinematic leads. A start menu would go here.
-local NEXT_SCENE = "game/stealth/scenes/raid.scene.json"
+-- Where the cinematic leads: the start menu. Test runs and sequence previews go straight to the level,
+-- unless RTX_MENU=1 asks for the menu.
+local direct = os.getenv("RTX_MENU") ~= "1" and (os.getenv("RTX_TEST_SCRIPT") or os.getenv("RTX_SEQUENCE"))
+local NEXT_SCENE = direct and "game/stealth/scenes/raid.scene.json" or "game/stealth/scenes/menu.scene.json"
 local SEQUENCE = "game/stealth/sequences/opening.seq.json"
 local HOLD_SECONDS, AGAIN_SECONDS = 0.8, 2.0
 local W, H = 1600, 900
