@@ -51,7 +51,7 @@ GameApplication::GameApplication()
 	else
 	{
 		String sceneName = m_ApplicationSettings->getJSON()["startScene"];
-		if (Scene::isReservedName(sceneName))
+		if (!Scene::isReservedName(sceneName))
 		{
 			SceneLoader::GetSingleton()->loadScene(sceneName, {});
 		}

@@ -18,19 +18,3 @@ jobs:
     
     - name: build
       run: ./build.bat
-
-  build-windows-19:
-
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [windows-2019]
-    
-    steps:
-    - uses: actions/checkout@v2
-
-    - name: configure
-      run: ./generate_cache.bat /19
-    
-    - name: build
-      run: ./build.bat

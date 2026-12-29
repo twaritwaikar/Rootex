@@ -344,6 +344,9 @@ ASALocalRun/
 # Ignore exports dir
 exports/
 
+# Game assets stay on the local machine
+/game/assets/
+
 # Don't ignore OpenAL-soft binaries
 !/rootex/vendor/OpenALSoft/bin/
 
