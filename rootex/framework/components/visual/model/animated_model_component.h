@@ -42,6 +42,7 @@ public:
 
 	bool preRender(float deltaMilliseconds) override;
 	void render(float viewDistance) override;
+	void renderDepth(float viewDistance) override;
 
 	String getCurrentAnimationName() const { return m_CurrentAnimationName; }
 	float getCurrentTime() const { return m_CurrentTimePosition; }

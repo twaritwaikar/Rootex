@@ -26,6 +26,7 @@ public:
 
 	bool preRender(float deltaMilliseconds) override;
 	void render(float viewDistance) override;
+	void renderDepth(float viewDistance) override;
 
 	void setModelResourceFile(Ref<ModelResourceFile> newModel, const HashMap<String, String>& materialOverrides);
 	ModelResourceFile* getModelResourceFile() const { return m_ModelResourceFile.get(); }

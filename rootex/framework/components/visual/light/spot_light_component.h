@@ -21,6 +21,15 @@ public:
 	Matrix getAbsoluteTransform() { return getTransformComponent()->getAbsoluteTransform(); }
 	const SpotLight& getSpotLight() const { return m_SpotLight; }
 
+	float getDiffuseIntensity() const { return m_SpotLight.diffuseIntensity; }
+	void setDiffuseIntensity(float diffuseIntensity) { m_SpotLight.diffuseIntensity = diffuseIntensity; }
+	Color getDiffuseColor() const { return m_SpotLight.diffuseColor; }
+	void setDiffuseColor(const Color& diffuseColor) { m_SpotLight.diffuseColor = diffuseColor; }
+	Color getAmbientColor() const { return m_SpotLight.ambientColor; }
+	void setAmbientColor(const Color& ambientColor) { m_SpotLight.ambientColor = ambientColor; }
+	float getRange() const { return m_SpotLight.range; }
+	void setRange(float range) { m_SpotLight.range = range; }
+
 	JSON::json getJSON() const override;
 	void draw() override;
 };

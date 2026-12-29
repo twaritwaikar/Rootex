@@ -9,7 +9,7 @@ SpotLightComponent::SpotLightComponent(Entity& owner, const JSON::json& data)
     : Component(owner)
     , m_DependencyOnTransformComponent(this)
 {
-	m_SpotLight.ambientColor = data.value("diffuseColor", Color(1.0f, 1.0f, 1.0f, 1.0f));
+	m_SpotLight.ambientColor = data.value("ambientColor", Color(1.0f, 1.0f, 1.0f, 1.0f));
 	m_SpotLight.attConst = data.value("attConst", 0.045f);
 	m_SpotLight.attLin = data.value("attLin", 1.0f);
 	m_SpotLight.attQuad = data.value("attQuad", 0.0075f);
@@ -18,6 +18,11 @@ SpotLightComponent::SpotLightComponent(Entity& owner, const JSON::json& data)
 	m_SpotLight.range = data.value("range", 10.0f);
 	m_SpotLight.spot = data.value("spot", 4.0f);
 	m_SpotLight.angleRange = data.value("angleRange", DirectX::XMConvertToRadians(30.0f));
+	// Older scenes saved the range here instead of the angle
+	if (m_SpotLight.angleRange <= 0.0f || m_SpotLight.angleRange > DirectX::XM_PIDIV2 + 0.001f)
+	{
+		m_SpotLight.angleRange = DirectX::XMConvertToRadians(30.0f);
+	}
 }
 
 JSON::json SpotLightComponent::getJSON() const
@@ -32,7 +37,7 @@ JSON::json SpotLightComponent::getJSON() const
 	j["diffuseColor"] = m_SpotLight.diffuseColor;
 	j["ambientColor"] = m_SpotLight.ambientColor;
 	j["spot"] = m_SpotLight.spot;
-	j["angleRange"] = m_SpotLight.range;
+	j["angleRange"] = m_SpotLight.angleRange;
 
 	return j;
 }

@@ -62,6 +62,33 @@ void AnimatedModelComponent::render(float viewDistance)
 	}
 }
 
+void AnimatedModelComponent::renderDepth(float viewDistance)
+{
+	bool uploadBones = true;
+	for (auto& [material, meshes] : m_AnimatedModelResourceFile->getMeshes())
+	{
+		if (Ref<AnimatedBasicMaterialResourceFile> overridingMaterial = std::dynamic_pointer_cast<AnimatedBasicMaterialResourceFile>(m_MaterialOverrides[material.get()]))
+		{
+			if (overridingMaterial->isAlpha())
+			{
+				continue;
+			}
+
+			if (uploadBones)
+			{
+				overridingMaterial->uploadAnimationBuffer(PerModelAnimationVSCBData(m_FinalTransforms));
+				uploadBones = false;
+			}
+			RenderSystem::GetSingleton()->getRenderer()->bindDepthOnly(overridingMaterial.get());
+
+			for (auto& mesh : meshes)
+			{
+				RenderSystem::GetSingleton()->getRenderer()->draw(mesh.m_VertexBuffer.get(), mesh.getLOD(getLODFactor(viewDistance)).get());
+			}
+		}
+	}
+}
+
 void AnimatedModelComponent::checkCurrentAnimationExists()
 {
 	const HashMap<String, SkeletalAnimation>& animations = m_AnimatedModelResourceFile->getAnimations();

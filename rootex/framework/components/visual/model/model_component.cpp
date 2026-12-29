@@ -61,6 +61,24 @@ void ModelComponent::render(float viewDistance)
 	}
 }
 
+void ModelComponent::renderDepth(float viewDistance)
+{
+	for (auto& [material, meshes] : m_ModelResourceFile->getMeshes())
+	{
+		MaterialResourceFile* overridingMaterial = m_MaterialOverrides.at(material.get()).get();
+		if (overridingMaterial->isAlpha())
+		{
+			continue;
+		}
+
+		RenderSystem::GetSingleton()->getRenderer()->bindDepthOnly(overridingMaterial);
+		for (auto& mesh : meshes)
+		{
+			RenderSystem::GetSingleton()->getRenderer()->draw(mesh.m_VertexBuffer.get(), mesh.getLOD(getLODFactor(viewDistance)).get());
+		}
+	}
+}
+
 void ModelComponent::setModelResourceFile(Ref<ModelResourceFile> newModel, const HashMap<String, String>& materialOverrides)
 {
 	if (!newModel)

@@ -23,6 +23,8 @@ public:
 	void resetCurrentShader();
 	void bind(MaterialResourceFile* newMaterial, MaterialResourceFile* oldMaterial);
 	void bind(MaterialResourceFile* Material);
+	/// Binds only what is needed to write depth: vertex shader, input layout and VS constant buffers
+	void bindDepthOnly(MaterialResourceFile* material);
 	void draw(const VertexBuffer* vertexBuffer, const IndexBuffer* indexBuffer) const;
 	void drawInstanced(const VertexBuffer* vertexBuffer, const IndexBuffer* indexBuffer, const VertexBuffer* instanceBuffer, unsigned int instances) const;
 };

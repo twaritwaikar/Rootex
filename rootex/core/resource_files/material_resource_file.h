@@ -71,14 +71,11 @@ struct PerModelVSCBData
 {
 	Matrix model;
 	Matrix modelInverseTranspose;
-	int hasNormalMap;
-	int pad[3];
 	PerModelVSCBData() = default;
-	PerModelVSCBData(const Matrix& modelMatrix, int hasNormalMap = 0)
+	PerModelVSCBData(const Matrix& modelMatrix)
 	{
 		model = modelMatrix.Transpose();
 		modelInverseTranspose = modelMatrix.Invert();
-		this->hasNormalMap = hasNormalMap;
 	}
 };
 

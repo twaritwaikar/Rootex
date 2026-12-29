@@ -2,6 +2,7 @@
 
 #include "core/renderer/renderer.h"
 #include "core/renderer/render_pass.h"
+#include "core/renderer/shadow_map.h"
 #include "core/resource_files/basic_material_resource_file.h"
 #include "main/window.h"
 #include "framework/components/visual/camera_component.h"
@@ -9,6 +10,7 @@
 #include "components/visual/model/animated_model_component.h"
 #include "components/visual/model/sprite_component.h"
 #include "transform_system.h"
+#include "light_system.h"
 
 #include "ASSAO/ASSAO.h"
 
@@ -38,12 +40,27 @@ class RenderSystem : public System
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_PerFramePSCB;
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_PerScenePSCB;
 
+	Ptr<ShadowMap> m_ShadowMap;
+	Microsoft::WRL::ComPtr<ID3D11Buffer> m_ShadowPerFrameVSCB;
+	Microsoft::WRL::ComPtr<ID3D11Buffer> m_ShadowPerCameraVSCB;
+	Microsoft::WRL::ComPtr<ID3D11Buffer> m_ShadowPSCB;
+
+	bool m_IsFrustumCullingEnabled;
+	/// World space planes of the camera frustum, normals pointing inwards
+	Vector4 m_FrustumPlanes[6];
+	unsigned int m_DrawnModelCount;
+	unsigned int m_CulledModelCount;
+
 	bool m_IsEditorRenderPassEnabled;
 
 	RenderSystem();
 	RenderSystem(RenderSystem&) = delete;
 
 	void renderPassRender(float deltaMilliseconds, RenderPass renderPass);
+	void renderShadowPass(float deltaMilliseconds, const DirectionalShadow& shadow);
+	void setShadowPSBinds(const Optional<DirectionalShadow>& shadow);
+	void updateFrustumPlanes();
+	bool isOutsideFrustum(TransformComponent* transform) const;
 
 	Variant onOpenedScene(const Event* event);
 

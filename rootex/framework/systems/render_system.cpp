@@ -12,6 +12,8 @@
 #include "application.h"
 #include "scene_loader.h"
 
+#include <cmath>
+
 #define LINE_MAX_VERTEX_COUNT 1000
 #define LINE_VERTEX_COUNT 2
 
@@ -25,6 +27,9 @@ RenderSystem::RenderSystem()
     : System("RenderSystem", UpdateOrder::Render, true)
     , m_Renderer(new Renderer())
     , m_IsEditorRenderPassEnabled(false)
+    , m_IsFrustumCullingEnabled(true)
+    , m_DrawnModelCount(0)
+    , m_CulledModelCount(0)
 {
 	m_Binder.bind(RootexEvents::OpenedScene, this, &RenderSystem::onOpenedScene);
 
@@ -40,6 +45,11 @@ RenderSystem::RenderSystem()
 	m_PerFramePSCB = RenderingDevice::GetSingleton()->createBuffer(PerFramePSCB(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 	m_PerFrameCustomPSCB = RenderingDevice::GetSingleton()->createBuffer(PerFrameCustomPSCBData(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 	m_PerScenePSCB = RenderingDevice::GetSingleton()->createBuffer(PerScenePSCB(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
+
+	m_ShadowMap.reset(new ShadowMap());
+	m_ShadowPerFrameVSCB = RenderingDevice::GetSingleton()->createBuffer(PerFrameVSCB(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
+	m_ShadowPerCameraVSCB = RenderingDevice::GetSingleton()->createBuffer(Matrix(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
+	m_ShadowPSCB = RenderingDevice::GetSingleton()->createBuffer(ShadowPSCB(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 }
 
 void RenderSystem::recoverLostDevice()
@@ -76,6 +86,16 @@ void RenderSystem::renderPassRender(float deltaMilliseconds, RenderPass renderPa
 	{
 		if (mc.getRenderPass() & (unsigned int)renderPass)
 		{
+			if (renderPass != RenderPass::Editor && mc.isVisible())
+			{
+				if (m_IsFrustumCullingEnabled && isOutsideFrustum(mc.getTransformComponent()))
+				{
+					m_CulledModelCount++;
+					continue;
+				}
+				m_DrawnModelCount++;
+			}
+
 			mc.preRender(deltaMilliseconds);
 			if (mc.isVisible())
 			{
@@ -143,6 +163,102 @@ void RenderSystem::renderPassRender(float deltaMilliseconds, RenderPass renderPa
 	}
 }
 
+void RenderSystem::renderShadowPass(float deltaMilliseconds, const DirectionalShadow& shadow)
+{
+	m_ShadowMap->begin();
+
+	// The usual vertex shaders are reused, with the light standing in for the camera. Fog output is unused
+	RenderingDevice::GetSingleton()->editBuffer(PerFrameVSCB { shadow.view.Transpose(), 0.0f, 1.0f }, m_ShadowPerFrameVSCB.Get());
+	RenderingDevice::GetSingleton()->setVSCB(PER_FRAME_VS_CPP, 1, m_ShadowPerFrameVSCB.GetAddressOf());
+	RenderingDevice::GetSingleton()->editBuffer(shadow.projection.Transpose(), m_ShadowPerCameraVSCB.Get());
+	RenderingDevice::GetSingleton()->setVSCB(PER_CAMERA_CHANGE_VS_CPP, 1, m_ShadowPerCameraVSCB.GetAddressOf());
+
+	// No frustum culling here: objects out of view can cast shadows into it
+	for (auto& mc : ECSFactory::GetAllModelComponent())
+	{
+		if ((mc.getRenderPass() & (unsigned int)RenderPass::Basic) && mc.isVisible() && mc.getCastShadows())
+		{
+			mc.preRender(deltaMilliseconds);
+			Vector3 viewDistance = mc.getTransformComponent()->getAbsolutePosition() - m_Camera->getAbsolutePosition();
+			mc.renderDepth(viewDistance.Length());
+			mc.postRender();
+		}
+	}
+
+	for (auto& mc : ECSFactory::GetAllAnimatedModelComponent())
+	{
+		if ((mc.getRenderPass() & (unsigned int)RenderPass::Basic) && mc.isVisible() && mc.getCastShadows())
+		{
+			mc.preRender(deltaMilliseconds);
+			Vector3 viewDistance = mc.getTransformComponent()->getAbsolutePosition() - m_Camera->getAbsolutePosition();
+			mc.renderDepth(viewDistance.Length());
+			mc.postRender();
+		}
+	}
+
+	m_ShadowMap->end();
+	// The per frame buffer is rebound every frame, but this one only on camera changes
+	setPerCameraVSCBs();
+	m_Renderer->resetCurrentShader();
+}
+
+void RenderSystem::setShadowPSBinds(const Optional<DirectionalShadow>& shadow)
+{
+	ShadowPSCB shadowCB;
+	if (shadow)
+	{
+		shadowCB.lightViewProj = (shadow->view * shadow->projection).Transpose();
+		shadowCB.enabled = 1;
+		shadowCB.texelSize = 1.0f / ShadowMap::RESOLUTION;
+		shadowCB.strength = shadow->strength;
+		shadowCB.normalBias = shadow->normalBias;
+	}
+	RenderingDevice::GetSingleton()->editBuffer(shadowCB, m_ShadowPSCB.Get());
+	RenderingDevice::GetSingleton()->setPSCB(SHADOW_PS_CPP, 1, m_ShadowPSCB.GetAddressOf());
+	m_ShadowMap->bindToPS(shadow.has_value());
+}
+
+void RenderSystem::updateFrustumPlanes()
+{
+	// With row vectors the planes come from the columns, and D3D clips z to [0, w]
+	const Matrix m = m_Camera->getViewMatrix() * m_Camera->getProjectionMatrix();
+	const Vector4 x(m._11, m._21, m._31, m._41);
+	const Vector4 y(m._12, m._22, m._32, m._42);
+	const Vector4 z(m._13, m._23, m._33, m._43);
+	const Vector4 w(m._14, m._24, m._34, m._44);
+
+	m_FrustumPlanes[0] = w + x;
+	m_FrustumPlanes[1] = w - x;
+	m_FrustumPlanes[2] = w + y;
+	m_FrustumPlanes[3] = w - y;
+	m_FrustumPlanes[4] = z;
+	m_FrustumPlanes[5] = w - z;
+}
+
+bool RenderSystem::isOutsideFrustum(TransformComponent* transform) const
+{
+	const BoundingBox box = transform->getWorldSpaceBounds();
+	const Vector3 center = box.Center;
+	const Vector3 extents = box.Extents;
+
+	// Unusable bounds count as visible
+	if (!std::isfinite(center.LengthSquared()) || !std::isfinite(extents.LengthSquared()) || extents == Vector3::Zero)
+	{
+		return false;
+	}
+
+	for (const Vector4& plane : m_FrustumPlanes)
+	{
+		const float distance = plane.x * center.x + plane.y * center.y + plane.z * center.z + plane.w;
+		const float reach = std::abs(plane.x) * extents.x + std::abs(plane.y) * extents.y + std::abs(plane.z) * extents.z;
+		if (distance + reach < 0.0f)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void RenderSystem::update(float deltaMilliseconds)
 {
 	ZoneScoped;
@@ -173,6 +289,17 @@ void RenderSystem::update(float deltaMilliseconds)
 		ZoneNamedN(absoluteTransform, "Absolute Transformations", true);
 		TransformSystem::GetSingleton()->calculateTransforms(SceneLoader::GetSingleton()->getRootScene());
 	}
+	const Optional<DirectionalShadow> shadow = LightSystem::GetSingleton()->getDirectionalShadow(m_Camera, ShadowMap::RESOLUTION);
+	{
+		ZoneNamedN(shadowPass, "Shadow Pass", true);
+		if (shadow)
+		{
+			renderShadowPass(deltaMilliseconds, *shadow);
+		}
+	}
+	updateFrustumPlanes();
+	m_DrawnModelCount = 0;
+	m_CulledModelCount = 0;
 	{
 		ZoneNamedN(stateSet, "Render PlayerState Reset", true);
 		// Render geometry
@@ -184,6 +311,7 @@ void RenderSystem::update(float deltaMilliseconds)
 		setPerFrameVSCBs(fogStart, fogEnd);
 		const Color& fogColor = clearColor;
 		setPerFramePSCBs(fogColor);
+		setShadowPSBinds(shadow);
 	}
 	{
 		ZoneNamedN(renderPasses, "Render Passes", true);
@@ -243,6 +371,7 @@ void RenderSystem::update(float deltaMilliseconds)
 		ZoneNamedN(alphaRenderPass, "Alpha Render Pass", true);
 		renderPassRender(deltaMilliseconds, RenderPass::Alpha);
 	}
+	m_ShadowMap->unbindFromPS();
 }
 
 void RenderSystem::renderLines()
@@ -396,8 +525,7 @@ void RenderSystem::setPerCameraVSCBs()
 void RenderSystem::setPerFrameVSCBs(float fogStart, float fogEnd)
 {
 	const Matrix& view = getCamera()->getViewMatrix();
-	LightsInfo light = LightSystem::GetSingleton()->getDynamicLights();
-	RenderingDevice::GetSingleton()->editBuffer(PerFrameVSCB { view.Transpose(), -fogStart, -fogEnd, light }, m_PerFrameVSCB.Get());
+	RenderingDevice::GetSingleton()->editBuffer(PerFrameVSCB { view.Transpose(), -fogStart, -fogEnd }, m_PerFrameVSCB.Get());
 
 	RenderingDevice::GetSingleton()->setVSCB(PER_FRAME_VS_CPP, 1, m_PerFrameVSCB.GetAddressOf());
 }
@@ -522,6 +650,9 @@ void RenderSystem::draw()
 	}
 	ImGui::NextColumn();
 	ImGui::Columns(1);
+
+	ImGui::Checkbox("Frustum Culling", &m_IsFrustumCullingEnabled);
+	ImGui::Text("Models drawn: %u, culled: %u", m_DrawnModelCount, m_CulledModelCount);
 
 	if (ImGui::Button("Update Static Lights"))
 	{

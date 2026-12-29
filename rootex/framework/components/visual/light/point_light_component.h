@@ -20,6 +20,15 @@ public:
 	Matrix getAbsoluteTransform() { return getTransformComponent()->getAbsoluteTransform(); }
 	const PointLight& getPointLight() const { return m_PointLight; }
 
+	float getDiffuseIntensity() const { return m_PointLight.diffuseIntensity; }
+	void setDiffuseIntensity(float diffuseIntensity) { m_PointLight.diffuseIntensity = diffuseIntensity; }
+	Color getDiffuseColor() const { return m_PointLight.diffuseColor; }
+	void setDiffuseColor(const Color& diffuseColor) { m_PointLight.diffuseColor = diffuseColor; }
+	Color getAmbientColor() const { return m_PointLight.ambientColor; }
+	void setAmbientColor(const Color& ambientColor) { m_PointLight.ambientColor = ambientColor; }
+	float getRange() const { return m_PointLight.range; }
+	void setRange(float range) { m_PointLight.range = range; }
+
 	JSON::json getJSON() const override;
 	void draw() override;
 };

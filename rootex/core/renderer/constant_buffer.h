@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 #include "common/common.h"
 #include "core/renderer/shaders/register_locations_pixel_shader.h"
 #include "core/renderer/shaders/register_locations_vertex_shader.h"
@@ -111,15 +113,79 @@ struct PerFramePSCB
 	Color fogColor;
 };
 
+/// Directional shadow parameters in the PS
+struct ShadowPSCB
+{
+	Matrix lightViewProj;
+	int enabled = 0;
+	float texelSize = 0.0f;
+	float strength = 0.0f;
+	float normalBias = 0.0f;
+};
+
 /// Constant buffer uploaded once per frame in the VS
 struct PerFrameVSCB
 {
 	Matrix view;
 	float fogStart;
 	float fogEnd;
-	LightsInfo light;
 	float pad[2];
 };
+
+// These must match the HLSL cbuffer packing in light.hlsli and the basic vertex shaders
+static_assert(offsetof(PointLightInfo, ambientColor) == 0);
+static_assert(offsetof(PointLightInfo, diffuseColor) == 16);
+static_assert(offsetof(PointLightInfo, diffuseIntensity) == 32);
+static_assert(offsetof(PointLightInfo, attConst) == 36);
+static_assert(offsetof(PointLightInfo, attLin) == 40);
+static_assert(offsetof(PointLightInfo, attQuad) == 44);
+static_assert(offsetof(PointLightInfo, lightPos) == 48);
+static_assert(offsetof(PointLightInfo, range) == 60);
+static_assert(sizeof(PointLightInfo) == 64);
+
+static_assert(offsetof(DirectionalLightInfo, direction) == 0);
+static_assert(offsetof(DirectionalLightInfo, diffuseIntensity) == 12);
+static_assert(offsetof(DirectionalLightInfo, ambientColor) == 16);
+static_assert(offsetof(DirectionalLightInfo, diffuseColor) == 32);
+static_assert(sizeof(DirectionalLightInfo) == 48);
+
+static_assert(offsetof(SpotLightInfo, ambientColor) == 0);
+static_assert(offsetof(SpotLightInfo, diffuseColor) == 16);
+static_assert(offsetof(SpotLightInfo, diffuseIntensity) == 32);
+static_assert(offsetof(SpotLightInfo, attConst) == 36);
+static_assert(offsetof(SpotLightInfo, attLin) == 40);
+static_assert(offsetof(SpotLightInfo, attQuad) == 44);
+static_assert(offsetof(SpotLightInfo, lightPos) == 48);
+static_assert(offsetof(SpotLightInfo, range) == 60);
+static_assert(offsetof(SpotLightInfo, direction) == 64);
+static_assert(offsetof(SpotLightInfo, spot) == 76);
+static_assert(offsetof(SpotLightInfo, angleRange) == 80);
+static_assert(sizeof(SpotLightInfo) == 96);
+
+static_assert(offsetof(LightsInfo, cameraPos) == 0);
+static_assert(offsetof(LightsInfo, pointLightCount) == 12);
+static_assert(offsetof(LightsInfo, pointLightInfos) == 16);
+static_assert(offsetof(LightsInfo, directionalLightPresent) == 272);
+static_assert(offsetof(LightsInfo, directionalLightInfo) == 288);
+static_assert(offsetof(LightsInfo, spotLightCount) == 336);
+static_assert(offsetof(LightsInfo, spotLightInfos) == 352);
+static_assert(sizeof(LightsInfo) == 736);
+
+static_assert(offsetof(PerFramePSCB, lights) == 0);
+static_assert(offsetof(PerFramePSCB, fogColor) == 736);
+static_assert(sizeof(PerFramePSCB) == 752);
+
+static_assert(offsetof(PerFrameVSCB, view) == 0);
+static_assert(offsetof(PerFrameVSCB, fogStart) == 64);
+static_assert(offsetof(PerFrameVSCB, fogEnd) == 68);
+static_assert(sizeof(PerFrameVSCB) == 80);
+
+static_assert(offsetof(ShadowPSCB, lightViewProj) == 0);
+static_assert(offsetof(ShadowPSCB, enabled) == 64);
+static_assert(offsetof(ShadowPSCB, texelSize) == 68);
+static_assert(offsetof(ShadowPSCB, strength) == 72);
+static_assert(offsetof(ShadowPSCB, normalBias) == 76);
+static_assert(sizeof(ShadowPSCB) == 80);
 
 /// Constant buffer uploaded at least once per scene load in the PS
 struct PerScenePSCB

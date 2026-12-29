@@ -10,6 +10,7 @@ RenderableComponent::RenderableComponent(Entity& owner, const JSON::json& data)
     : Component(owner)
     , m_RenderPass(data.value("renderPass", (int)RenderPass::Basic))
     , m_IsVisible(data.value("isVisible", true))
+    , m_CastShadows(data.value("castShadows", true))
     , m_AffectingStaticLightIDs(data.value("affectingStaticLights", Vector<SceneID>()))
     , m_LODEnable(data.value("lodEnable", false))
     , m_LODBias(data.value("lodBias", 0.0f))
@@ -50,11 +51,12 @@ bool RenderableComponent::preRender(float deltaMilliseconds)
 void RenderableComponent::render(float viewDistance)
 {
 	PerModelPSCB perModel;
-	for (int i = 0; i < m_AffectingStaticLights.size(); i++)
+	int lightCount = std::min((int)m_AffectingStaticLights.size(), MAX_STATIC_POINT_LIGHTS_AFFECTING_1_OBJECT);
+	for (int i = 0; i < lightCount; i++)
 	{
 		perModel.staticPointsLightsAffecting[i].id = m_AffectingStaticLights[i];
 	}
-	perModel.staticPointsLightsAffectingCount = m_AffectingStaticLights.size();
+	perModel.staticPointsLightsAffectingCount = lightCount;
 
 	RenderingDevice::GetSingleton()->editBuffer(perModel, m_PerModelCB.Get());
 	RenderingDevice::GetSingleton()->setPSCB(PER_MODEL_PS_CPP, 1, m_PerModelCB.GetAddressOf());
@@ -67,7 +69,19 @@ void RenderableComponent::postRender()
 
 bool RenderableComponent::addAffectingStaticLight(SceneID ID)
 {
-	Scene* light = SceneLoader::GetSingleton()->getCurrentScene()->findScene(ID);
+	if (m_AffectingStaticLights.size() >= MAX_STATIC_POINT_LIGHTS_AFFECTING_1_OBJECT)
+	{
+		WARN("Too many static lights affecting one object, ignoring: " + std::to_string(ID));
+		return false;
+	}
+
+	Scene* currentScene = SceneLoader::GetSingleton()->getCurrentScene();
+	Scene* light = currentScene ? currentScene->findScene(ID) : nullptr;
+	if (!light)
+	{
+		WARN("Static light scene not found: " + std::to_string(ID));
+		return false;
+	}
 
 	int lightID = 0;
 	for (auto& staticLight : ECSFactory::GetAllStaticPointLightComponent())
@@ -130,6 +144,7 @@ JSON::json RenderableComponent::getJSON() const
 	JSON::json j;
 
 	j["isVisible"] = m_IsVisible;
+	j["castShadows"] = m_CastShadows;
 	j["renderPass"] = m_RenderPass;
 
 	j["materialOverrides"] = {};
@@ -154,6 +169,8 @@ void RenderableComponent::draw()
 		m_RenderPass = pow(2, renderPassUI);
 	}
 
+	ImGui::Checkbox("Cast Shadows", &m_CastShadows);
+
 	ImGui::Checkbox("LOD", &m_LODEnable);
 	if (m_LODEnable)
 	{
@@ -170,10 +187,14 @@ void RenderableComponent::draw()
 		SceneID toRemove = -1;
 		for (auto& slotSceneID : m_AffectingStaticLightIDs)
 		{
-			Scene* staticLight = SceneLoader::GetSingleton()->getCurrentScene()->findScene(slotSceneID);
-			RenderSystem::GetSingleton()->submitLine(getTransformComponent()->getAbsoluteTransform().Translation(), staticLight->getEntity().getComponent<TransformComponent>()->getAbsoluteTransform().Translation());
-
-			String displayName = staticLight->getFullName();
+			Scene* currentScene = SceneLoader::GetSingleton()->getCurrentScene();
+			Scene* staticLight = currentScene ? currentScene->findScene(slotSceneID) : nullptr;
+			String displayName = "Missing light " + std::to_string(slotSceneID);
+			if (staticLight)
+			{
+				RenderSystem::GetSingleton()->submitLine(getTransformComponent()->getAbsoluteTransform().Translation(), staticLight->getEntity().getComponent<TransformComponent>()->getAbsoluteTransform().Translation());
+				displayName = staticLight->getFullName();
+			}
 			if (ImGui::SmallButton(("x##" + std::to_string(slot)).c_str()))
 			{
 				toRemove = slotSceneID;

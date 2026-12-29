@@ -65,6 +65,15 @@ void Renderer::bind(MaterialResourceFile* material)
 	material->bindPSCB();
 }
 
+void Renderer::bindDepthOnly(MaterialResourceFile* material)
+{
+	material->bindShader();
+	RenderingDevice::GetSingleton()->bind((ID3D11PixelShader*)nullptr);
+	material->bindVSCB();
+	// The cached shader no longer has its pixel shader bound
+	m_CurrentShader = nullptr;
+}
+
 void Renderer::draw(const VertexBuffer* vertexBuffer, const IndexBuffer* indexBuffer) const
 {
 	vertexBuffer->bind();

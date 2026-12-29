@@ -9,7 +9,7 @@ PointLightComponent::PointLightComponent(Entity& owner, const JSON::json& data)
     : Component(owner)
     , m_DependencyOnTransformComponent(this)
 {
-	m_PointLight.ambientColor = data.value("diffuseColor", Color(1.0f, 1.0f, 1.0f, 1.0f));
+	m_PointLight.ambientColor = data.value("ambientColor", Color(1.0f, 1.0f, 1.0f, 1.0f));
 	m_PointLight.attConst = data.value("attConst", 0.045f);
 	m_PointLight.attLin = data.value("attLin", 1.0f);
 	m_PointLight.attQuad = data.value("attQuad", 0.0075f);

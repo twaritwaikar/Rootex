@@ -13,6 +13,7 @@ class RenderableComponent : public Component
 
 protected:
 	bool m_IsVisible;
+	bool m_CastShadows;
 	unsigned int m_RenderPass;
 
 	bool m_LODEnable;
@@ -38,6 +39,11 @@ public:
 	virtual bool preRender(float deltaMilliseconds);
 	virtual void render(float viewDistance);
 	virtual void postRender();
+	/// Draw into the currently bound shadow map
+	virtual void renderDepth(float viewDistance) { }
+
+	void setCastShadows(bool enabled) { m_CastShadows = enabled; }
+	bool getCastShadows() const { return m_CastShadows; }
 
 	virtual bool addAffectingStaticLight(SceneID id);
 	virtual void removeAffectingStaticLight(SceneID id);

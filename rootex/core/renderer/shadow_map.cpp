@@ -1,0 +1,106 @@
+#include "shadow_map.h"
+
+#include "dxgi_debug_interface.h"
+#include "shaders/register_locations_pixel_shader.h"
+
+ShadowMap::ShadowMap()
+{
+	ID3D11Device* device = RenderingDevice::GetSingleton()->getDevice();
+
+	D3D11_TEXTURE2D_DESC textureDesc = {};
+	textureDesc.Width = RESOLUTION;
+	textureDesc.Height = RESOLUTION;
+	textureDesc.MipLevels = 1;
+	textureDesc.ArraySize = 1;
+	textureDesc.Format = DXGI_FORMAT_R32_TYPELESS;
+	textureDesc.SampleDesc.Count = 1;
+	textureDesc.Usage = D3D11_USAGE_DEFAULT;
+	textureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+
+	Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
+	GFX_ERR_CHECK(device->CreateTexture2D(&textureDesc, nullptr, &texture));
+
+	D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
+	dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
+	dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+	GFX_ERR_CHECK(device->CreateDepthStencilView(texture.Get(), &dsvDesc, &m_DSV));
+
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MipLevels = 1;
+	GFX_ERR_CHECK(device->CreateShaderResourceView(texture.Get(), &srvDesc, &m_SRV));
+
+	D3D11_SAMPLER_DESC samplerDesc = {};
+	samplerDesc.Filter = D3D11_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.MaxAnisotropy = 1;
+	samplerDesc.ComparisonFunc = D3D11_COMPARISON_LESS_EQUAL;
+	samplerDesc.BorderColor[0] = 1.0f;
+	samplerDesc.BorderColor[1] = 1.0f;
+	samplerDesc.BorderColor[2] = 1.0f;
+	samplerDesc.BorderColor[3] = 1.0f;
+	samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
+	GFX_ERR_CHECK(device->CreateSamplerState(&samplerDesc, &m_Sampler));
+
+	// Same winding as the default rasterizer state. No depth clip, so casters before the near plane still count
+	D3D11_RASTERIZER_DESC rsDesc = {};
+	rsDesc.FillMode = D3D11_FILL_SOLID;
+	rsDesc.CullMode = D3D11_CULL_FRONT;
+	rsDesc.FrontCounterClockwise = FALSE;
+	rsDesc.DepthBias = 1000;
+	rsDesc.SlopeScaledDepthBias = 2.0f;
+	rsDesc.DepthClipEnable = FALSE;
+	GFX_ERR_CHECK(device->CreateRasterizerState(&rsDesc, &m_RasterizerState));
+
+	D3D11_DEPTH_STENCIL_DESC dssDesc = {};
+	dssDesc.DepthEnable = TRUE;
+	dssDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
+	dssDesc.DepthFunc = D3D11_COMPARISON_LESS;
+	dssDesc.StencilEnable = FALSE;
+	GFX_ERR_CHECK(device->CreateDepthStencilState(&dssDesc, &m_DepthStencilState));
+
+	m_Viewport = { 0.0f, 0.0f, (float)RESOLUTION, (float)RESOLUTION, 0.0f, 1.0f };
+	m_PreviousViewport = m_Viewport;
+}
+
+void ShadowMap::begin()
+{
+	ID3D11DeviceContext* context = RenderingDevice::GetSingleton()->getContext();
+
+	// D3D silently refuses to bind a depth target which is still bound for reading
+	unbindFromPS();
+
+	UINT viewportCount = 1;
+	context->RSGetViewports(&viewportCount, &m_PreviousViewport);
+
+	context->OMSetRenderTargets(0, nullptr, m_DSV.Get());
+	context->ClearDepthStencilView(m_DSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+	context->RSSetViewports(1, &m_Viewport);
+	context->RSSetState(m_RasterizerState.Get());
+	context->OMSetDepthStencilState(m_DepthStencilState.Get(), 0);
+	RenderingDevice::GetSingleton()->setPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+}
+
+void ShadowMap::end()
+{
+	RenderingDevice::GetSingleton()->setOffScreenRTVDSV();
+	RenderingDevice::GetSingleton()->setViewport(&m_PreviousViewport);
+	RenderingDevice::GetSingleton()->setCurrentRS();
+	RenderingDevice::GetSingleton()->setDSS();
+}
+
+void ShadowMap::bindToPS(bool enabled)
+{
+	ID3D11ShaderResourceView* srv = enabled ? m_SRV.Get() : nullptr;
+	RenderingDevice::GetSingleton()->setPSSRV(SHADOW_TEXTURE_PS_CPP, 1, &srv);
+	RenderingDevice::GetSingleton()->setPSSS(SHADOW_SAMPLER_PS_CPP, 1, m_Sampler.GetAddressOf());
+}
+
+void ShadowMap::unbindFromPS()
+{
+	ID3D11ShaderResourceView* nullSRV = nullptr;
+	RenderingDevice::GetSingleton()->setPSSRV(SHADOW_TEXTURE_PS_CPP, 1, &nullSRV);
+}

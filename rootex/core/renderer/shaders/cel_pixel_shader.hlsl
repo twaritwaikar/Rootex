@@ -1,5 +1,6 @@
 #include "register_locations_pixel_shader.h"
 #include "light.hlsli"
+#include "shadow.hlsli"
 #include "basic_material.hlsli"
 #include "sky.hlsli"
 
@@ -57,48 +58,54 @@ float4 GetCelColorFromPointLight(PointLightInfo pointLight, float3 toEye, float3
 	float celIntensity = quantize(pointLight.diffuseIntensity);
 	float3 diffuse = (pointLight.diffuseColor * celIntensity * quantize(cosAngle)).rgb;
 	float3 reflected = floor(reflect(-normalizedRelative, normal) * NUMBER_OF_SHADES) / NUMBER_OF_SHADES;
-	float specFactor = pow(max(dot(normalize(reflected), toEye), 0.0f), specPow);
+	float specFactor = cosAngle > 0.0f ? pow(max(dot(normalize(reflected), toEye), 0.0f), specPow) : 0.0f;
 	float3 specular = specularColor * specFactor * specularIntensity;
 
 	totalColor = float4(((diffuse + (float3)pointLight.ambientColor) * (float3)materialColor) * att, 0.0f);
 	return lerp(float4(0.0f, 0.0f, 0.0f, 0.0f), totalColor * isLit, dist < pointLight.range);
 }
 
-float4 GetCelColorFromDirectionalLight(DirectionalLightInfo directionalLight, float3 toEye, float3 normal, float4 materialColor, float3 specularColor, float specPow, float specularIntensity, float isLit)
+float4 GetCelColorFromDirectionalLight(DirectionalLightInfo directionalLight, float3 toEye, float3 normal, float4 materialColor, float3 specularColor, float specPow, float specularIntensity, float isLit, float shadow)
 {
+	if (!directionLightPresent)
+	{
+		return float4((float3)directionalLight.ambientColor * (float3)materialColor * isLit, 0.0f);
+	}
+
 	float3 direction = normalize(directionalLight.direction);
 	float cosAngle = max(0.0f, dot(-direction, normal));
 
 	float celIntensity = quantize(directionalLight.diffuseIntensity);
 	float3 diffuse = (directionalLight.diffuseColor * celIntensity * quantize(cosAngle)).rgb;
 	float3 reflected = reflect(-direction, normal);
-	float specFactor = pow(max(dot(normalize(reflected), toEye), 0.0f), specPow);
+	float specFactor = cosAngle > 0.0f ? pow(max(dot(normalize(reflected), toEye), 0.0f), specPow) : 0.0f;
 	float3 specular = specularColor * specFactor * specularIntensity;
-	float4 totalColor = float4((diffuse + (float3)directionalLightInfo.ambientColor) * (float3)materialColor, 0.0f);
+	float4 totalColor = float4((diffuse * shadow + (float3)directionalLight.ambientColor) * (float3)materialColor, 0.0f);
 	return totalColor * isLit;
 }
 
 float4 GetCelColorFromSpotLight(SpotLightInfo spotLight, float3 toEye, float3 normal, float4 worldPosition, float4 materialColor, float3 specularColor, float specPow, float specularIntensity, float isLit)
 {
 	float dist = distance(spotLight.lightPos, worldPosition.xyz);
-	float isInRange = ceil(saturate(dist / spotLight.range));
 
 	float4 totalColor = { 0.0f, 0.0f, 0.0f, 0.0f };
 	float3 relative = spotLight.lightPos - worldPosition.xyz;
 	float3 normalizedRelative = relative / dist;
 	float cosAngle = max(0.0f, dot(normalizedRelative, normal));
-	float rangeAngle = max(dot(-normalizedRelative, spotLight.direction), 0.0f);
+	float rangeAngle = max(dot(-normalizedRelative, normalize(spotLight.direction)), 0.0f);
+	// angleRange holds the cosine of the cone's half angle
+	bool isInCone = dist < spotLight.range && dot(-normalizedRelative, normalize(spotLight.direction)) >= spotLight.angleRange;
 	float att = 1.0f / (spotLight.attConst + spotLight.attLin * dist + spotLight.attQuad * (dist * dist));
 
     float celIntensity = quantize(spotLight.diffuseIntensity);
 	float3 diffuse = (spotLight.diffuseColor * spotLight.diffuseIntensity * quantize(cosAngle)).rgb;
 	float3 reflected = reflect(-normalizedRelative, normal);
-	float specFactor = pow(max(dot(normalize(reflected), toEye), 0.0f), specPow);
+	float specFactor = cosAngle > 0.0f ? pow(max(dot(normalize(reflected), toEye), 0.0f), specPow) : 0.0f;
 	float3 specular = specularColor * specFactor * specularIntensity;
 	float spotFactor = pow(rangeAngle, spotLight.spot);
 
 	totalColor = float4(((diffuse + (float3)spotLight.ambientColor) * (float3)materialColor) * att * spotFactor, 0.0f);
-	return lerp(materialColor, totalColor * isLit, isInRange);
+	return lerp(float4(0.0f, 0.0f, 0.0f, 0.0f), totalColor * isLit, isInCone);
 }
 float4 main(PixelInputType input)
     : SV_TARGET
@@ -112,6 +119,7 @@ float4 main(PixelInputType input)
 
 	finalColor.rgb = lerp(finalColor.rgb, float3(0.0f, 0.0f, 0.0f), 1);
 	input.normal = normalize(input.normal);
+	float3 geometricNormal = input.normal;
 
 	if (material.hasNormalMap)
 	{
@@ -123,7 +131,7 @@ float4 main(PixelInputType input)
 
 		float3x3 TBN = float3x3(T, B, N);
 
-		input.normal = mul(uncompressedNormal, TBN);
+		input.normal = normalize(mul(uncompressedNormal, TBN));
 	}
 
 	float3 specularColor = SpecularTexture.Sample(SampleType, input.tex).rgb;
@@ -137,7 +145,8 @@ float4 main(PixelInputType input)
 		finalColor += saturate(GetCelColorFromPointLight(staticPointLightInfos[staticPointsLightsAffecting[i]], toEye, input.normal, input.worldPosition, materialColor, specularColor, material.specPow, material.specularIntensity, 1));
 	}
 
-	finalColor += saturate(GetCelColorFromDirectionalLight(directionalLightInfo, toEye, input.normal, materialColor, specularColor, material.specPow, material.specularIntensity, 1));
+	float shadow = GetDirectionalShadow(input.worldPosition.xyz, geometricNormal, normalize(directionalLightInfo.direction));
+	finalColor += saturate(GetCelColorFromDirectionalLight(directionalLightInfo, toEye, input.normal, materialColor, specularColor, material.specPow, material.specularIntensity, 1, shadow));
 
 	for (i = 0; i < spotLightCount; i++)
 	{
@@ -145,7 +154,7 @@ float4 main(PixelInputType input)
 	}
 
 	finalColor.rgb = GetReflectionFromSky(finalColor, toEye, input.normal, SkyTexture, SampleType, material.reflectivity, material.affectedBySky, material.fresnelPower, material.fresnelBrightness);
-	finalColor.rgb = GetRefractionFromSky(finalColor, input.normal, input.worldPosition, cameraPos, SkyTexture, SampleType, material.refractionConstant, material.refractivity, material.affectedBySky);
+	finalColor.rgb = GetRefractionFromSky(finalColor, input.normal, input.worldPosition.xyz, cameraPos, SkyTexture, SampleType, material.refractionConstant, material.refractivity, material.affectedBySky);
 
 	finalColor = finalColor * LightmapTexture.Sample(SampleType, input.tex);
 	finalColor.rgb = (lerp(fogColor, finalColor, input.fogFactor)).rgb;
