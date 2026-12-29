@@ -4,7 +4,8 @@ A young vampire trainee, a wizard under Balthazar's hypnosis without knowing it,
 raiding the wizards' island to breaking the Diamond: The Raid, The Study, Weak Island and The
 Diamond. Each chapter ends at its goal with a dialogue which leads into the next one.
 
-Run `Game.exe` from a build of this repo; `game/game.app.json` starts `game/stealth/scenes/raid.scene.json`.
+Run `Game.exe` from a build of this repo; `game/game.app.json` starts `game/stealth/scenes/opening.scene.json`, the
+opening cinematic, which leads into `raid.scene.json`.
 
 ## Controls
 
@@ -67,6 +68,20 @@ stage and are read again when saved; for the others, save and press R.
 
     $env:RTX_SEQUENCE = "game/stealth/sequences/skill_eclipse.seq.json"
     build\game\Release\Game.exe game/stealth/scenes/raid.scene.json
+
+## Opening cinematic
+
+Eight verses over moving paper collages, about a minute. Esc or Enter, held or pressed twice, skips.
+
+- `sequences/opening.seq.json`: the words, timing and motion. Markers `v1` to `v8`, `title` and `end`
+  start each part, so moving one moves everything in it.
+- `scripts/opening.lua`: the clip types and the skip. `Opening:leave()` is the only way out: a start
+  menu would go there (`NEXT_SCENE`).
+- `tools/gen_opening_art.py`: draws `ui/opening/` and writes `ui/opening.rml` with the layout (a few
+  minutes, standard library only). `tools/build_opening.py` writes `scenes/opening.scene.json`.
+
+Test runs (`RTX_TEST_SCRIPT`) skip it; `RTX_CINEMATIC=1` shows it anyway and `RTX_CINEMATIC=0`
+turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a test script.
 
 ## Needed locally
 
