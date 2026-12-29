@@ -25,6 +25,9 @@ public:
 
 	void update();
 
+	float getVolume() const { return m_Volume; }
+	void setVolume(float volume) { m_Volume = volume < 0.0f ? 0.0f : volume; }
+
 	Vector3 getPosition();
 	Vector3 getUp();
 	Vector3 getAt();

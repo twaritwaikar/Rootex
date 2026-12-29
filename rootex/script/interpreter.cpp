@@ -27,6 +27,14 @@
 #include "components/audio/audio_component.h"
 #include "components/audio/short_music_component.h"
 #include "components/audio/music_component.h"
+#include "components/audio/audio_listener_component.h"
+#include "components/space/transform_animation_component.h"
+#include "components/visual/camera_component.h"
+#include "components/visual/effect/fog_component.h"
+#include "components/visual/light/directional_light_component.h"
+#include "components/visual/light/point_light_component.h"
+#include "components/visual/light/spot_light_component.h"
+#include "components/visual/light/static_point_light_component.h"
 #include "components/space/transform_component.h"
 #include "components/visual/ui/text_ui_component.h"
 #include "components/visual/ui/ui_component.h"
@@ -126,10 +134,8 @@ void LuaInterpreter::registerTypes()
 		    sol::constructors<Vector2(), Vector2(float, float)>(),
 		    sol::meta_function::addition, [](Vector2& l, Vector2& r) { return l + r; },
 		    sol::meta_function::subtraction, [](Vector2& l, Vector2& r) { return l - r; },
-		    sol::meta_function::multiplication, [](Vector2& l, Vector2& r) { return l * r; },
-		    sol::meta_function::multiplication, [](Vector2& l, float r) { return l * r; },
-		    sol::meta_function::division, [](Vector2& l, float r) { return l / r; },
-		    sol::meta_function::division, [](Vector2& l, Vector2& r) { return l / r; });
+		    sol::meta_function::multiplication, sol::overload([](Vector2& l, Vector2& r) { return l * r; }, [](Vector2& l, float r) { return l * r; }),
+		    sol::meta_function::division, sol::overload([](Vector2& l, float r) { return l / r; }, [](Vector2& l, Vector2& r) { return l / r; }));
 		vector2["dot"] = [](const Vector2& l, const Vector2& r) { return l.Dot(r); };
 		vector2["cross"] = [](const Vector2& l, const Vector2& r) { return l.Cross(r); };
 		vector2["x"] = &Vector2::x;
@@ -141,10 +147,8 @@ void LuaInterpreter::registerTypes()
 		    sol::constructors<Vector3(), Vector3(float, float, float)>(),
 		    sol::meta_function::addition, [](Vector3& l, Vector3& r) { return l + r; },
 		    sol::meta_function::subtraction, [](Vector3& l, Vector3& r) { return l - r; },
-		    sol::meta_function::multiplication, [](float l, Vector3& r) { return l * r; },
-		    sol::meta_function::multiplication, [](Vector3& l, float r) { return l * r; },
-		    sol::meta_function::division, [](Vector3& l, float r) { return l / r; },
-		    sol::meta_function::division, [](Vector3& l, Vector3& r) { return l / r; });
+		    sol::meta_function::multiplication, sol::overload([](float l, Vector3& r) { return l * r; }, [](Vector3& l, float r) { return l * r; }, [](Vector3& l, Vector3& r) { return l * r; }),
+		    sol::meta_function::division, sol::overload([](Vector3& l, float r) { return l / r; }, [](Vector3& l, Vector3& r) { return l / r; }));
 		vector3["dot"] = [](const Vector3& l, const Vector3& r) { return l.Dot(r); };
 		vector3["cross"] = [](const Vector3& l, const Vector3& r) { return l.Cross(r); };
 		vector3["x"] = &Vector3::x;
@@ -156,10 +160,8 @@ void LuaInterpreter::registerTypes()
 		    "Vector4", sol::constructors<Vector4(), Vector4(float, float, float, float)>(),
 		    sol::meta_function::addition, [](Vector4& l, Vector4& r) { return l + r; },
 		    sol::meta_function::subtraction, [](Vector4& l, Vector4& r) { return l - r; },
-		    sol::meta_function::multiplication, [](Vector4& l, Vector4& r) { return l * r; },
-		    sol::meta_function::multiplication, [](Vector4& l, float r) { return l * r; },
-		    sol::meta_function::division, [](Vector4& l, Vector4& r) { return l / r; },
-		    sol::meta_function::division, [](Vector4& l, float r) { return l / r; });
+		    sol::meta_function::multiplication, sol::overload([](Vector4& l, Vector4& r) { return l * r; }, [](Vector4& l, float r) { return l * r; }),
+		    sol::meta_function::division, sol::overload([](Vector4& l, Vector4& r) { return l / r; }, [](Vector4& l, float r) { return l / r; }));
 		vector4["dot"] = [](const Vector4& l, const Vector4& r) { return l.Dot(r); };
 		vector4["cross"] = [](const Vector4& l, const Vector4& r) { return l.Cross(l, r); };
 		vector4["x"] = &Vector4::x;
@@ -445,6 +447,17 @@ void LuaInterpreter::registerTypes()
 			systems["Trigger"] = sol::property(&TriggerSystem::GetSingleton);
 			systems["UI"] = sol::property(&UISystem::GetSingleton);
 
+			audioSystem["getBusNames"] = &AudioSystem::getBusNames;
+			audioSystem["hasBus"] = &AudioSystem::hasBus;
+			audioSystem["addBus"] = &AudioSystem::addBus;
+			audioSystem["setBusVolume"] = &AudioSystem::setBusVolume;
+			audioSystem["getBusVolume"] = &AudioSystem::getBusVolume;
+			audioSystem["setBusMuted"] = &AudioSystem::setBusMuted;
+			audioSystem["isBusMuted"] = &AudioSystem::isBusMuted;
+			audioSystem["fadeBus"] = &AudioSystem::fadeBus;
+
+			renderSystem["updateStaticLights"] = &RenderSystem::updateStaticLights;
+
 			pauseSystem["getIsPausingEnabled"] = &PauseSystem::getIsPausingEnabled;
 			pauseSystem["setIsPausingEnabled"] = &PauseSystem::setIsPausingEnabled;
 		}
@@ -464,6 +477,14 @@ void LuaInterpreter::registerTypes()
 		    "capsuleCollider", sol::property(&Entity::getComponent<CapsuleColliderComponent>),
 		    "staticMeshCollider", sol::property(&Entity::getComponent<StaticMeshColliderComponent>),
 		    "trigger", sol::property(&Entity::getComponent<TriggerComponent>),
+		    "transformAnimation", sol::property(&Entity::getComponent<TransformAnimationComponent>),
+		    "camera", sol::property(&Entity::getComponent<CameraComponent>),
+		    "audioListener", sol::property(&Entity::getComponent<AudioListenerComponent>),
+		    "pointLight", sol::property(&Entity::getComponent<PointLightComponent>),
+		    "staticPointLight", sol::property(&Entity::getComponent<StaticPointLightComponent>),
+		    "spotLight", sol::property(&Entity::getComponent<SpotLightComponent>),
+		    "directionalLight", sol::property(&Entity::getComponent<DirectionalLightComponent>),
+		    "fog", sol::property(&Entity::getComponent<FogComponent>),
 		    "script", sol::property(&Entity::getScript),
 		    "scene", sol::property(&Entity::getScene));
 		entity["addComponent"] = &Entity::addComponent;
@@ -514,9 +535,12 @@ void LuaInterpreter::registerTypes()
 		sol::usertype<RenderableComponent> renderableComponent = rootex.new_usertype<RenderableComponent>(
 		    "RenderableComponent",
 		    sol::base_classes, sol::bases<Component>(),
-		    "visible", sol::property(&RenderableComponent::isVisible, &RenderableComponent::setVisible));
+		    "visible", sol::property(&RenderableComponent::isVisible, &RenderableComponent::setVisible),
+		    "castShadows", sol::property(&RenderableComponent::getCastShadows, &RenderableComponent::setCastShadows));
 		renderableComponent["isVisible"] = &RenderableComponent::isVisible;
 		renderableComponent["setVisible"] = &RenderableComponent::setVisible;
+		renderableComponent["getCastShadows"] = &RenderableComponent::getCastShadows;
+		renderableComponent["setCastShadows"] = &RenderableComponent::setCastShadows;
 		renderableComponent["getMaterialOverride"] = &RenderableComponent::getMaterialOverride;
 	}
 	{
@@ -570,6 +594,7 @@ void LuaInterpreter::registerTypes()
 		    "UIComponent",
 		    sol::base_classes, sol::bases<Component>(),
 		    "document", sol::property(&UIComponent::getDocument));
+		ui["setDocument"] = &UIComponent::setDocument;
 		ui["getDocumentID"] = [](UIComponent* ui) { return ui->getDocument()->GetId(); };
 	}
 	{
@@ -579,6 +604,10 @@ void LuaInterpreter::registerTypes()
 		audioComponent["play"] = &AudioComponent::play;
 		audioComponent["stop"] = &AudioComponent::stop;
 		audioComponent["setPlaying"] = &AudioComponent::setPlaying;
+		audioComponent["getBusName"] = &AudioComponent::getBusName;
+		audioComponent["setBusName"] = &AudioComponent::setBusName;
+		audioComponent["getVolume"] = &AudioComponent::getVolume;
+		audioComponent["setVolume"] = &AudioComponent::setVolume;
 	}
 	{
 		sol::usertype<ShortMusicComponent> shortMusicComponent = rootex.new_usertype<ShortMusicComponent>(
@@ -589,6 +618,94 @@ void LuaInterpreter::registerTypes()
 		sol::usertype<MusicComponent> musicComponent = rootex.new_usertype<MusicComponent>(
 		    "MusicComponent",
 		    sol::base_classes, sol::bases<Component, AudioComponent>());
+	}
+	{
+		sol::usertype<TransformAnimationComponent> transformAnimationComponent = rootex.new_usertype<TransformAnimationComponent>(
+		    "TransformAnimationComponent",
+		    sol::base_classes, sol::bases<Component>());
+		transformAnimationComponent["setPlaying"] = &TransformAnimationComponent::setPlaying;
+		transformAnimationComponent["reset"] = &TransformAnimationComponent::reset;
+		transformAnimationComponent["isPlaying"] = &TransformAnimationComponent::isPlaying;
+		transformAnimationComponent["hasEnded"] = &TransformAnimationComponent::hasEnded;
+	}
+	{
+		sol::usertype<CameraComponent> cameraComponent = rootex.new_usertype<CameraComponent>(
+		    "CameraComponent",
+		    sol::base_classes, sol::bases<Component>());
+		cameraComponent["getViewMatrix"] = &CameraComponent::getViewMatrix;
+		cameraComponent["getProjectionMatrix"] = &CameraComponent::getProjectionMatrix;
+		cameraComponent["getAbsolutePosition"] = &CameraComponent::getAbsolutePosition;
+	}
+	{
+		sol::usertype<AudioListenerComponent> audioListenerComponent = rootex.new_usertype<AudioListenerComponent>(
+		    "AudioListenerComponent",
+		    sol::base_classes, sol::bases<Component>());
+		audioListenerComponent["getVolume"] = &AudioListenerComponent::getVolume;
+		audioListenerComponent["setVolume"] = &AudioListenerComponent::setVolume;
+		audioListenerComponent["getPosition"] = &AudioListenerComponent::getPosition;
+		audioListenerComponent["getUp"] = &AudioListenerComponent::getUp;
+		audioListenerComponent["getAt"] = &AudioListenerComponent::getAt;
+	}
+	{
+		sol::usertype<PointLightComponent> pointLightComponent = rootex.new_usertype<PointLightComponent>(
+		    "PointLightComponent",
+		    sol::base_classes, sol::bases<Component>());
+		pointLightComponent["getDiffuseIntensity"] = &PointLightComponent::getDiffuseIntensity;
+		pointLightComponent["setDiffuseIntensity"] = &PointLightComponent::setDiffuseIntensity;
+		pointLightComponent["getDiffuseColor"] = &PointLightComponent::getDiffuseColor;
+		pointLightComponent["setDiffuseColor"] = &PointLightComponent::setDiffuseColor;
+		pointLightComponent["getAmbientColor"] = &PointLightComponent::getAmbientColor;
+		pointLightComponent["setAmbientColor"] = &PointLightComponent::setAmbientColor;
+		pointLightComponent["getRange"] = &PointLightComponent::getRange;
+		pointLightComponent["setRange"] = &PointLightComponent::setRange;
+	}
+	{
+		sol::usertype<StaticPointLightComponent> staticPointLightComponent = rootex.new_usertype<StaticPointLightComponent>(
+		    "StaticPointLightComponent",
+		    sol::base_classes, sol::bases<Component, PointLightComponent>());
+	}
+	{
+		sol::usertype<SpotLightComponent> spotLightComponent = rootex.new_usertype<SpotLightComponent>(
+		    "SpotLightComponent",
+		    sol::base_classes, sol::bases<Component>());
+		spotLightComponent["getDiffuseIntensity"] = &SpotLightComponent::getDiffuseIntensity;
+		spotLightComponent["setDiffuseIntensity"] = &SpotLightComponent::setDiffuseIntensity;
+		spotLightComponent["getDiffuseColor"] = &SpotLightComponent::getDiffuseColor;
+		spotLightComponent["setDiffuseColor"] = &SpotLightComponent::setDiffuseColor;
+		spotLightComponent["getAmbientColor"] = &SpotLightComponent::getAmbientColor;
+		spotLightComponent["setAmbientColor"] = &SpotLightComponent::setAmbientColor;
+		spotLightComponent["getRange"] = &SpotLightComponent::getRange;
+		spotLightComponent["setRange"] = &SpotLightComponent::setRange;
+	}
+	{
+		sol::usertype<DirectionalLightComponent> directionalLightComponent = rootex.new_usertype<DirectionalLightComponent>(
+		    "DirectionalLightComponent",
+		    sol::base_classes, sol::bases<Component>());
+		directionalLightComponent["getDiffuseIntensity"] = &DirectionalLightComponent::getDiffuseIntensity;
+		directionalLightComponent["setDiffuseIntensity"] = &DirectionalLightComponent::setDiffuseIntensity;
+		directionalLightComponent["getDiffuseColor"] = &DirectionalLightComponent::getDiffuseColor;
+		directionalLightComponent["setDiffuseColor"] = &DirectionalLightComponent::setDiffuseColor;
+		directionalLightComponent["getAmbientColor"] = &DirectionalLightComponent::getAmbientColor;
+		directionalLightComponent["setAmbientColor"] = &DirectionalLightComponent::setAmbientColor;
+		directionalLightComponent["getCastShadows"] = &DirectionalLightComponent::getCastShadows;
+		directionalLightComponent["setCastShadows"] = &DirectionalLightComponent::setCastShadows;
+		directionalLightComponent["getShadowStrength"] = &DirectionalLightComponent::getShadowStrength;
+		directionalLightComponent["setShadowStrength"] = &DirectionalLightComponent::setShadowStrength;
+		directionalLightComponent["getShadowDistance"] = &DirectionalLightComponent::getShadowDistance;
+		directionalLightComponent["setShadowDistance"] = &DirectionalLightComponent::setShadowDistance;
+		directionalLightComponent["getShadowNormalBias"] = &DirectionalLightComponent::getShadowNormalBias;
+		directionalLightComponent["setShadowNormalBias"] = &DirectionalLightComponent::setShadowNormalBias;
+	}
+	{
+		sol::usertype<FogComponent> fogComponent = rootex.new_usertype<FogComponent>(
+		    "FogComponent",
+		    sol::base_classes, sol::bases<Component>());
+		fogComponent["getColor"] = &FogComponent::getColor;
+		fogComponent["setColor"] = &FogComponent::setColor;
+		fogComponent["getNearDistance"] = &FogComponent::getNearDistance;
+		fogComponent["setNearDistance"] = &FogComponent::setNearDistance;
+		fogComponent["getFarDistance"] = &FogComponent::getFarDistance;
+		fogComponent["setFarDistance"] = &FogComponent::setFarDistance;
 	}
 	{
 		sol::usertype<Hit> hit = rootex.new_usertype<Hit>("Hit");

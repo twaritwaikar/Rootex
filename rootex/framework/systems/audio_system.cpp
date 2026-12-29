@@ -81,6 +81,19 @@ void AudioSystem::CheckALUTError(const char* msg, const char* fname, int line)
 
 bool AudioSystem::initialize(const JSON::json& systemData)
 {
+	if (systemData.is_object() && systemData.count("buses") && systemData.at("buses").is_object())
+	{
+		for (auto& [name, settings] : systemData.at("buses").items())
+		{
+			addBus(name);
+			if (settings.is_object())
+			{
+				setBusVolume(name, settings.value("volume", 1.0f));
+				setBusMuted(name, settings.value("muted", false));
+			}
+		}
+	}
+
 	if (!alutInit(NULL, NULL))
 	{
 		ERR("AudioSystem: AL, ALC, ALUT failed to initialize");
@@ -89,20 +102,140 @@ bool AudioSystem::initialize(const JSON::json& systemData)
 	return true;
 }
 
+AudioBus* AudioSystem::findBus(const String& name)
+{
+	for (auto& bus : m_Buses)
+	{
+		if (bus.name == name)
+		{
+			return &bus;
+		}
+	}
+	return nullptr;
+}
+
+AudioBus* AudioSystem::requireBus(const String& name)
+{
+	AudioBus* bus = findBus(name);
+	if (!bus)
+	{
+		WARN("Audio bus not found: " + name);
+	}
+	return bus;
+}
+
+Vector<String> AudioSystem::getBusNames() const
+{
+	Vector<String> names;
+	for (auto& bus : m_Buses)
+	{
+		names.push_back(bus.name);
+	}
+	return names;
+}
+
+bool AudioSystem::hasBus(const String& name)
+{
+	return findBus(name) != nullptr;
+}
+
+void AudioSystem::addBus(const String& name)
+{
+	if (!findBus(name))
+	{
+		AudioBus bus;
+		bus.name = name;
+		m_Buses.push_back(bus);
+	}
+}
+
+void AudioSystem::setBusVolume(const String& name, float volume)
+{
+	if (AudioBus* bus = requireBus(name))
+	{
+		bus->volume = std::max(volume, 0.0f);
+		bus->fadeRemainingMs = 0.0f;
+	}
+}
+
+float AudioSystem::getBusVolume(const String& name)
+{
+	AudioBus* bus = requireBus(name);
+	return bus ? bus->volume : 1.0f;
+}
+
+void AudioSystem::setBusMuted(const String& name, bool muted)
+{
+	if (AudioBus* bus = requireBus(name))
+	{
+		bus->muted = muted;
+	}
+}
+
+bool AudioSystem::isBusMuted(const String& name)
+{
+	AudioBus* bus = requireBus(name);
+	return bus && bus->muted;
+}
+
+void AudioSystem::fadeBus(const String& name, float target, float durationMs)
+{
+	if (durationMs <= 0.0f)
+	{
+		setBusVolume(name, target);
+	}
+	else if (AudioBus* bus = requireBus(name))
+	{
+		bus->fadeTarget = std::max(target, 0.0f);
+		bus->fadeRemainingMs = durationMs;
+	}
+}
+
+float AudioSystem::getBusGain(const String& name)
+{
+	AudioBus* bus = requireBus(name);
+	if (!bus)
+	{
+		return 1.0f;
+	}
+
+	float gain = bus->muted ? 0.0f : bus->volume;
+	AudioBus* master = findBus("Master");
+	if (master && master != bus)
+	{
+		gain *= master->muted ? 0.0f : master->volume;
+	}
+	return gain;
+}
+
+void AudioSystem::refreshGains()
+{
+	for (auto& mc : ECSFactory::GetAllMusicComponent())
+	{
+		mc.applyGain();
+	}
+	for (auto& smc : ECSFactory::GetAllShortMusicComponent())
+	{
+		smc.applyGain();
+	}
+}
+
 void AudioSystem::begin()
 {
+	refreshGains();
+
 	for (auto& mc : ECSFactory::GetAllMusicComponent())
 	{
 		if (mc.isPlayOnStart())
 		{
-			mc.getAudioSource()->play();
+			mc.play();
 		}
 	}
 	for (auto& smc : ECSFactory::GetAllShortMusicComponent())
 	{
 		if (smc.isPlayOnStart())
 		{
-			smc.getAudioSource()->play();
+			smc.play();
 		}
 	}
 }
@@ -111,11 +244,29 @@ void AudioSystem::update(float deltaMilliseconds)
 {
 	ZoneScoped;
 
+	for (auto& bus : m_Buses)
+	{
+		if (bus.fadeRemainingMs > 0.0f)
+		{
+			const float step = std::min(deltaMilliseconds, bus.fadeRemainingMs);
+			bus.volume += (bus.fadeTarget - bus.volume) * (step / bus.fadeRemainingMs);
+			bus.fadeRemainingMs -= step;
+			if (bus.fadeRemainingMs <= 0.0f)
+			{
+				bus.volume = bus.fadeTarget;
+			}
+		}
+	}
+	refreshGains();
+
 	for (auto& mc : ECSFactory::GetAllMusicComponent())
 	{
 		if (!(mc.getOwner().getScene()->getIsScenePaused() && m_IsSystemPaused))
 		{
-			mc.getAudioSource()->queueNewBuffers();
+			if (mc.getAudioSource())
+			{
+				mc.getAudioSource()->queueNewBuffers();
+			}
 			mc.update();
 		}
 	}
@@ -143,11 +294,11 @@ void AudioSystem::end()
 {
 	for (auto& mc : ECSFactory::GetAllMusicComponent())
 	{
-		mc.getAudioSource()->stop();
+		mc.stop();
 	}
 	for (auto& smc : ECSFactory::GetAllShortMusicComponent())
 	{
-		smc.getAudioSource()->stop();
+		smc.stop();
 	}
 }
 
@@ -179,10 +330,8 @@ void AudioSystem::setConfig(const SceneSettings& sceneSettings)
 
 void AudioSystem::restoreListener()
 {
-	if (SceneLoader::GetSingleton()->getRootScene())
-	{
-		setListener(SceneLoader::GetSingleton()->getRootScene()->getEntity().getComponent<AudioListenerComponent>());
-	}
+	Scene* rootScene = SceneLoader::GetSingleton()->getRootScene();
+	setListener(rootScene ? rootScene->getEntity().getComponent<AudioListenerComponent>() : nullptr);
 }
 
 void AudioSystem::shutDown()
@@ -190,7 +339,28 @@ void AudioSystem::shutDown()
 	alutExit();
 }
 
+void AudioSystem::draw()
+{
+	System::draw();
+
+	for (auto& bus : m_Buses)
+	{
+		ImGui::PushID(bus.name.c_str());
+		float volume = bus.volume;
+		if (ImGui::SliderFloat(bus.name.c_str(), &volume, 0.0f, 1.0f))
+		{
+			setBusVolume(bus.name, volume);
+		}
+		ImGui::SameLine();
+		ImGui::Checkbox("Mute", &bus.muted);
+		ImGui::PopID();
+	}
+}
+
 AudioSystem::AudioSystem()
     : System("AudioSystem", UpdateOrder::Async, true)
 {
+	addBus("Master");
+	addBus("Music");
+	addBus("SFX");
 }

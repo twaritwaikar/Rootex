@@ -13,28 +13,23 @@ void StreamingAudioBuffer::initializeBuffers()
 
 	m_BufferSize = m_AudioFile->getAudioDataSize() / BUFFER_COUNT;
 	m_BufferSize -= (m_BufferSize % blockAlign);
-	m_BufferCursor = m_AudioFile->getAudioData();
-	m_BufferEnd = m_BufferCursor + m_AudioFile->getAudioDataSize();
-
-	int i = 0;
-	while (i < MAX_BUFFER_QUEUE_LENGTH)
+	if (m_BufferSize == 0) // Too small to be sliced
 	{
-		if (m_BufferCursor > m_AudioFile->getAudioData() + m_AudioFile->getAudioDataSize())
-		{
-			break;
-		}
-		AL_CHECK(alBufferData(
-		    m_Buffers[i],
-		    m_AudioFile->getFormat(),
-		    (const ALvoid*)m_BufferCursor,
-		    (ALsizei)m_BufferSize,
-		    m_AudioFile->getFrequency()));
-
-		m_BufferCursor += m_BufferSize;
-		i++;
+		m_BufferSize = m_AudioFile->getAudioDataSize() - (m_AudioFile->getAudioDataSize() % blockAlign);
 	}
 
-	m_BufferQueueLength = i;
+	rewind(false);
+}
+
+void StreamingAudioBuffer::rewind(bool isLooping)
+{
+	ALsizei blockAlign = m_AudioFile->getChannels() * (m_AudioFile->getBitDepth() / 8.0);
+
+	m_BufferCursor = m_AudioFile->getAudioData();
+	// OpenAL rejects a partial sample frame
+	m_BufferEnd = m_BufferCursor + m_AudioFile->getAudioDataSize() - (m_AudioFile->getAudioDataSize() % blockAlign);
+
+	m_BufferQueueLength = loadNewBuffers(MAX_BUFFER_QUEUE_LENGTH, isLooping);
 }
 
 void StreamingAudioBuffer::destroyBuffers()
@@ -42,15 +37,14 @@ void StreamingAudioBuffer::destroyBuffers()
 	AL_CHECK(alDeleteBuffers(BUFFER_COUNT, m_Buffers));
 }
 
-void StreamingAudioBuffer::loadNewBuffers(int count, bool isLooping)
+int StreamingAudioBuffer::loadNewBuffers(int count, bool isLooping)
 {
-	for (int i = 0; i < count; i++)
+	int filled = 0;
+	while (filled < count)
 	{
-		m_BufferEnd = m_BufferCursor + m_BufferSize;
-
-		if (m_BufferCursor == m_AudioFile->getAudioData() + m_AudioFile->getAudioDataSize()) // Data has exhausted
+		if (m_BufferCursor == m_BufferEnd) // Data has exhausted
 		{
-			if (isLooping) // Re-queue if looping
+			if (isLooping && m_BufferEnd != m_AudioFile->getAudioData()) // Re-queue if looping
 			{
 				m_BufferCursor = m_AudioFile->getAudioData();
 			}
@@ -60,20 +54,21 @@ void StreamingAudioBuffer::loadNewBuffers(int count, bool isLooping)
 			}
 		}
 
-		if (m_BufferEnd >= m_AudioFile->getAudioData() + m_AudioFile->getAudioDataSize()) // Data not left enough to entirely fill the next buffer
-		{
-			m_BufferEnd = m_AudioFile->getAudioData() + m_AudioFile->getAudioDataSize(); // Only take what you can
-		}
+		// Only take what you can if data is not left enough to entirely fill the next buffer
+		const char* chunkEnd = m_BufferEnd - m_BufferCursor > m_BufferSize ? m_BufferCursor + m_BufferSize : m_BufferEnd;
 
 		AL_CHECK(alBufferData(
-		    m_Buffers[i],
+		    m_Buffers[filled],
 		    m_AudioFile->getFormat(),
 		    m_BufferCursor,
-		    m_BufferEnd - m_BufferCursor,
+		    chunkEnd - m_BufferCursor,
 		    m_AudioFile->getFrequency()));
 
-		m_BufferCursor = m_BufferEnd;
+		m_BufferCursor = chunkEnd;
+		filled++;
 	}
+
+	return filled;
 }
 
 StreamingAudioBuffer::StreamingAudioBuffer(Ref<AudioResourceFile> audioFile)

@@ -29,11 +29,18 @@ void AudioListenerComponent::onRemove()
 	if (AudioSystem::GetSingleton()->getListener() == this)
 	{
 		AudioSystem::GetSingleton()->restoreListener();
+		// restoreListener() can pick this component again while it is being removed
+		if (AudioSystem::GetSingleton()->getListener() == this)
+		{
+			AudioSystem::GetSingleton()->setListener(nullptr);
+		}
 	}
 }
 
 void AudioListenerComponent::update()
 {
+	AL_CHECK(alListenerf(AL_GAIN, m_Volume));
+
 	const Vector3& listenerPosition = getPosition();
 	AL_CHECK(alListener3f(AL_POSITION, listenerPosition.x, listenerPosition.y, listenerPosition.z));
 

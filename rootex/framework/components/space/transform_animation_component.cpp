@@ -75,6 +75,7 @@ float TransformAnimationComponent::getEndTime() const
 void TransformAnimationComponent::reset()
 {
 	m_CurrentTimePosition = 0.0f;
+	m_TimeDirection = 1.0f;
 	interpolate(0.0f);
 }
 

@@ -25,7 +25,10 @@ public:
 	StreamingAudioBuffer(Ref<AudioResourceFile> audioFile);
 	~StreamingAudioBuffer();
 
-	void loadNewBuffers(int count, bool isLooping);
+	/// Fill the first count buffers, returns how many got data (fewer when non-looping data runs out).
+	int loadNewBuffers(int count, bool isLooping);
+	/// Go back to the start and fill the initial buffers. None of the buffers may be queued on a source.
+	void rewind(bool isLooping);
 
 	ALuint* getBuffers();
 	int getBufferQueueLength();

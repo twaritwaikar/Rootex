@@ -63,9 +63,9 @@ bool AudioSource::isStopped() const
 
 bool AudioSource::isLooping() const
 {
-	ALenum state;
-	AL_CHECK(alGetSourcei(m_SourceID, AL_SOURCE_STATE, &state));
-	return (state == AL_LOOPING);
+	ALint looping;
+	AL_CHECK(alGetSourcei(m_SourceID, AL_LOOPING, &looping));
+	return looping == AL_TRUE;
 }
 
 ALuint AudioSource::getSourceID() const
@@ -117,11 +117,9 @@ StaticAudioSource::StaticAudioSource(Ref<StaticAudioBuffer> audio)
 
 StaticAudioSource::~StaticAudioSource()
 {
-	if (isPlaying())
-	{
-		stop();
-		unqueueBuffers();
-	}
+	// Detach before the buffer reference is released, else the buffer can't be deleted
+	stop();
+	AL_CHECK(alSourcei(m_SourceID, AL_BUFFER, 0));
 }
 
 float StaticAudioSource::getElapsedTimeS()
@@ -129,13 +127,6 @@ float StaticAudioSource::getElapsedTimeS()
 	float pos = 0;
 	AL_CHECK(alGetSourcef(m_SourceID, AL_SEC_OFFSET, &pos));
 	return pos;
-}
-
-void StaticAudioSource::unqueueBuffers()
-{
-	ALint processed;
-	AL_CHECK(alGetSourcei(m_SourceID, AL_BUFFERS_PROCESSED, &processed));
-	AL_CHECK(alSourceUnqueueBuffers(m_SourceID, processed, &m_StaticAudio->getBuffer()));
 }
 
 float StaticAudioSource::getDuration() const
@@ -153,11 +144,41 @@ StreamingAudioSource::StreamingAudioSource(Ref<StreamingAudioBuffer> audio)
 
 StreamingAudioSource::~StreamingAudioSource()
 {
+	stop();
+	AL_CHECK(alSourcei(m_SourceID, AL_BUFFER, 0));
+}
+
+void StreamingAudioSource::play()
+{
+	m_IsPlayRequested = true;
+
 	if (isPlaying())
 	{
-		stop();
-		unqueueBuffers();
+		return;
 	}
+
+	// Anything but a paused source starts over
+	if (!isPaused())
+	{
+		// Detaching empties the queue, which frees every buffer for refilling
+		AL_CHECK(alSourcei(m_SourceID, AL_BUFFER, 0));
+		m_StreamingAudio->rewind(isLooping());
+		AL_CHECK(alSourceQueueBuffers(m_SourceID, m_StreamingAudio->getBufferQueueLength(), m_StreamingAudio->getBuffers()));
+	}
+
+	AudioSource::play();
+}
+
+void StreamingAudioSource::pause()
+{
+	m_IsPlayRequested = false;
+	AudioSource::pause();
+}
+
+void StreamingAudioSource::stop()
+{
+	m_IsPlayRequested = false;
+	AudioSource::stop();
 }
 
 bool StreamingAudioSource::isLooping() const
@@ -172,29 +193,50 @@ void StreamingAudioSource::setLooping(bool enabled)
 
 void StreamingAudioSource::queueNewBuffers()
 {
+	// A stopped or paused source reports processed buffers too
+	if (!m_IsPlayRequested)
+	{
+		return;
+	}
+
 	int numUsedUp;
 	AL_CHECK(alGetSourcei(m_SourceID, AL_BUFFERS_PROCESSED, &numUsedUp));
 
 	if (numUsedUp > 0)
 	{
-		AL_CHECK(alSourceUnqueueBuffers(m_SourceID, numUsedUp, m_StreamingAudio->getBuffers()));
-		m_StreamingAudio->loadNewBuffers(numUsedUp, isLooping());
-		AL_CHECK(alSourceQueueBuffers(m_SourceID, numUsedUp, m_StreamingAudio->getBuffers()));
+		ALuint freed[BUFFER_COUNT];
+		AL_CHECK(alSourceUnqueueBuffers(m_SourceID, numUsedUp, freed));
 
-		static ALint val;
-		AL_CHECK(alGetSourcei(m_SourceID, AL_SOURCE_STATE, &val));
-		if (val != AL_PLAYING)
+		// Move the freed IDs to the front by swapping, overwriting would lose the other IDs
+		ALuint* buffers = m_StreamingAudio->getBuffers();
+		for (int i = 0; i < numUsedUp; i++)
 		{
-			AL_CHECK(alSourcePlay(m_SourceID));
+			std::swap(buffers[i], *std::find(buffers + i, buffers + BUFFER_COUNT, freed[i]));
+		}
+
+		// Buffers left unfilled stay idle in the array until the next rewind
+		const int filled = m_StreamingAudio->loadNewBuffers(numUsedUp, isLooping());
+		if (filled > 0)
+		{
+			AL_CHECK(alSourceQueueBuffers(m_SourceID, filled, m_StreamingAudio->getBuffers()));
+
+			ALint state;
+			AL_CHECK(alGetSourcei(m_SourceID, AL_SOURCE_STATE, &state));
+			if (state != AL_PLAYING)
+			{
+				AL_CHECK(alSourcePlay(m_SourceID));
+			}
+		}
+		else
+		{
+			int numQueued;
+			AL_CHECK(alGetSourcei(m_SourceID, AL_BUFFERS_QUEUED, &numQueued));
+			if (numQueued == 0) // Played to the end
+			{
+				m_IsPlayRequested = false;
+			}
 		}
 	}
-}
-
-void StreamingAudioSource::unqueueBuffers()
-{
-	int numUsedUp;
-	AL_CHECK(alGetSourcei(m_SourceID, AL_BUFFERS_PROCESSED, &numUsedUp));
-	AL_CHECK(alSourceUnqueueBuffers(m_SourceID, numUsedUp, m_StreamingAudio->getBuffers()));
 }
 
 float StreamingAudioSource::getDuration() const

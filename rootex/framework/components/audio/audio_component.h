@@ -22,7 +22,10 @@ class AudioComponent : public Component
 	ALfloat m_ReferenceDistance;
 	ALfloat m_MaxDistance;
 	ALfloat m_Volume;
-	AudioSource* m_AudioSource;
+	String m_BusName;
+	AudioSource* m_AudioSource = nullptr;
+	/// Last gain sent to the source, negative if none was sent
+	float m_AppliedGain = -1.0f;
 
 protected:
 	bool m_IsPlayOnStart;
@@ -30,7 +33,11 @@ protected:
 
 	String m_AttenuationModelName = "Linear";
 
-	void setAudioSource(AudioSource* audioSource) { m_AudioSource = audioSource; }
+	void setAudioSource(AudioSource* audioSource)
+	{
+		m_AudioSource = audioSource;
+		m_AppliedGain = -1.0f;
+	}
 
 public:
 	AudioComponent(
@@ -42,7 +49,8 @@ public:
 	    AudioSource::AttenuationModel model,
 	    ALfloat rolloffFactor,
 	    ALfloat referenceDistance,
-	    ALfloat maxDistance);
+	    ALfloat maxDistance,
+	    const String& busName);
 	virtual ~AudioComponent() = default;
 
 	void update();
@@ -56,6 +64,13 @@ public:
 
 	void setLooping(bool enabled);
 	bool isLooping();
+
+	float getVolume() const { return m_Volume; }
+	void setVolume(float volume);
+	const String& getBusName() const { return m_BusName; }
+	void setBusName(const String& busName);
+	/// Send component volume * bus gain to the source, if it changed
+	void applyGain();
 
 	AudioSource* getAudioSource() { return m_AudioSource; }
 	RigidBodyComponent* getCollider();

@@ -12,7 +12,8 @@ MusicComponent::MusicComponent(Entity& owner, const JSON::json& data)
         (AudioSource::AttenuationModel)data.value("attenuationModel", (int)AudioSource::AttenuationModel::Linear),
         (ALfloat)data.value("rollOffFactor", 1.0f),
         (ALfloat)data.value("referenceDistance", 1.0f),
-        (ALfloat)data.value("maxDistance", 100.0f))
+        (ALfloat)data.value("maxDistance", 100.0f),
+        data.value("bus", "Music"))
     , m_AudioFile(ResourceLoader::CreateAudioResourceFile(data.value("audio", "rootex/assets/ball.wav")))
 {
 }

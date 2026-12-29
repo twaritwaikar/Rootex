@@ -46,6 +46,16 @@ class StreamingAudioSource;
 
 class ResourceFile;
 
+/// A named volume group. Every bus is also scaled by the Master bus.
+struct AudioBus
+{
+	String name;
+	float volume = 1.0f;
+	bool muted = false;
+	float fadeTarget = 0.0f;
+	float fadeRemainingMs = 0.0f;
+};
+
 /// Audio System responsible for streaming and static audio
 class AudioSystem : public System
 {
@@ -53,6 +63,15 @@ class AudioSystem : public System
 	ALCcontext* m_Context = nullptr;
 
 	AudioListenerComponent* m_Listener = nullptr;
+
+	/// Kept in insertion order so that names are listed stably
+	Vector<AudioBus> m_Buses;
+
+	AudioBus* findBus(const String& name);
+	/// Like findBus() but warns when the bus does not exist
+	AudioBus* requireBus(const String& name);
+	/// Push the current bus gains to every audio component
+	void refreshGains();
 
 	AudioSystem();
 	AudioSystem(AudioSystem&) = delete;
@@ -76,6 +95,19 @@ public:
 
 	void restoreListener();
 
+	Vector<String> getBusNames() const;
+	bool hasBus(const String& name);
+	void addBus(const String& name);
+	/// Set volume (clamped to >= 0). Cancels any fade on the bus.
+	void setBusVolume(const String& name, float volume);
+	float getBusVolume(const String& name);
+	void setBusMuted(const String& name, bool muted);
+	bool isBusMuted(const String& name);
+	/// Linearly move the bus volume to target. durationMs <= 0 sets it at once.
+	void fadeBus(const String& name, float target, float durationMs);
+	/// Effective gain of the bus, including muting and the Master bus
+	float getBusGain(const String& name);
+
 	bool initialize(const JSON::json& systemData) override;
 	void setConfig(const SceneSettings& sceneSettings) override;
 	void shutDown();
@@ -83,4 +115,6 @@ public:
 	void update(float deltaMilliseconds) override;
 	void begin() override;
 	void end() override;
+
+	void draw() override;
 };

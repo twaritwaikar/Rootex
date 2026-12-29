@@ -1,5 +1,6 @@
 #include "audio_component.h"
 
+#include "systems/audio_system.h"
 #include "systems/render_system.h"
 #include "components/physics/box_collider_component.h"
 #include "components/physics/sphere_collider_component.h"
@@ -14,7 +15,8 @@ AudioComponent::AudioComponent(
     AudioSource::AttenuationModel model,
     ALfloat rolloffFactor,
     ALfloat referenceDistance,
-    ALfloat maxDistance)
+    ALfloat maxDistance,
+    const String& busName)
     : Component(owner)
     , m_IsPlayOnStart(playOnStart)
     , m_Volume(volume)
@@ -29,6 +31,39 @@ AudioComponent::AudioComponent(
     , m_DependencyOnCapsuleColliderComponent(this)
     , m_DependencyOnSphereColliderComponent(this)
 {
+	setBusName(busName);
+}
+
+void AudioComponent::setVolume(float volume)
+{
+	m_Volume = std::max(volume, 0.0f);
+	applyGain();
+}
+
+void AudioComponent::setBusName(const String& busName)
+{
+	m_BusName = busName;
+	if (!AudioSystem::GetSingleton()->hasBus(m_BusName))
+	{
+		WARN("Unknown audio bus, only Master will affect it: " + m_BusName);
+	}
+	applyGain();
+}
+
+void AudioComponent::applyGain()
+{
+	if (!m_AudioSource)
+	{
+		return;
+	}
+
+	AudioSystem* audioSystem = AudioSystem::GetSingleton();
+	const float gain = m_Volume * audioSystem->getBusGain(audioSystem->hasBus(m_BusName) ? m_BusName : "Master");
+	if (gain != m_AppliedGain)
+	{
+		m_AudioSource->setVolume(gain);
+		m_AppliedGain = gain;
+	}
 }
 
 RigidBodyComponent* AudioComponent::getCollider()
@@ -57,8 +92,12 @@ bool AudioComponent::setupData()
 		getAudioSource()->setRollOffFactor(m_RolloffFactor);
 		getAudioSource()->setReferenceDistance(m_ReferenceDistance);
 		getAudioSource()->setMaxDistance(m_MaxDistance);
-		getAudioSource()->setVolume(m_Volume);
 	}
+	else
+	{
+		getAudioSource()->setRollOffFactor(0.0f);
+	}
+	applyGain();
 
 	getAudioSource()->setLooping(m_IsLooping);
 	return true;
@@ -75,12 +114,18 @@ JSON::json AudioComponent::getJSON() const
 	j["referenceDistance"] = m_ReferenceDistance;
 	j["maxDistance"] = m_MaxDistance;
 	j["volume"] = m_Volume;
+	j["bus"] = m_BusName;
 
 	return j;
 }
 
 void AudioComponent::update()
 {
+	if (!m_AudioSource)
+	{
+		return;
+	}
+
 	if (m_IsAttenuated)
 	{
 		getAudioSource()->setPosition(getTransformComponent()->getAbsoluteTransform().Translation());
@@ -99,6 +144,11 @@ bool AudioComponent::isLooping()
 
 void AudioComponent::setPlaying(bool enabled)
 {
+	if (!m_AudioSource)
+	{
+		return;
+	}
+
 	if (enabled)
 	{
 		getAudioSource()->play();
@@ -122,7 +172,10 @@ void AudioComponent::stop()
 void AudioComponent::setLooping(bool enabled)
 {
 	m_IsLooping = enabled;
-	m_AudioSource->setLooping(enabled);
+	if (m_AudioSource)
+	{
+		m_AudioSource->setLooping(enabled);
+	}
 }
 
 void AudioComponent::draw()
@@ -175,5 +228,20 @@ void AudioComponent::draw()
 	ImGui::DragFloat("Reference Distance", &m_ReferenceDistance, 1.0f, 0.0f, 100.0f);
 	ImGui::DragFloat("Rolloff Factor", &m_RolloffFactor, 1.0f, 0.0f, 100.0f);
 	ImGui::DragFloat("Max Distance", &m_MaxDistance, 1.0f, 0.0f, 100.0f);
-	ImGui::DragFloat("Volume", &m_Volume, 0.01f, 0.0f, 100.0f);
+	if (ImGui::DragFloat("Volume", &m_Volume, 0.01f, 0.0f, 100.0f))
+	{
+		setVolume(m_Volume);
+	}
+
+	if (ImGui::BeginCombo("Bus", m_BusName.c_str()))
+	{
+		for (const String& busName : AudioSystem::GetSingleton()->getBusNames())
+		{
+			if (ImGui::Selectable(busName.c_str()))
+			{
+				setBusName(busName);
+			}
+		}
+		ImGui::EndCombo();
+	}
 }

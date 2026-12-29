@@ -38,9 +38,9 @@ public:
 	/// Queue new buffers to the audio card if possible.
 	virtual void queueNewBuffers();
 
-	void play();
-	void pause();
-	void stop();
+	virtual void play();
+	virtual void pause();
+	virtual void stop();
 
 	bool isPlaying() const;
 	bool isPaused() const;
@@ -70,8 +70,6 @@ public:
 	StaticAudioSource(Ref<StaticAudioBuffer> audio);
 	~StaticAudioSource();
 
-	void unqueueBuffers();
-
 	float getDuration() const override;
 	float getElapsedTimeS();
 };
@@ -82,6 +80,8 @@ class StreamingAudioSource : public AudioSource
 	Ref<StreamingAudioBuffer> m_StreamingAudio;
 
 	bool m_IsLooping;
+	/// Set between play() and pause()/stop(), so that refilling buffers doesn't restart playback
+	bool m_IsPlayRequested = false;
 
 public:
 	StreamingAudioSource(Ref<StreamingAudioBuffer> audio);
@@ -90,7 +90,9 @@ public:
 	bool isLooping() const override;
 	void setLooping(bool enabled) override;
 	void queueNewBuffers() override;
-	void unqueueBuffers();
+	void play() override;
+	void pause() override;
+	void stop() override;
 
 	virtual float getDuration() const override;
 };
