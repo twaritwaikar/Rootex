@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "audio", "type": "sfx", "at": 0, "when": "good", "params": { "name": "perfect" } },
+    { "track": "audio", "type": "sfx", "at": 0, "when": "!good", "params": { "name": "ui_back" } }
+  ]
+}

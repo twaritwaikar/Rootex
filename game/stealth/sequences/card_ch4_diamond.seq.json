@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    {
+      "track": "card",
+      "type": "card",
+      "at": 0,
+      "hold": true,
+      "params": {
+        "title": "The Diamond",
+        "lines": [
+          "Balthazar's island. No one has left it in centuries.",
+          "His wardens are wizards like you, dreaming they are vampires.",
+          "Ysolde's charm keeps your head clear. Not for long.",
+          "Cross the hall. Let them sleep. Break the Diamond's hold."
+        ],
+        "objective": "Reach the Diamond in Balthazar's vault and break the hypnosis."
+      }
+    },
+    { "track": "card", "type": "card_hide", "at": 0, "params": {} }
+  ]
+}

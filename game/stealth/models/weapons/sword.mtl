@@ -1,0 +1,9 @@
+newmtl leather
+Kd 0.220 0.110 0.060
+d 1.0
+newmtl iron
+Kd 0.360 0.350 0.360
+d 1.0
+newmtl silver
+Kd 0.780 0.800 0.860
+d 1.0

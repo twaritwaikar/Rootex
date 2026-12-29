@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "markers": {
+    "accept": 8,
+    "ask": 5,
+    "deal": 6,
+    "honest": 2,
+    "proof": 4,
+    "raise": 3,
+    "refuse": 7,
+    "restraint": 1,
+    "start": 0
+  },
+  "clips": [
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "start",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "Off my table, past my apprentices, and not one scream. Give me a reason not to finish you.",
+        "choices": [
+          { "text": "\"If I were your enemy, I would have struck.\"", "next": "restraint" },
+          { "text": "\"I don't know what I am. Help me find out.\"", "next": "honest" }
+        ]
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "restraint",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "A vampire with manners. How suspicious. Words are cheap, fledgling. Show me.",
+        "next": "raise"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "honest",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "Honesty! I did not find that in your blood. But I cannot spare you on a feeling.",
+        "next": "raise"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "raise",
+      "hold": true,
+      "params": {
+        "speaker": "You",
+        "line": "She lifts her hand to kill. Yours rises on its own, and her lamp bends into your palm.",
+        "next": "proof"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "proof",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "Wizard light. No vampire can hold it. Oh, you poor thing... somebody has been inside your head.",
+        "next": "ask"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "ask",
+      "hold": true,
+      "params": { "speaker": "You", "line": "Then everyone I trained with...?", "next": "deal" }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "deal",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "Are wizards, asleep on their feet. So, a deal. I teach you what you are. You help me wake them.",
+        "choices": [
+          { "text": "\"Deal. Where do we begin?\"", "next": "accept" },
+          { "text": "\"And if I refuse?\"", "next": "refuse" }
+        ]
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "refuse",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "Then you go back to the one who did this, and forget you ever asked. Will you?",
+        "next": "accept"
+      }
+    },
+    {
+      "track": "dialogue",
+      "type": "say",
+      "at": "accept",
+      "hold": true,
+      "params": {
+        "speaker": "Ysolde",
+        "line": "Good. We begin where they trained you: Weak Island, or what is left of it."
+      }
+    }
+  ]
+}

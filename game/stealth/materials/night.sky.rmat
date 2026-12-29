@@ -1,3 +1,4 @@
 {
-    "sky": "game/stealth/textures/night.dds"
+    "sky": "game/stealth/textures/night.dds",
+    "shader": "game/stealth/shaders/night_sky_pixel_shader.hlsl"
 }

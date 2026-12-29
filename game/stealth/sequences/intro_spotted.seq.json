@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "ui", "type": "splash", "at": 0, "params": { "text": "$splash", "kind": "spotted" } },
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "alert" } },
+    { "track": "vfx", "type": "fx", "at": 0, "params": { "role": "hero", "name": "ambush", "height": 1 } },
+    { "track": "camera", "type": "shake", "at": 0, "params": { "amount": 0.6, "stop": 0 } }
+  ]
+}

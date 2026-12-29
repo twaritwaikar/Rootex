@@ -47,6 +47,11 @@ def img(src, x, y, w, h, color=None, cls="", ident=""):
         src, st, ' class="%s"' % cls if cls else "", ' id="%s"' % ident if ident else "")
 
 
+def tex(shard, x, y, w, h):
+    """The texture of a black shard, laid over it."""
+    return img(shard + "_tex", x, y, w, h, P["text"])
+
+
 def motif(x, y, w, h, color, ident=""):
     return '<div class="motif"%s style="left:%dpx;top:%dpx;width:%dpx;height:%dpx;image-color:%s;"></div>' % (
         ' id="%s"' % ident if ident else "", x, y, w, h, color)
@@ -93,11 +98,15 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #aplabel { left: 62px; top: 176px; font-size: 40px; color: @sand@; }
 
         /* command menu */
-        #menu { width: 640px; height: 560px; }
-        .item { display: none; width: 480px; height: 70px; left: 100px; transform-origin: 100% 50%; }
+        /* it bursts out of the fighter: battle/ui.lua places every piece on screen */
+        #menu { left: 0px; top: 0px; width: 0px; height: 0px; }
+        .item { display: none; width: 480px; height: 70px; left: 0px; top: 0px; transform-origin: 0% 50%; }
+        .link { display: none; left: 0px; top: 0px; width: 256px; height: 64px; transform-origin: 0% 50%; }
+        #mchain { left: 0px; top: 0px; width: 100px; height: 20px; overflow: hidden; transform-origin: 0% 50%; }
+        .orbit { display: none; left: 0px; top: 0px; width: 46px; height: 46px; }
         .label { left: 74px; top: 10px; font-size: 38px; }
         .cost { left: 340px; top: 20px; width: 100px; text-align: right; font-size: 22px; }
-        #desc { width: 500px; height: 92px; left: 96px; }
+        #desc { width: 500px; height: 92px; left: 0px; top: 0px; transform-origin: 0% 0%; }
         #desctext { left: 34px; top: 16px; width: 440px; font-size: 20px; line-height: 26px; }
         #marker { width: 80px; height: 80px; }
 
@@ -122,11 +131,11 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #turnsub { left: 66px; top: 96px; font-size: 18px; color: @text@; font-effect: outline(2px @shade@); }
         .layer { left: 0px; width: 1600px; text-align: center; }
         #s1, #s2, #s3 { top: 330px; font-size: 190px; }
-        #s1 { color: @slate@; }
+        #s1 { color: @steel@; }
         #s2 { color: @rose@; }
         #s3 { color: @text@; font-effect: outline(8px @shade@); }
         #r1, #r2, #r3 { top: 250px; font-size: 230px; }
-        #r1 { color: @slate@; }
+        #r1 { color: @steel@; }
         #r2 { color: @rose@; }
         #r3 { color: @text@; font-effect: outline(9px @shade@); }
         #rmotif.caught { decorator: image(img/motif_bars.png); }
@@ -148,9 +157,10 @@ def battle():
     a('<div id="enemies" class="group">')
     for i in (1, 2, 3):
         a('<div class="card" id="e%d">' % i)
-        a(img("jag", 14, 8, 540, 116, P["slate"], ident="e%dback" % i))
+        a(img("jag", 14, 8, 540, 116, P["steel"], ident="e%dback" % i))
         a(img("shard_l", 0, 0, 548, 112, cls="ink"))
-        a(motif(180, 8, 340, 96, P["slate"] + "55"))
+        a(tex("shard_l", 0, 0, 548, 112))
+        a(motif(180, 8, 340, 96, P["sand"] + "20"))
         a(img("diamond", 14, 14, 50, 50, P["rose"]))
         a(img("diamond", 27, 27, 24, 24, cls="ink"))
         a('<div class="t big ename" id="e%dname"></div><div class="t mono etag" id="e%dtag"></div>' % (i, i))
@@ -164,9 +174,10 @@ def battle():
     a('</div>')
 
     a('<div id="player" class="group">')
-    a(img("jag", 0, 30, 600, 210, P["slate"], ident="pback"))
+    a(img("jag", 0, 30, 600, 210, P["sand"], ident="pback"))
     a(img("shard", 8, 22, 580, 200, cls="ink"))
-    a(motif(230, 34, 320, 174, P["slate"] + "70"))
+    a(tex("shard", 8, 22, 580, 200))
+    a(motif(230, 34, 320, 174, P["sand"] + "24"))
     a('<div class="t mono" id="plevel">// OPERATOR</div><div class="t big" id="pname"></div>'
       '<div class="t big" id="php"></div><div class="t head" id="pmax"></div>')
     a('<div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>')
@@ -176,15 +187,20 @@ def battle():
     a('</div>')
 
     a('<div id="menu" class="group">')
-    a(img("arrow", 0, 0, 70, 70, P["amber"], ident="marker"))
+    for i in range(1, 8):
+        a(img("wedge", 0, 0, 256, 64, P["base"], cls="link", ident="lk%d" % i))
+    a('<div id="mchain"><img src="img/chain.png" style="left:0px;top:0px;width:420px;height:20px;image-color:%s;"/></div>' % P["sand"])
+    for i in range(1, 9):
+        a(img("diamond", 0, 0, 46, 46, P["sand"], cls="orbit", ident="o%d" % i))
     for i in range(1, 8):
         a('<div class="item" id="m%d">' % i)
         a(img("shard", 10, 8, 480, 70, P["shade"], ident="m%dshadow" % i))
         a(img("shard", 0, 0, 480, 70, P["base"], ident="m%dbg" % i))
-        a(img("diamond", 28, 17, 34, 34, P["slate"], ident="m%dico" % i))
+        a(tex("shard", 0, 0, 480, 70))
+        a(img("diamond", 28, 17, 34, 34, P["steel"], ident="m%dico" % i))
         a('<div class="t big label" id="m%dlabel"></div><div class="t mono cost" id="m%dcost"></div></div>' % (i, i))
     a('<div id="desc">%s%s<div id="desctext" class="head"></div></div>' % (
-        img("shard_l", 8, 6, 500, 90, P["slate"]), img("shard_l", 0, 0, 500, 90, cls="ink")))
+        img("shard_l", 8, 6, 500, 90, P["steel"]), img("shard_l", 0, 0, 500, 90, cls="ink") + tex("shard_l", 0, 0, 500, 90)))
     a('</div>')
 
     a('<div id="timing" class="group">')
@@ -202,30 +218,33 @@ def battle():
 
     a('<div id="turn" class="group">')
     a(img("shard", -30, 18, 660, 112, cls="ink"))
-    a(img("shard", -60, 4, 660, 100, P["slate"], ident="turnbg"))
-    a(img("hazard", 0, 124, 512, 16, P["sand"]))
+    a(tex("shard", -30, 18, 660, 112))
+    a(img("shard", -60, 4, 660, 100, P["steel"], ident="turnbg"))
+    a(img("chain", 0, 122, 512, 24, P["sand"]))
     a('<div class="t big" id="turnmain"></div><div class="t mono" id="turnsub"></div></div>')
 
     a('<div id="splash" class="group">')
     a(img("burst", 300, -50, 1000, 1000, P["text"] + "48", ident="sburst"))
     a(img("band", -300, 300, 2200, 300, cls="ink", ident="sband1"))
     a(img("band", -300, 330, 2200, 240, P["rose"], ident="sband2"))
+    a(img("tex_strip", -300, 390, 2200, 110, P["shade"] + "b0", ident="stex"))
     a(img("slash", -100, 540, 1800, 90, P["text"], ident="sslash"))
-    a(img("glitch", 200, 250, 500, 110, P["slate"], ident="sg1"))
+    a(img("glitch", 200, 250, 500, 110, P["steel"], ident="sg1"))
     a(img("glitch", 950, 550, 500, 110, P["amber"], ident="sg2"))
     a('<div class="t big layer" id="s1"></div><div class="t big layer" id="s2"></div>'
       '<div class="t big layer" id="s3"></div></div>')
 
     a('<div id="result" class="group">')
-    a(motif(-200, -60, 2000, 1000, P["slate"] + "58", ident="rmotif"))
+    a(motif(-200, -60, 2000, 1000, P["steel"] + "58", ident="rmotif"))
+    a(img("tex_panel", -200, -60, 2000, 1000, P["text"] + "c0"))
     a(img("burst", 250, -100, 1100, 1100, P["text"] + "12"))
-    a(img("band", -300, 200, 2200, 380, P["slate"], ident="rband1"))
+    a(img("band", -300, 200, 2200, 380, P["steel"], ident="rband1"))
     a(img("hazard", -100, 196, 1800, 26, P["amber"], ident="rhaz"))
     a('<div class="t big layer" id="r1"></div><div class="t big layer" id="r2"></div><div class="t big layer" id="r3"></div>')
     a('<div id="rsubbox">%s<div class="t head" id="rsub"></div></div></div>' % (
-        img("shard_l", 0, 0, 940, 74, cls="ink", ident="rsubbg")))
+        img("shard_l", 0, 0, 940, 74, cls="ink", ident="rsubbg") + tex("shard_l", 0, 0, 940, 74)))
 
-    for i, c in enumerate(("base", "rose", "base", "slate", "base"), 1):
+    for i, c in enumerate(("base", "rose", "base", "steel", "base"), 1):
         a('<img id="w%d" src="img/band.png" style="display:none;left:0px;top:0px;image-color:%s;"/>' % (i, P[c]))
     a('<div id="flash"></div>')
     a('</body>\n</rml>\n')
@@ -244,14 +263,18 @@ HUD = """<rml>
         img { display: block; position: absolute; }
         .motif { display: block; position: absolute; decorator: image(img/motif_ward.png); }
         .ink { image-color: @base@f2; }
-        .solid { background-color: @base@f4; }
+        .solid { background-color: @base@f6; }
+        .grain { display: block; position: absolute; left: 0px; top: 0px; width: 100%; height: 100%;
+            decorator: image(img/tex_panel.png); image-color: @text@; }
+        #objective, #hint { decorator: image(img/tex_strip.png); image-color: @text@; }
 
         /* the only idle motion: the two things waiting for the player */
         @keyframes breathe { from { opacity: 1; } to { opacity: 0.7; } }
 
         #topleft { position: absolute; left: 0px; top: 14px; width: 400px; height: 190px; }
-        #backmag { left: -20px; top: 12px; width: 390px; height: 168px; image-color: @slate@; transform: rotate(-3.5deg); }
-        #backink { left: -10px; top: 6px; width: 380px; height: 164px; transform: rotate(-3deg); }
+        #backmag { left: -20px; top: 12px; width: 390px; height: 168px; image-color: @steel@; transform: rotate(-3.5deg); }
+        #backink, #backtex { left: -10px; top: 6px; width: 380px; height: 164px; transform: rotate(-3deg); }
+        #backtex { image-color: @text@; }
         #meters { position: absolute; left: 32px; top: 14px; width: 300px; }
         #status { font-family: @font@; font-size: 46px; font-effect: outline(2px @shade@); line-height: 40px; }
         #alertlabel, #vislabel { font-family: @font@; font-size: 16px; line-height: 16px; color: @dim@; }
@@ -271,7 +294,7 @@ HUD = """<rml>
         #hint {
             position: absolute; left: 24px; bottom: 28px; max-width: 90%;
             padding: 8px 18px; font-family: @font@; font-size: 17px; color: @dim@;
-            border-left-width: 10px; border-left-color: @slate@;
+            border-left-width: 10px; border-left-color: @steel@;
         }
         body.battle #hint { left: 16px; }
 
@@ -284,16 +307,18 @@ HUD = """<rml>
 
         .panel {
             position: absolute; left: 18%; width: 56%; padding: 30px 4% 26px 4%;
-            border-left-width: 18px; border-left-color: @slate@;
+            border-left-width: 18px; border-left-color: @steel@;
             border-right-width: 8px; border-right-color: @rose@;
         }
         .panel p { position: relative; margin: 0px 0px 12px 0px; }
-        .panel .motif { left: 0px; top: 0px; width: 100%; height: 100%; image-color: @slate@60; }
-        .stripe { position: absolute; left: 0px; top: -16px; width: 100%; height: 14px; overflow: hidden; }
-        .stripe img { left: 0px; top: 0px; width: 512px; height: 14px; image-color: @sand@; }
+        .panel .motif { left: 0px; top: 0px; width: 100%; height: 100%; image-color: @sand@26; }
+        .chain { position: absolute; left: 0px; top: -14px; width: 100%; height: 26px;
+            decorator: image(img/chain.png); image-color: @steel@; }
+        #caught .chain { image-color: @rose@; }
+        #ending .chain { image-color: @sand@; }
         h1 {
             position: relative; font-family: @font@; font-size: 66px; margin-bottom: 14px;
-            font-effect: shadow(5px 4px @slate@);
+            font-effect: shadow(5px 4px @steel@);
         }
         .continue { position: relative; font-family: @font@; color: @amber@; font-size: 18px; }
 
@@ -310,6 +335,28 @@ HUD = """<rml>
             position: relative; margin: 6px 0px; padding: 7px 18px; font-size: 22px; color: @text@;
             background-color: @raise@; border-left-width: 8px; border-left-color: @amber@;
         }
+        #advance { right: 14px; bottom: 8px; width: 34px; height: 34px; image-color: @amber@;
+            animation: 0.8s sine-in-out infinite alternate nudge; }
+        @keyframes nudge { from { transform: translateY(-3px); } to { transform: translateY(2px); } }
+
+        /* the player's own lines: name plate on the right, in the calm accent */
+        #dialogue.hero { border-left-color: @sand@; border-right-color: @sand@; }
+        #dialogue.hero #speaker { left: auto; right: 22px; background-color: @sand@; color: @base@; }
+
+        /* GAME sets these on #dialogue when the text advances / somebody else starts talking */
+        @keyframes line-in { from { opacity: 0.1; transform: translateX(34px); } to { opacity: 1; transform: translateX(0px); } }
+        #dialogue.line-change #line { animation: 0.22s cubic-out line-in; }
+        @keyframes plate-left {
+            from { transform: translateX(-90px) rotate(-2deg) scale(1.45); background-color: @text@; }
+            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @rose@; } }
+        @keyframes plate-right {
+            from { transform: translateX(90px) rotate(-2deg) scale(1.45); background-color: @text@; }
+            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @sand@; } }
+        @keyframes chain-run { from { transform: translateX(-48px); image-color: @amber@; } to { transform: translateX(0px); image-color: @steel@; } }
+        #dialogue.speaker-change #speaker { animation: 0.34s back-out plate-left; }
+        #dialogue.hero.speaker-change #speaker { animation: 0.34s back-out plate-right; }
+        #dialogue.speaker-change #chain { animation: 0.4s cubic-out chain-run; }
+
         #caught { top: 32%; text-align: center; display: none; border-left-color: @rose@; transform: rotate(-1.5deg); }
         #caught h1 { font-size: 100px; color: @rose@; font-effect: shadow(6px 4px @shade@); }
         #caught .motif { decorator: image(img/motif_bars.png); image-color: @rose@30; }
@@ -324,6 +371,7 @@ HUD = """<rml>
     <div id="topleft">
         <img id="backmag" src="img/jag.png"/>
         <img id="backink" class="ink" src="img/shard_l.png"/>
+        <img id="backtex" src="img/shard_l_tex.png"/>
         <div id="meters">
             <div id="status">Hidden</div>
             <div id="vislabel">// VISIBILITY</div>
@@ -337,7 +385,8 @@ HUD = """<rml>
     <div id="prompt"></div>
     <div id="card" class="panel solid">
         <div class="motif"></div>
-        <div class="stripe"><img src="img/hazard.png"/></div>
+        <div class="grain"></div>
+        <div class="chain"></div>
         <h1 id="title"></h1>
         <p id="card1"></p>
         <p id="card2"></p>
@@ -347,21 +396,28 @@ HUD = """<rml>
     </div>
     <div id="dialogue" class="panel solid">
         <div class="motif"></div>
+        <div class="grain"></div>
+        <div class="chain" id="chain"></div>
         <div id="speaker"></div>
         <div id="line"></div>
         <div id="choice1" class="choice"></div>
         <div id="choice2" class="choice"></div>
         <div id="continue" class="continue"></div>
+        <img id="advance" src="img/shackle.png"/>
     </div>
     <div id="caught" class="panel solid">
+        <div class="chain"></div>
         <div class="motif"></div>
+        <div class="grain"></div>
         <h1>CAUGHT</h1>
         <p>The lantern found you. Try that again...</p>
     </div>
     <div id="ending" class="panel solid">
+        <div class="chain"></div>
         <div class="motif"></div>
-        <h1>THE END</h1>
-        <p>The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
+        <div class="grain"></div>
+        <h1 id="ending_title">THE END</h1>
+        <p id="ending_text">The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
         <p class="continue">Press Enter to play again from the first chapter</p>
     </div>
 </body>

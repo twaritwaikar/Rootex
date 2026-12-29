@@ -1,0 +1,12 @@
+newmtl obsidian
+Kd 0.070 0.050 0.110
+d 1.0
+newmtl iron
+Kd 0.360 0.350 0.360
+d 1.0
+newmtl violet
+Kd 0.660 0.300 1.000
+d 1.0
+newmtl silver
+Kd 0.780 0.800 0.860
+d 1.0

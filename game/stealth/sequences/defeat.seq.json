@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "sleep" } },
+    {
+      "track": "foe",
+      "type": "knockdown",
+      "at": 0,
+      "duration": 0.45,
+      "ease": "into",
+      "params": { "role": "foe" }
+    },
+    {
+      "track": "vfx",
+      "type": "fx",
+      "at": 0,
+      "params": { "role": "foe", "name": "sleep_z", "follow": 0.7, "height": 0.9 }
+    },
+    {
+      "track": "foe",
+      "type": "anim",
+      "at": 1.4,
+      "params": { "role": "foe", "clip": "sleep", "fade": 0.8, "loop": true, "onlyIfExists": true }
+    },
+    { "track": "time", "type": "slowmo", "at": 0, "params": { "scale": 0.3, "seconds": 0.9 } }
+  ]
+}

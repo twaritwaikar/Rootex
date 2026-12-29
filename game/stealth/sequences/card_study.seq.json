@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    {
+      "track": "card",
+      "type": "card",
+      "at": 0,
+      "hold": true,
+      "params": {
+        "title": "The Study",
+        "lines": [
+          "You wake on a cold table, in the tower of the wizard Ysolde.",
+          "Her experiments have told her enough. At dawn, she means to kill you.",
+          "Something in you insists you are not her enemy. Prove it to her face.",
+          "Pass her apprentices unseen and reach her in the north study."
+        ],
+        "objective": "Slip past the apprentices and reach Ysolde"
+      }
+    },
+    { "track": "card", "type": "card_hide", "at": 0, "params": {} }
+  ]
+}

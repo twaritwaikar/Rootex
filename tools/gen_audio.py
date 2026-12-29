@@ -196,21 +196,44 @@ def whoosh(seconds, points, peak=0.5, q=2.0):
     return [x * s * s for x, s in zip(n, shape)]
 
 
+# Menus and dialogue are iron: shackles, chain links and small plates
+IRON = ((1.0, 1.0), (1.47, 0.8), (2.09, 0.6), (2.56, 0.5), (3.41, 0.35), (4.73, 0.2))
+
+
+def clink(freq, decay, hit=0.5):
+    ring = chime(freq, decay + 0.02, IRON, decay)
+    return mix((ring, 0.5), (burst(0.012, "high", 3500, 0.01), hit))
+
+
+def rattle(count, spread, low, high, decay):
+    """Loose links knocking together."""
+    return mix(*[(clink(rng.uniform(low, high), decay, 0.3), rng.uniform(0.35, 0.9), i * spread / count + rng.uniform(0, 0.008))
+                 for i in range(count)])
+
+
 def fx_ui_move():
-    return stereo(mix((env(osc((1500, 1900), 0.05, "triangle"), 0.002, 0.04), 0.8),
-                      (burst(0.015, "high", 3000, 0.012), 0.25)), 0.05, tail=0.05)
+    return stereo(clink(2100, 0.05, 0.6), 0.05, tail=0.05)
 
 
 def fx_ui_select():
-    a = env(osc(note(81), 0.09, "square"), 0.001, 0.09)
-    b = env(osc(note(88), 0.22, "square"), 0.001, 0.2)
-    body = filt(mix((a, 0.6), (b, 0.6, 0.045)), "low", 5200)
-    return stereo(mix((body, 1), (burst(0.03, "high", 4000, 0.02), 0.5), (thump(220, 110, 0.08, 0.07), 0.6)), 0.15)
+    return stereo(mix((clink(820, 0.22), 1), (clink(1230, 0.16), 0.6, 0.035), (thump(180, 90, 0.08, 0.07), 0.7)), 0.16)
 
 
 def fx_ui_back():
-    a = env(osc((note(79), note(67)), 0.14, "triangle"), 0.002, 0.13)
-    return stereo(mix((a, 0.9), (burst(0.02, "band", 1500, 0.02), 0.4)), 0.08, tail=0.1)
+    return stereo(mix((clink(980, 0.1), 0.8), (clink(620, 0.14), 0.8, 0.05)), 0.1, tail=0.1)
+
+
+def fx_dialogue_next():
+    return stereo(mix((clink(1650, 0.07, 0.7), 0.8), (clink(2350, 0.05, 0.4), 0.5, 0.028)), 0.08, tail=0.08)
+
+
+def fx_dialogue_tick():
+    return stereo(mix((clink(3100, 0.022, 0.5), 0.5), (thump(420, 260, 0.02, 0.018), 0.5)), 0.03, tail=0.03)
+
+
+def fx_dialogue_speaker():
+    return stereo(mix((rattle(7, 0.2, 900, 2600, 0.07), 0.8), (clink(540, 0.3), 0.9, 0.19),
+                      (thump(150, 70, 0.1, 0.09), 0.6, 0.19)), 0.18, tail=0.25)
 
 
 def fx_swing(v):
@@ -372,6 +395,7 @@ def fx_defeat():
 # name -> (builder, variants, peak in dBFS)
 EFFECTS = {
     "ui_move": (fx_ui_move, 1, -9), "ui_select": (fx_ui_select, 1, -4), "ui_back": (fx_ui_back, 1, -7),
+    "dialogue_tick": (fx_dialogue_tick, 1, -16), "dialogue_next": (fx_dialogue_next, 1, -9), "dialogue_speaker": (fx_dialogue_speaker, 1, -6),
     "swing": (fx_swing, 3, -5), "hit_light": (fx_hit_light, 3, -2.5), "hit_heavy": (fx_hit_heavy, 2, -1.5),
     "crit": (fx_crit, 1, -1), "break": (fx_break, 1, -1), "parry": (fx_parry, 1, -2), "dodge": (fx_dodge, 1, -5),
     "perfect": (fx_perfect, 1, -4), "hurt": (fx_hurt, 1, -2), "spell": (fx_spell, 1, -3), "snuff": (fx_snuff, 1, -3),

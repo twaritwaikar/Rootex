@@ -209,7 +209,6 @@ function Wardens.putToSleep(warden)
 		Anim.loop(warden.model, "idle", 0.1)
 		warden.model.animatedModel:stop()
 	end
-	warden.lantern.spotLight:setDiffuseIntensity(0)
 	place(warden)
 end
 
@@ -218,9 +217,6 @@ function Wardens.setStage(list, fighting)
 	for _, warden in ipairs(list) do
 		local shown = fighting == nil or warden == fighting
 		warden.model.animatedModel:setVisible(shown)
-		if not warden.asleep then
-			warden.lantern.spotLight:setDiffuseIntensity((fighting == nil and 5.0) or (warden == fighting and 1.5) or 0)
-		end
 	end
 end
 
@@ -234,7 +230,6 @@ end
 function Wardens.hide(list)
 	for _, warden in ipairs(list) do
 		warden.model.animatedModel:setVisible(false)
-		warden.lantern.spotLight:setDiffuseIntensity(0)
 	end
 end
 

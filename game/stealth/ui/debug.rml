@@ -1,0 +1,62 @@
+<rml>
+<head>
+    <title>Debug panel</title>
+    <script>
+        rmlui:LoadFontFace("game/stealth/ui/fonts/Teko-SemiBold.ttf")
+    </script>
+    <style>
+        body { font-family: Teko Light; font-size: 28px; color: #e6dfd0; width: 100%; height: 100%; }
+        div { display: block; }
+        span { display: inline-block; }
+
+        #panel {
+            display: none; position: absolute; width: 920px; height: 620px; transform-origin: 50% 50%;
+            background-color: #12131ff0; border-left-width: 14px; border-left-color: #7d86b8;
+        }
+        #title { position: absolute; left: 24px; top: 10px; font-size: 48px; color: #ffb02e; }
+        #keys { position: absolute; right: 22px; top: 22px; font-size: 22px; color: #9a9bb3; }
+        #left { position: absolute; left: 20px; top: 70px; width: 490px; }
+        #right { position: absolute; left: 540px; top: 70px; width: 360px; }
+        #status { position: absolute; left: 24px; bottom: 6px; width: 880px; font-size: 24px; color: #c9a97a; }
+        .head { font-size: 24px; color: #9a9bb3; margin-bottom: 2px; }
+
+        .row { height: 38px; line-height: 38px; padding-left: 8px; white-space: nowrap; }
+        .label { width: 270px; }
+        .value { width: 100px; text-align: center; }
+        .value.wide { width: 180px; }
+        .value.changed { color: #ffb02e; }
+        button {
+            display: inline-block; width: 40px; height: 32px; line-height: 32px; text-align: center;
+            background-color: #282c47; cursor: pointer;
+        }
+        button:hover { background-color: #7d86b8; }
+
+        .action {
+            height: 36px; line-height: 36px; margin-bottom: 3px; padding-left: 14px; background-color: #282c47;
+            cursor: pointer;
+        }
+        .action.chapter { display: inline-block; width: 74px; margin-right: 6px; padding-left: 8px; font-size: 23px; }
+        .row.selected { background-color: #3a3f66; }
+        .action.selected { background-color: #ff4d6d; color: #12131f; }
+        .action:hover { background-color: #7d86b8; }
+
+        #marks { position: absolute; left: 0px; top: 0px; width: 100%; height: 100%; }
+        .mark {
+            display: none; position: absolute; white-space: nowrap; font-size: 22px; color: #72ff8c;
+            font-effect: outline(2px #0b0c16);
+        }
+        .mark.boss { color: #ff4d6d; font-size: 30px; }
+    </style>
+</head>
+
+<body id="debug-panel">
+    <div id="marks"></div>
+    <div id="panel">
+        <div id="title">// DEBUG</div>
+        <div id="keys">F1 or ` closes - arrows or WASD - Enter</div>
+        <div id="left"></div>
+        <div id="right"></div>
+        <div id="status"></div>
+    </div>
+</body>
+</rml>

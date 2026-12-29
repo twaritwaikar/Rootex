@@ -1,0 +1,17 @@
+{
+    "color": {
+        "r": 0.744,
+        "g": 0.54,
+        "b": 0.48,
+        "a": 1.0
+    },
+    "isLit": 1,
+    "diffuse": "game/stealth/textures/surfaces/coping_albedo.png",
+    "normal": "game/stealth/textures/surfaces/coping_normal.png",
+    "specular": "game/stealth/textures/surfaces/coping_spec.png",
+    "hasNormal": 1,
+    "specIntensity": 0.25,
+    "specPower": 40.0,
+    "tiling": 0.8,
+    "wetness": 0.0
+}

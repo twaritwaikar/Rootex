@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "ui", "type": "splash", "at": 0, "params": { "text": "$splash", "kind": "parry" } },
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "parry" } },
+    { "track": "vfx", "type": "clash", "at": 0, "params": { "name": "parry_spark", "height": 1.25 } },
+    { "track": "foe", "type": "shudder", "at": 0, "params": { "role": "foe", "amount": 0.8 } },
+    {
+      "track": "foe lean",
+      "type": "lean",
+      "at": 0,
+      "duration": 0.35,
+      "params": { "role": "foe", "angle": 0.45 }
+    },
+    { "track": "camera", "type": "roll", "at": 0, "params": { "value": 0.04 } }
+  ]
+}

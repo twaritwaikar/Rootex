@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "audio", "type": "music", "at": 0, "params": { "name": "none" } },
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "defeat" } },
+    {
+      "track": "hero",
+      "type": "knockdown",
+      "at": 0,
+      "duration": 0.45,
+      "ease": "into",
+      "params": { "role": "hero" }
+    },
+    { "track": "camera", "type": "shot", "at": 0, "params": { "name": "wide", "speed": 2 } },
+    { "track": "time", "type": "slowmo", "at": 0, "params": { "scale": 0.35, "seconds": 1 } },
+    { "track": "ui", "type": "result", "at": 0.6, "params": { "kind": "defeat" } }
+  ]
+}

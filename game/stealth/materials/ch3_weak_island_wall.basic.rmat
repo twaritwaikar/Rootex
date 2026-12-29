@@ -1,11 +1,17 @@
 {
     "color": {
-        "r": 0.34,
-        "g": 0.28,
-        "b": 0.27,
+        "r": 0.55,
+        "g": 0.44,
+        "b": 0.44,
         "a": 1.0
     },
     "isLit": 1,
-    "specIntensity": 0.08,
-    "specPower": 30.0
+    "diffuse": "game/stealth/textures/surfaces/rubble_albedo.png",
+    "normal": "game/stealth/textures/surfaces/rubble_normal.png",
+    "specular": "game/stealth/textures/surfaces/rubble_spec.png",
+    "hasNormal": 1,
+    "specIntensity": 0.15,
+    "specPower": 40.0,
+    "tiling": 0.4,
+    "wetness": 0.0
 }

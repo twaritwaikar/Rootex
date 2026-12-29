@@ -3,7 +3,8 @@
 local Modules = {}
 
 local METHODS = {
-	ui = { "show", "setCombatants", "menu", "timing", "damage", "splash", "turn", "result", "update" },
+	ui = { "show", "setCombatants", "menu", "timing", "damage", "splash", "turn", "result", "update",
+		"typing", "finishTyping" },
 	sfx = { "play", "music", "update", "footsteps" },
 	fx = { "play", "update", "stop", "clear", "screen" },
 }

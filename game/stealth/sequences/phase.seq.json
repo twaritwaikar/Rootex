@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "markers": {},
+  "clips": [
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "alert" } },
+    {
+      "track": "foe",
+      "type": "getup",
+      "at": 0,
+      "duration": 0.6,
+      "ease": "smooth",
+      "params": { "role": "foe" }
+    },
+    {
+      "track": "vfx",
+      "type": "fx",
+      "at": 0,
+      "params": { "role": "foe", "name": "aura", "color": [ 1, 0.1, 0.1 ], "height": 0.2, "scale": 1.6 }
+    },
+    { "track": "vfx", "type": "fx", "at": 0, "params": { "role": "foe", "name": "eclipse", "height": 2 } },
+    { "track": "camera", "type": "shot", "at": 0, "params": { "name": "$camera", "speed": 6 } },
+    { "track": "time", "type": "slowmo", "at": 0, "params": { "scale": 0.4, "seconds": 0.8 } }
+  ]
+}
