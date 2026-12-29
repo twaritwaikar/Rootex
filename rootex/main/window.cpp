@@ -33,7 +33,72 @@ std::optional<int> Window::processMessages()
 		TranslateMessage(&msg);
 		DispatchMessage(&msg);
 	}
+
+	// Latched once per frame so that every read within a frame agrees
+	s_MouseDelta = s_PendingMouseDelta;
+	s_PendingMouseDelta = Vector2();
+	UpdateMouseCapture();
+
 	return {};
+}
+
+void Window::SetMouseCaptured(bool enabled)
+{
+	s_IsMouseCaptureRequested = enabled;
+	UpdateMouseCapture();
+}
+
+void Window::UpdateMouseCapture()
+{
+	if (!s_IsMouseCaptureRequested || GetForegroundWindow() != s_CaptureWindow || IsIconic(s_CaptureWindow))
+	{
+		ReleaseMouse();
+		return;
+	}
+
+	if (!s_IsMouseCaptured)
+	{
+		s_IsMouseCaptured = true;
+		s_PendingMouseDelta = Vector2();
+		s_MouseDelta = Vector2();
+		ShowCursor(FALSE);
+	}
+
+	// Redone every time as the window may have moved or been resized
+	RECT clientRect;
+	GetClientRect(s_CaptureWindow, &clientRect);
+	POINT centre = { (clientRect.left + clientRect.right) / 2, (clientRect.top + clientRect.bottom) / 2 };
+	ClientToScreen(s_CaptureWindow, &centre);
+	RECT clip = { centre.x, centre.y, centre.x + 1, centre.y + 1 };
+	SetCursorPos(centre.x, centre.y);
+	ClipCursor(&clip);
+}
+
+void Window::ReleaseMouse()
+{
+	// ShowCursor is a counter, so only undo a hide which actually happened
+	if (s_IsMouseCaptured)
+	{
+		s_IsMouseCaptured = false;
+		ClipCursor(nullptr);
+		ShowCursor(TRUE);
+	}
+}
+
+void Window::AccumulateRawMouseInput(LPARAM lParam)
+{
+	RAWINPUT input;
+	UINT size = sizeof(input);
+	if (GetRawInputData((HRAWINPUT)lParam, RID_INPUT, &input, &size, sizeof(RAWINPUTHEADER)) == (UINT)-1)
+	{
+		return;
+	}
+
+	if (input.header.dwType == RIM_TYPEMOUSE && !(input.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE))
+	{
+		s_PendingMouseDelta.x += input.data.mouse.lLastX;
+		s_PendingMouseDelta.y += input.data.mouse.lLastY;
+	}
 }
 
 void Window::applyDefaultViewport()
@@ -143,6 +208,21 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 		}
 	}
 	break;
+	case WM_INPUT:
+		if (s_IsMouseCaptured)
+		{
+			AccumulateRawMouseInput(lParam);
+		}
+		break;
+	case WM_KILLFOCUS:
+		ReleaseMouse();
+		break;
+	case WM_ACTIVATE:
+		if (LOWORD(wParam) == WA_INACTIVE)
+		{
+			ReleaseMouse();
+		}
+		break;
 	}
 
 	InputInterface::GetSingleton()->processWindowsEvent(msg, wParam, lParam);
@@ -192,6 +272,15 @@ Window::Window(int xOffset, int yOffset, int width, int height, const String& ti
 	    nullptr,
 	    hInstance,
 	    nullptr);
+
+	s_CaptureWindow = m_WindowHandle;
+
+	// Generic desktop mouse, delivered as WM_INPUT to whichever window has focus
+	RAWINPUTDEVICE rawMouse = { 0x01, 0x02, 0, nullptr };
+	if (!RegisterRawInputDevices(&rawMouse, 1, sizeof(rawMouse)))
+	{
+		WARN("Could not register raw mouse input");
+	}
 
 	RECT clientRect;
 	GetClientRect(m_WindowHandle, &clientRect);

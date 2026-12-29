@@ -11,6 +11,17 @@ class Window
 {
 	EventBinder<Window> m_Binder;
 
+	// Static because WindowsProc is, and messages arrive before the instance is reachable
+	static inline HWND s_CaptureWindow = nullptr;
+	static inline bool s_IsMouseCaptureRequested = false;
+	static inline bool s_IsMouseCaptured = false;
+	static inline Vector2 s_PendingMouseDelta;
+	static inline Vector2 s_MouseDelta;
+
+	static void UpdateMouseCapture();
+	static void ReleaseMouse();
+	static void AccumulateRawMouseInput(LPARAM lParam);
+
 protected:
 	int m_Width;
 	int m_Height;
@@ -33,6 +44,12 @@ public:
 	Window(const Window&) = delete;
 	Window& operator=(const Window&) = delete;
 	~Window() = default;
+
+	/// Hide the cursor and lock it to the client area centre while the window is in the foreground.
+	static void SetMouseCaptured(bool enabled);
+	static bool IsMouseCaptured() { return s_IsMouseCaptured; }
+	/// Raw mouse movement of the current frame, zero when the mouse is not captured.
+	static Vector2 GetMouseDelta() { return s_IsMouseCaptured ? s_MouseDelta : Vector2(); }
 
 	void show();
 	std::optional<int> processMessages();

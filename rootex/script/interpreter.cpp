@@ -59,6 +59,8 @@
 #include "core/resource_files/text_resource_file.h"
 #include "core/resource_files/particle_effect_resource_file.h"
 #include "event_manager.h"
+#include "core/physics/bullet_conversions.h"
+#include "main/window.h"
 
 extern "C" int luaopen_lpeg(lua_State* L);
 
@@ -250,6 +252,56 @@ void LuaInterpreter::registerTypes()
 		inputManager["GetFloatDelta"] = &InputManager::GetFloatDelta;
 		inputManager["Unmap"] = &InputManager::Unmap;
 		inputManager["GetMousePosition"] = &InputManager::GetMousePosition;
+	}
+	{
+		rootex["SetMouseCaptured"] = &Window::SetMouseCaptured;
+		rootex["IsMouseCaptured"] = &Window::IsMouseCaptured;
+		rootex["GetMouseDelta"] = &Window::GetMouseDelta;
+	}
+	{
+		rootex["Raycast"] = [](const Vector3& from, const Vector3& to, sol::optional<Scene*> ignoreScene, sol::this_state state) -> sol::object {
+			if (from == to)
+			{
+				return sol::lua_nil;
+			}
+
+			auto hits = PhysicsSystem::GetSingleton()->reportAllRayHits(VecTobtVector3(from), VecTobtVector3(to));
+
+			Scene* closestScene = nullptr;
+			Vector3 closestPoint;
+			float closestFraction = 2.0f;
+			for (int i = 0; i < hits.m_collisionObjects.size(); i++)
+			{
+				const btCollisionObject* object = hits.m_collisionObjects[i];
+				CollisionComponent* collider = (CollisionComponent*)object->getUserPointer();
+				// Triggers are the objects without contact response
+				if (!collider || !object->hasContactResponse() || hits.m_hitFractions[i] >= closestFraction)
+				{
+					continue;
+				}
+
+				Scene* scene = collider->getOwner().getScene();
+				if (ignoreScene && scene == *ignoreScene)
+				{
+					continue;
+				}
+
+				closestScene = scene;
+				closestPoint = BtVector3ToVec(hits.m_hitPointWorld[i]);
+				closestFraction = hits.m_hitFractions[i];
+			}
+
+			if (!closestScene)
+			{
+				return sol::lua_nil;
+			}
+
+			sol::table result = sol::state_view(state).create_table();
+			result["point"] = closestPoint;
+			result["distance"] = Vector3::Distance(from, closestPoint);
+			result["scene"] = closestScene;
+			return result;
+		};
 	}
 	{
 		sol::usertype<ResourceLoader> resourceLoader = rootex.new_usertype<ResourceLoader>("ResourceLoader");
@@ -509,7 +561,7 @@ void LuaInterpreter::registerTypes()
 		    sol::base_classes, sol::bases<Component>(),
 		    "position", sol::property(&TransformComponent::getPosition, &TransformComponent::setPosition),
 		    "scale", sol::property(&TransformComponent::getScale, &TransformComponent::setScale),
-		    "rotation", sol::property(&TransformComponent::getRotation, &TransformComponent::setRotation),
+		    "rotation", sol::property(&TransformComponent::getRotation, &TransformComponent::setRotationQuaternion),
 		    "localTransform", sol::property(&TransformComponent::getLocalTransform, &TransformComponent::setLocalTransform),
 		    "absoluteTransform", sol::property(&TransformComponent::getAbsoluteTransform, &TransformComponent::setAbsoluteTransform));
 

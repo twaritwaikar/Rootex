@@ -126,7 +126,7 @@ void AnimatedModelComponent::update(float deltaMilliseconds)
 	m_RemainingTransitionTime -= deltaMilliseconds * MS_TO_S;
 	m_RemainingTransitionTime = std::max(m_RemainingTransitionTime, 0.0f);
 
-	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_CurrentAnimationName, m_CurrentTimePosition, std::max(0.2f, 1.0f - m_RemainingTransitionTime / m_TransitionTime), m_RootExclusion);
+	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_CurrentAnimationName, m_CurrentTimePosition, m_TransitionTime > 0.0f ? std::max(0.2f, 1.0f - m_RemainingTransitionTime / m_TransitionTime) : 1.0f, m_RootExclusion);
 }
 
 void AnimatedModelComponent::setPlaying(bool enabled)
@@ -158,6 +158,11 @@ void AnimatedModelComponent::swapAnimation(const String& name)
 
 void AnimatedModelComponent::transition(const String& name, float transitionTime)
 {
+	// Scripts may call this every frame, which must not hold the animation at its first frame
+	if (name == m_CurrentAnimationName && !hasEnded())
+	{
+		return;
+	}
 	swapTransition(name, transitionTime);
 	m_CurrentTimePosition = 0.0f;
 }

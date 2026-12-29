@@ -17,6 +17,7 @@ Any user coming from ECS based game engines should be able to pick up the interf
 	editor_layout
 	using_TransformAnimationComponent
 	using_audio_buses
+	third_person_scripting
 	graphics_tutorial
 	making_HUD_using_ui-component
 	effects_using_ParticleEffectComponent
