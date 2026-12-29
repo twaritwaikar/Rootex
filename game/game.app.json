@@ -8,7 +8,7 @@
         "title": "Rootex Splash",
         "width": 400
     },
-    "startScene": "game/stealth/scenes/raid.scene.json",
+    "startScene": "game/stealth/scenes/opening.scene.json",
     "systems": {
         "AudioSystem": {},
         "DebugSystem": {
