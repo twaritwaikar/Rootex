@@ -1,8 +1,8 @@
 {
     "color": {
-        "r": 0.55,
-        "g": 0.44,
-        "b": 0.44,
+        "r": 0.9,
+        "g": 0.76,
+        "b": 0.76,
         "a": 1.0
     },
     "isLit": 1,
@@ -10,8 +10,8 @@
     "normal": "game/stealth/textures/surfaces/rubble_normal.png",
     "specular": "game/stealth/textures/surfaces/rubble_spec.png",
     "hasNormal": 1,
-    "specIntensity": 0.15,
+    "specIntensity": 0.1,
     "specPower": 40.0,
-    "tiling": 0.4,
+    "tiling": 0.34,
     "wetness": 0.0
 }

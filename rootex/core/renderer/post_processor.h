@@ -54,6 +54,12 @@ struct PostProcessingDetails
 	float gradeCombat = 0.0f;
 	float gradeImpact = 0.0f;
 	float gradeGrain = 0.0f;
+	/// Strength of the stylisation in the custom post processing shaders, 0 to 1
+	float gradeStylise = 0.0f;
+	/// Mirrors the scene in the floor plane y = 0 for wet surfaces
+	bool isPlanarReflections = false;
+	/// Shadow maps for the static lamps nearest the camera
+	bool isLampShadows = false;
 };
 
 class PostProcess

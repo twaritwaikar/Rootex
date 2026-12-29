@@ -146,6 +146,12 @@ public:
 	void setTemporaryUIRS();
 	void setTemporaryUIScissoredRS();
 
+	/// Value written to the stencil by what is drawn from now on
+	void setStencilRef(UINT ref)
+	{
+		m_StencilRef = ref;
+		enableDSS();
+	}
 	void setDSS();
 
 	void setScissorRectangle(int x, int y, int width, int height);

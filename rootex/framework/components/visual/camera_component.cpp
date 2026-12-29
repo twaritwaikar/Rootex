@@ -18,6 +18,9 @@ void to_json(JSON::json& j, const PostProcessingDetails& p)
 	j["isToneMap"] = p.isToneMap;
 	j["isFXAA"] = p.isFXAA;
 	j["gradeStyle"] = p.gradeStyle;
+	j["gradeStylise"] = p.gradeStylise;
+	j["isPlanarReflections"] = p.isPlanarReflections;
+	j["isLampShadows"] = p.isLampShadows;
 	j["gradeCombat"] = p.gradeCombat;
 	j["gradeImpact"] = p.gradeImpact;
 	j["gradeGrain"] = p.gradeGrain;
@@ -101,6 +104,9 @@ void from_json(const JSON::json& j, PostProcessingDetails& p)
 	}
 	p.gradeStyle = j.value("gradeStyle", 0.0f);
 	p.gradeCombat = j.value("gradeCombat", 0.0f);
+	p.gradeStylise = j.value("gradeStylise", 0.0f);
+	p.isPlanarReflections = j.value("isPlanarReflections", false);
+	p.isLampShadows = j.value("isLampShadows", false);
 	p.gradeImpact = j.value("gradeImpact", 0.0f);
 	p.gradeGrain = j.value("gradeGrain", 0.0f);
 	p.godRaysNumSamples = j.value("godRaysNumSamples", 100);

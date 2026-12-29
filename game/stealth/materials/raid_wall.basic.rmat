@@ -1,8 +1,8 @@
 {
     "color": {
-        "r": 0.54,
-        "g": 0.52,
-        "b": 0.62,
+        "r": 0.86,
+        "g": 0.82,
+        "b": 0.88,
         "a": 1.0
     },
     "isLit": 1,
@@ -10,8 +10,8 @@
     "normal": "game/stealth/textures/surfaces/ashlar_normal.png",
     "specular": "game/stealth/textures/surfaces/ashlar_spec.png",
     "hasNormal": 1,
-    "specIntensity": 0.2,
+    "specIntensity": 0.15,
     "specPower": 40.0,
-    "tiling": 0.4,
+    "tiling": 0.34,
     "wetness": 0.0
 }

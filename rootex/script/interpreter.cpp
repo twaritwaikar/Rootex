@@ -888,6 +888,9 @@ void LuaInterpreter::registerTypes()
 			number("gradeCombat", p.gradeCombat);
 			number("gradeImpact", p.gradeImpact);
 			number("gradeGrain", p.gradeGrain);
+			number("gradeStylise", p.gradeStylise);
+			flag("isPlanarReflections", p.isPlanarReflections);
+			flag("isLampShadows", p.isLampShadows);
 			camera.setPostProcessingDetails(p);
 		};
 	}

@@ -1,8 +1,8 @@
 {
     "color": {
-        "r": 0.9,
+        "r": 0.95,
         "g": 0.95,
-        "b": 1.1,
+        "b": 1.0,
         "a": 1.0
     },
     "isLit": 1,
@@ -10,7 +10,7 @@
     "normal": "game/stealth/textures/surfaces/hedge_normal.png",
     "specular": "game/stealth/textures/surfaces/hedge_spec.png",
     "hasNormal": 1,
-    "specIntensity": 0.3,
+    "specIntensity": 0.15,
     "specPower": 40.0,
     "tiling": 0.6,
     "wetness": 0.0

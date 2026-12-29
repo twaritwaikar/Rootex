@@ -6,6 +6,7 @@
 #include "components/visual/effect/decal_component.h"
 #include "components/visual/model/grid_model_component.h"
 #include "components/visual/effect/cpu_particles_component.h"
+#include "components/visual/light/static_point_light_component.h"
 #include "renderer/shaders/register_locations_vertex_shader.h"
 #include "renderer/shaders/register_locations_pixel_shader.h"
 #include "light_system.h"
@@ -16,6 +17,18 @@
 
 #define LINE_MAX_VERTEX_COUNT 1000
 #define LINE_VERTEX_COUNT 2
+
+/// Matches the WorldFx cbuffer of basic_pixel_shader.hlsl
+struct WorldFxPSCB
+{
+	Matrix lampViewProj[LampShadowMaps::COUNT];
+	int lampIndex[LampShadowMaps::COUNT] = { -1, -1, -1, -1 };
+	float lampStrength[LampShadowMaps::COUNT] = {};
+	float inverseWidth = 0.0f;
+	float inverseHeight = 0.0f;
+	float reflection = 0.0f;
+	float lampTexelSize = 1.0f / LampShadowMaps::RESOLUTION;
+};
 
 RenderSystem* RenderSystem::GetSingleton()
 {
@@ -50,6 +63,9 @@ RenderSystem::RenderSystem()
 	m_ShadowPerFrameVSCB = RenderingDevice::GetSingleton()->createBuffer(PerFrameVSCB(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 	m_ShadowPerCameraVSCB = RenderingDevice::GetSingleton()->createBuffer(Matrix(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 	m_ShadowPSCB = RenderingDevice::GetSingleton()->createBuffer(ShadowPSCB(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
+	m_LampShadows.reset(new LampShadowMaps());
+	m_Reflection.reset(new PlanarReflection());
+	m_WorldFxPSCB = RenderingDevice::GetSingleton()->createBuffer(WorldFxPSCB(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 }
 
 void RenderSystem::recoverLostDevice()
@@ -148,6 +164,7 @@ void RenderSystem::renderPassRender(float deltaMilliseconds, RenderPass renderPa
 		}
 	}
 
+	RenderingDevice::GetSingleton()->setStencilRef(2);
 	for (auto& mc : ECSFactory::GetAllAnimatedModelComponent())
 	{
 		if (mc.getRenderPass() & (unsigned int)renderPass)
@@ -161,6 +178,7 @@ void RenderSystem::renderPassRender(float deltaMilliseconds, RenderPass renderPa
 			mc.postRender();
 		}
 	}
+	RenderingDevice::GetSingleton()->setStencilRef(1);
 }
 
 void RenderSystem::renderShadowPass(float deltaMilliseconds, const DirectionalShadow& shadow)
@@ -173,11 +191,30 @@ void RenderSystem::renderShadowPass(float deltaMilliseconds, const DirectionalSh
 	RenderingDevice::GetSingleton()->editBuffer(shadow.projection.Transpose(), m_ShadowPerCameraVSCB.Get());
 	RenderingDevice::GetSingleton()->setVSCB(PER_CAMERA_CHANGE_VS_CPP, 1, m_ShadowPerCameraVSCB.GetAddressOf());
 
+	renderDepthCasters(deltaMilliseconds, nullptr);
+
+	m_ShadowMap->end();
+	// The per frame buffer is rebound every frame, but this one only on camera changes
+	setPerCameraVSCBs();
+	m_Renderer->resetCurrentShader();
+}
+
+void RenderSystem::renderDepthCasters(float deltaMilliseconds, const Vector3* skipAround)
+{
 	// No frustum culling here: objects out of view can cast shadows into it
 	for (auto& mc : ECSFactory::GetAllModelComponent())
 	{
 		if ((mc.getRenderPass() & (unsigned int)RenderPass::Basic) && mc.isVisible() && mc.getCastShadows())
 		{
+			if (skipAround)
+			{
+				// The lamp's own post would black out the ground under it
+				const Vector3 position = mc.getTransformComponent()->getAbsolutePosition();
+				if (Vector2(position.x - skipAround->x, position.z - skipAround->z).LengthSquared() < 0.09f)
+				{
+					continue;
+				}
+			}
 			mc.preRender(deltaMilliseconds);
 			Vector3 viewDistance = mc.getTransformComponent()->getAbsolutePosition() - m_Camera->getAbsolutePosition();
 			mc.renderDepth(viewDistance.Length());
@@ -195,11 +232,121 @@ void RenderSystem::renderShadowPass(float deltaMilliseconds, const DirectionalSh
 			mc.postRender();
 		}
 	}
+}
 
-	m_ShadowMap->end();
-	// The per frame buffer is rebound every frame, but this one only on camera changes
-	setPerCameraVSCBs();
-	m_Renderer->resetCurrentShader();
+void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float fogEnd)
+{
+	ID3D11DeviceContext* context = RenderingDevice::GetSingleton()->getContext();
+	ID3D11ShaderResourceView* none[2] = {};
+	context->PSSetShaderResources(LAMP_SHADOW_TEXTURE_PS_CPP, 2, none);
+
+	const PostProcessingDetails details = m_Camera->getPostProcessingDetails();
+	WorldFxPSCB worldFx;
+
+	UINT viewportCount = 1;
+	D3D11_VIEWPORT viewport;
+	context->RSGetViewports(&viewportCount, &viewport);
+
+	if (details.isLampShadows)
+	{
+		// The lamps nearest to a point a few steps ahead of the camera, where the player stands
+		const Matrix cameraWorld = m_Camera->getViewMatrix().Invert();
+		const Vector3 focus = cameraWorld.Translation() + cameraWorld.Forward() * 5.0f;
+
+		struct Lamp
+		{
+			float distance;
+			int index;
+			Vector3 position;
+			float range;
+		};
+		Vector<Lamp> lamps;
+		int index = 0;
+		for (auto&& light : ECSFactory::GetAllStaticPointLightComponent())
+		{
+			const Vector3 position = light.getAbsoluteTransform().Translation();
+			lamps.push_back({ Vector2(position.x - focus.x, position.z - focus.z).Length(), index++, position, light.getPointLight().range });
+		}
+		std::sort(lamps.begin(), lamps.end(), [](const Lamp& a, const Lamp& b) { return a.distance < b.distance; });
+
+		for (unsigned int slot = 0; slot < LampShadowMaps::COUNT && slot < lamps.size(); slot++)
+		{
+			const Lamp& lamp = lamps[slot];
+			const Matrix view = Matrix::CreateLookAt(lamp.position, lamp.position + Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, -1.0f));
+			const Matrix projection = Matrix::CreatePerspectiveFieldOfView(DirectX::XMConvertToRadians(140.0f), 1.0f, 0.3f, std::max(lamp.range, 1.0f) * 1.5f);
+
+			m_LampShadows->begin(slot);
+			RenderingDevice::GetSingleton()->editBuffer(PerFrameVSCB { view.Transpose(), 0.0f, 1.0f }, m_ShadowPerFrameVSCB.Get());
+			RenderingDevice::GetSingleton()->setVSCB(PER_FRAME_VS_CPP, 1, m_ShadowPerFrameVSCB.GetAddressOf());
+			RenderingDevice::GetSingleton()->editBuffer(projection.Transpose(), m_ShadowPerCameraVSCB.Get());
+			RenderingDevice::GetSingleton()->setVSCB(PER_CAMERA_CHANGE_VS_CPP, 1, m_ShadowPerCameraVSCB.GetAddressOf());
+			renderDepthCasters(deltaMilliseconds, &lamp.position);
+
+			worldFx.lampViewProj[slot] = (view * projection).Transpose();
+			worldFx.lampIndex[slot] = lamp.index;
+			// Fades out before another lamp takes the slot over, so shadows don't pop
+			const float next = lamps.size() > LampShadowMaps::COUNT ? lamps[LampShadowMaps::COUNT].distance : lamp.distance + 3.0f;
+			worldFx.lampStrength[slot] = std::clamp((next - lamp.distance) / 3.0f, 0.0f, 1.0f) * 0.85f;
+		}
+		m_ShadowMap->end();
+		setPerCameraVSCBs();
+		setPerFrameVSCBs(fogStart, fogEnd);
+		m_Renderer->resetCurrentShader();
+	}
+
+	if (details.isPlanarReflections)
+	{
+		const int width = Application::GetSingleton()->getWindow()->getWidth();
+		const int height = Application::GetSingleton()->getWindow()->getHeight();
+		m_Reflection->begin(width, height);
+
+		const Matrix mirrored = Matrix::CreateScale(1.0f, -1.0f, 1.0f) * m_Camera->getViewMatrix();
+		RenderingDevice::GetSingleton()->editBuffer(PerFrameVSCB { mirrored.Transpose(), -fogStart, -fogEnd }, m_ShadowPerFrameVSCB.Get());
+		RenderingDevice::GetSingleton()->setVSCB(PER_FRAME_VS_CPP, 1, m_ShadowPerFrameVSCB.GetAddressOf());
+		// The buffer of the mirrored pass must not sample itself
+		RenderingDevice::GetSingleton()->editBuffer(worldFx, m_WorldFxPSCB.Get());
+		RenderingDevice::GetSingleton()->setPSCB(WORLD_FX_PS_CPP, 1, m_WorldFxPSCB.GetAddressOf());
+		ID3D11ShaderResourceView* lampMaps = details.isLampShadows ? m_LampShadows->getSRV() : nullptr;
+		context->PSSetShaderResources(LAMP_SHADOW_TEXTURE_PS_CPP, 1, &lampMaps);
+
+		auto draw = [&](auto& components) {
+			for (auto& mc : components)
+			{
+				if (!(mc.getRenderPass() & (unsigned int)RenderPass::Basic) || !mc.isVisible())
+				{
+					continue;
+				}
+				// Nothing which lies in or under the floor, the floor itself above all
+				const BoundingBox box = mc.getTransformComponent()->getWorldSpaceBounds();
+				if (box.Extents.y > 0.0f && box.Center.y + box.Extents.y < 0.05f)
+				{
+					continue;
+				}
+				mc.preRender(deltaMilliseconds);
+				mc.render(Vector3::Distance(mc.getTransformComponent()->getAbsolutePosition(), m_Camera->getAbsolutePosition()));
+				mc.postRender();
+			}
+		};
+		draw(ECSFactory::GetAllModelComponent());
+		draw(ECSFactory::GetAllAnimatedModelComponent());
+
+		RenderingDevice::GetSingleton()->setOffScreenRTVDSV();
+		RenderingDevice::GetSingleton()->setViewport(&viewport);
+		RenderingDevice::GetSingleton()->setCurrentRS();
+		setPerFrameVSCBs(fogStart, fogEnd);
+		m_Renderer->resetCurrentShader();
+
+		worldFx.inverseWidth = 1.0f / std::max(width, 1);
+		worldFx.inverseHeight = 1.0f / std::max(height, 1);
+		worldFx.reflection = 1.0f;
+		ID3D11ShaderResourceView* image = m_Reflection->getSRV();
+		context->PSSetShaderResources(REFLECTION_TEXTURE_PS_CPP, 1, &image);
+	}
+
+	RenderingDevice::GetSingleton()->editBuffer(worldFx, m_WorldFxPSCB.Get());
+	RenderingDevice::GetSingleton()->setPSCB(WORLD_FX_PS_CPP, 1, m_WorldFxPSCB.GetAddressOf());
+	ID3D11ShaderResourceView* lampMaps = details.isLampShadows ? m_LampShadows->getSRV() : nullptr;
+	context->PSSetShaderResources(LAMP_SHADOW_TEXTURE_PS_CPP, 1, &lampMaps);
 }
 
 void RenderSystem::setShadowPSBinds(const Optional<DirectionalShadow>& shadow)
@@ -312,6 +459,10 @@ void RenderSystem::update(float deltaMilliseconds)
 		const Color& fogColor = clearColor;
 		setPerFramePSCBs(fogColor);
 		setShadowPSBinds(shadow);
+	}
+	{
+		ZoneNamedN(worldFx, "Lamp Shadows and Reflection", true);
+		renderWorldFx(deltaMilliseconds, fogStart, fogEnd);
 	}
 	{
 		ZoneNamedN(renderPasses, "Render Passes", true);

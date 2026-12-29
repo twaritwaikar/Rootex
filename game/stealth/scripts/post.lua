@@ -3,10 +3,34 @@
 --
 --   PostFx.setEnabled(false)   all post processing off (stays off across levels), true for on
 --   PostFx.toggle()
+--   PostFx.setStylised(false) the collage pass alone (grade and bloom stay); toggleStylised()
+--   PostFx.setReflections(false), PostFx.setLampShadows(false)
 --   PostFx.impact(0.8)         a jolt of the given strength, 0 to 1
 local Post = class("PostFx")
 
+-- The debug panel may have made the table first
 PostFx = PostFx or { enabled = true, jolt = 0 }
+for _, name in ipairs({ "stylise", "reflections", "lampShadows" }) do
+	if PostFx[name] == nil then
+		PostFx[name] = true
+	end
+end
+
+function PostFx.setStylised(on)
+	PostFx.stylise = on and true or false
+end
+
+function PostFx.toggleStylised()
+	PostFx.setStylised(not PostFx.stylise)
+end
+
+function PostFx.setReflections(on)
+	PostFx.reflections = on and true or false
+end
+
+function PostFx.setLampShadows(on)
+	PostFx.lampShadows = on and true or false
+end
 
 function PostFx.setEnabled(enabled)
 	PostFx.enabled = enabled and true or false
@@ -67,6 +91,9 @@ function Post:update(entity, delta)
 
 	camera:setPostProcessing({
 		isPostProcessing = PostFx.enabled,
+		isPlanarReflections = PostFx.reflections,
+		isLampShadows = PostFx.lampShadows,
+		gradeStylise = PostFx.stylise and 1 or 0,
 		gradeCombat = self.combat,
 		gradeImpact = PostFx.jolt,
 		bloomValue = 1.7 + 0.3 * self.combat + 0.5 * PostFx.jolt,

@@ -104,3 +104,116 @@ void ShadowMap::unbindFromPS()
 	ID3D11ShaderResourceView* nullSRV = nullptr;
 	RenderingDevice::GetSingleton()->setPSSRV(SHADOW_TEXTURE_PS_CPP, 1, &nullSRV);
 }
+
+LampShadowMaps::LampShadowMaps()
+{
+	ID3D11Device* device = RenderingDevice::GetSingleton()->getDevice();
+
+	D3D11_TEXTURE2D_DESC textureDesc = {};
+	textureDesc.Width = RESOLUTION * 2;
+	textureDesc.Height = RESOLUTION * 2;
+	textureDesc.MipLevels = 1;
+	textureDesc.ArraySize = 1;
+	textureDesc.Format = DXGI_FORMAT_R32_TYPELESS;
+	textureDesc.SampleDesc.Count = 1;
+	textureDesc.Usage = D3D11_USAGE_DEFAULT;
+	textureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+
+	Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
+	GFX_ERR_CHECK(device->CreateTexture2D(&textureDesc, nullptr, &texture));
+
+	D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
+	dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
+	dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+	GFX_ERR_CHECK(device->CreateDepthStencilView(texture.Get(), &dsvDesc, &m_DSV));
+
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MipLevels = 1;
+	GFX_ERR_CHECK(device->CreateShaderResourceView(texture.Get(), &srvDesc, &m_SRV));
+
+	D3D11_RASTERIZER_DESC rsDesc = {};
+	rsDesc.FillMode = D3D11_FILL_SOLID;
+	rsDesc.CullMode = D3D11_CULL_FRONT;
+	rsDesc.DepthBias = 1000;
+	rsDesc.SlopeScaledDepthBias = 2.0f;
+	rsDesc.DepthClipEnable = TRUE;
+	GFX_ERR_CHECK(device->CreateRasterizerState(&rsDesc, &m_RasterizerState));
+
+	D3D11_DEPTH_STENCIL_DESC dssDesc = {};
+	dssDesc.DepthEnable = TRUE;
+	dssDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
+	dssDesc.DepthFunc = D3D11_COMPARISON_LESS;
+	GFX_ERR_CHECK(device->CreateDepthStencilState(&dssDesc, &m_DepthStencilState));
+
+}
+
+void LampShadowMaps::begin(unsigned int slot)
+{
+	ID3D11DeviceContext* context = RenderingDevice::GetSingleton()->getContext();
+	context->OMSetRenderTargets(0, nullptr, m_DSV.Get());
+	if (slot == 0)
+	{
+		context->ClearDepthStencilView(m_DSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+	}
+	const D3D11_VIEWPORT tile = { (float)((slot % 2) * RESOLUTION), (float)((slot / 2) * RESOLUTION), (float)RESOLUTION, (float)RESOLUTION, 0.0f, 1.0f };
+	context->RSSetViewports(1, &tile);
+	context->RSSetState(m_RasterizerState.Get());
+	context->OMSetDepthStencilState(m_DepthStencilState.Get(), 0);
+	RenderingDevice::GetSingleton()->setPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+}
+
+PlanarReflection::PlanarReflection()
+{
+	// The default state culls front faces; mirroring the scene flips which those are
+	D3D11_RASTERIZER_DESC rsDesc = {};
+	rsDesc.FillMode = D3D11_FILL_SOLID;
+	rsDesc.CullMode = D3D11_CULL_BACK;
+	rsDesc.DepthClipEnable = TRUE;
+	GFX_ERR_CHECK(RenderingDevice::GetSingleton()->getDevice()->CreateRasterizerState(&rsDesc, &m_RasterizerState));
+}
+
+void PlanarReflection::begin(int windowWidth, int windowHeight)
+{
+	ID3D11Device* device = RenderingDevice::GetSingleton()->getDevice();
+	ID3D11DeviceContext* context = RenderingDevice::GetSingleton()->getContext();
+	const int width = std::max(1, windowWidth / 2);
+	const int height = std::max(1, windowHeight / 2);
+	if (width != m_Width || height != m_Height)
+	{
+		m_Width = width;
+		m_Height = height;
+		m_RTV.Reset();
+		m_SRV.Reset();
+		m_DSV.Reset();
+
+		D3D11_TEXTURE2D_DESC textureDesc = {};
+		textureDesc.Width = width;
+		textureDesc.Height = height;
+		textureDesc.MipLevels = 1;
+		textureDesc.ArraySize = 1;
+		textureDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+		textureDesc.SampleDesc.Count = 1;
+		textureDesc.Usage = D3D11_USAGE_DEFAULT;
+		textureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+		Microsoft::WRL::ComPtr<ID3D11Texture2D> color;
+		GFX_ERR_CHECK(device->CreateTexture2D(&textureDesc, nullptr, &color));
+		GFX_ERR_CHECK(device->CreateRenderTargetView(color.Get(), nullptr, &m_RTV));
+		GFX_ERR_CHECK(device->CreateShaderResourceView(color.Get(), nullptr, &m_SRV));
+
+		textureDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+		textureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+		Microsoft::WRL::ComPtr<ID3D11Texture2D> depth;
+		GFX_ERR_CHECK(device->CreateTexture2D(&textureDesc, nullptr, &depth));
+		GFX_ERR_CHECK(device->CreateDepthStencilView(depth.Get(), nullptr, &m_DSV));
+		m_Viewport = { 0.0f, 0.0f, (float)width, (float)height, 0.0f, 1.0f };
+	}
+
+	const float nothing[4] = {};
+	context->OMSetRenderTargets(1, m_RTV.GetAddressOf(), m_DSV.Get());
+	context->ClearRenderTargetView(m_RTV.Get(), nothing);
+	context->ClearDepthStencilView(m_DSV.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+	context->RSSetViewports(1, &m_Viewport);
+	context->RSSetState(m_RasterizerState.Get());
+}

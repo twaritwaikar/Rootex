@@ -12,6 +12,52 @@ Texture2D SpecularTexture : register(SPECULAR_PS_HLSL);
 Texture2D LightmapTexture : register(LIGHTMAP_PS_HLSL);
 SamplerState SampleType : register(SAMPLER_PS_HLSL);
 
+Texture2D LampShadowTexture : register(LAMP_SHADOW_TEXTURE_PS_HLSL);
+Texture2D ReflectionTexture : register(REFLECTION_TEXTURE_PS_HLSL);
+
+cbuffer WorldFx : register(WORLD_FX_PS_HLSL)
+{
+    matrix lampViewProj[MAX_SHADOWED_LAMPS];
+    int4 lampShadowIndex;
+    float4 lampShadowStrength;
+    float2 inverseScreen;
+    float reflectionEnabled;
+    float lampTexelSize;
+};
+
+// How much of a static lamp reaches this point
+float GetLampShadow(int lamp, float3 position, float3 normal)
+{
+    float result = 1.0f;
+    [unroll] for (int slot = 0; slot < MAX_SHADOWED_LAMPS; slot++)
+    {
+        float4 p = mul(float4(position + normal * 0.04f, 1.0f), lampViewProj[slot]);
+        if (lampShadowIndex[slot] != lamp || p.w <= 0.0f)
+        {
+            continue;
+        }
+        float3 projected = p.xyz / p.w;
+        float2 uv = float2(0.5f * projected.x + 0.5f, -0.5f * projected.y + 0.5f);
+        // Each lamp has a quarter of the texture
+        float2 tile = float2(slot % 2, slot / 2);
+        if (all(uv >= 0.0f) && all(uv <= 1.0f) && projected.z <= 1.0f)
+        {
+            float visibility = 0.0f;
+            [unroll] for (int x = -1; x <= 1; x++)
+            {
+                [unroll] for (int y = -1; y <= 1; y++)
+                {
+                    visibility += LampShadowTexture.SampleCmpLevelZero(ShadowSampler, (tile + clamp(uv + float2(x, y) * lampTexelSize * 1.5f, lampTexelSize, 1.0f - lampTexelSize)) * 0.5f, projected.z);
+                }
+            }
+            float2 edge = min(uv, 1.0f - uv);
+            float fade = saturate(min(edge.x, edge.y) / 0.08f);
+            result = lerp(1.0f, visibility / 9.0f, lampShadowStrength[slot] * fade);
+        }
+    }
+    return result;
+}
+
 struct PixelInputType
 {
     float4 screenPosition : SV_POSITION;
@@ -111,9 +157,16 @@ float4 main(PixelInputType input) : SV_TARGET
         finalColor += saturate(GetColorFromPointLight(pointLightInfos[i], toEye, input.normal, input.worldPosition, materialColor, specularColor, specPow, specIntensity, material.isLit));
     }
     
+    // What stands between a floor and the lamps near it, for the printed shadows further down
+    float lampCast = 1.0f;
     for (i = 0; i < staticPointLightAffectingCount; i++)
     {
-        finalColor += saturate(GetColorFromPointLight(staticPointLightInfos[staticPointsLightsAffecting[i]], toEye, input.normal, input.worldPosition, materialColor, specularColor, specPow, specIntensity, material.isLit));
+        int lamp = staticPointsLightsAffecting[i];
+        float lampVisibility = GetLampShadow(lamp, input.worldPosition.xyz, geometricNormal);
+        float away = length(staticPointLightInfos[lamp].lightPos.xz - input.worldPosition.xz) / staticPointLightInfos[lamp].range;
+        lampCast *= lerp(1.0f, lampVisibility, saturate(1.5f - away * 1.4f));
+        finalColor += saturate(GetColorFromPointLight(staticPointLightInfos[lamp], toEye, input.normal, input.worldPosition, materialColor, specularColor, specPow, specIntensity, material.isLit))
+            * lampVisibility;
     }
 
     float shadow = GetDirectionalShadow(input.worldPosition.xyz, geometricNormal, normalize(directionalLightInfo.direction));
@@ -122,6 +175,14 @@ float4 main(PixelInputType input) : SV_TARGET
     for (i = 0; i < spotLightCount; i++)
     {
         finalColor += saturate(GetColorFromSpotLight(spotLightInfos[i], toEye, input.normal, input.worldPosition, materialColor, specularColor, specPow, specIntensity, material.isLit));
+    }
+
+    // Cast shadows are printed darker than the light alone would make them, or the fill of several
+    // lamps washes them out: they are how the figures and props sit on the ground
+    if (!isCharacter && geometricNormal.y > 0.9f)
+    {
+        float sunlit = saturate((shadow - 0.08f) / 0.92f);
+        finalColor.rgb *= lerp(0.42f, 1.0f, lampCast) * lerp(0.55f, 1.0f, sunlit);
     }
 
     if (wet > 0.0f)
@@ -139,6 +200,20 @@ float4 main(PixelInputType input) : SV_TARGET
             float glow = along > 0.0f ? exp(-dot(miss, miss) * 14.0f) + 0.25f * exp(-dot(miss, miss) * 1.5f) : 0.0f;
             finalColor.rgb += lamp.diffuseColor.rgb * glow * wet * (0.35f + fresnel);
         }
+    }
+
+    // The floor's image of the world above it, bent by the surface: clear in puddles, faint on wet stone
+    if (reflectionEnabled > 0.0f && material.wetness > 0.0f && geometricNormal.y > 0.9f && input.worldPosition.y < 0.05f)
+    {
+        float2 uv = saturate(input.screenPosition.xy * inverseScreen + input.normal.xz * 0.025f);
+        float4 image = ReflectionTexture.SampleLevel(SampleType, uv, 0);
+        image += ReflectionTexture.SampleLevel(SampleType, saturate(uv + float2(0.0f, 2.5f) * inverseScreen), 0);
+        image += ReflectionTexture.SampleLevel(SampleType, saturate(uv - float2(0.0f, 2.5f) * inverseScreen), 0);
+        image /= 3.0f;
+        float fresnel = 0.55f + 0.45f * pow(1.0f - saturate(dot(geometricNormal, toEye)), 3.0f);
+        float amount = saturate(wet * 1.4f + material.wetness * 0.4f) * fresnel;
+        // Lifted, so that what stands in the dark still reads in the black ink of a puddle
+        finalColor.rgb = lerp(finalColor.rgb, image.rgb * 1.7f + 0.012f, saturate(image.a * amount));
     }
 
     finalColor.rgb = GetReflectionFromSky(finalColor, toEye, input.normal, SkyTexture, SampleType, material.reflectivity, material.affectedBySky, material.fresnelPower, material.fresnelBrightness);
