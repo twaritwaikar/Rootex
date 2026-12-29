@@ -28,6 +28,9 @@ public:
 	~ParticleSystem();
 
 	Effekseer::Handle play(Effekseer::Effect* effect, const Vector3& position, int startFrame);
+	/// Loads (once) and plays an effect file. Returns -1 if it cannot be loaded.
+	Effekseer::Handle playFile(const String& path, const Vector3& position, float scale, float speed);
+	void stopAll();
 	void stop(Effekseer::Handle handle);
 
 	void setMatrix(Effekseer::Handle handle, const Matrix& mat);

@@ -1,15 +1,18 @@
 -- Patrols, sight, hearing, suspicion and the shadow strike
 local Config, Level, World = ...
+local Anim = dofile("game/stealth/scripts/anim.lua")
 local Settings = Config.warden
 
 local Wardens = {}
 
 local function animate(warden, name)
-	if warden.animation ~= name then
-		warden.animation = name
-		warden.model.animatedModel:setAnimation("Armature|" .. name)
-		warden.model.animatedModel:setSpeedMultiplier(name == "walk" and Settings.walkSpeed / Config.stride.walk or 1)
+	local speed = 1
+	if name == "walk" then
+		speed = Settings.walkSpeed / Config.stride.walk
+	elseif name == "run" then
+		speed = Settings.chaseSpeed / Config.stride.run
 	end
+	Anim.loop(warden.model, name, 0.3, speed)
 end
 
 local function place(warden)
@@ -34,10 +37,10 @@ function Wardens.create(actors)
 			wait = 0,
 			suspicion = 0,
 			asleep = false,
-			slump = 0,
-			animation = "idle",
+			sleepFor = 0,
 		}
 		warden.model.transform:setRotation(Config.modelYawOffset, 0, 0)
+		animate(warden, "breathe")
 		place(warden)
 		list[i] = warden
 	end
@@ -66,7 +69,7 @@ end
 local function patrol(warden, dt)
 	if warden.wait > 0 then
 		warden.wait = warden.wait - dt
-		animate(warden, "idle")
+		animate(warden, warden.wait > 0.25 and "look" or "breathe")
 		return
 	end
 	local target = warden.path[warden.goal]
@@ -80,7 +83,7 @@ local function patrol(warden, dt)
 	local off
 	warden.yaw, off = World.turnToward(warden.yaw, World.yawTo(dx, dz), Settings.turnSpeed * dt)
 	if off > 0.5 then
-		animate(warden, "idle")
+		animate(warden, "breathe")
 		return
 	end
 	local step = math.min(Settings.walkSpeed * dt, distance)
@@ -89,50 +92,92 @@ local function patrol(warden, dt)
 	animate(warden, "walk")
 end
 
--- Returns true once a warden has caught the player
+-- Runs after the player. Returns the warden once close enough to start the fight.
+local function chase(warden, player, seen, dt)
+	if seen then
+		warden.lost = 0
+		warden.lastX, warden.lastZ = player.x, player.z
+	else
+		warden.lost = warden.lost + dt
+	end
+	local dx, dz = player.x - warden.x, player.z - warden.z
+	local distance = math.sqrt(dx * dx + dz * dz)
+	if distance < Settings.engageRange and not World.raycast(warden.x, 1.2, warden.z, player.x, 1.2, player.z) then
+		return warden
+	end
+	if warden.lost > Settings.giveUpSeconds then
+		warden.chasing = false
+		warden.suspicion = 0.6
+		return nil
+	end
+	local gx, gz = warden.lastX - warden.x, warden.lastZ - warden.z
+	local left = math.sqrt(gx * gx + gz * gz)
+	warden.yaw = World.turnToward(warden.yaw, World.yawTo(gx, gz), Settings.turnSpeed * 2 * dt)
+	if left > 0.3 then
+		local step = math.min(Settings.chaseSpeed * dt, left)
+		warden.x, warden.z = World.collide(warden.x + gx / left * step, warden.z + gz / left * step, Settings.radius)
+		animate(warden, "run")
+	else
+		animate(warden, "look")
+	end
+	return nil
+end
+
+-- Returns the warden who has reached the player, and the one which has just spotted them
 function Wardens.update(list, player, dt)
-	local caught = false
+	local engaged, spotted
 	for _, warden in ipairs(list) do
 		if warden.asleep then
-			if warden.slump < 1 then
-				warden.slump = math.min(1, warden.slump + dt * 1.5)
+			warden.sleepFor = warden.sleepFor + dt
+			if Anim.has("fall") then
+				if warden.sleepFor > 2.0 then
+					Anim.loop(warden.model, "sleep", 0.8)
+				end
+			else
 				-- Tips forward onto the ground
-				warden.model.transform:setRotation(Config.modelYawOffset, -math.pi / 2 * warden.slump, 0)
-				warden.model.transform:setPosition(World.vec(0, 0.15 * warden.slump, 0))
+				local slump = math.min(1, warden.sleepFor * 1.5)
+				warden.model.transform:setRotation(Config.modelYawOffset, -math.pi / 2 * slump, 0)
+				warden.model.transform:setPosition(World.vec(0, 0.15 * slump, 0))
 			end
 		else
 			local seen = sight(warden, player)
 			local dx, dz = player.x - warden.x, player.z - warden.z
 			local heard = player.running and math.sqrt(dx * dx + dz * dz) < Settings.hearRadius
-			if seen then
-				local closeness = 1 - seen / Settings.viewDistance
-				local lit = player.visibility
-				if seen <= Settings.closeDistance then
-					lit = math.max(lit, 0.6)
+			if warden.chasing then
+				engaged = chase(warden, player, seen or heard, dt) or engaged
+			else
+				if seen then
+					local closeness = 1 - seen / Settings.viewDistance
+					local lit = player.visibility
+					if seen <= Settings.closeDistance then
+						lit = math.max(lit, 0.6)
+					end
+					warden.suspicion = warden.suspicion + Settings.fillRate * (0.4 + 1.6 * closeness) * lit * dt
+				elseif heard then
+					warden.suspicion = warden.suspicion + Settings.hearRate * dt
+				else
+					warden.suspicion = warden.suspicion - Settings.drainRate * dt
 				end
-				warden.suspicion = warden.suspicion + Settings.fillRate * (0.4 + 1.6 * closeness) * lit * dt
-			elseif heard then
-				warden.suspicion = warden.suspicion + Settings.hearRate * dt
-			else
-				warden.suspicion = warden.suspicion - Settings.drainRate * dt
-			end
-			warden.suspicion = World.clamp(warden.suspicion, 0, 1)
-			if seen or heard then
-				warden.lastX, warden.lastZ = player.x, player.z
-			end
+				warden.suspicion = World.clamp(warden.suspicion, 0, 1)
+				if seen or heard then
+					warden.lastX, warden.lastZ = player.x, player.z
+				end
 
-			if warden.suspicion >= Settings.alertAt and warden.lastX then
-				warden.yaw = World.turnToward(warden.yaw,
-					World.yawTo(warden.lastX - warden.x, warden.lastZ - warden.z), Settings.turnSpeed * dt)
-				animate(warden, "idle")
-			else
-				patrol(warden, dt)
+				if warden.suspicion >= 1 then
+					warden.chasing, warden.lost = true, 0
+					spotted = warden
+				elseif warden.suspicion >= Settings.alertAt and warden.lastX then
+					warden.yaw = World.turnToward(warden.yaw,
+						World.yawTo(warden.lastX - warden.x, warden.lastZ - warden.z), Settings.turnSpeed * dt)
+					animate(warden, "breathe")
+				else
+					patrol(warden, dt)
+				end
 			end
 			place(warden)
-			caught = caught or warden.suspicion >= 1
 		end
 	end
-	return caught
+	return engaged, spotted
 end
 
 -- The warden the player is behind and close enough to strike, if any
@@ -155,10 +200,35 @@ end
 
 function Wardens.putToSleep(warden)
 	warden.asleep = true
+	warden.chasing = false
 	warden.suspicion = 0
-	animate(warden, "idle")
-	warden.model.animatedModel:stop()
+	warden.sleepFor = 0
+	if Anim.has("fall") then
+		Anim.once(warden.model, "fall", 0.15, 1.5)
+	else
+		Anim.loop(warden.model, "idle", 0.1)
+		warden.model.animatedModel:stop()
+	end
 	warden.lantern.spotLight:setDiffuseIntensity(0)
+	place(warden)
+end
+
+-- For the length of a fight: only the one fighting stays on stage
+function Wardens.setStage(list, fighting)
+	for _, warden in ipairs(list) do
+		local shown = fighting == nil or warden == fighting
+		warden.model.animatedModel:setVisible(shown)
+		if not warden.asleep then
+			warden.lantern.spotLight:setDiffuseIntensity((fighting == nil and 5.0) or (warden == fighting and 1.5) or 0)
+		end
+	end
+end
+
+-- After a fight nobody remembers what they were doing
+function Wardens.calm(list)
+	for _, warden in ipairs(list) do
+		warden.suspicion, warden.chasing, warden.lastX = 0, false, nil
+	end
 end
 
 function Wardens.hide(list)

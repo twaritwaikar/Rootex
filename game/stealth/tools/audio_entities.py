@@ -1,0 +1,60 @@
+"""Audio child scenes for a level root: one "Audio" group holding a voice per sound and a track per music loop.
+
+entities(ctx) returns a list of scene dicts. ctx.next_id() must return a unique scene ID.
+The WAVs come from tools/gen_audio.py. Played through game/stealth/battle/sfx.lua.
+Keep VOICES in step with the table of the same name there.
+"""
+AUDIO = "game/stealth/audio"
+
+# name -> (voices, WAV variants, volume). Voices let a sound overlap itself.
+VOICES = {
+    "ui_move": (3, 1, 0.8), "ui_select": (2, 1, 0.8), "ui_back": (2, 1, 0.8),
+    "swing": (3, 3, 0.8), "hit_light": (3, 3, 0.85), "hit_heavy": (2, 2, 0.9),
+    "crit": (2, 1, 0.95), "break": (2, 1, 1.0), "parry": (3, 1, 0.9), "dodge": (2, 1, 0.9),
+    "perfect": (2, 1, 0.8), "hurt": (2, 1, 0.9), "spell": (2, 1, 0.85), "snuff": (2, 1, 0.85),
+    "heal": (2, 1, 0.8), "eclipse": (1, 1, 1.0), "ambush": (1, 1, 0.95), "alert": (2, 1, 0.8),
+    "caught": (1, 1, 0.9), "footstep": (3, 3, 0.55), "sleep": (2, 1, 0.8), "victory": (1, 1, 0.9),
+    "defeat": (1, 1, 0.9),
+}
+TRACKS = ("explore", "battle", "boss", "victory")
+
+
+def _v3(x, y, z):
+    return {"x": x, "y": y, "z": z}
+
+
+def _scene(ctx, name, components, children=None):
+    return {
+        "ID": ctx.next_id(),
+        "name": name,
+        "importStyle": 0,
+        "sceneFile": "",
+        "pause": True,
+        "settings": {"camera": 1, "listener": 1, "inputSchemes": {}, "preloads": [], "startScheme": ""},
+        "entity": {"components": components},
+        "children": children or [],
+    }
+
+
+def _transform():
+    return {"position": _v3(0, 0, 0), "rotation": {"x": 0, "y": 0, "z": 0, "w": 1}, "scale": _v3(1, 1, 1)}
+
+
+def _sound(ctx, name, kind, path, volume, looping, bus):
+    return _scene(ctx, name, {
+        "TransformComponent": _transform(),
+        kind: {"audio": path, "volume": volume, "isLooping": looping, "isAttenuated": False,
+               "playOnStart": False, "bus": bus},
+    })
+
+
+def entities(ctx):
+    sounds = []
+    for name, (voices, variants, volume) in VOICES.items():
+        for i in range(voices):
+            sounds.append(_sound(ctx, "Sfx_%s_%d" % (name, i + 1), "ShortMusicComponent",
+                                 "%s/%s_%d.wav" % (AUDIO, name, i % variants + 1), volume, False, "SFX"))
+    for name in TRACKS:
+        sounds.append(_sound(ctx, "Music_" + name, "MusicComponent",
+                             "%s/music_%s.wav" % (AUDIO, name), 0.0, True, "Music"))
+    return [_scene(ctx, "Audio", {"TransformComponent": _transform()}, sounds)]

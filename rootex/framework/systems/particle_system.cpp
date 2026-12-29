@@ -2,6 +2,7 @@
 
 #include "components/visual/effect/particle_effect_component.h"
 #include "renderer/rendering_device.h"
+#include "resource_loader.h"
 #include "systems/render_system.h"
 
 Effekseer::Matrix44 MatrixToEffekseer44(const Matrix& m)
@@ -56,17 +57,19 @@ ParticleSystem* ParticleSystem::GetSingleton()
 
 bool ParticleSystem::initialize(const JSON::json& systemData)
 {
+	// Combat effects overlap, so allow more than old project files ask for
+	const int maxSquares = std::max(systemData.value("maxSquares", 4000), 4000);
 	m_Renderer = EffekseerRendererDX11::Renderer::Create(
 	    RenderingDevice::GetSingleton()->getDevice(),
 	    RenderingDevice::GetSingleton()->getContext(),
-	    systemData["maxSquares"]);
+	    maxSquares);
 	if (!m_Renderer)
 	{
 		ERR("Could not initialize Effekseer renderer");
 		return false;
 	}
 
-	m_Manager = Effekseer::Manager::Create(systemData["maxSquares"]);
+	m_Manager = Effekseer::Manager::Create(maxSquares);
 
 	m_Manager->SetSpriteRenderer(m_Renderer->CreateSpriteRenderer());
 	m_Manager->SetRibbonRenderer(m_Renderer->CreateRibbonRenderer());
@@ -136,6 +139,24 @@ void ParticleSystem::update(float deltaMilliseconds)
 	m_Manager->CalcCulling(cameraProj, false);
 	m_Manager->Draw();
 	m_Renderer->EndRendering();
+}
+
+Effekseer::Handle ParticleSystem::playFile(const String& path, const Vector3& position, float scale, float speed)
+{
+	Ref<ParticleEffectResourceFile> file = ResourceLoader::CreateParticleEffectResourceFile(path);
+	if (!file || !file->getEffect())
+	{
+		return -1;
+	}
+	Effekseer::Handle handle = m_Manager->Play(file->getEffect(), { position.x, position.y, position.z });
+	m_Manager->SetScale(handle, scale, scale, scale);
+	m_Manager->SetSpeed(handle, speed);
+	return handle;
+}
+
+void ParticleSystem::stopAll()
+{
+	m_Manager->StopAllEffects();
 }
 
 Effekseer::Handle ParticleSystem::play(Effekseer::Effect* effect, const Vector3& position, int startFrame)

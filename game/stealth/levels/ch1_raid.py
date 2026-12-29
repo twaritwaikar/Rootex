@@ -40,7 +40,7 @@ LEVEL = {
         [(-7, 1), (5.5, 1), (5.5, -5), (-7, -5)],
         [(-6, -12.5), (11.5, -12.8), (11.5, -17.5), (-1, -17.5), (-1, -12.5)],
     ],
-    "start": (0, 17),
+    "start": (0, 15.4),
     "goal": (1.4, -18.4, 1.8),
     # Scenery of the study door, and where everyone stands for the capture
     "door": (0, -19.95),

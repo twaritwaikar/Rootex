@@ -31,6 +31,7 @@ public:
 	Vector3 getAbsolutePosition() { return getTransformComponent()->getAbsoluteTransform().Translation(); }
 
 	PostProcessingDetails getPostProcessingDetails() const { return m_PostProcessingDetails; }
+	void setPostProcessingDetails(const PostProcessingDetails& details) { m_PostProcessingDetails = details; }
 
 	bool setupData() override;
 	void onRemove() override;

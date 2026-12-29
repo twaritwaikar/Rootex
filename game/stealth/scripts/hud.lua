@@ -10,7 +10,10 @@ end
 function Hud:text(id, value)
 	if self.cache[id] ~= value then
 		self.cache[id] = value
-		self.document:GetElementById(id).inner_rml = value
+		local element = self.document:GetElementById(id)
+		if element then
+			element.inner_rml = value
+		end
 	end
 end
 
@@ -18,12 +21,34 @@ function Hud:style(id, property, value)
 	local key = id .. "." .. property
 	if self.cache[key] ~= value then
 		self.cache[key] = value
-		self.document:GetElementById(id).style[property] = value
+		local element = self.document:GetElementById(id)
+		if element then
+			element.style[property] = value
+		end
 	end
 end
 
 function Hud:show(id, visible)
 	self:style(id, "display", visible and "block" or "none")
+end
+
+-- While the battle HUD is up, keeps this document's hint line (the fight's controls) above it
+function Hud:overlay(on)
+	self.battle = on
+	if on then
+		self:style("hint", "top", "8px")
+		self:style("hint", "bottom", "auto")
+		self:style("hint", "text-align", "center")
+		self:style("hint", "color", "#e8e4da")
+		self:style("hint", "display", "block")
+		self.document:Show()
+		self.document:PullToFront()
+	else
+		self:style("hint", "top", "auto")
+		self:style("hint", "bottom", "28px")
+		self:style("hint", "text-align", "left")
+		self:style("hint", "color", "#7d86b8")
+	end
 end
 
 function Hud:bar(id, fraction)

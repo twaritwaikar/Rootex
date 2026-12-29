@@ -17,7 +17,7 @@ return {
 		wallMargin = 0.3,
 	},
 	-- Ground speed (m/s) at which the feet of each clip stay planted when played at normal rate
-	stride = { walk = 1.5, run = 3.2 },
+	stride = { walk = 1.5, run = 3.2, sneak = 1.3 },
 	-- Added to the yaw of character models, in case a model faces the other way (use math.pi)
 	modelYawOffset = 0.0,
 	light = {
@@ -27,6 +27,9 @@ return {
 	},
 	warden = {
 		walkSpeed = 1.3,
+		chaseSpeed = 3.3,
+		engageRange = 1.9, -- a chasing warden this close starts the fight
+		giveUpSeconds = 4.0, -- out of sight this long ends the chase
 		turnSpeed = 2.6,
 		pause = 1.4, -- seconds spent at each waypoint
 		eyeHeight = 1.55,

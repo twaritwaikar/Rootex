@@ -1,0 +1,180 @@
+"""Draws the UI's vector shapes into ui/img. White on transparent, tinted in RCSS with image-color.
+
+Run from anywhere: python game/stealth/ui/gen_art.py (standard library only).
+"""
+import math
+import os
+import random
+import struct
+import zlib
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "img")
+SUB = 4
+
+
+def png(name, w, h, alpha):
+    raw = bytearray()
+    for y in range(h):
+        raw.append(0)
+        for x in range(w):
+            a = max(0, min(255, int(alpha[y * w + x] * 255 + 0.5)))
+            raw += bytes((255, 255, 255, a))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    with open(os.path.join(OUT, name + ".png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
+
+
+def fill(alpha, w, h, points, value=1.0):
+    """Antialiased even-odd polygon fill."""
+    for y in range(h):
+        row = [0.0] * w
+        for s in range(SUB):
+            py = y + (s + 0.5) / SUB
+            xs = []
+            for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+                if (y0 <= py) != (y1 <= py):
+                    xs.append(x0 + (py - y0) / (y1 - y0) * (x1 - x0))
+            xs.sort()
+            for a, b in zip(xs[::2], xs[1::2]):
+                a, b = max(a, 0.0), min(b, float(w))
+                x = int(a)
+                while x < b:
+                    row[x] += (min(b, x + 1) - max(a, x)) / SUB
+                    x += 1
+        for x in range(w):
+            if row[x]:
+                i = y * w + x
+                alpha[i] = alpha[i] + min(row[x], 1.0) * (value - alpha[i])
+
+
+def shape(name, w, h, *polygons):
+    alpha = [0.0] * (w * h)
+    for p in polygons:
+        fill(alpha, w, h, p)
+    png(name, w, h, alpha)
+
+
+def field(name, w, h, fn):
+    png(name, w, h, [fn(x + 0.5, y + 0.5) for y in range(h) for x in range(w)])
+
+
+def smooth(edge0, edge1, x):
+    t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3 - 2 * t)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    random.seed(7)
+    shape("shard", 512, 128, [(34, 10), (512, 0), (478, 116), (0, 128)])
+    shape("shard_l", 512, 128, [(0, 0), (500, 16), (468, 128), (26, 110)])
+    # a torn comic-panel strip
+    shape("jag", 512, 128, [(20, 14), (150, 4), (168, 20), (512, 0), (470, 62), (505, 66),
+                            (450, 122), (260, 108), (240, 128), (0, 116), (38, 70), (6, 60)])
+    shape("band", 1024, 128, [(0, 30), (90, 8), (130, 22), (1024, 0), (960, 70), (1010, 78),
+                              (900, 120), (520, 108), (480, 128), (0, 112), (60, 76)])
+    shape("slash", 512, 64, [(0, 40), (512, 0), (300, 40), (0, 56)])
+    shape("diamond", 64, 64, [(32, 1), (63, 32), (32, 63), (1, 32)])
+    shape("diamond_line", 64, 64, [(32, 1), (63, 32), (32, 63), (1, 32)], [(32, 10), (10, 32), (32, 54), (54, 32)])
+    shape("arrow", 64, 64, [(4, 4), (62, 32), (4, 60), (22, 32)])
+    shape("seg", 64, 32, [(12, 0), (64, 0), (52, 32), (0, 32)])
+    hazard = [[(x, 0), (x + 24, 0), (x - 8, 32), (x - 32, 32)] for x in range(16, 560, 48)]
+    shape("hazard", 512, 32, *hazard)
+
+    c = 256.0
+
+    def ring(x, y):
+        r = math.hypot(x - c, y - c)
+        a = math.degrees(math.atan2(y - c, x - c)) % 360
+        main_ring = smooth(8, 6, abs(r - 200))
+        outer = smooth(4, 2.5, abs(r - 232)) * (1.0 if (a % 90) < 62 else 0.0)
+        ticks = smooth(14, 12, abs(r - 176)) * (1.0 if (a % 15) < 2.6 else 0.0)
+        return max(main_ring, outer, ticks * 0.8)
+
+    field("ring", 512, 512, ring)
+    field("ring_fat", 512, 512, lambda x, y: smooth(22, 19, abs(math.hypot(x - c, y - c) - 200)))
+
+    def dots(x, y):
+        cell = 16.0
+        u, v = (x + y) / math.sqrt(2), (x - y) / math.sqrt(2)
+        d = math.hypot(u % cell - cell / 2, v % cell - cell / 2)
+        radius = 8.5 * max(0.0, 1 - x / 512)
+        return smooth(radius + 0.8, radius - 0.8, d) if radius > 0.6 else 0.0
+
+    field("dots", 512, 256, dots)
+
+    rays = []
+    a = 0.0
+    while a < 2 * math.pi:
+        width = random.uniform(0.008, 0.045)
+        inner = random.uniform(150, 250)
+        rays.append([(c + math.cos(a) * inner, c + math.sin(a) * inner),
+                     (c + math.cos(a - width) * 380, c + math.sin(a - width) * 380),
+                     (c + math.cos(a + width) * 380, c + math.sin(a + width) * 380)])
+        a += width + random.uniform(0.05, 0.16)
+    shape("burst", 512, 512, *rays)
+
+    def vignette(x, y):
+        dx, dy = (x - 128) / 128, (y - 128) / 128
+        return smooth(0.55, 1.3, math.hypot(dx, dy))
+
+    field("vignette", 256, 256, vignette)
+
+    blocks = []
+    for _ in range(46):
+        x, y = random.randrange(0, 240), random.randrange(0, 60, 4)
+        w, h = random.choice((4, 8, 16, 40, 64)), random.choice((2, 3, 4, 8))
+        blocks.append([(x, y), (x + w, y), (x + w, y + h), (x, y + h)])
+    alpha = [0.0] * (256 * 64)
+    for b in blocks:
+        fill(alpha, 256, 64, b)
+    png("glitch", 256, 64, alpha)
+
+
+def motifs():
+    """Faint background patterns, 2:1, one per level plus the bars of being caught."""
+    w, h = 1024, 512
+
+    def line(d, width):
+        return smooth(width + 0.8, width - 0.8, d)
+
+    def fade(x, y):
+        return 0.25 + 0.75 * smooth(0.0, 1.0, x / w)
+
+    def ward(x, y):
+        r = math.hypot(x - 800, y - 250)
+        a = math.atan2(y - 250, x - 800)
+        ring = line(abs((r + 27) % 54 - 27), 3) * (1.0 if math.sin(a * 5 + r * 0.05) > -0.4 else 0.0)
+        return ring * fade(x, y)
+
+    def pages(x, y):
+        v = y + x * 0.08
+        column = int(x // 256)
+        filled = (x % 256) < 190 - 60 * math.sin(int(v // 28) * 2.3 + column)
+        return line(abs(v % 28 - 14), 2.5) * (1.0 if 24 < x % 256 and filled else 0.0) * fade(x, y)
+
+    def waves(x, y):
+        v = y + 22 * math.sin(x * 0.018 + int(y // 46) * 0.9)
+        return line(abs(v % 46 - 23), 2.5) * fade(x, y)
+
+    def facets(x, y):
+        a, b = (x + y * 1.6) % 140, (x - y * 1.6) % 140
+        return max(line(min(a, 140 - a), 2.2), line(min(b, 140 - b), 2.2)) * fade(x, y)
+
+    def bars(x, y):
+        u = x + 14 * math.sin(int(x // 90) * 7.0)
+        return max(line(abs(u % 90 - 45), 9), line(abs(y % 250 - 40), 5))
+
+    for name, fn in (("motif_ward", ward), ("motif_pages", pages), ("motif_waves", waves),
+                     ("motif_facets", facets), ("motif_bars", bars)):
+        field(name, w, h, fn)
+
+
+if __name__ == "__main__":
+    main()
+    motifs()
+    print("art written to", OUT)

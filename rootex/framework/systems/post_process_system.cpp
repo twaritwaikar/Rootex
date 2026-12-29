@@ -1,6 +1,7 @@
 #include "post_process_system.h"
 
 #include "systems/render_system.h"
+#include "systems/vfx_system.h"
 
 PostProcessSystem::PostProcessSystem()
     : System("PostProcessSystem", UpdateOrder::PostRender, true)
@@ -16,6 +17,7 @@ PostProcessSystem* PostProcessSystem::GetSingleton()
 void PostProcessSystem::update(float deltaMilliseconds)
 {
 	m_Processor.draw(RenderSystem::GetSingleton()->getCamera());
+	VfxSystem::GetSingleton()->drawScreen();
 
 	RenderingDevice::GetSingleton()->unbindSRVs();
 	RenderingDevice::GetSingleton()->setOffScreenRTVDSV();

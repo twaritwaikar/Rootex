@@ -10,7 +10,7 @@ Run `Game.exe` from a build of this repo; `game/game.app.json` starts `game/stea
 
 | Key | Action |
 | --- | --- |
-| WASD | Move, relative to the camera |
+| WASD | Sneak (in shadow) or walk, relative to the camera |
 | Shift | Run (wardens within a few steps hear you) |
 | Mouse | Look |
 | E | Shadow strike: behind a warden, close, while hidden |
@@ -20,11 +20,26 @@ Run `Game.exe` from a build of this repo; `game/game.app.json` starts `game/stea
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
 
+## Battles
+
+A warden who fills their alert meter chases you and starts a fight when they reach you; a shadow
+strike starts one with a free hit for you. Each chapter's goal is guarded by a boss. Winning puts
+the enemy to sleep; losing restarts the level.
+
+| Key | In a fight |
+| --- | --- |
+| W / S, Enter or Space, 1 - 6 | Choose a skill |
+| Space | As your blow lands: perfect hit |
+| Q or Space | Dodge |
+| E or F | Parry (tighter window; parry every hit to counter) |
+
+The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
+
 ## Stealth
 
 Ward lamps and warden lanterns make you visible; walls block them. Below the threshold you are
 "Hidden". A warden sees you inside its view cone if nothing is in the way and you are lit enough for
-the distance. Very close in front counts as seen even in the dark. A full alert meter restarts the level.
+the distance. Very close in front counts as seen even in the dark.
 
 ## Files
 
@@ -46,6 +61,7 @@ and `game/assets/materials/player/Akai_MAT.anim.rmat`.
 ## Placeholders and limits
 
 - Everyone, wizard included, is the same model with a different tint. Walls and props are cubes.
-- No sound, no sleeping or strike animation (sleepers just tip over).
+- Extra character clips are picked up by file name from `game/assets/models/player/animations/`
+  when `build_level.py` runs (`scripts/clips.lua`).
 - Lamp light has no shadows, so the floor behind a pillar can look lit while you count as hidden.
 - Walking is blocked by boxes in Lua (`level.lua`), not by the physics engine.

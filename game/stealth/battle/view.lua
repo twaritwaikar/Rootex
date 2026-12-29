@@ -1,0 +1,964 @@
+-- Plays a battle on stage: feeds time and presses to rules.lua and turns its events into camera
+-- shots, character motion, hit-stop, slow motion and calls to the UI, sound and effect modules.
+local folder = "game/stealth/battle/"
+local Rules = dofile(folder .. "rules.lua")
+local Data = dofile(folder .. "data.lua")
+local Anim = dofile("game/stealth/scripts/anim.lua")
+
+local DESCRIPTIONS = {
+	strike = "Steel. Gains 1 AP.",
+	umbral_fang = "Shadow. Heavy Break.",
+	veil = "Heal. Wider guard next attack.",
+	snuff = "Void. The target loses a turn.",
+	blood_thorn = "Blood. Two hits.",
+	eclipse = "Finisher on a Broken enemy.",
+}
+-- Skills thrown from where the player stands
+local RANGED = { umbral_fang = true, snuff = true, blood_thorn = true }
+
+local APART = 3.6 -- metres between the fighters
+local REACH = 1.15 -- how close a melee blow lands
+local FOV = 0.9
+
+local View = {}
+View.__index = View
+
+local function vec(x, y, z)
+	return RTX.Vector3.new(x, y, z)
+end
+
+local function lerp(a, b, t)
+	return a + (b - a) * t
+end
+
+local function clamp01(x)
+	return math.max(0, math.min(1, x))
+end
+
+local EASE = {
+	out = function(t) return 1 - (1 - t) ^ 3 end,
+	into = function(t) return t * t * t end,
+	smooth = function(t) return t * t * (3 - 2 * t) end,
+}
+
+-- Fighters ------------------------------------------------------------------
+
+-- root carries the position, model the facing and leaning. A warden's lantern hangs on the root,
+-- so for them the facing goes on the root instead.
+local function fighter(spec, x, z, yaw)
+	return {
+		name = spec.name, root = spec.root, model = spec.model, yawOnRoot = spec.yawOnRoot,
+		x = x, z = z, yaw = yaw, scale = spec.scale or 0.9,
+		ox = 0, oz = 0, y = 0, pitch = 0, punch = 0, shudder = 0, down = false,
+	}
+end
+
+function View:place(f)
+	local x, z = f.x + f.ox, f.z + f.oz
+	f.root.transform:setPosition(vec(x, 0, z))
+	local offset = self.config.modelYawOffset
+	if f.yawOnRoot then
+		f.root.transform:setRotation(f.yaw, 0, 0)
+		f.model.transform:setRotation(offset, f.pitch + f.punch, 0)
+	else
+		f.root.transform:setRotation(0, 0, 0)
+		f.model.transform:setRotation(f.yaw + offset, f.pitch + f.punch, 0)
+	end
+	local jitter = f.shudder * 0.07 * math.sin(self.realClock * 95)
+	f.model.transform:setPosition(vec(jitter, f.y, 0))
+end
+
+local function stance(f, fade)
+	f.down = false
+	Anim.loop(f.model, f.isPlayer and "crouch" or "stance", fade or 0.3)
+end
+
+-- Scheduling: tweens and timers run on stage time, which hit-stop and slow motion bend
+
+function View:after(seconds, fn)
+	self.timers[#self.timers + 1] = { at = self.stage + seconds, fn = fn }
+end
+
+-- channel: tweens on the same channel of the same fighter replace each other
+function View:tween(f, channel, seconds, ease, fn)
+	self.tweens[f.name .. channel] = { start = self.stage, seconds = math.max(seconds, 0.001), ease = EASE[ease], fn = fn }
+end
+
+-- Moves a fighter's offset from its home spot
+function View:slide(f, ox, oz, seconds, ease)
+	local fx, fz = f.ox, f.oz
+	self:tween(f, "slide", seconds, ease or "out", function(t)
+		f.ox, f.oz = lerp(fx, ox, t), lerp(fz, oz, t)
+	end)
+end
+
+function View:hop(f, height, seconds)
+	self:tween(f, "hop", seconds, "smooth", function(_, raw)
+		f.y = height * math.sin(math.pi * raw)
+	end)
+end
+
+-- A quick lean which springs back. Positive leans back.
+function View:lean(f, angle, seconds)
+	self:tween(f, "lean", seconds, "out", function(_, raw)
+		f.punch = angle * math.sin(math.pi * math.min(1, raw))
+	end)
+end
+
+function View:runTimers()
+	local due = {}
+	for i = #self.timers, 1, -1 do
+		if self.timers[i].at <= self.stage then
+			table.insert(due, 1, table.remove(self.timers, i))
+		end
+	end
+	for _, timer in ipairs(due) do
+		timer.fn()
+	end
+	for key, tween in pairs(self.tweens) do
+		local raw = clamp01((self.stage - tween.start) / tween.seconds)
+		tween.fn(tween.ease(raw), raw)
+		if raw >= 1 and self.tweens[key] == tween then
+			self.tweens[key] = nil
+		end
+	end
+end
+
+-- Arena ---------------------------------------------------------------------
+
+-- Finds room near the engagement for two fighters face to face with space for the cameras
+local function findArena(World, Level, px, pz, ex, ez)
+	local function open(x, z, radius)
+		local cx, cz = World.collide(x, z, radius)
+		return math.abs(cx - x) < 0.001 and math.abs(cz - z) < 0.001
+	end
+	-- nothing solid between two spots, however low (a plinth hides a fight as well as a wall)
+	local function sight(ax, az, bx, bz)
+		for i = 1, 11 do
+			if not open(ax + (bx - ax) * i / 12, az + (bz - az) * i / 12, 0.45) then
+				return false
+			end
+		end
+		return true
+	end
+	local function clear(ax, az, bx, bz)
+		return sight(ax, az, bx, bz) and not World.raycast(ax, 1.1, az, bx, 2.0, bz) and open(bx, bz, 0.8)
+	end
+	local mx, mz = (px + ex) / 2, (pz + ez) / 2
+	local preferred = World.yawTo(ex - px, ez - pz)
+	local best, bestScore
+	for _, radius in ipairs({ 0, 1.2, 2.4, 3.8, 5.2, 6.5 }) do
+		for around = 0, radius == 0 and 0 or 7 do
+			local cx = mx + radius * math.cos(around * math.pi / 4)
+			local cz = mz + radius * math.sin(around * math.pi / 4)
+			for turn = 0, 7 do
+				local yaw = preferred + turn * math.pi / 4
+				local fx, fz = World.forward(yaw)
+				local ax, az = cx - fx * APART / 2, cz - fz * APART / 2
+				local bx, bz = cx + fx * APART / 2, cz + fz * APART / 2
+				if open(ax, az, 0.6) and open(bx, bz, 0.6) and sight(ax, az, bx, bz) then
+					local rx, rz = -fz, fx
+					for _, side in ipairs({ 1, -1 }) do
+						local score = -radius * 0.4 - math.abs((turn + 4) % 8 - 4) * 0.1
+						-- wide, over the shoulder and beside the player
+						local wx, wz = cx + rx * side * 5.2, cz + rz * side * 5.2
+						local sx, sz = ax - fx * 3.2 + rx * side * 1.6, az - fz * 3.2 + rz * side * 1.6
+						local ox, oz = ax - fx * 2.0 + rx * side * 2.4, az - fz * 2.0 + rz * side * 2.4
+						if clear(ax, az, wx, wz) and clear(bx, bz, wx, wz) then score = score + 4 end
+						if clear(ax, az, sx, sz) and clear(bx, bz, sx, sz) then score = score + 5 end
+						if clear(ax, az, ox, oz) and clear(bx, bz, ox, oz) then score = score + 3 end
+						if not bestScore or score > bestScore then
+							best, bestScore = { cx = cx, cz = cz, fx = fx, fz = fz, side = side, yaw = yaw }, score
+						end
+					end
+				end
+			end
+		end
+		if bestScore and bestScore > 10.5 then
+			break
+		end
+	end
+	if best then
+		return best
+	end
+	-- Nowhere roomy: fight where they stand
+	local fx, fz = World.forward(preferred)
+	return { cx = mx, cz = mz, fx = fx, fz = fz, side = 1, yaw = preferred }
+end
+
+-- Setup ---------------------------------------------------------------------
+
+-- opts: config, World, Level, player, foe (fighter specs: name, root, model, yawOnRoot, x, z),
+-- enemy (id in data.lua), chapter, level, xp, opening, boss, camera (entity), light (entity),
+-- hud, ui, sfx, fx, start {x, y, z, yaw, pitch} of the camera
+function View.create(opts)
+	local self = setmetatable({
+		config = opts.config, World = opts.World, camera = opts.camera, light = opts.light,
+		hud = opts.hud, ui = opts.ui, sfx = opts.sfx, fx = opts.fx, boss = opts.boss,
+		timers = {}, tweens = {}, stage = 0, realClock = 0, hitStop = 0, slow = 1, slowLeft = 0,
+		trauma = 0, roll = 0, selected = 1, commandAge = 0, shotAge = 0, shotName = "wide",
+		rings = {}, side = 1,
+	}, View)
+	self.battle = Rules.new(Data, {
+		chapter = opts.chapter, enemies = { opts.enemy }, opening = opts.opening,
+		level = opts.level, xp = opts.xp,
+	})
+
+	local arena = findArena(opts.World, opts.Level, opts.player.x, opts.player.z, opts.foe.x, opts.foe.z)
+	self.arena = arena
+	self.side = arena.side
+	self.fx_, self.fz_ = arena.fx, arena.fz
+	local half = APART / 2
+	self.hero = fighter(opts.player, arena.cx - arena.fx * half, arena.cz - arena.fz * half, arena.yaw)
+	self.hero.isPlayer = true
+	self.foe = fighter(opts.foe, arena.cx + arena.fx * half, arena.cz + arena.fz * half, arena.yaw + math.pi)
+	self.foe.model.animatedModel:setVisible(true)
+	for _, f in ipairs({ self.hero, self.foe }) do
+		stance(f, 0.2)
+		self:place(f)
+	end
+
+	-- A warm key light from the camera's side
+	local rx, rz = -arena.fz * arena.side, arena.fx * arena.side
+	self.light.transform:setPosition(vec(arena.cx + rx * 2.2, 2.9, arena.cz + rz * 2.2))
+	self.light.pointLight:setDiffuseIntensity(5.5)
+
+	local start = opts.start
+	self.cam = { x = start.x, y = start.y, z = start.z, tx = arena.cx, ty = 1.1, tz = arena.cz }
+	self.ui:show(true)
+	self.sfx:music(opts.boss and "boss" or "battle")
+	self:shot("wide", 5)
+	return self
+end
+
+function View:over()
+	return self.result
+end
+
+-- Camera --------------------------------------------------------------------
+
+-- Where a named shot wants the camera and what it looks at
+function View:framing(name)
+	local hero, foe = self.hero, self.foe
+	local fx, fz = self.fx_, self.fz_
+	local rx, rz = -fz * self.side, fx * self.side
+	local px, pz = hero.x + hero.ox, hero.z + hero.oz
+	local ex, ez = foe.x + foe.ox, foe.z + foe.oz
+	local mx, mz = (px + ex) / 2, (pz + ez) / 2
+	local age = self.shotAge
+	local tall = foe.scale / 0.9
+
+	if name == "over_shoulder" then
+		return { px - fx * 3.3 + rx * 1.6, 2.35, pz - fz * 3.3 + rz * 1.6 },
+			{ lerp(px, ex, 0.55) + rx * 0.35, 0.45 * tall, lerp(pz, ez, 0.55) + rz * 0.35 }
+	elseif name == "enemy_focus" then
+		-- behind the player and a little wide, so both the swing and the dodge read
+		return { px - fx * 2.2 + rx * 2.5, 2.0, pz - fz * 2.2 + rz * 2.5 },
+			{ lerp(px, ex, 0.55), 0.8 * tall, lerp(pz, ez, 0.55) }
+	elseif name == "close_up" then
+		return { mx + rx * 3.0 - fx * (0.9 - age * 0.15), 1.35, mz + rz * 3.0 - fz * (0.9 - age * 0.15) },
+			{ lerp(px, ex, 0.55), 1.05, lerp(pz, ez, 0.55) }
+	elseif name == "low_angle" then
+		local turn = age * 0.12
+		return { px + fx * (1.0 - turn) + rx * 2.6, 0.45, pz + fz * (1.0 - turn) + rz * 2.6 },
+			{ lerp(px, ex, 0.45), 1.3 * tall, lerp(pz, ez, 0.45) }
+	elseif name == "hero" then
+		-- victory: circling the winner from the front
+		local a = (self.heroAngle or 0) + age * 0.25
+		return { px + (fx * math.cos(a) + rx * math.sin(a)) * 2.6, 1.0, pz + (fz * math.cos(a) + rz * math.sin(a)) * 2.6 },
+			{ px, 1.15, pz }
+	end
+	-- wide
+	local drift = math.sin(self.realClock * 0.25) * 0.5
+	return { mx + rx * (5.0 * tall) - fx * (1.0 + drift), 2.3, mz + rz * (5.0 * tall) - fz * (1.0 + drift) },
+		{ mx, 0.95 * tall, mz }
+end
+
+function View:shot(name, speed)
+	if name ~= self.shotName then
+		self.shotName, self.shotAge = name, 0
+	end
+	self.shotSpeed = speed or 7
+end
+
+function View:updateCamera(dt)
+	self.shotAge = self.shotAge + dt
+	local pos, look = self:framing(self.shotName)
+	-- Never behind a wall
+	local hit = self.World.raycast(look[1], look[2], look[3], pos[1], pos[2], pos[3])
+	if hit then
+		local dx, dy, dz = pos[1] - look[1], pos[2] - look[2], pos[3] - look[3]
+		local length = math.sqrt(dx * dx + dy * dy + dz * dz)
+		local keep = math.max(1.2, hit.distance - 0.3) / length
+		pos = { look[1] + dx * keep, look[2] + dy * keep, look[3] + dz * keep }
+	end
+	local k = 1 - math.exp(-dt * self.shotSpeed)
+	local c = self.cam
+	c.x, c.y, c.z = lerp(c.x, pos[1], k), lerp(c.y, pos[2], k), lerp(c.z, pos[3], k)
+	c.tx, c.ty, c.tz = lerp(c.tx, look[1], k), lerp(c.ty, look[2], k), lerp(c.tz, look[3], k)
+
+	self.trauma = math.max(0, self.trauma - dt * 1.8)
+	self.roll = self.roll * math.exp(-dt * 6)
+	local shake = self.trauma * self.trauma
+	local t = self.realClock
+	local sx = shake * (math.sin(t * 61) + math.sin(t * 37.3)) * 0.14
+	local sy = shake * (math.sin(t * 53 + 2) + math.sin(t * 29.1)) * 0.12
+	local dx, dy, dz = c.tx - c.x, c.ty - c.y, c.tz - c.z
+	local yaw = self.World.yawTo(dx, dz)
+	local pitch = math.atan(dy / math.max(0.01, math.sqrt(dx * dx + dz * dz)))
+	local x, y, z = c.x + math.cos(yaw) * sx, c.y + sy, c.z - math.sin(yaw) * sx
+	self.camera.transform:setPosition(vec(x, y, z))
+	self.camera.transform:setRotation(yaw + shake * 0.03 * math.sin(t * 47), pitch + shake * 0.03 * math.sin(t * 71),
+		self.roll + shake * 0.05 * math.sin(t * 43))
+	self.view = { x = x, y = y, z = z, yaw = yaw, pitch = pitch }
+end
+
+-- Screen position (0..1) of a point, for damage numbers
+function View:project(x, y, z)
+	if RTX.VFX then
+		local u, v = RTX.VFX.Project(x, y, z)
+		if u then
+			return clamp01(u), clamp01(v)
+		end
+		return 0.5, 0.5
+	end
+	local v = self.view
+	if not v then
+		return 0.5, 0.5
+	end
+	local dx, dy, dz = x - v.x, y - v.y, z - v.z
+	local fx, fz = self.World.forward(v.yaw)
+	local cp, sp = math.cos(v.pitch), math.sin(v.pitch)
+	local depth = dx * fx * cp + dy * sp + dz * fz * cp
+	local right = dx * -fz + dz * fx
+	local up = -dx * fx * sp + dy * cp - dz * fz * sp
+	if depth < 0.1 then
+		return 0.5, 0.5
+	end
+	local half = math.tan(FOV / 2) * depth
+	return clamp01(0.5 + right / (half * 16 / 9) / 2), clamp01(0.5 - up / half / 2)
+end
+
+-- Feedback ------------------------------------------------------------------
+
+function View:chest(f, height)
+	return { x = f.x + f.ox, y = (height or 1.1) * f.scale / 0.9, z = f.z + f.oz }
+end
+
+function View:effect(name, f, height, opts)
+	self.fx:play(name, self:chest(f, height), opts)
+end
+
+function View:number(f, amount, kind)
+	local x, y = self:project(f.x + f.ox, 1.75 * f.scale / 0.9, f.z + f.oz)
+	self.ui:damage(amount, x, y, kind)
+end
+
+function View:impulse(shake, stop)
+	self.trauma = math.min(1, self.trauma + (shake or 0))
+	self.roll = self.roll + (shake or 0) * 0.05 * (self.trauma > 0.6 and 1 or -1)
+	self.hitStop = math.max(self.hitStop, stop or 0)
+end
+
+-- Knocks a fighter away from its opponent
+function View:recoil(f, distance, heavy)
+	local sign = f.isPlayer and -1 or 1
+	local ox, oz = self.fx_ * distance * sign, self.fz_ * distance * sign
+	local backX, backZ = f.ox, f.oz
+	f.shudder = heavy and 1.0 or 0.6
+	self:slide(f, backX + ox, backZ + oz, 0.12, "out")
+	self:lean(f, heavy and 0.5 or 0.28, heavy and 0.6 or 0.35)
+	if Anim.has("hit") and not f.down then
+		Anim.once(f.model, "hit", 0.06, 1.6)
+	end
+	self:after(0.35, function()
+		if not f.down then
+			self:slide(f, backX, backZ, 0.3, "smooth")
+			stance(f, 0.3)
+		end
+	end)
+end
+
+function View:knockDown(f)
+	f.down = true
+	if Anim.has("fall") then
+		Anim.once(f.model, "fall", 0.12, 1.8)
+	else
+		self:tween(f, "fall", 0.45, "into", function(t)
+			f.pitch = (math.pi / 2) * t * 0.95
+			f.y = 0.12 * t
+		end)
+	end
+end
+
+function View:getUp(f)
+	if f.down then
+		f.down = false
+		self:tween(f, "fall", 0.6, "smooth", function(t)
+			f.pitch, f.y = f.pitch * (1 - t), f.y * (1 - t)
+		end)
+		stance(f, 0.7)
+	end
+end
+
+-- Offset which puts an attacker REACH away from its target's home
+function View:reachOffset(f)
+	local sign = f.isPlayer and 1 or -1
+	local distance = APART - REACH * (self.foe.scale / 0.9)
+	return self.fx_ * distance * sign, self.fz_ * distance * sign
+end
+
+function View:goHome(f, seconds)
+	Anim.loop(f.model, "walk", 0.15, -1.3)
+	self:slide(f, 0, 0, seconds or 0.45, "smooth")
+	self:hop(f, 0.25, seconds or 0.45)
+	self:after(seconds or 0.45, function()
+		if not f.down then
+			stance(f, 0.25)
+		end
+	end)
+end
+
+-- Runs in so that the blow lands after `lead` seconds
+function View:lunge(f, lead, windup)
+	local ox, oz = self:reachOffset(f)
+	local travel = math.min(0.32, lead)
+	self:after(lead - travel, function()
+		Anim.loop(f.model, "run", 0.08, 1.4)
+		self:slide(f, ox, oz, travel, "into")
+	end)
+	-- the strike itself, timed so its middle is the impact
+	local clip = windup or "attack"
+	local duration = Anim.duration(f.model, clip)
+	local swing = math.min(0.4, lead)
+	self:after(lead - swing, function()
+		if Anim.has(clip) then
+			Anim.once(f.model, clip, 0.1, math.max(0.6, duration * 0.45 / math.max(swing, 0.1)))
+		else
+			Anim.once(f.model, "jump", 0.08, 1.5)
+			self:hop(f, 0.45, swing + 0.1)
+		end
+		self.sfx:play("swing")
+	end)
+	self:after(lead - 0.09, function()
+		self:lean(f, -0.55, 0.32)
+	end)
+end
+
+-- Events --------------------------------------------------------------------
+
+local Handlers = {}
+
+function Handlers.intro(self, e)
+	if e.splash then
+		self.ui:splash(e.splash, e.opening)
+		self.sfx:play(e.opening == "ambush" and "ambush" or "alert")
+		self:effect("ambush", e.opening == "ambush" and self.foe or self.hero, 1.0)
+		self:impulse(0.6, 0)
+	elseif self.boss then
+		self.ui:splash(self.battle.enemies[1].name, "boss")
+		self.sfx:play("alert")
+		self:effect("aura", self.foe, 0.1)
+		self:impulse(0.4, 0)
+		self:shot("low_angle", 3)
+	end
+end
+
+function Handlers.turn(self, e)
+	self.ui:turn(e.who == "player" and "Your turn" or self.battle.enemies[e.who].name)
+	self:shot(e.camera, 5)
+	for _, f in ipairs({ self.hero, self.foe }) do
+		if not f.down then
+			stance(f, 0.35)
+		end
+	end
+end
+
+function Handlers.command(self, e)
+	self.menuOpen = true
+	self.commandAge = 0
+	self:shot(e.camera, 6)
+	local options = self.battle:options()
+	if not options[self.selected] or not options[self.selected].enabled then
+		self.selected = 1
+	end
+end
+
+function Handlers.action(self, e)
+	self.menuOpen = false
+	self.ui:menu(nil)
+	self.ui:splash(e.name, "skill")
+	self:shot(e.camera, 8)
+	local hero, foe = self.hero, self.foe
+	local lead = e.impactAt - self.battle.clock
+	self.actionInfo = e
+	if e.target == "player" then
+		Anim.once(hero.model, "cast", 0.2, 1)
+		self.sfx:play("spell")
+		self:effect("veil", hero, 0.9)
+		self:hop(hero, 0.2, lead)
+	elseif RANGED[e.action] then
+		Anim.once(hero.model, "cast", 0.2, Anim.duration(hero.model, "cast") * 0.6 / math.max(lead, 0.2))
+		self:effect("aura", hero, 0.2, { color = { 0.6, 0.2, 1.0 } })
+		self:lean(hero, 0.25, lead)
+		self:after(lead - 0.3, function()
+			self:lean(hero, -0.45, 0.4)
+			self.sfx:play("spell")
+			local from, to = self:chest(hero), self:chest(foe)
+			self.fx:play(e.action == "snuff" and "snuff_smoke" or "spell_fang", to,
+				{ from = from, impactAt = 0.3, dir = { x = to.x - from.x, y = 0, z = to.z - from.z } })
+		end)
+		self:after(e.duration - 0.3, function()
+			stance(hero, 0.3)
+		end)
+	else
+		if e.finisher then
+			self.sfx:play("eclipse")
+			self:effect("eclipse", foe, 1.6, { impactAt = lead })
+			self:effect("aura", hero, 0.2, { color = { 1.0, 0.15, 0.2 } })
+			self:after(lead - 0.8, function()
+				self:hop(hero, 1.6, 0.95)
+			end)
+		end
+		self:lunge(hero, lead, (e.finisher and "heavy") or (e.action == "ambush" and "assassinate") or "attack")
+		self:after(e.duration - 0.45, function()
+			self:goHome(hero, 0.45)
+		end)
+	end
+end
+
+function Handlers.ring(self, e)
+	local lead = math.min(0.75, e.impactAt - self.battle.clock)
+	self.rings[#self.rings + 1] = { kind = "attack", impactAt = e.impactAt, start = e.impactAt - lead,
+		early = e.early, late = e.late }
+end
+
+function Handlers.attack(self, e)
+	self.ui:splash(e.name, "enemy")
+	self:shot(e.camera, 5)
+	self.enemyAction = e
+	e.heavy = e.hits == 1
+	local foe = self.foe
+	local ox, oz = self:reachOffset(foe)
+	-- closes in during the first wind-up
+	Anim.loop(foe.model, "walk", 0.2, 1.6)
+	self:slide(foe, ox * 0.75, oz * 0.75, 0.55, "smooth")
+	self:after(0.55, function()
+		stance(foe, 0.2)
+	end)
+	self:after(e.duration, function()
+		self:goHome(foe, 0.4)
+	end)
+end
+
+function Handlers.tell(self, e)
+	local lead = e.impactAt - self.battle.clock
+	self.rings[#self.rings + 1] = { kind = "dodge", impactAt = e.impactAt, start = self.battle.clock,
+		early = e.dodge.early, late = e.dodge.late }
+	local foe = self.foe
+	self:effect("aura", foe, 1.6, { color = { 1.0, 0.45, 0.1 }, scale = 0.6 })
+	-- wind up: lean back, then throw the whole body forward onto the impact
+	self:tween(foe, "lean", math.max(lead - 0.12, 0.05), "out", function(t)
+		foe.punch = 0.35 * t
+	end)
+	local ox, oz = self:reachOffset(foe)
+	self:after(lead - 0.3, function()
+		self.sfx:play("swing")
+		local clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack"
+		if Anim.has(clip) then
+			Anim.once(foe.model, clip, 0.08, Anim.duration(foe.model, clip) * 0.45 / 0.3)
+		else
+			Anim.once(foe.model, "jump", 0.1, 1.6)
+		end
+	end)
+	self:after(lead - 0.12, function()
+		self:slide(foe, ox * 1.12, oz * 1.12, 0.12, "into")
+		self:lean(foe, -0.6, 0.3)
+		self:effect("slash", self.hero, 1.2, { color = { 0.4, 1.0, 0.7 } })
+	end)
+	self:after(lead + 0.18, function()
+		self:slide(foe, ox * 0.75, oz * 0.75, 0.2, "smooth")
+		if not foe.down then
+			stance(foe, 0.2)
+		end
+	end)
+end
+
+function Handlers.feint(self, e)
+	local lead = math.max(0.1, e.at - self.battle.clock)
+	local foe = self.foe
+	self:tween(foe, "lean", lead, "into", function(t)
+		foe.punch = -0.3 * t
+	end)
+	self:after(lead, function()
+		self:lean(foe, -0.3, 0.001)
+		foe.punch = 0
+		self:lean(foe, 0.2, 0.25)
+	end)
+end
+
+function Handlers.press(self, e)
+	local hero = self.hero
+	if e.kind == "attack" then
+		self.sfx:play(e.result == "good" and "perfect" or "ui_back")
+	elseif e.kind == "dodge" then
+		-- the hop shows the press itself, good or not
+		self.sfx:play("dodge")
+		self.dodgeSide = -(self.dodgeSide or 1)
+		local rx, rz = -self.fz_ * self.side, self.fx_ * self.side
+		local out = 0.75 * self.dodgeSide
+		self:slide(hero, rx * out - self.fx_ * 0.55, rz * out - self.fz_ * 0.55, 0.14, "out")
+		self:hop(hero, 0.35, 0.36)
+		Anim.once(hero.model, "dodge", 0.06, 1.8)
+		self:effect("dodge_trail", hero, 0.8, { dir = { x = rx * out, y = 0, z = rz * out } })
+		self:after(0.42, function()
+			self:slide(hero, 0, 0, 0.22, "smooth")
+			stance(hero, 0.2)
+		end)
+	elseif e.kind == "parry" then
+		self.sfx:play("swing")
+		if Anim.has("parry") then
+			Anim.once(hero.model, "parry", 0.05, 2)
+		end
+		self:slide(hero, self.fx_ * 0.35, self.fz_ * 0.35, 0.07, "out")
+		self:lean(hero, -0.3, 0.22)
+		self:after(0.25, function()
+			self:slide(hero, 0, 0, 0.2, "smooth")
+			stance(hero, 0.2)
+		end)
+	end
+end
+
+function Handlers.dodge(self)
+	self.ui:splash("DODGE", "dodge")
+end
+
+function Handlers.parry(self, e)
+	self.ui:splash(e.splash, "parry")
+	self.sfx:play("parry")
+	local hero, foe = self.hero, self.foe
+	self.fx:play("parry_spark", { x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.4), y = 1.25,
+		z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.4) })
+	foe.shudder = 0.8
+	self:lean(foe, 0.45, 0.35)
+	self.roll = 0.04
+end
+
+function Handlers.counter(self, e)
+	self.ui:splash(e.splash, "counter")
+	self:shot(e.camera, 10)
+	self.sfx:play("perfect")
+	self:lunge(self.hero, 0.55)
+	self:after(1.0, function()
+		self:goHome(self.hero, 0.4)
+	end)
+end
+
+function Handlers.damage(self, e)
+	if e.target == "player" then
+		local hero = self.hero
+		self.sfx:play("hurt")
+		self.sfx:play(e.amount >= 30 and "hit_heavy" or "hit_light")
+		self:effect("impact", hero, 1.15)
+		self:recoil(hero, 0.35 + e.amount * 0.006, e.amount >= 30)
+		self:number(hero, e.amount, "hurt")
+		return
+	end
+	local foe = self.foe
+	local action = self.actionInfo
+	local finisher = action and action.finisher and self.battle.action
+	local big = e.weak or e.perfect or e.broken or finisher
+	self.sfx:play(big and "crit" or (e.amount >= 30 and "hit_heavy" or "hit_light"))
+	self:effect(big and "crit_burst" or "impact", foe, 1.15)
+	self:effect("slash", foe, 1.2, { dir = { x = self.fx_, y = 0, z = self.fz_ } })
+	self:recoil(foe, big and 0.6 or 0.3, big)
+	self:number(foe, e.amount, finisher and "crit" or (e.perfect and "perfect" or (e.weak and "weak") or (e.broken and "break")))
+end
+
+function Handlers.heal(self, e)
+	self.sfx:play("heal")
+	self:effect("veil", self.hero, 1.0)
+	self:number(self.hero, e.amount, "heal")
+end
+
+function Handlers.gauge() end
+function Handlers.ap() end
+
+Handlers["break"] = function(self, e)
+	self.sfx:play("break")
+	self:effect("break_shatter", self.foe, 1.1)
+	self:knockDown(self.foe)
+	self:shot("close_up", 10)
+	self.slow, self.slowLeft = 0.35, 0.7
+end
+
+function Handlers.recover(self)
+	self:getUp(self.foe)
+end
+
+function Handlers.stun(self)
+	self.ui:splash("STUNNED", "stun")
+	self.sfx:play("snuff")
+	self:effect("snuff_smoke", self.foe, 1.4)
+	self.foe.shudder = 1
+end
+
+function Handlers.stun_skip(self)
+	self.ui:splash("Stunned - turn lost", "stun")
+	self.foe.shudder = 0.8
+	self:lean(self.foe, -0.3, 0.8)
+end
+
+function Handlers.broken_skip(self)
+	self.ui:splash("Broken - turn lost", "stun")
+end
+
+function Handlers.phase(self, e)
+	self.sfx:play("alert")
+	self:getUp(self.foe)
+	self:effect("aura", self.foe, 0.2, { color = { 1.0, 0.1, 0.1 }, scale = 1.6 })
+	self:effect("eclipse", self.foe, 2.0)
+	self:shot(e.camera, 6)
+	self.slow, self.slowLeft = 0.4, 0.8
+end
+
+function Handlers.defeat(self)
+	self.sfx:play("sleep")
+	self:knockDown(self.foe)
+	self:effect("sleep_z", self.foe, 0.9, { follow = function() return self:chest(self.foe, 0.7) end })
+	self:after(1.4, function()
+		if Anim.has("sleep") then
+			Anim.loop(self.foe.model, "sleep", 0.8)
+		end
+	end)
+	self.slow, self.slowLeft = 0.3, 0.9
+end
+
+function Handlers.victory(self, e)
+	self.menuOpen = false
+	self.ui:menu(nil)
+	self.sfx:music("victory")
+	self.sfx:play("victory")
+	self.xpGained = e.xp
+	self:after(0.9, function()
+		self.ui:result("victory")
+		-- start the orbit from the most open direction
+		local best = -1
+		for i = 0, 7 do
+			local angle = i * math.pi / 4
+			local x, z = self.hero.x + self.hero.ox, self.hero.z + self.hero.oz
+			local cx = x + (self.fx_ * math.cos(angle) - self.fz_ * self.side * math.sin(angle)) * 4
+			local cz = z + (self.fz_ * math.cos(angle) + self.fx_ * self.side * math.sin(angle)) * 4
+			local hit = self.World.raycast(x, 1.15, z, cx, 1.15, cz)
+			-- ties go to the front of the winner
+			local room = (hit and hit.distance or 4) - (i % 7) * 0.01
+			if room > best then
+				best, self.heroAngle = room, angle
+			end
+		end
+		self:shot("hero", 5)
+		Anim.loop(self.hero.model, "breathe", 0.4)
+	end)
+	self.ending, self.endAge = "won", 0
+end
+
+function Handlers.level_up(self, e)
+	self.ui:splash("LEVEL " .. e.level, "level")
+end
+
+function Handlers.one_more(self, e)
+	self.ui:splash(e.splash, "onemore")
+	self.sfx:play("perfect")
+end
+
+function Handlers.lost(self, e)
+	self.menuOpen = false
+	self.ui:menu(nil)
+	self.sfx:music("none")
+	self.sfx:play("defeat")
+	self:knockDown(self.hero)
+	self:shot("wide", 2)
+	self.slow, self.slowLeft = 0.35, 1.0
+	self:after(0.6, function()
+		self.ui:result("defeat")
+	end)
+	self.ending, self.endAge = "lost", 0
+end
+
+function View:handle(e)
+	local handler = Handlers[e.type]
+	if handler then
+		handler(self, e)
+	end
+	-- Splashes which the handlers above don't raise themselves
+	if e.splash and (e.type == "damage" or e.type == "break") then
+		self.ui:splash(e.splash, e.type == "break" and "break" or (e.perfect and "perfect" or "weak"))
+	end
+	if e.shake or e.hitStop then
+		self:impulse(e.shake, e.hitStop)
+	end
+	if e.slowmo then
+		self.slow, self.slowLeft = e.slowmo.scale, math.max(self.slowLeft, e.slowmo.seconds)
+	end
+end
+
+-- Input and HUD -------------------------------------------------------------
+
+function View:input(input)
+	local battle = self.battle
+	if battle.phase == "command" and self.menuOpen then
+		local options = battle:options()
+		local move = (input("RaidBack") or input("RaidDown")) and 1 or ((input("RaidForward") or input("RaidUp")) and -1 or 0)
+		if move ~= 0 then
+			self.selected = (self.selected - 1 + move) % #options + 1
+			self.sfx:play("ui_move")
+		end
+		local choose
+		for i = 1, #options do
+			if input("RaidChoice" .. i) then
+				self.selected, choose = i, true
+			end
+		end
+		if self.commandAge > 0.2 and (input("RaidConfirm") or input("RaidSpace") or input("RaidStrike")) then
+			choose = true
+		end
+		if choose then
+			local option = options[self.selected]
+			if option.enabled and battle:choose(option.id) then
+				self.sfx:play("ui_select")
+				self.menuOpen = false
+			else
+				self.sfx:play("ui_back")
+				self.ui:splash(option.reason or "Not now", "denied")
+			end
+		end
+		return
+	end
+	if battle.phase == "player" then
+		if input("RaidSpace") or input("RaidStrike") or input("RaidConfirm") then
+			battle:pressAttack()
+		end
+	elseif battle.phase == "enemy" then
+		if input("RaidDodge") or input("RaidSpace") then
+			battle:pressDodge()
+		elseif input("RaidStrike") or input("RaidParry") then
+			battle:pressParry()
+		end
+	end
+end
+
+local CONTROLS = {
+	command = "W / S choose  -  ENTER or SPACE confirm  -  1-6 quick pick",
+	player = "SPACE as the ring closes: PERFECT hit",
+	enemy = "Q or SPACE dodge  -  E parry (tighter; parry every hit to COUNTER)",
+	won = "ENTER continue",
+}
+
+function View:updateHud()
+	local battle, ui = self.battle, self.ui
+	local p, e = battle.player, battle.enemies[1]
+	local key = table.concat({ p.hp, p.ap, p.maxHp, e.hp, e.brk, tostring(e.broken) }, ",")
+	if key ~= self.combatants then
+		self.combatants = key
+		ui:setCombatants({
+			{ id = "player", name = "You", hp = p.hp, maxHp = p.maxHp, ap = p.ap, maxAp = p.maxAp, brk = 0, maxBrk = 0,
+				isPlayer = true },
+			{ id = 1, name = e.name, hp = e.hp, maxHp = e.maxHp, ap = 0, maxAp = 0, brk = e.brk, maxBrk = e.breakMax,
+				isPlayer = false },
+		})
+	end
+	if self.menuOpen and battle.phase == "command" then
+		local items = {}
+		for i, option in ipairs(battle:options()) do
+			items[i] = { label = option.name, cost = option.cost, enabled = option.enabled,
+				desc = option.reason or DESCRIPTIONS[option.id] }
+		end
+		ui:menu(items, self.selected)
+	end
+
+	-- The nearest ring still open
+	local clock = battle.clock
+	while self.rings[1] and clock > self.rings[1].impactAt + self.rings[1].late do
+		table.remove(self.rings, 1)
+	end
+	local ring = self.rings[1]
+	if ring and clock >= ring.start and not self.ending then
+		local total = ring.impactAt + ring.late - ring.start
+		ui:timing(ring.kind, (clock - ring.start) / total, clamp01((ring.impactAt - ring.early - ring.start) / total), 1)
+		self.timing = true
+	elseif self.timing then
+		ui:timing(nil)
+		self.timing = false
+	end
+
+	self.hud:text("hint", CONTROLS[battle.phase] or "")
+end
+
+-- dt is real seconds; input(name) tells whether that key was pressed this frame
+function View:update(dt, input)
+	local battle = self.battle
+	self.realClock = self.realClock + dt
+	self.commandAge = self.commandAge + dt
+
+	self:input(input)
+
+	local scale = 1
+	if self.hitStop > 0 then
+		self.hitStop = self.hitStop - dt
+		scale = 0
+	elseif self.slowLeft > 0 then
+		self.slowLeft = self.slowLeft - dt
+		scale = self.slow
+	end
+	local step = dt * scale
+	self.stage = self.stage + step
+	self.fx:update(step)
+	for _, event in ipairs(battle:update(step)) do
+		self:handle(event)
+	end
+	self:runTimers()
+
+	for _, f in ipairs({ self.hero, self.foe }) do
+		f.shudder = math.max(0, f.shudder - dt * 2.5)
+		self:place(f)
+	end
+	-- Clips freeze and slow with the rest of the stage. Speeds are set when a clip starts,
+	-- so only the freeze and its release are handled here.
+	if (scale == 0) ~= (self.frozen or false) then
+		self.frozen = scale == 0
+		for _, f in ipairs({ self.hero, self.foe }) do
+			if self.frozen then
+				f.model.animatedModel:stop()
+			else
+				f.model.animatedModel:play()
+			end
+		end
+	end
+
+	self:updateCamera(dt)
+	self:updateHud()
+
+	if self.ending then
+		self.endAge = self.endAge + dt
+		local wait = self.ending == "won" and 4.5 or 3.5
+		if self.endAge > wait or (self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))) then
+			self.result = self.ending
+		end
+	end
+end
+
+-- Leaves the stage clean
+function View:close()
+	for _, f in ipairs({ self.hero, self.foe }) do
+		f.model.animatedModel:play()
+		f.model.transform:setPosition(vec(0, 0, 0))
+	end
+	self.light.pointLight:setDiffuseIntensity(0)
+	self.fx:clear()
+	self.ui:menu(nil)
+	self.ui:timing(nil)
+	self.ui:show(false)
+end
+
+View.Data = Data
+return View

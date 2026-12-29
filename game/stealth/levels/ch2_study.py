@@ -88,7 +88,7 @@ LEVEL = {
         # before Ysolde
         [(-8.5, -15.4), (8.5, -15.4)],
     ],
-    "start": (0, 17.0),
+    "start": (-2.2, 14.4),
     "goal": (0, -17.8, 1.6),
     "dialogue": {
         "start": {

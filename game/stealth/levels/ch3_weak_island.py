@@ -69,7 +69,7 @@ LEVEL = {
         [(7.8, 10.5), (7.8, -7), (13.5, -7), (13.5, 10.5)],
         [(-9.5, -14.5), (8.5, -14.8)],
     ],
-    "start": (0, 17),
+    "start": (0, 15.6),
     "goal": (0, -17.8, 1.6),
     "dialogue": {
         "start": {"speaker": "Tamsin", "line": "Halt. No one passes. The Diamond says no one.", "next": "reach"},

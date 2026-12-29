@@ -4,6 +4,7 @@ Run from anywhere: python game/stealth/tools/build_level.py
 Uses only the standard library.
 """
 import glob
+import types
 import json
 import math
 import os
@@ -25,6 +26,46 @@ PLAYER_TEXTURES = "game/assets/models/player/textures/"
 CUBE = "rootex/assets/cube.obj"
 CUBE_MATERIAL = "rootex/assets/materials/default.basic.rmat"
 MODEL_SCALE = 0.9
+BOSS_SCALE = 1.3
+ANIMATIONS = "game/assets/models/player/animations"
+
+# Clip name -> pattern of the file which provides it (game/assets/models/player/animations).
+# The first file in name order wins. Missing clips fall back, see scripts/anim.lua.
+CLIP_PATTERNS = {
+    "sneak": r"sneak",
+    "crouch": r"crouch.*idle",
+    "breathe": r"breathing",
+    "look": r"looking",
+    "fall": r"death|knock.?down|falling",
+    "sleep": r"sleep",
+    "attack": r"^(?!heavy).*(slash|attack|punch|kick|melee|stab)",
+    "heavy": r"heavy",
+    "stance": r"battle.?idle",
+    "assassinate": r"assassin",
+    "cast": r"cast|spell|magic",
+    "hit": r"hit|react|impact",
+    "dodge": r"dodge|roll|evade",
+    "parry": r"parry|block|deflect",
+}
+
+# Who stands for the chapter's boss: the tint of their model
+BOSS_TINTS = {"waking_ward": (1.2, 3.2, 3.8), "ysolde": (3.2, 2.1, 3.5), "tamsin": (3.3, 2.8, 1.5),
+              "balthazar": (3.6, 0.8, 0.8)}
+BOSSES = {1: "waking_ward", 2: "ysolde", 3: "tamsin", 4: "balthazar"}
+
+
+def find_clips():
+    import re
+    clips = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, ANIMATIONS, "*.fbx"))):
+        stem = os.path.basename(path)[:-4].lower()
+        for clip, pattern in CLIP_PATTERNS.items():
+            if clip not in clips and re.search(pattern, stem):
+                clips[clip] = "%s/%s" % (ANIMATIONS, os.path.basename(path))
+    return clips
+
+
+CLIPS = find_clips()
 
 # The engine's limits (register_locations_pixel_shader.h)
 MAX_LAMPS = 16
@@ -122,7 +163,8 @@ def character(name, material):
             "speedMultiplier": 1.0,
             "rootExclusion": 0,
             "affectingStaticLights": LAMP_IDS,
-            "isVisible": name != "WizardModel",
+            "isVisible": True,
+            "extraAnimations": CLIPS,
         },
     }
     return scene(name, components)
@@ -322,6 +364,15 @@ def build_scene(level):
     key["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
     children.append(key)
 
+    # The chapter's boss waits at the goal, unseen until the player gets there
+    boss_model = character("BossModel", materials + "boss.anim.rmat")
+    boss_model["entity"]["components"]["AnimatedModelComponent"]["isVisible"] = False
+    boss_model["entity"]["components"]["TransformComponent"] = transform(scale=(BOSS_SCALE,) * 3)
+    boss_model["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
+    children.append(actor("Boss", (npc_x, 0, npc_z), yaw_to(player_x - npc_x, player_z - npc_z), [boss_model]))
+
+    children.extend(module_entities(level))
+
     camera_id = Ids.take()
     camera = actor("Camera", (0, 3.0, 22), 0.0, extra={
         "CameraComponent": {"fov": 0.9, "near": 0.1, "far": 120.0, "aspectRatio": {"x": 16.0, "y": 9.0}},
@@ -359,6 +410,21 @@ def build_scene(level):
     return root
 
 
+def module_entities(level):
+    """Entities asked for by tools/{ui,audio,fx}_entities.py, each with entities(ctx) -> [scenes].
+
+    ctx has level, next_id(), and the helpers scene, actor, transform, point_light, v3 and color.
+    """
+    ctx = types.SimpleNamespace(level=level, next_id=Ids.take, scene=scene, actor=actor, transform=transform,
+                                point_light=point_light, v3=v3, color=color)
+    found = []
+    for module in ("ui", "audio", "fx"):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), module + "_entities.py")
+        if os.path.exists(path):
+            found.extend(runpy.run_path(path)["entities"](ctx))
+    return found
+
+
 def point_light(name, pos, rgb, intensity, reach):
     return scene(name, {
         "TransformComponent": transform(pos),
@@ -381,6 +447,7 @@ def input_bindings():
         ("RaidRun", 129), ("RaidRunRight", 137), ("RaidStrike", 69), ("RaidRestart", 82),
         ("RaidEscape", 0), ("RaidConfirm", 127), ("RaidSpace", 32),
         ("RaidChoice1", 49), ("RaidChoice2", 50), ("RaidChoice3", 51), ("RaidChoice4", 52),
+        ("RaidChoice5", 53), ("RaidChoice6", 54), ("RaidParry", 70), ("RaidDodge", 81), ("RaidUp", 99), ("RaidDown", 100),
     ]
     return [{"device": 1, "button": button, "inputEvent": event} for event, button in keys]
 
@@ -414,6 +481,8 @@ def lua(value, indent=""):
     if isinstance(value, str):
         return json.dumps(value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"),
                           ensure_ascii=False)
+    if isinstance(value, bool):
+        return "true" if value else "false"
     if isinstance(value, (int, float)):
         return "%g" % value
     inner = indent + "\t"
@@ -441,6 +510,7 @@ def level_lua(level, levels):
         "start": level["start"],
         # x, z, radius
         "goal": level["goal"],
+        "chapter": level["chapter"],
         "cutscene": cutscene(level),
         # Scene files by chapter number
         "chapters": {"[%d]" % other["chapter"]: scene_path_of(other) for other in levels},
@@ -573,6 +643,11 @@ def main():
             materials[glass_name(lamp[4])] = basic_material(scaled((r, g * 1.15, b * 1.4), 1.0), lit=False)
         speaker = level["dialogue"]["start"]["speaker"]
         write_json("%s/%s_npc.anim.rmat" % (MATERIALS, name), anim_material(scaled_up(NPC_TINTS.get(speaker, (0.9, 0.65, 1.0)), 3.5)))
+    for level in levels:
+        write_json("%s/%s_boss.anim.rmat" % (MATERIALS, level["id"]),
+                   anim_material(BOSS_TINTS[BOSSES[level["chapter"]]]))
+    write("%s/clips.lua" % SCRIPTS, "-- Generated by game/stealth/tools/build_level.py. Do not edit by hand.\n"
+          "return " + lua({clip: True for clip in CLIPS} or {"none": True}) + "\n")
     for name, material in materials.items():
         write_json("%s/%s.basic.rmat" % (MATERIALS, name), material)
     write_json(MATERIALS + "/warden.anim.rmat", anim_material((0.45, 0.85, 0.75)))

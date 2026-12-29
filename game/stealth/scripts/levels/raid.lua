@@ -102,8 +102,9 @@ return {
 			{ -1, -12.5 },
 		},
 	},
-	start = { 0, 17 },
+	start = { 0, 15.4 },
 	goal = { 1.4, -18.4, 1.8 },
+	chapter = 1,
 	cutscene = {
 		npc = { 0, -18.7 },
 		player = { 0, -16.6 },

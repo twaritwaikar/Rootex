@@ -15,6 +15,7 @@
 #include "systems/render_system.h"
 #include "systems/particle_system.h"
 #include "systems/post_process_system.h"
+#include "systems/vfx_system.h"
 #include "systems/script_system.h"
 #include "systems/transform_animation_system.h"
 #include "systems/trigger_system.h"
@@ -101,6 +102,8 @@ Application::Application(const String& appTitle, const String& settingsFile)
 	RenderUISystem::GetSingleton();
 	RenderSystem::GetSingleton();
 	ParticleSystem::GetSingleton()->initialize(systemsSettings["ParticleSystem"]);
+	// Before post processing, so effects are processed with the scene
+	VfxSystem::GetSingleton();
 	PostProcessSystem::GetSingleton();
 
 	TransformAnimationSystem::GetSingleton();

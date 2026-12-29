@@ -3,7 +3,54 @@
 #include "random.h"
 #include "resource_loader.h"
 #include "systems/render_system.h"
+#include "renderer/dxgi_debug_interface.h"
 #include "timer.h"
+
+/// GPU state shared by all scripted systems
+struct ScriptedParticleState
+{
+	Ptr<Shader> shader;
+	Microsoft::WRL::ComPtr<ID3D11BlendState> blend;
+	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depth;
+
+	ScriptedParticleState()
+	{
+		BufferFormat format;
+		format.push(VertexBufferElement::Type::FloatFloatFloat, "POSITION", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
+		format.push(VertexBufferElement::Type::FloatFloatFloat, "NORMAL", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
+		format.push(VertexBufferElement::Type::FloatFloat, "TEXCOORD", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
+		format.push(VertexBufferElement::Type::FloatFloatFloat, "TANGENT", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
+		const char* names[] = { "INSTANCE_ROWX", "INSTANCE_ROWY", "INSTANCE_ROWZ", "INSTANCE_ROWW", "INSTANCE_PARAMS", "INSTANCE_UNUSEDY", "INSTANCE_UNUSEDZ", "INSTANCE_UNUSEDW", "INSTANCE_COLOR" };
+		for (int i = 0; i < 9; i++)
+		{
+			format.push(VertexBufferElement::Type::FloatFloatFloatFloat, names[i], D3D11_INPUT_PER_INSTANCE_DATA, 1, i == 0, 1);
+		}
+		shader.reset(new Shader("rootex/core/renderer/shaders/scripted_particle_vertex_shader.hlsl", "rootex/core/renderer/shaders/scripted_particle_pixel_shader.hlsl", format));
+
+		D3D11_BLEND_DESC blendDesc = {};
+		blendDesc.RenderTarget[0].BlendEnable = TRUE;
+		blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
+		blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+		blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO;
+		blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ONE;
+		blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+		GFX_ERR_CHECK(RenderingDevice::GetSingleton()->getDevice()->CreateBlendState(&blendDesc, &blend));
+
+		D3D11_DEPTH_STENCIL_DESC depthDesc = {};
+		depthDesc.DepthEnable = TRUE;
+		depthDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+		depthDesc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+		GFX_ERR_CHECK(RenderingDevice::GetSingleton()->getDevice()->CreateDepthStencilState(&depthDesc, &depth));
+	}
+
+	static ScriptedParticleState& Get()
+	{
+		static ScriptedParticleState state;
+		return state;
+	}
+};
 
 DEFINE_COMPONENT(CPUParticlesComponent);
 
@@ -41,9 +88,23 @@ CPUParticlesComponent::CPUParticlesComponent(Entity& owner, const JSON::json& da
     , m_CurrentEmitMode((EmitMode)data.value("emitMode", (int)EmitMode::Point))
     , m_EmitterDimensions(data.value("emitterDimensions", Vector3 { 1.0f, 1.0f, 1.0f }))
     , m_EmitRate(data.value("emitRate", 1))
+    , m_LiveParticlesCount(0)
+    , m_IsScripted(false)
 {
 	m_ParticlesMaterial = ResourceLoader::CreateInstancingBasicMaterialResourceFile(data.value("materialPath", "rootex/assets/materials/default.instance.rmat"));
 	expandPool(data.value("poolSize", 1000));
+	setScripted(data.value("scripted", false));
+}
+
+bool CPUParticlesComponent::setupData()
+{
+	const bool result = ModelComponent::setupData();
+	if (m_IsScripted)
+	{
+		// Particles fly anywhere, so the emitter is never frustum culled
+		getTransformComponent()->setBounds(BoundingBox(Vector3::Zero, Vector3::Zero));
+	}
+	return result;
 }
 
 bool CPUParticlesComponent::preRender(float deltaMilliseconds)
@@ -51,6 +112,12 @@ bool CPUParticlesComponent::preRender(float deltaMilliseconds)
 	ZoneScoped;
 
 	ModelComponent::preRender(deltaMilliseconds);
+
+	if (m_IsScripted)
+	{
+		buildScriptedInstances();
+		return true;
+	}
 
 	const float delta = deltaMilliseconds * MS_TO_S;
 	m_EmitCount += m_EmitRate;
@@ -125,9 +192,27 @@ void CPUParticlesComponent::render(float viewDistance)
 {
 	ZoneScoped;
 
+	if (m_LiveParticlesCount <= 0)
+	{
+		return;
+	}
+
 	RenderingDevice::GetSingleton()->editBuffer((const char*)m_InstanceBufferLiveData.data(), sizeof(InstanceData) * m_InstanceBufferLiveData.size(), m_InstanceBuffer->getBuffer());
 
-	RenderSystem::GetSingleton()->getRenderer()->bind(m_ParticlesMaterial.get());
+	RenderingDevice* device = RenderingDevice::GetSingleton();
+	if (m_IsScripted)
+	{
+		ScriptedParticleState& state = ScriptedParticleState::Get();
+		const float blendFactors[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+		state.shader->bind();
+		device->setTemporaryUIRS(); // no culling
+		device->getContext()->OMSetBlendState(state.blend.Get(), blendFactors, 0xffffffff);
+		device->getContext()->OMSetDepthStencilState(state.depth.Get(), 0);
+	}
+	else
+	{
+		RenderSystem::GetSingleton()->getRenderer()->bind(m_ParticlesMaterial.get());
+	}
 	for (auto& [material, meshes] : m_ModelResourceFile->getMeshes())
 	{
 		for (auto& mesh : meshes)
@@ -135,6 +220,150 @@ void CPUParticlesComponent::render(float viewDistance)
 			RenderSystem::GetSingleton()->getRenderer()->drawInstanced(mesh.m_VertexBuffer.get(), mesh.getLOD(1.0f).get(), m_InstanceBuffer.get(), m_LiveParticlesCount);
 		}
 	}
+	if (m_IsScripted)
+	{
+		device->setAlphaBS();
+		device->setDSS();
+		device->setCurrentRS();
+		RenderSystem::GetSingleton()->getRenderer()->resetCurrentShader();
+	}
+}
+
+void CPUParticlesComponent::setScripted(bool scripted)
+{
+	m_IsScripted = scripted;
+	if (scripted)
+	{
+		m_EmitRate = 0.0f;
+		m_RenderPass = (int)RenderPass::Alpha;
+		m_CastShadows = false;
+		if (Ref<ModelResourceFile> quad = ResourceLoader::CreateModelResourceFile("rootex/assets/square.obj"))
+		{
+			assignOverrides(quad, {});
+		}
+		clear();
+	}
+}
+
+void CPUParticlesComponent::clear()
+{
+	for (auto& particle : m_ParticlePool)
+	{
+		particle.lifeRemaining = 0.0f;
+	}
+	m_LiveParticlesCount = 0;
+}
+
+void CPUParticlesComponent::burst(const ParticleBurst& burst)
+{
+	for (int i = 0; i < burst.count; i++)
+	{
+		Particle& particle = m_ParticlePool[m_PoolIndex];
+		m_PoolIndex = m_PoolIndex == 0 ? m_ParticlePool.size() - 1 : m_PoolIndex - 1;
+
+		// A uniformly random direction
+		const float y = Random::Float() * 2.0f - 1.0f;
+		const float angle = Random::Float() * DirectX::XM_2PI;
+		const float flat = std::sqrt(std::max(0.0f, 1.0f - y * y));
+		Vector3 direction = { flat * std::cos(angle), y, flat * std::sin(angle) };
+		if (direction.y < 0.0f && Random::Float() < burst.upBias)
+		{
+			direction.y = -direction.y;
+		}
+
+		particle.position = burst.position + direction * (burst.radius * Random::Float());
+		particle.velocity = burst.velocity + direction * (burst.speedMin + (burst.speedMax - burst.speedMin) * Random::Float());
+		particle.lifeTime = burst.lifeMin + (burst.lifeMax - burst.lifeMin) * Random::Float();
+		particle.lifeRemaining = particle.lifeTime;
+		particle.delay = burst.delay * Random::Float();
+		particle.sizeBegin = burst.sizeMin + (burst.sizeMax - burst.sizeMin) * Random::Float();
+		particle.sizeEnd = particle.sizeBegin * burst.sizeEnd;
+		particle.colorBegin = burst.colorBegin;
+		particle.colorEnd = burst.colorEnd;
+		particle.gravity = burst.gravity;
+		particle.drag = burst.drag;
+		particle.stretch = burst.stretch;
+		particle.spin = burst.spin * (Random::Float() * 2.0f - 1.0f);
+		particle.angle = Random::Float() * DirectX::XM_2PI;
+		particle.additive = burst.additive;
+		particle.seed = Random::Float() * 90.0f;
+		particle.shape = burst.shape;
+	}
+}
+
+void CPUParticlesComponent::advance(float seconds)
+{
+	for (auto& particle : m_ParticlePool)
+	{
+		if (particle.lifeRemaining <= 0.0f)
+		{
+			continue;
+		}
+		if (particle.delay > 0.0f)
+		{
+			particle.delay -= seconds;
+			continue;
+		}
+		particle.lifeRemaining -= seconds;
+		particle.velocity.y -= particle.gravity * seconds;
+		particle.velocity *= std::max(0.0f, 1.0f - particle.drag * seconds);
+		particle.position += particle.velocity * seconds;
+		particle.angle += particle.spin * seconds;
+	}
+}
+
+void CPUParticlesComponent::buildScriptedInstances()
+{
+	CameraComponent* camera = RenderSystem::GetSingleton()->getCamera();
+	const Matrix world = camera->getViewMatrix().Invert();
+	const Vector3 eye = world.Translation();
+	Vector3 right = world.Right();
+	Vector3 up = world.Up();
+	right.Normalize();
+	up.Normalize();
+
+	int live = 0;
+	for (auto& particle : m_ParticlePool)
+	{
+		if (particle.lifeRemaining <= 0.0f || particle.delay > 0.0f)
+		{
+			continue;
+		}
+		const float age = 1.0f - particle.lifeRemaining / particle.lifeTime;
+		const float size = particle.sizeBegin + (particle.sizeEnd - particle.sizeBegin) * age;
+		Vector3 x = (right * std::cos(particle.angle) + up * std::sin(particle.angle)) * size;
+		Vector3 y = (up * std::cos(particle.angle) - right * std::sin(particle.angle)) * size;
+		Vector3 position = particle.position;
+		const float speed = particle.velocity.Length();
+		if (particle.stretch > 0.0f && speed > 0.05f)
+		{
+			const Vector3 direction = particle.velocity / speed;
+			Vector3 side = direction.Cross(eye - position);
+			side.Normalize();
+			const float length = size + speed * particle.stretch;
+			x = direction * length;
+			y = side * size;
+			position -= direction * (length * 0.4f);
+		}
+
+		if (m_InstanceBufferLiveData.size() <= live)
+		{
+			break;
+		}
+		InstanceData& instance = m_InstanceBufferLiveData[live++];
+		instance.transform = Matrix(
+		    Vector4(x.x, x.y, x.z, 0.0f),
+		    Vector4(y.x, y.y, y.z, 0.0f),
+		    Vector4(0.0f, 0.0f, 1.0f, 0.0f),
+		    Vector4(position.x, position.y, position.z, 1.0f));
+		// The unlit shader has no use for the normal matrix, so it carries the particle's look
+		instance.inverseTransposeTransform._11 = (float)particle.shape;
+		instance.inverseTransposeTransform._12 = particle.seed;
+		instance.inverseTransposeTransform._13 = age;
+		instance.inverseTransposeTransform._14 = particle.additive;
+		instance.color = Color::Lerp(particle.colorBegin, particle.colorEnd, age);
+	}
+	m_LiveParticlesCount = live;
 }
 
 void CPUParticlesComponent::setMaterial(Ref<InstancingBasicMaterialResourceFile> particlesMaterial)
@@ -237,7 +466,7 @@ void CPUParticlesComponent::expandPool(const size_t& poolSize)
 		return;
 	}
 
-	m_ParticlePool.resize(poolSize);
+	m_ParticlePool.assign(poolSize, Particle {});
 	m_InstanceBufferData.resize(poolSize);
 	expandInstanceData(poolSize);
 	m_PoolIndex = poolSize - 1;

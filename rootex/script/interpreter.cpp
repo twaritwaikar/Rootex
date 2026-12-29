@@ -8,6 +8,8 @@
 #include "ecs_factory.h"
 #include "system.h"
 #include "script.h"
+#include "systems/vfx_system.h"
+#include "components/visual/effect/cpu_particles_component.h"
 #include "systems/animation_system.h"
 #include "systems/audio_system.h"
 #include "systems/input_system.h"
@@ -257,6 +259,95 @@ void LuaInterpreter::registerTypes()
 		rootex["SetMouseCaptured"] = &Window::SetMouseCaptured;
 		rootex["IsMouseCaptured"] = &Window::IsMouseCaptured;
 		rootex["GetMouseDelta"] = &Window::GetMouseDelta;
+	}
+	{
+		sol::table vfx = rootex.create_named("VFX");
+		vfx["Spawn"] = [](const sol::table& t) {
+			static const HashMap<String, VfxSystem::Shape> shapes = {
+				{ "sprite", VfxSystem::Shape::Sprite }, { "streak", VfxSystem::Shape::Streak }, { "arc", VfxSystem::Shape::Arc },
+				{ "ring", VfxSystem::Shape::Ring }, { "shard", VfxSystem::Shape::Shard }, { "beam", VfxSystem::Shape::Beam }
+			};
+			static const HashMap<String, int> styles = {
+				{ "glow", 0 }, { "brush", 1 }, { "spark", 2 }, { "smoke", 3 }, { "flare", 4 }, { "shock", 5 }, { "burst", 6 },
+				{ "zed", 7 }, { "hex", 8 }, { "trail", 9 }, { "shard", 10 }, { "disc", 11 }, { "corona", 12 }
+			};
+			VfxSystem::Primitive p;
+			auto vec = [&](const char* key, Vector3 fallback) {
+				sol::optional<sol::table> v = t[key];
+				return v ? Vector3((*v)[1].get_or(0.0f), (*v)[2].get_or(0.0f), (*v)[3].get_or(0.0f)) : fallback;
+			};
+			auto color = [&](const char* key, Color fallback) {
+				sol::optional<sol::table> v = t[key];
+				return v ? Color((*v)[1].get_or(1.0f), (*v)[2].get_or(1.0f), (*v)[3].get_or(1.0f), (*v)[4].get_or(1.0f)) : fallback;
+			};
+			auto shape = shapes.find(t["shape"].get_or(String("sprite")));
+			p.shape = shape == shapes.end() ? VfxSystem::Shape::Sprite : shape->second;
+			auto style = styles.find(t["style"].get_or(String("glow")));
+			p.style = style == styles.end() ? 0 : style->second;
+			p.position = vec("pos", Vector3::Zero);
+			p.to = vec("to", p.position);
+			p.velocity = vec("vel", Vector3::Zero);
+			p.normal = vec("normal", Vector3::Zero);
+			p.axis = vec("axis", Vector3(1.0f, 0.0f, 0.0f));
+			p.gravity = t["gravity"].get_or(0.0f);
+			p.drag = t["drag"].get_or(0.0f);
+			p.size0 = t["size"].get_or(1.0f);
+			p.size1 = t["size1"].get_or(p.size0);
+			p.width0 = t["width"].get_or(0.1f);
+			p.width1 = t["width1"].get_or(p.width0);
+			p.rotation = t["rot"].get_or(0.0f);
+			p.spin = t["spin"].get_or(0.0f);
+			p.color0 = color("color", Color(1.0f, 1.0f, 1.0f, 1.0f));
+			p.color1 = color("color1", p.color0);
+			p.additive = t["add"].get_or(1.0f);
+			p.life = t["life"].get_or(0.5f);
+			p.age = t["age"].get_or(0.0f) - t["delay"].get_or(0.0f);
+			p.fadeIn = t["fadeIn"].get_or(0.0f);
+			p.fadeOut = t["fadeOut"].get_or(0.35f);
+			p.angle0 = t["angle0"].get_or(-1.5f);
+			p.angle1 = t["angle1"].get_or(1.5f);
+			p.sweep = t["sweep"].get_or(0.4f);
+			p.trail = t["trail"].get_or(0.8f);
+			p.jag = t["jag"].get_or(0.0f);
+			p.seed = t["seed"].get_or(0.0f);
+			p.onTop = t["onTop"].get_or(false);
+			VfxSystem::GetSingleton()->spawn(p);
+		};
+		// Fire and forget Effekseer effect (.efk or .efkefc), independent of any entity
+		vfx["PlayEffect"] = [](const String& path, float x, float y, float z, float scale, float speed) {
+			return ParticleSystem::GetSingleton()->playFile(path, Vector3(x, y, z), scale, speed);
+		};
+		vfx["StopEffect"] = [](int handle) { ParticleSystem::GetSingleton()->stop(handle); };
+		vfx["EffectSpeed"] = [](int handle, float speed) { ParticleSystem::GetSingleton()->setSpeed(handle, speed); };
+		vfx["StopAllEffects"] = []() { ParticleSystem::GetSingleton()->stopAll(); };
+		vfx["Update"] = [](float seconds) { VfxSystem::GetSingleton()->advance(seconds); };
+		vfx["Clear"] = []() { VfxSystem::GetSingleton()->clear(); };
+		vfx["Count"] = []() { return (int)VfxSystem::GetSingleton()->getLiveCount(); };
+		vfx["Screen"] = [](const sol::table& t) {
+			VfxSystem::Screen s;
+			auto color = [&](const char* key) {
+				sol::optional<sol::table> v = t[key];
+				return v ? Color((*v)[1].get_or(1.0f), (*v)[2].get_or(1.0f), (*v)[3].get_or(1.0f), (*v)[4].get_or(0.0f)) : Color(1.0f, 1.0f, 1.0f, 0.0f);
+			};
+			s.flash = color("flash");
+			s.tint = color("tint");
+			s.desaturate = t["desaturate"].get_or(0.0f);
+			s.chromatic = t["chromatic"].get_or(0.0f);
+			s.blur = t["blur"].get_or(0.0f);
+			s.vignette = t["vignette"].get_or(0.0f);
+			s.speedLines = t["speedLines"].get_or(0.0f);
+			s.center = { t["centerX"].get_or(0.5f), t["centerY"].get_or(0.5f) };
+			VfxSystem::GetSingleton()->setScreen(s);
+		};
+		// Screen position (0..1) of a world point, or nothing when it is behind the camera
+		vfx["Project"] = [](float x, float y, float z, sol::this_state state) -> std::tuple<sol::object, sol::object> {
+			Vector2 screen;
+			if (!VfxSystem::GetSingleton()->project(Vector3(x, y, z), screen))
+			{
+				return { sol::make_object(state, sol::lua_nil), sol::make_object(state, sol::lua_nil) };
+			}
+			return { sol::make_object(state, screen.x), sol::make_object(state, screen.y) };
+		};
 	}
 	{
 		rootex["Raycast"] = [](const Vector3& from, const Vector3& to, sol::optional<Scene*> ignoreScene, sol::this_state state) -> sol::object {
@@ -520,6 +611,7 @@ void LuaInterpreter::registerTypes()
 		    "model", sol::property(&Entity::getComponent<ModelComponent>),
 		    "animatedModel", sol::property(&Entity::getComponent<AnimatedModelComponent>),
 		    "particleEffect", sol::property(&Entity::getComponent<ParticleEffectComponent>),
+		    "cpuParticles", sol::property(&Entity::getComponent<CPUParticlesComponent>),
 		    "textUI", sol::property(&Entity::getComponent<TextUIComponent>),
 		    "ui", sol::property(&Entity::getComponent<UIComponent>),
 		    "shortMusic", sol::property(&Entity::getComponent<ShortMusicComponent>),
@@ -635,6 +727,50 @@ void LuaInterpreter::registerTypes()
 		particleEffectComponent["setMoving"] = &ParticleEffectComponent::setMoving;
 	}
 	{
+		sol::usertype<CPUParticlesComponent> particles = rootex.new_usertype<CPUParticlesComponent>(
+		    "CPUParticlesComponent",
+		    sol::base_classes, sol::bases<Component>());
+		particles["setScripted"] = &CPUParticlesComponent::setScripted;
+		particles["setPoolSize"] = [](CPUParticlesComponent& self, int size) { self.expandPool(size); };
+		particles["advance"] = &CPUParticlesComponent::advance;
+		particles["clear"] = &CPUParticlesComponent::clear;
+		particles["getLiveCount"] = &CPUParticlesComponent::getLiveCount;
+		particles["burst"] = [](CPUParticlesComponent& self, const sol::table& t) {
+			ParticleBurst b;
+			auto number = [&](const char* key, float fallback) { return (float)t[key].get_or((double)fallback); };
+			auto vec = [&](const char* key) {
+				sol::optional<sol::table> v = t[key];
+				return v ? Vector3((*v)[1].get_or(0.0f), (*v)[2].get_or(0.0f), (*v)[3].get_or(0.0f)) : Vector3::Zero;
+			};
+			auto color = [&](const char* key, Color fallback) {
+				sol::optional<sol::table> v = t[key];
+				return v ? Color((*v)[1].get_or(1.0f), (*v)[2].get_or(1.0f), (*v)[3].get_or(1.0f), (*v)[4].get_or(1.0f)) : fallback;
+			};
+			b.count = (int)number("count", 16);
+			b.position = vec("pos");
+			b.radius = number("radius", 0.0f);
+			b.velocity = vec("vel");
+			b.speedMin = number("speedMin", 1.0f);
+			b.speedMax = number("speedMax", 4.0f);
+			b.upBias = number("upBias", 0.0f);
+			b.gravity = number("gravity", 0.0f);
+			b.drag = number("drag", 0.0f);
+			b.sizeMin = number("sizeMin", 0.05f);
+			b.sizeMax = number("sizeMax", 0.1f);
+			b.sizeEnd = number("sizeEnd", 0.0f);
+			b.stretch = number("stretch", 0.0f);
+			b.spin = number("spin", 0.0f);
+			b.lifeMin = number("lifeMin", 0.3f);
+			b.lifeMax = number("lifeMax", 0.6f);
+			b.delay = number("delay", 0.0f);
+			b.additive = number("add", 1.0f);
+			b.shape = (int)number("shape", 0);
+			b.colorBegin = color("color", b.colorBegin);
+			b.colorEnd = color("color1", Color(b.colorBegin.x, b.colorBegin.y, b.colorBegin.z, 0.0f));
+			self.burst(b);
+		};
+	}
+	{
 		sol::usertype<RenderUIComponent> renderUIComponent = rootex.new_usertype<RenderUIComponent>(
 		    "RenderUIComponent",
 		    sol::base_classes, sol::bases<Component>());
@@ -692,6 +828,26 @@ void LuaInterpreter::registerTypes()
 		cameraComponent["getViewMatrix"] = &CameraComponent::getViewMatrix;
 		cameraComponent["getProjectionMatrix"] = &CameraComponent::getProjectionMatrix;
 		cameraComponent["getAbsolutePosition"] = &CameraComponent::getAbsolutePosition;
+		// Changes only the post processing settings named in the table
+		cameraComponent["setPostProcessing"] = [](CameraComponent& camera, const sol::table& t) {
+			PostProcessingDetails p = camera.getPostProcessingDetails();
+			auto flag = [&](const char* key, bool& value) { value = t[key].get_or(value); };
+			auto number = [&](const char* key, float& value) { value = (float)t[key].get_or((double)value); };
+			flag("isPostProcessing", p.isPostProcessing);
+			flag("isBloom", p.isBloom);
+			flag("isFXAA", p.isFXAA);
+			flag("isToneMap", p.isToneMap);
+			flag("isGaussianBlur", p.isGaussianBlur);
+			flag("isASSAO", p.isASSAO);
+			number("bloomThreshold", p.bloomThreshold);
+			number("bloomSize", p.bloomSize);
+			number("bloomBrightness", p.bloomBrightness);
+			number("bloomValue", p.bloomValue);
+			number("bloomBase", p.bloomBase);
+			number("bloomSaturation", p.bloomSaturation);
+			number("bloomBaseSaturation", p.bloomBaseSaturation);
+			camera.setPostProcessingDetails(p);
+		};
 	}
 	{
 		sol::usertype<AudioListenerComponent> audioListenerComponent = rootex.new_usertype<AudioListenerComponent>(

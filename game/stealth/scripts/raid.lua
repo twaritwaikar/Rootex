@@ -2,14 +2,20 @@
 local folder = "game/stealth/scripts/"
 local Config = dofile(folder .. "config.lua")
 local Hud = dofile(folder .. "hud.lua")
+local Anim = dofile(folder .. "anim.lua")
+local View = dofile("game/stealth/battle/view.lua")
+local Modules = dofile(folder .. "modules.lua")
 -- The current chapter and the modules which read it, loaded once the scene's name is known
 local Level, World, Wardens
 
 local KEYS = {
 	"RaidForward", "RaidBack", "RaidLeft", "RaidRight", "RaidRun", "RaidRunRight", "RaidStrike",
 	"RaidRestart", "RaidEscape", "RaidConfirm", "RaidSpace", "RaidChoice1", "RaidChoice2",
-	"RaidChoice3", "RaidChoice4",
+	"RaidChoice3", "RaidChoice4", "RaidChoice5", "RaidChoice6", "RaidParry", "RaidUp", "RaidDown", "RaidDodge",
 }
+local EXPLORE_HINT = "WASD sneak - Shift run - Mouse look - E shadow strike (from behind, in shadow) - Esc mouse - R restart"
+-- What the player has earned, kept from level to level
+RaidProgress = RaidProgress or { level = 1, xp = 0 }
 local Raid = class("Raid")
 
 function Raid:initialize(entity)
@@ -28,7 +34,7 @@ function Raid:setup(entity)
 	if not actors then
 		return
 	end
-	local names = { "Player", "PlayerModel", "Camera", "HUD", "Npc", "NpcModel", "KeyLight" }
+	local names = { "Player", "PlayerModel", "Camera", "HUD", "Npc", "NpcModel", "KeyLight", "Boss", "BossModel" }
 	for i = 1, #Level.patrols do
 		for _, suffix in ipairs({ "", "Model", "Lantern" }) do
 			table.insert(names, "Warden" .. i .. suffix)
@@ -44,8 +50,18 @@ function Raid:setup(entity)
 
 	self.player = {
 		x = Level.start[1], z = Level.start[2], yaw = 0,
-		visibility = 0, running = false, animation = "idle",
+		visibility = 0, running = false,
 	}
+	self.root = entity
+	self.ui = Modules.load("ui", entity)
+	self.sfx = Modules.load("sfx", entity)
+	self.fx = Modules.load("fx", entity)
+	self.ui:show(false)
+	self.sfx:music("explore")
+	-- Test scripts drive the game through this: director.injected[key] = true presses a key
+	RaidDirector = self
+	self.injected = {}
+	self:animatePlayer("breathe")
 	self.yaw, self.pitch = 0, Config.camera.startPitch
 	self.wardens = Wardens.create(actors)
 	self.hud = Hud.create(actors.HUD)
@@ -62,15 +78,17 @@ function Raid:setup(entity)
 		self.hud:text("card" .. i, Level.opening[i] or "")
 	end
 	self.hud:text("objective", Level.objective)
+	self.hud:text("hint", EXPLORE_HINT)
 	self.state = "intro"
 end
 
 function Raid:readKeys()
 	for name, key in pairs(self.keys) do
 		local down = RTX.Input.IsPressed(name)
-		key.pressed = down and not key.down
+		key.pressed = (down and not key.down) or self.injected[name] or false
 		key.down = down
 	end
+	self.injected = {}
 end
 
 function Raid:pressed(name)
@@ -98,14 +116,9 @@ function Raid:restart()
 end
 
 function Raid:animatePlayer(name)
-	if self.player.animation ~= name then
-		self.player.animation = name
-		local model = self.actors.PlayerModel.animatedModel
-		model:setAnimation("Armature|" .. name)
-		-- Play the steps at the pace the player actually covers ground
-		local speed = Config.player[name .. "Speed"]
-		model:setSpeedMultiplier(speed and speed / Config.stride[name] or 1)
-	end
+	-- Play the steps at the pace the player actually covers ground
+	local ground = (name == "run" and Config.player.runSpeed) or ((name == "walk" or name == "sneak") and Config.player.walkSpeed)
+	Anim.loop(self.actors.PlayerModel, name, 0.25, ground and ground / Config.stride[name] or 1)
 end
 
 function Raid:placePlayer()
@@ -141,10 +154,12 @@ function Raid:movePlayer(dt)
 		end
 		player.x, player.z = World.collide(x, z, settings.radius)
 		player.yaw = World.turnToward(player.yaw, World.yawTo(dx, dz), settings.turnSpeed * dt)
-		self:animatePlayer(player.running and "run" or "walk")
+		self:animatePlayer(player.running and "run" or (self.hidden and "sneak" or "walk"))
 	else
-		self:animatePlayer("idle")
+		-- Crouched in the dark or behind a warden, upright in the light
+		self:animatePlayer((self.hidden or Wardens.behind(self.wardens, player)) and "crouch" or "breathe")
 	end
+	self.sfx:footsteps(dt, length > 0, player.running)
 	self:placePlayer()
 end
 
@@ -183,24 +198,31 @@ function Raid:updatePlay(dt)
 	self:movePlayer(dt)
 	player.visibility = World.visibility(player.x, Config.player.chestHeight, player.z, self.wardens)
 	local hidden = player.visibility < Config.light.shadowThreshold
+	self.hidden = hidden
 
-	if Wardens.update(self.wardens, player, dt) then
-		self.state = "caught"
-		self.timer = Config.caughtSeconds
-		self:animatePlayer("idle")
-		self.hud:show("caught", true)
-		self.hud:text("prompt", "")
+	local engaged, spotted = Wardens.update(self.wardens, player, dt)
+	if spotted then
+		self.sfx:play("alert")
+		self.fx:play("ambush", { x = spotted.x, y = 2.1, z = spotted.z })
+	end
+	if engaged then
+		self:startBattle(engaged, "spotted")
 		return
 	end
 
 	local prompt = ""
+	for _, warden in ipairs(self.wardens) do
+		if warden.chasing then
+			prompt = "! SPOTTED - run, or stand and fight !"
+		end
+	end
 	local target = Wardens.behind(self.wardens, player)
-	if target then
+	if target and not target.chasing then
 		if hidden then
 			prompt = "E - Shadow strike"
 			if self:pressed("RaidStrike") then
-				Wardens.putToSleep(target)
-				prompt = ""
+				self:startBattle(target, "ambush")
+				return
 			end
 		else
 			prompt = "Step into shadow to strike"
@@ -210,6 +232,92 @@ function Raid:updatePlay(dt)
 
 	local gx, gz = player.x - Level.goal[1], player.z - Level.goal[2]
 	if gx * gx + gz * gz < Level.goal[3] * Level.goal[3] then
+		self:startBattle(nil, "normal")
+	end
+end
+
+-- warden == nil: the chapter's boss
+function Raid:startBattle(warden, opening)
+	local actors, player = self.actors, self.player
+	local chapter = View.Data.chapters[Level.chapter]
+	local foe, enemy
+	if warden then
+		local index = 1
+		for i, other in ipairs(self.wardens) do
+			if other == warden then
+				index = i
+			end
+		end
+		enemy = chapter.enemies[(index - 1) % #chapter.enemies + 1]
+		foe = { name = "foe", root = warden.entity, model = warden.model, yawOnRoot = true, x = warden.x, z = warden.z }
+		Wardens.setStage(self.wardens, warden)
+	else
+		enemy = chapter.boss
+		local nx, nz = Level.cutscene.npc[1], Level.cutscene.npc[2]
+		foe = { name = "foe", root = actors.Boss, model = actors.BossModel, yawOnRoot = true, x = nx, z = nz, scale = 1.3 }
+		Wardens.setStage(self.wardens, false)
+	end
+	local camera = actors.Camera.transform:getPosition()
+	self.fighting = warden
+	self.battleView = View.create({
+		config = Config, World = World, Level = Level, chapter = Level.chapter, enemy = enemy, opening = opening,
+		boss = not warden, level = math.max(chapter.level, RaidProgress.level), xp = RaidProgress.xp,
+		player = { name = "hero", root = actors.Player, model = actors.PlayerModel, x = player.x, z = player.z },
+		foe = foe, camera = actors.Camera, light = actors.KeyLight, hud = self.hud,
+		ui = self.ui, sfx = self.sfx, fx = self.fx,
+		start = { x = camera.x, y = camera.y, z = camera.z },
+	})
+	self.state = "battle"
+	for _, id in ipairs({ "topleft", "objective" }) do
+		self.hud:show(id, false)
+	end
+	self.hud:text("prompt", "")
+	self.hud:overlay(true)
+end
+
+function Raid:updateBattle(dt)
+	local view = self.battleView
+	view:update(dt, function(name) return self:pressed(name) end)
+	local result = view:over()
+	if not result then
+		return
+	end
+	local battle = view.battle
+	view:close()
+	self.battleView = nil
+	self.hud:overlay(false)
+	if result == "lost" then
+		self:restart()
+		return
+	end
+	RaidProgress.level, RaidProgress.xp = battle.player.level, battle.player.xp
+	self.sfx:music("explore")
+
+	-- Back to where the fight was
+	local hero = view.hero
+	self.player.x, self.player.z = World.collide(hero.x, hero.z, Config.player.radius)
+	self.player.yaw = hero.yaw
+	self.yaw, self.pitch = hero.yaw - 0.35 * view.side, Config.camera.startPitch
+	self:placePlayer()
+	self:animatePlayer("breathe")
+
+	local warden = self.fighting
+	if warden then
+		warden.x, warden.z = view.foe.x, view.foe.z
+		warden.yaw = view.foe.yaw
+		Wardens.setStage(self.wardens, nil)
+		Wardens.putToSleep(warden)
+		-- the fight already showed the fall
+		warden.sleepFor = 2.0
+		Anim.loop(warden.model, "sleep", 0.3)
+		Wardens.calm(self.wardens)
+		self.hud:show("topleft", true)
+		self.hud:show("objective", true)
+		self.hud:text("hint", EXPLORE_HINT)
+		self.state = "play"
+	else
+		self.actors.BossModel.animatedModel:setVisible(false)
+		self.hud:show("objective", true)
 		self:startCapture()
 	end
 end
@@ -232,7 +340,7 @@ function Raid:startCapture()
 	player.x, player.z = stage.player[1], stage.player[2]
 	player.yaw = World.yawTo(nx - player.x, nz - player.z)
 	self:placePlayer()
-	self:animatePlayer("idle")
+	self:animatePlayer("breathe")
 	Wardens.hide(self.wardens)
 	self.actors.NpcModel.animatedModel:setVisible(true)
 	self.actors.KeyLight.pointLight:setDiffuseIntensity(8.0)
@@ -291,6 +399,15 @@ function Raid:updateCapture()
 	end
 end
 
+function Raid:updateModules(dt)
+	self.ui:update(dt)
+	self.sfx:update(dt)
+	-- A fight feeds effects its own time, which stops and slows with the blows
+	if self.state ~= "battle" then
+		self.fx:update(dt)
+	end
+end
+
 function Raid:update(entity, delta)
 	if self.state == "loading" then
 		self.name = entity:getName()
@@ -302,6 +419,7 @@ function Raid:update(entity, delta)
 	end
 	local dt = math.min(delta / 1000, 0.05)
 	self:readKeys()
+	self:updateModules(dt)
 
 	if self:pressed("RaidEscape") then
 		self.wantMouse = not self.wantMouse
@@ -329,12 +447,9 @@ function Raid:update(entity, delta)
 			-- Reaching the goal has just placed the camera for the capture
 			return
 		end
-	elseif self.state == "caught" then
-		self.timer = self.timer - dt
-		if self.timer <= 0 then
-			self:restart()
-			return
-		end
+	elseif self.state == "battle" then
+		self:updateBattle(dt)
+		return
 	elseif self.state == "cutscene" then
 		self:updateCapture()
 		return
@@ -350,6 +465,9 @@ function Raid:update(entity, delta)
 end
 
 function Raid:destroy(entity)
+	if self.fx then
+		self.fx:clear()
+	end
 	RTX.SetMouseCaptured(false)
 end
 

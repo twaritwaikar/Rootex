@@ -65,6 +65,30 @@ static void CollectRestNodes(const SkeletonNode& node, const Matrix& parentGloba
 	}
 }
 
+static Quaternion RotationOf(Matrix transform)
+{
+	Vector3 scaling;
+	Vector3 translation;
+	Quaternion rotation;
+	transform.Decompose(scaling, rotation, translation);
+	return rotation;
+}
+
+/// Global rotation of every node in the pose the mesh was skinned in. The node hierarchy itself may rest
+/// in any pose, so bones take theirs from their offset matrices and other nodes follow their parent.
+static void CollectBindRotations(const SkeletonNode& node, const Matrix& parentBind, const HashMap<String, unsigned int>& bones, const Vector<Matrix>& offsets, HashMap<String, Quaternion>& rotations, HashMap<String, Quaternion>& parentRotations)
+{
+	auto bone = bones.find(node.m_Name);
+	const Matrix bind = bone != bones.end() ? offsets[bone->second].Invert() : node.m_LocalBindTransform * parentBind;
+	rotations[node.m_Name] = RotationOf(bind);
+	parentRotations[node.m_Name] = RotationOf(parentBind);
+
+	for (auto& child : node.m_Children)
+	{
+		CollectBindRotations(*child, bind, bones, offsets, rotations, parentRotations);
+	}
+}
+
 Vector<String> AnimatedModelResourceFile::getAnimationNames()
 {
 	Vector<String> animationNames;
@@ -260,6 +284,10 @@ const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
 		}
 	}
 
+	HashMap<String, Quaternion> bindRotations;
+	HashMap<String, Quaternion> parentBindRotations;
+	CollectBindRotations(*m_RootNode, Matrix::Identity, m_BoneMapping, m_BoneOffsets, bindRotations, parentBindRotations);
+
 	unsigned int matchedChannels = 0;
 	for (unsigned int j = 0; j < anim->mNumChannels; j++)
 	{
@@ -284,28 +312,22 @@ const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
 		BoneAnimation boneAnims;
 
 		Matrix clipParent = clipNode->second.m_ParentGlobal;
-		Matrix modelParent = modelNode->second.m_ParentGlobal;
-		Matrix modelParentInverse = modelParent.Invert();
-		Vector3 scaling;
-		Vector3 translation;
-		Quaternion clipParentRotation;
-		Quaternion modelParentRotation;
-		clipParent.Decompose(scaling, clipParentRotation, translation);
-		modelParent.Decompose(scaling, modelParentRotation, translation);
+		Matrix modelParentInverse = modelNode->second.m_ParentGlobal.Invert();
+
+		// The two files may give their bones different local axes and rest poses. Keys are moved over as
+		// changes from each file's T pose: local = pre * clipLocal * post (row vectors)
+		const Matrix pre = Matrix::CreateFromQuaternion(bindRotations[name])
+		    * Matrix::CreateFromQuaternion(RotationOf(clipNode->second.m_Global)).Transpose();
+		const Matrix post = Matrix::CreateFromQuaternion(RotationOf(clipParent))
+		    * Matrix::CreateFromQuaternion(parentBindRotations[name]).Transpose();
 
 		for (unsigned int k = 0; k < nodeAnim->mNumRotationKeys; k++)
 		{
 			const aiQuaternion& value = nodeAnim->mRotationKeys[k].mValue;
 			RotationKeyframe keyframe;
 			keyframe.m_Time = nodeAnim->mRotationKeys[k].mTime / ticksPerSecond;
-			keyframe.m_Rotation = Quaternion(value.x, value.y, value.z, value.w);
-			if (isHips)
-			{
-				keyframe.m_Rotation = Quaternion::CreateFromRotationMatrix(
-				    Matrix::CreateFromQuaternion(keyframe.m_Rotation)
-				    * Matrix::CreateFromQuaternion(clipParentRotation)
-				    * Matrix::CreateFromQuaternion(modelParentRotation).Transpose());
-			}
+			keyframe.m_Rotation = Quaternion::CreateFromRotationMatrix(
+			    pre * Matrix::CreateFromQuaternion(Quaternion(value.x, value.y, value.z, value.w)) * post);
 			boneAnims.addRotationKeyframe(keyframe);
 		}
 

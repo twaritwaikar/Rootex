@@ -1,75 +1,147 @@
 <rml>
 <head>
     <title>Raid HUD</title>
+    <script>
+        rmlui:LoadFontFace("game/stealth/ui/fonts/Teko-SemiBold.ttf")
+    </script>
     <style>
-        body {
-            font-family: Lato;
-            font-size: 22px;
-            color: #dfe4f5;
-            width: 100%;
-            height: 100%;
+        body { font-family: Teko Light; font-size: 29px; color: #e6dfd0; width: 100%; height: 100%; }
+        div, p, h1 { display: block; }
+        img { display: block; position: absolute; }
+        .motif { display: block; position: absolute; decorator: image(img/motif_ward.png); }
+        .ink { image-color: #171a2ef2; }
+        .solid { background-color: #171a2ef4; }
+
+        /* the only idle motion: the two things waiting for the player */
+        @keyframes breathe { from { opacity: 1; } to { opacity: 0.7; } }
+
+        #topleft { position: absolute; left: 0px; top: 14px; width: 400px; height: 190px; }
+        #backmag { left: -20px; top: 12px; width: 390px; height: 168px; image-color: #7d86b8; transform: rotate(-3.5deg); }
+        #backink { left: -10px; top: 6px; width: 380px; height: 164px; transform: rotate(-3deg); }
+        #meters { position: absolute; left: 32px; top: 14px; width: 300px; }
+        #status { font-family: Teko Light; font-size: 61px; font-effect: outline(2px #0b0c16); line-height: 53px; }
+        #alertlabel, #vislabel { font-family: Teko Light; font-size: 21px; line-height: 21px; color: #9a9bb3; }
+        .bar { width: 290px; height: 12px; margin: 2px 0px 7px 0px; background-color: #282c47; }
+        #visfill, #alertfill { display: block; height: 12px; width: 0%; }
+        #visfill { background-color: #c9a97a; }
+        #alertfill { background-color: #ff4d6d; }
+
+        #objective {
+            position: absolute; right: 30px; top: 34px; max-width: 580px;
+            padding: 12px 30px 12px 30px; text-align: right;
+            font-family: Teko Light; font-size: 36px; color: #e6dfd0;
+            border-left-width: 16px; border-left-color: #c9a97a;
+            transform: rotate(-2deg);
         }
-        div, p { display: block; }
-        #topleft { position: absolute; left: 32px; top: 28px; width: 320px; }
-        .bar { width: 300px; height: 12px; margin: 6px 0 16px 0; background-color: #0a0c18c0; }
-        #visfill, #alertfill { height: 12px; width: 0%; }
-        #visfill { background-color: #f0b35a; }
-        #alertfill { background-color: #e0485a; }
-        #status { font-size: 28px; }
-        #objective { position: absolute; left: 50%; right: 32px; top: 28px; text-align: right; }
-        #hint { position: absolute; left: 32px; bottom: 28px; width: 90%; font-size: 18px; color: #9aa3c4; }
-        #prompt { position: absolute; left: 25%; width: 50%; bottom: 18%; text-align: center; font-size: 30px; }
+
+        #hint {
+            position: absolute; left: 24px; bottom: 28px; max-width: 90%;
+            padding: 8px 18px; font-family: Teko Light; font-size: 22px; color: #9a9bb3;
+            border-left-width: 10px; border-left-color: #7d86b8;
+        }
+        body.battle #hint { left: 16px; }
+
+        #prompt {
+            position: absolute; left: 20%; width: 60%; bottom: 17%; text-align: center;
+            font-family: Teko Light; font-size: 53px; color: #ffb02e;
+            font-effect: outline(4px #0b0c16);
+            animation: 1.1s sine-in-out infinite alternate breathe;
+        }
+
         .panel {
-            position: absolute;
-            left: 20%;
-            width: 56%;
-            padding: 28px 2%;
-            background-color: #07081aee;
+            position: absolute; left: 18%; width: 56%; padding: 30px 4% 26px 4%;
+            border-left-width: 18px; border-left-color: #7d86b8;
+            border-right-width: 8px; border-right-color: #ff4d6d;
         }
-        .panel p { margin: 0 0 14px 0; }
-        #card { top: 22%; text-align: center; }
-        #dialogue { bottom: 8%; display: none; }
-        #speaker { font-size: 30px; color: #c59bff; margin-bottom: 10px; }
-        #line { margin-bottom: 18px; }
-        .choice { margin: 4px 0; padding: 4px 10px; }
-        .continue { color: #9aa3c4; font-size: 18px; }
-        #caught { top: 34%; text-align: center; display: none; }
-        #ending { top: 30%; text-align: center; display: none; }
-        h1 { display: block; font-size: 44px; margin-bottom: 14px; }
+        .panel p { position: relative; margin: 0px 0px 12px 0px; }
+        .panel .motif { left: 0px; top: 0px; width: 100%; height: 100%; image-color: #7d86b860; }
+        .stripe { position: absolute; left: 0px; top: -16px; width: 100%; height: 14px; overflow: hidden; }
+        .stripe img { left: 0px; top: 0px; width: 512px; height: 14px; image-color: #c9a97a; }
+        h1 {
+            position: relative; font-family: Teko Light; font-size: 87px; margin-bottom: 14px;
+            font-effect: shadow(5px 4px #7d86b8);
+        }
+        .continue { position: relative; font-family: Teko Light; color: #ffb02e; font-size: 24px; }
+
+        #card { top: 17%; text-align: center; transform: rotate(-1.2deg); }
+        #card .continue { animation: 1.4s sine-in-out infinite alternate breathe; }
+        #dialogue { bottom: 7%; display: none; transform: rotate(-1deg); }
+        #speaker {
+            position: absolute; left: 22px; top: -52px; padding: 2px 30px;
+            font-family: Teko Light; font-size: 53px; color: #e6dfd0; background-color: #ff4d6d;
+            transform: rotate(-2deg);
+        }
+        #line { position: relative; margin-top: 6px; margin-bottom: 18px; font-size: 34px; }
+        .choice {
+            position: relative; margin: 6px 0px; padding: 7px 18px; font-size: 29px; color: #e6dfd0;
+            background-color: #282c47; border-left-width: 8px; border-left-color: #ffb02e;
+        }
+        #caught { top: 32%; text-align: center; display: none; border-left-color: #ff4d6d; transform: rotate(-1.5deg); }
+        #caught h1 { font-size: 132px; color: #ff4d6d; font-effect: shadow(6px 4px #0b0c16); }
+        #caught .motif { decorator: image(img/motif_bars.png); image-color: #ff4d6d30; }
+        #ending { top: 26%; text-align: center; display: none; transform: rotate(-1deg); border-left-color: #ffb02e; }
+        #ending h1 { font-size: 127px; color: #ffb02e; }
+        #ending .motif { decorator: image(img/motif_facets.png); image-color: #ffb02e28; }
+        body.raid .ink { image-color: #171a2ef2; }
+        body.raid .solid { background-color: #171a2ef4; }
+        body.raid .track, body.raid .bar, body.raid .choice { background-color: #282c47; }
+        body.raid .motif { decorator: image(img/motif_ward.png); }
+        body.study .ink { image-color: #1f182ff2; }
+        body.study .solid { background-color: #1f182ff4; }
+        body.study .track, body.study .bar, body.study .choice { background-color: #342a48; }
+        body.study .motif { decorator: image(img/motif_pages.png); }
+        body.ch3_weak_island .ink { image-color: #13212df2; }
+        body.ch3_weak_island .solid { background-color: #13212df4; }
+        body.ch3_weak_island .track, body.ch3_weak_island .bar, body.ch3_weak_island .choice { background-color: #223743; }
+        body.ch3_weak_island .motif { decorator: image(img/motif_waves.png); }
+        body.ch4_diamond .ink { image-color: #27172af2; }
+        body.ch4_diamond .solid { background-color: #27172af4; }
+        body.ch4_diamond .track, body.ch4_diamond .bar, body.ch4_diamond .choice { background-color: #3d2741; }
+        body.ch4_diamond .motif { decorator: image(img/motif_facets.png); }
     </style>
 </head>
 
 <body id="raid-hud">
     <div id="topleft">
-        <div id="status">Hidden</div>
-        <div class="bar"><div id="visfill"></div></div>
-        <div id="alertlabel">Alert</div>
-        <div class="bar"><div id="alertfill"></div></div>
+        <img id="backmag" src="img/jag.png"/>
+        <img id="backink" class="ink" src="img/shard_l.png"/>
+        <div id="meters">
+            <div id="status">Hidden</div>
+            <div id="vislabel">// VISIBILITY</div>
+            <div class="bar"><div id="visfill"></div></div>
+            <div id="alertlabel">// ALERT</div>
+            <div class="bar"><div id="alertfill"></div></div>
+        </div>
     </div>
-    <div id="objective"></div>
-    <div id="hint">WASD move - Shift run - Mouse look - E shadow strike - Esc mouse - R restart</div>
+    <div id="objective" class="solid"></div>
+    <div id="hint" class="solid">WASD move - Shift run - Mouse look - E shadow strike - Esc mouse - R restart</div>
     <div id="prompt"></div>
-    <div id="card" class="panel">
+    <div id="card" class="panel solid">
+        <div class="motif"></div>
+        <div class="stripe"><img src="img/hazard.png"/></div>
         <h1 id="title"></h1>
         <p id="card1"></p>
         <p id="card2"></p>
         <p id="card3"></p>
         <p id="card4"></p>
-        <p class="continue">Press Enter or Space - 1 to 4 picks a chapter</p>
+        <p class="continue">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
     </div>
-    <div id="dialogue" class="panel">
+    <div id="dialogue" class="panel solid">
+        <div class="motif"></div>
         <div id="speaker"></div>
         <div id="line"></div>
         <div id="choice1" class="choice"></div>
         <div id="choice2" class="choice"></div>
         <div id="continue" class="continue"></div>
     </div>
-    <div id="caught" class="panel">
-        <h1>Caught</h1>
+    <div id="caught" class="panel solid">
+        <div class="motif"></div>
+        <h1>CAUGHT</h1>
         <p>The lantern found you. Try that again...</p>
     </div>
-    <div id="ending" class="panel">
-        <h1>The End</h1>
+    <div id="ending" class="panel solid">
+        <div class="motif"></div>
+        <h1>THE END</h1>
         <p>The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
         <p class="continue">Press Enter to play again from the first chapter</p>
     </div>
