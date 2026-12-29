@@ -42,6 +42,15 @@ EditorApplication::EditorApplication()
 		ERR("More than 1 instances of Editor Application detected");
 	}
 
+	// Game assets are local only, so a fresh checkout doesn't have these folders yet
+	for (const String& directory : { "game/assets/materials", "game/assets/scenes", "game/assets/scripts", "game/assets/shaders" })
+	{
+		if (!OS::IsExists(directory))
+		{
+			OS::CreateDirectoryName(directory);
+		}
+	}
+
 	EditorSystem::GetSingleton()->initialize(m_ApplicationSettings->getJSON()["systems"]["EditorSystem"]);
 	setGameMode(false);
 
