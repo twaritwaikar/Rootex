@@ -15,6 +15,7 @@ opening cinematic, which leads into `raid.scene.json`.
 | Shift | Run (wardens within a few steps hear you) |
 | Mouse | Look |
 | E | Shadow strike: behind a warden, close, while hidden |
+| C / left Ctrl | Crouch (toggle): slower, silent, harder to see; low walls hide you |
 | Esc | Release or capture the mouse |
 | R | Restart |
 | F1 or ` | Debug panel (mouse or keys): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
