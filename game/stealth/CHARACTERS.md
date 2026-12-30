@@ -68,6 +68,9 @@ Weapons sit on the `RightHand` bone (the one the clips swing); the meshes are dr
   leave the floor.
 - `setLookTarget(point)` / `clearLookTarget()`: spine and head turn towards it.
 - `reachFor(point, stopShort, lead, release)`: pulls the right hand towards a point for one blow.
+- `setPoseShift(offset)`, `setPoseTurn(bone, radians)`, `setPoseLimb(end, target, pole, along, thumb, curl, weight)`,
+  `clearPose()`: choreography laid over the clip (the victory dance, `battle/victory.lua`): the hips moved with the
+  feet held, joints turned about the character's right, up and back axes, and hands or feet placed by IK.
 - `setIKEnabled(bool)` / `isIKEnabled()`: all of the above and the leaning, for every model. The debug
   panel has the switch; `RTX_NO_IK=1` forces it off.
 
