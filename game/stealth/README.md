@@ -126,7 +126,7 @@ A chapter may have up to 16 lamps and 8 wardens (the renderer's light limits).
 ## Sequences
 
 The fight choreography, opening cards, dialogue and ending are in `sequences/*.seq.json` (one per
-moment), played by the engine sequencer (`docs/engine/sequencer.rst`). Their clip types are in
+moment; chapter 1's dialogue lines are in "Story (Ink)" below), played by the engine sequencer (`docs/engine/sequencer.rst`). Their clip types are in
 `battle/clips_fight.lua` and `battle/clips_story.lua`. Where a file is missing, the Lua in
 `battle/view.lua` and the level's own text stand in; where it exists, it wins.
 
@@ -135,6 +135,44 @@ stage and are read again when saved; for the others, save and press R.
 
     $env:RTX_SEQUENCE = "game/stealth/sequences/skill_eclipse.seq.json"
     build\game\Release\Game.exe game/stealth/scenes/raid.scene.json
+
+## Story (Ink)
+
+The first chapter's closing conversation is written in [Ink](https://github.com/inkle/ink) in
+`story/raid.ink`. Edit it in any text editor or in [Inky](https://github.com/inkle/inky), save, and start
+the game (or press R): nothing has to be generated. The other chapters' lines are still in their
+`levels/` files and sequences; a `story/<chapter>.ink` takes over once that chapter's `say` clips are
+turned into `beat` clips as in `sequences/dialogue_raid.seq.json`.
+
+    Ysolde: Why did you come? # beat: question
+
+    * ["To take what my coven needs."]
+        Ysolde: Needs! # beat: proud
+    * ["I was told to."]
+        Ysolde: By whom? # beat: doubt
+
+    - Ysolde: Up to my tower with you. # beat: taken
+    -> END
+
+- **Lines**: `Name: words`. A line without a name is the same person going on. `You` is the player.
+- **Choices**: start with `*`. Keep the text in `[square brackets]`, or the chosen reply is said again as
+  a line. The screen has room for two. `-` brings the branches back together.
+- **Conditions**: set `VAR brave = false` at the top, change it with `~ brave = true`, and put it in front
+  of a choice (`* {brave} ["Let me go."]`) or in a line (`{brave: You: No.|You: Please.}`). Join two
+  with `&&`. A label also works: `* (asked) [...]`, then `{asked}` later.
+- **Staging**: `# beat: name` plays the clips at that marker of `sequences/dialogue_<chapter>.seq.json`.
+  A line without it leaves the staging as it is.
+- **Mistakes**: if the file can't be used, the console says `[ink] ERROR` and why, and the chapter plays
+  the dialogue written in its `levels/` file, so the game goes on.
+
+Inky accepts some things [Narrator](https://github.com/astrochili/narrator), which runs the file, does
+not. The game refuses a file with threads (`<-`), `INCLUDE`, `EXTERNAL`, `TURNS()`, `TURNS_SINCE()`,
+diverts kept in variables, `~ name()` calls on their own, `mod`, text with `{...}` stored in a variable or
+two `{...}` conditions on one choice. Also avoid these, which are not checked: joining text with `+`,
+choices whose text has `{...}`, a `/* comment */` in the middle of a line (it splits the line), and `//`
+in a line (as in Ink, the rest is a comment, links too).
+
+`texlua game/stealth/scripts/test_ink.lua` reads every branch of the story and tests the loader.
 
 ## Opening cinematic
 

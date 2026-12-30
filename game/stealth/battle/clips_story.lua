@@ -22,6 +22,10 @@ H.say = {
 	start = function(ctx, clip) ctx.director:showLine(clip.params) end,
 }
 
+-- A moment of an Ink conversation: a line's "# beat:" tag names this clip's marker. The director shows the
+-- line; the clip (held) is where the staging that goes with it belongs.
+H.beat = { start = function() end }
+
 H.ending = {
 	start = function(ctx, clip)
 		local p, hud = clip.params, ctx.hud
