@@ -28,7 +28,6 @@ local NUMBERS = {
 local TOGGLES = {
 	{ "unseen", "Wardens cannot detect you", false },
 	{ "godMode", "HP and AP stay full", false },
-	{ "rhythm", "Rhythm combat (next fight)", true },
 	{ "effects", "Particles and screen effects", true },
 	{ "shake", "Camera shake", true },
 	{ "breathe", "Combat camera breathing", true },
@@ -151,7 +150,6 @@ end
 
 -- The renderer's switches live in scripts/post.lua
 function Debug:applyRender()
-	self.config.rhythm.enabled = self.values.rhythm
 	PostFx = PostFx or { enabled = true, jolt = 0 }
 	PostFx.stylise = self.values.stylise
 	PostFx.reflections = self.values.reflections

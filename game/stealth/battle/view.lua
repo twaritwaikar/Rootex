@@ -271,7 +271,7 @@ function View.create(opts)
 	self.rhythm = RhythmView.create(opts)
 	self.battle = Rules.new(Data, {
 		chapter = opts.chapter, enemies = { opts.enemy }, opening = opts.opening,
-		level = opts.level, xp = opts.xp, rhythm = self.rhythm and self.rhythm.rules,
+		level = opts.level, xp = opts.xp, rhythm = self.rhythm.rules,
 	})
 
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
@@ -763,12 +763,6 @@ function Handlers.action(self, e)
 	end
 end
 
-function Handlers.ring(self, e)
-	local lead = math.min(0.75, e.impactAt - self.battle.clock)
-	self.rings[#self.rings + 1] = { kind = "attack", impactAt = e.impactAt, start = e.impactAt - lead,
-		early = e.early, late = e.late }
-end
-
 function Handlers.attack(self, e)
 	self.enemyAction = e
 	e.heavy = e.hits == 1
@@ -914,8 +908,8 @@ function Handlers.parry(self, e)
 end
 
 function Handlers.counter(self, e)
-	-- in rhythm combat the rules say which beat it lands on
-	local blow = self.rhythm and e.impactAt and e.impactAt - self.battle.clock or 0.55
+	-- the rules say which beat it lands on; a previewed counter has none
+	local blow = e.impactAt and e.impactAt - self.battle.clock or 0.55
 	self:grunt("counter", blow)
 	-- she is already swinging: no line being read may hold back what the blow does
 	self.blowAt = e.impactAt
@@ -1112,9 +1106,7 @@ function View:handle(e)
 	if handler then
 		handler(self, e)
 	end
-	if self.rhythm then
-		self.rhythm:event(e)
-	end
+	self.rhythm:event(e)
 	-- Splashes which the handlers above don't raise themselves
 	if e.splash and (e.type == "damage" or e.type == "break") then
 		self.ui:splash(e.splash, e.type == "break" and "break" or (e.perfect and "perfect" or "weak"))
@@ -1161,26 +1153,12 @@ function View:input(input)
 		end
 		return
 	end
-	if self.rhythm then
-		self.rhythm:input(battle, input)
-	elseif battle.phase == "player" then
-		if input("RaidSpace") or input("RaidStrike") or input("RaidConfirm") then
-			battle:pressAttack()
-		end
-	elseif battle.phase == "enemy" then
-		if input("RaidDodge") or input("RaidSpace") then
-			battle:pressDodge()
-		elseif input("RaidStrike") or input("RaidParry") then
-			battle:pressParry()
-		end
-	end
+	self.rhythm:input(battle, input)
 end
-
-local RHYTHM_CONTROLS = "Press  W A S D / SPACE  as each key reaches the star"
 
 local CONTROLS = {
 	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
-	player = "SPACE as the shard lands in its slot: PERFECT hit",
+	player = "Press  W A S D / SPACE  as each key reaches the star",
 	enemy = "Q or SPACE dodge  -  E parry (tighter; parry every hit to COUNTER)",
 	won = "ENTER continue",
 }
@@ -1224,7 +1202,7 @@ function View:updateHud()
 		self.timing = false
 	end
 
-	self.hud:text("hint", self.rhythm and battle.phase == "player" and RHYTHM_CONTROLS or CONTROLS[battle.phase] or "")
+	self.hud:text("hint", CONTROLS[battle.phase] or "")
 end
 
 -- Where a ring's shard flies on screen (fractions): out of the enemy's side and towards us, to a gate
@@ -1261,7 +1239,7 @@ function View:lane(ring)
 		end
 	end
 	local waiting = 0
-	local attack = ring.kind ~= "attack" and self.battle.attack
+	local attack = self.battle.attack
 	if attack then
 		for _, hit in ipairs(attack.hits) do
 			if not hit.done and hit.impactAt > ring.impactAt + 0.001 then
@@ -1444,9 +1422,7 @@ function View:close()
 	end
 	self:endShow()
 	self:stopSequences()
-	if self.rhythm then
-		self.rhythm:close()
-	end
+	self.rhythm:close()
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
 		f.model.animatedModel:clearLookTarget()
