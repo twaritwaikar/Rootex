@@ -4,6 +4,8 @@
 -- A grid turns battle clock into beats and back:
 --   grid:beatAt(clock) -> beat (a float; whole numbers are beats)
 --   grid:timeOf(beat) -> clock
+--   grid:nextHit(clock) -> clock of the next hit of the music's low end at or after it (optional)
+-- With hits, notes and blows are put on them: what the player presses is the kick's own pattern.
 local Rhythm = {}
 
 -- A press is perfect or good this close to its note (seconds). Further off, but within `reach`, it
@@ -17,6 +19,8 @@ local WORTH = { perfect = 1, good = 0.6, miss = 0 }
 -- Faster than this (seconds a beat) a pattern is played at half time, and enemy blows get wider apart
 local FASTEST = 0.36
 local BLOW_GAP = 0.38
+-- Two hits of the music this close (seconds) are one to the hands
+local APART = 0.3
 
 -- Keys: "left" A, "up" W, "down" S, "right" D, "strike" SPACE. Times are beats from the first note.
 -- The last `hits` notes of a skill are its blows. Dearer moves ask for more.
@@ -49,13 +53,27 @@ function Rhythm.nextBeat(grid, clock, step)
 	return math.ceil(grid:beatAt(clock) / step - 1e-4) * step
 end
 
--- The notes of a move chosen at `clock`: { {time, key}, ... }. The first is on a beat at least `lead`
--- seconds away.
+-- The next hit at or after `clock`, or the next beat on a grid without hits
+function Rhythm.nextHit(grid, clock)
+	return grid.nextHit and grid:nextHit(clock) or grid:timeOf(Rhythm.nextBeat(grid, clock))
+end
+
+-- The notes of a move chosen at `clock`: { {time, key}, ... }. The first is at least `lead` seconds
+-- away. With hits, note n is on the nth hit from there; without, on the pattern's beats.
 function Rhythm.notes(grid, id, clock, lead)
+	local keys = Rhythm.PATTERNS[id] or Rhythm.PATTERNS.strike
+	if grid.nextHit then
+		local notes, time = {}, grid:nextHit(clock + lead)
+		for i, note in ipairs(keys) do
+			notes[i] = { time = time, key = note.key }
+			time = grid:nextHit(time + APART)
+		end
+		return notes
+	end
 	local first = Rhythm.nextBeat(grid, clock + lead)
 	local unit = period(grid, grid:timeOf(first)) < FASTEST and 2 or 1
 	local notes = {}
-	for i, note in ipairs(Rhythm.PATTERNS[id] or Rhythm.PATTERNS.strike) do
+	for i, note in ipairs(keys) do
 		notes[i] = { time = grid:timeOf(first + note.beat * unit), key = note.key }
 	end
 	return notes
@@ -64,6 +82,15 @@ end
 -- Enemy blows: `times` seconds after `start` as in data.lua, moved onto beats and half beats. The
 -- first is never earlier than written, so its warning still fits; the gaps keep their shape.
 function Rhythm.blows(grid, start, times)
+	if grid.nextHit then
+		local out = { grid:nextHit(start + times[1]) }
+		for i = 2, #times do
+			-- about the written gap, to the nearest hit not much sooner
+			local gap = math.max(APART, times[i] - times[i - 1] - 0.15)
+			out[i] = grid:nextHit(out[i - 1] + gap)
+		end
+		return out
+	end
 	local beat = Rhythm.nextBeat(grid, start + times[1])
 	local seconds = period(grid, grid:timeOf(beat))
 	local closest = math.ceil(BLOW_GAP / seconds * 2) / 2
@@ -78,6 +105,12 @@ end
 
 -- A fake swing peaks on a beat or half beat, well before the first real blow
 function Rhythm.feint(grid, start, time, firstBlow)
+	if grid.nextHit then
+		local hit = grid:nextHit(start + time)
+		if hit <= firstBlow - BLOW_GAP then
+			return hit
+		end
+	end
 	local beat = Rhythm.nextBeat(grid, start + time, 0.5)
 	local last = grid:beatAt(firstBlow) - math.ceil(BLOW_GAP / period(grid, firstBlow) * 2) / 2
 	return grid:timeOf(math.min(beat, math.floor(last * 2 + 0.5) / 2))

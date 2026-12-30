@@ -90,7 +90,8 @@ end
 local function patrol(warden, dt)
 	if warden.wait > 0 then
 		warden.wait = warden.wait - dt
-		animate(warden, warden.wait > 0.25 and "look" or "breathe", dt)
+		-- the look carries straight on into the turn: a moment of another clip between them twitched
+		animate(warden, "look", dt)
 		return
 	end
 	local target = warden.path[warden.goal]

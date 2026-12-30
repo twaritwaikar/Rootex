@@ -42,6 +42,7 @@ function View.create(opts)
 		grid = {
 			beatAt = function(_, t) return clock:beatAt(t + self.offset) end,
 			timeOf = function(_, beat) return clock:timeOf(beat) - self.offset end,
+			nextHit = function(_, t) return clock:nextHit(t + self.offset) - self.offset end,
 		},
 	}
 	return self

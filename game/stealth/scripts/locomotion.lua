@@ -120,6 +120,9 @@ local function directional(m, gait, forward, right)
 		m.backwards = true
 	elseif forward > SWITCH then
 		m.backwards = false
+	elseif math.abs(m.warp or 0) > 0.5 then
+		-- sideways: whichever leaves the legs turned as they are, rather than swinging them round
+		m.backwards = m.warp * right > 0
 	end
 	local ahead = m.backwards and -1 or 1
 	-- travelling backwards the legs turn the other way for the same side
@@ -149,6 +152,7 @@ local function move(entity, m, input, fade)
 	-- Steps at the pace really covered, so that the feet keep to the floor
 	local speed = math.max(input.speed, (input.top or input.speed) * 0.1)
 	Anim.blend(entity, names, weights, fade, cadence(entity, names, weights, speed, scale))
+	m.warp = warp
 	entity.animatedModel:setOrientationWarp(warp)
 	entity.animatedModel:setStrideScale(scale)
 end
@@ -157,6 +161,7 @@ end
 local function play(entity, m, input, fade)
 	local state = m.state
 	if not (state == "start" or state == "walk" or state == "run" or state == "crouchWalk") then
+		m.warp = 0
 		entity.animatedModel:setOrientationWarp(0)
 		entity.animatedModel:setStrideScale(1)
 	end

@@ -71,23 +71,26 @@ the next fight (`RTX_RHYTHM=0` does it for a run). The fight runs on the music's
 - A chosen skill is a pattern of keys (W A S D, Space) which slide into the star at the end of the HP
   bar. Press each as it arrives: within 50 ms is perfect, 110 ms good. The blow does 60% of its
   damage with every note missed, about 99% all good, 125% all perfect.
-- Enemy blows fall on beats and half beats; dodge and parry windows are the same as before.
+- Notes and enemy blows fall on the hits of the music's low end (kick and bass); dodge and parry windows
+  are the same as before.
 - Idle clips keep the beat, and the star turns a step on each one.
 
-| Skill | Keys, with the beat of each (the last note, or last two for Blood Thorn, land the blow) |
+| Skill | Keys, one on each coming hit (the last note, or last two for Blood Thorn, land the blow) |
 | --- | --- |
-| Strike | A 0, Space 1 |
-| Shadow Strike | D 0, Space 1 |
-| Veil | S 0, S 1, W 2 |
-| Blood Thorn | A 0, D .5, A 1, D 2 |
-| Umbral Fang | W 0, A 1, S 1.5, D 2, Space 3 |
-| Snuff | D 0, W .5, A 1.5, S 2, Space 2.5 |
-| Eclipse | W 0, W 1, A 1.5, D 2, A 2.5, D 3, S 3.5, Space 4 |
+| Strike | A, Space |
+| Shadow Strike | D, Space |
+| Veil | S, S, W |
+| Blood Thorn | A, D, A, D |
+| Umbral Fang | W, A, S, D, Space |
+| Snuff | D, W, A, S, Space |
+| Eclipse | W, W, A, D, A, D, S, Space |
 
 Patterns are in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
-slow screen or keyboard (the sound device's own delay is already counted). Beat times come from
+slow screen or keyboard (the sound device's own delay is already counted). Beat and hit times come from
 `battle/beatmaps.lua`: after changing a combat track, run `python game/stealth/tools/gen_beatmaps.py`
-(add `--clicks <dir>` for copies with clicks on the beats, to check by ear).
+(add `--clicks <dir>` for copies with a click on every hit, high on downbeats, to check by ear, and
+`--plot <dir>` for a picture of 20 s of each). Only the low band is analysed. A downbeat heard elsewhere
+than found is moved with `DOWNBEAT_SHIFT` in that script.
 
 ## Stealth
 
