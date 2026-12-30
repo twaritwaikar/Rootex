@@ -45,14 +45,11 @@ from concurrent.futures import ProcessPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUT = os.path.join(ROOT, "game/stealth/battle/beatmaps.lua")
-# path -> tempo if it is known (the generated loops: beat 0 is the first sample, and a downbeat)
-TRACKS = {
-    "game/assets/music/battle.wav": None,
-    "game/assets/music/boss.wav": None,
-    "game/assets/music/boss_final.wav": None,
-    "game/stealth/audio/music_battle.wav": 160,
-    "game/stealth/audio/music_boss.wav": 140,
-}
+TRACKS = (
+    "game/assets/music/battle.wav",
+    "game/assets/music/boss.wav",
+    "game/assets/music/boss_final.wav",
+)
 # For a track whose downbeat is heard elsewhere than found: path -> beats to move it later by (0 to 3)
 DOWNBEAT_SHIFT = {}
 CUTOFFS = (100, 150, 250)  # Hz; the one whose onsets repeat best is used
@@ -562,7 +559,7 @@ def plot(path, duration, beats, downbeat, peaks, energies, hits, bands, starts, 
 
 
 def analyse(job):
-    path, known, clicks, plots = job
+    path, clicks, plots = job
     full = os.path.join(ROOT, path)
     samples, rate, duration = load(full)
     tried = []
@@ -573,21 +570,12 @@ def analyse(job):
         tried.append((repeats, cutoff, bpm, envelope, onset))
     repeats, cutoff, bpm, envelope, onset = max(tried, key=lambda t: t[0])
     peaks = peaks_of(onset)
-    steady = None
-    if known:
-        bpm = known
-        beats = [k * 60.0 / known for k in range(int(duration * known / 60.0 - 0.01) + 1)]
-        # their kicks start high and reach the low band late: the exact grid says by how much
-        eighth = 30.0 / known
-        late = sorted((t + eighth / 2) % eighth - eighth / 2 for t, _ in peaks)[len(peaks) // 2]
-        peaks = [(t - late, v) for t, v in peaks]
+    period, phase, steady = constant_grid(onset, peaks, bpm, duration)
+    if steady >= 0.85:
+        beats = [phase + k * period for k in range(int((duration - phase) / period - 0.01) + 1)]
     else:
-        period, phase, steady = constant_grid(onset, peaks, bpm, duration)
-        if steady >= 0.85:
-            beats = [phase + k * period for k in range(int((duration - phase) / period - 0.01) + 1)]
-        else:
-            frames = track_beats(onset, 60 / bpm / HOP)
-            beats = [max(0.0, f * HOP) for f in frames if -0.02 <= f * HOP < duration - 0.001]
+        frames = track_beats(onset, 60 / bpm / HOP)
+        beats = [max(0.0, f * HOP) for f in frames if -0.02 <= f * HOP < duration - 0.001]
     gaps = sorted(b - a for a, b in zip(beats, beats[1:]))
     beat = gaps[len(gaps) // 2]
     # The loop: the gap from the last beat round to the first should be about a beat
@@ -595,7 +583,7 @@ def analyse(job):
         beats.pop()
     profile, agree = accents(beats, peaks)
     order = sorted(range(4), key=lambda k: -profile[k])
-    found = 0 if known else order[0]
+    found = order[0]
     downbeat = (found + DOWNBEAT_SHIFT.get(path, 0)) % 4
     rises, energies, shape = spectra(full)
     # the low band's level comes from the filtered signal, as above
@@ -662,14 +650,15 @@ def main():
     if os.path.exists(OUT):
         text = open(OUT, encoding="utf-8").read()
         old = {m.group(1): m.group(0) for m in re.finditer(r'\t\["([^"]+)"\] = \{.*?\n\t\},', text, re.S)}
-    jobs = [(path, known, clicks, plots) for path, known in TRACKS.items() if os.path.exists(os.path.join(ROOT, path))]
+    old = {path: text for path, text in old.items() if path in TRACKS}
+    jobs = [(path, clicks, plots) for path in TRACKS if os.path.exists(os.path.join(ROOT, path))]
     with ProcessPoolExecutor() as pool:
         for path, track, s in pool.map(analyse, jobs):
             old[path] = entry(path, track)
             print("%s: low-pass %d Hz (tried (cutoff, BPM, repeat score) %s)" % (path, s["cutoff"], s["tried"]))
             print("    %.2f BPM, %d beats, %.1f to %.1f over 16 beats, loop gap %.2f beats, constant grid held"
                   " in %s of stretches" % (s["bpm"], len(track["beats"]), s["range"][0], s["range"][1],
-                                          s["loop_gap"], "-" if s["steady"] is None else "%d%%" % (s["steady"] * 100)))
+                                          s["loop_gap"], "%d%%" % (s["steady"] * 100)))
             print("    accent of beats 0..3: %s; downbeat = beat %d, %d%% clear of the next, agreed by %d%% of"
                   " 8 bar stretches" % (" ".join("%.2f" % v for v in s["profile"]), track["downbeat"] - 1,
                                         s["confidence"] * 100, s["agree"] * 100))

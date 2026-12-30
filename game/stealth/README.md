@@ -172,8 +172,10 @@ and `game/assets/materials/player/Akai_MAT.anim.rmat`.
 
 ## Music
 
-Levels use `game/assets/music/{battle,boss,boss_final}.wav` (kept out of git) when `tools/build_level.py`
-finds them, and the generated loops otherwise. ALUT reads WAV only, so convert MP3s with ffmpeg.
+Levels use `game/assets/music/{battle,boss,boss_final}.wav` and the exploration and menu tracks beside them
+(kept out of git) when `tools/build_level.py` finds them. A copy without them has no exploration or fight
+music (rhythm combat then keeps its own steady beat); only the victory loop is generated and committed.
+ALUT reads WAV only, so convert MP3s with ffmpeg.
 
 ## Look
 
