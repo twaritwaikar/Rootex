@@ -132,20 +132,22 @@ float3 GetEnvironmentLight(float3 n)
 
 float4 main(PixelInputType input) : SV_TARGET
 {
-    // The level fading from around whoever stays: torn patches and grain drop out first, and what is left
-    // darkens. Everything above the floor close to the two spots is left alone
-    float dimming = 0.0f;
+    // The level dissolving from around whoever stays (battle/entrance.lua): worldFade is a front which eats
+    // inward from far off to under their feet (all gone by 1.1), in torn patches and blocks a few
+    // centimetres across. Characters (they alone have a rim) standing on the two spots stay
+    float tornEdge = 0.0f;
     if (worldFade > 0.0f)
     {
         float3 at = input.worldPosition.xyz;
-        // Characters (they alone have a rim) within reach of a spot, and whatever they hold close
         float nearest = min(distance(at.xz, fadeKeepFirst.xy), distance(at.xz, fadeKeepSecond.xy));
-        bool kept = at.y > 0.04f && at.y < 4.0f && nearest < (material.rimColor.a > 0.0f ? fadeKeepFirst.z : fadeKeepFirst.z * 0.12f);
+        bool kept = material.rimColor.a > 0.0f && nearest < fadeKeepFirst.z;
         if (!kept)
         {
-            float threshold = ValueNoise(input.screenPosition.xy / 70.0f) * 0.55f + Hash(floor(input.screenPosition.xy / 2.0f)) * 0.45f;
-            clip(threshold * 0.96f + 0.02f - worldFade);
-            dimming = worldFade;
+            float3 cell = floor(at * 14.0f + 0.01f);
+            float torn = ValueNoise(at.xz * 1.6f + at.y * 2.3f) * 0.6f + Hash(cell.xz + cell.y * 17.31f) * 0.4f;
+            float goesAt = lerp(0.9f, 0.12f, saturate(nearest / 11.0f)) + (torn - 0.5f) * 0.36f;
+            clip(goesAt - worldFade);
+            tornEdge = 1.0f - smoothstep(0.01f, 0.06f, goesAt - worldFade);
         }
     }
     float3 N = normalize(input.normal);
@@ -328,7 +330,8 @@ float4 main(PixelInputType input) : SV_TARGET
         finalColor.rgb = max(finalColor.rgb, min(rimmed, 0.45f));
     }
     finalColor.rgb = (lerp(fogColor, finalColor, input.fogFactor)).rgb;
-    finalColor.rgb *= 1.0f - dimming;
+    // The torn edge of what is about to go: pale paper, violet where it thins
+    finalColor.rgb = lerp(finalColor.rgb, float3(0.8f, 0.55f, 0.9f), tornEdge * 0.65f);
 
     return finalColor;
 }

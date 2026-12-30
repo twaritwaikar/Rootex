@@ -58,10 +58,12 @@ folds up as the fight starts, flares when the boss enters its second phase and f
 `tools/boss_stages.py` makes the sets (each stands far outside its level, as `BossStage`) and
 `battle/stage.lua` moves them; the spot in `arenas.lua` named `boss` is only used where there is no stage.
 
-The way into a boss fight (`battle/entrance.lua`): the level fades from around the two
-(`RTX.SetWorldFade`, `basic_pixel_shader.hlsl`), they drop as black fog (`ui/veil.rml`) swallows the
-picture, the stage assembles under them as it lifts, they land and look around, and the fight begins.
-Once a chapter's entrance has been seen, Confirm skips it.
+The way into a boss fight (`battle/entrance.lua`, about five seconds): the level dissolves from around
+the two in torn blocks and flakes, the floor under their feet last (`RTX.SetWorldFade`,
+`basic_pixel_shader.hlsl`; a material with any rim light counts as part of a character and stays), they
+drop as black fog (`ui/veil.rml`) climbs the picture, the stage assembles under them as it lifts away,
+they land and look around, and the fight begins. Once a chapter's entrance has been seen, Enter or
+Space skips it.
 
 ### Rhythm combat
 

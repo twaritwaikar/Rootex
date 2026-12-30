@@ -686,7 +686,7 @@ def probe_points(level):
 
 # ---------------------------------------------------------------- the fog of the entrance (battle/entrance.lua)
 def veil_png(seed, width=192, height=576):
-    """A bank of black fog, ragged above and below, solid in its middle half."""
+    """A bank of black fog, solid in its middle, its upper and lower edges billows with a violet rim."""
     rng = random.Random(seed)
     grid = [[rng.random() for _ in range(64)] for _ in range(64)]
 
@@ -701,18 +701,20 @@ def veil_png(seed, width=192, height=576):
     rows = []
     for y in range(height):
         row = bytearray([0])
-        depth = min(y, height - 1 - y) / (height * 0.25)  # 0 at either end, 1 where it is solid
+        depth = min(y, height - 1 - y) / (height * 0.1)  # 0 at either end, 1 and more where it is solid
         for x in range(width):
-            billow = noise(x / 34, y / 34) * 0.6 + noise(x / 13 + 7, y / 13) * 0.3 + noise(x / 5, y / 5 + 9) * 0.1
-            alpha = min(1.0, max(0.0, (depth - billow) / 0.3 + 0.35))
-            if depth <= 0.02:
+            # the picture is stretched half as much again across as down, so the billows are drawn narrow
+            billow = noise(x / 14, y / 26) * 0.6 + noise(x / 6 + 7, y / 12) * 0.3 + noise(x / 2.5, y / 5 + 9) * 0.1
+            billow = min(1.0, max(0.0, (billow - 0.5) * 1.8 + 0.5))
+            alpha = min(1.0, max(0.0, (depth - billow) / 0.12 + 0.5))
+            if depth <= 0.0:
                 alpha = 0.0
             elif depth >= 1:
                 alpha = 1.0
             alpha = alpha * alpha * (3 - 2 * alpha)
-            # a little colour in its thin parts, black where it is thick
-            thin = (1 - min(1.0, depth)) * billow
-            row += bytes((int(4 + 34 * thin), int(2 + 20 * thin), int(7 + 46 * thin), int(255 * alpha)))
+            # violet along the rim of the billows, so that the edge reads against a dark scene; black inside
+            rim = max(0.0, 1 - max(0.0, depth - billow) / 0.45) ** 2
+            row += bytes((int(4 + 88 * rim), int(2 + 60 * rim), int(7 + 122 * rim), int(255 * alpha)))
         rows.append(bytes(row))
 
     def chunk(kind, data):

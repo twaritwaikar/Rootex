@@ -1,5 +1,5 @@
--- The way into a boss fight. The two stand in the level; the level fades away from around them; they
--- drop as black fog swallows the picture from the bottom; under it they are moved to the boss's stage;
+-- The way into a boss fight, about five seconds. The two stand in the level; the level dissolves from
+-- around them, the floor under their feet last; they drop as black fog swallows the picture from the bottom; under it they are moved to the boss's stage;
 -- the fog lifts off them, still falling, while the stage puts itself together underneath; they land,
 -- look around, and the fight begins. Confirm skips it once it has been seen.
 --
@@ -11,16 +11,19 @@ local Settings = dofile("game/stealth/scripts/settings.lua")
 local Entrance = {}
 Entrance.__index = Entrance
 
-local DISSOLVE, FADED = 1.2, 2.9 -- the level fades between these (seconds from the start)
-local DROP = 2.2 -- the floor gives way
-local VEIL_UP, COVERED = 2.55, 3.65 -- the fog climbs
-local SWAP = 3.75 -- out of sight
-local CLEAR, CLEARED = 3.9, 5.3 -- the fog lifts away
-local LAND = 6.25
-local LOOK, DONE = 7.1, 9.6
+local DISSOLVE, FADED = 0.3, 1.2 -- the level dissolves between these (seconds from the start)
+local DROP = 1.2 -- the last of the floor is gone, under their feet
+local FRONT = 1.15 -- how far the dissolve runs (RTX.SetWorldFade); the floor under them goes near 0.9
+local VEIL_UP, COVERED = 1.35, 2.05 -- the fog climbs from below
+local SWAP = 2.1 -- out of sight
+local CLEAR, CLEARED = 2.2, 3.05 -- and lifts away upward
+local LAND = 3.35
+local LOOK, DONE = 3.7, 5.0
 local HEIGHT = 9 -- metres fallen onto the stage
 local DEPTH = 4.5 -- metres they sink out of the level
 local VEILS = 3
+-- paper colours of the flakes
+local FLAKES = { { 0.92, 0.86, 0.8 }, { 0.72, 0.45, 0.85 }, { 0.35, 0.22, 0.45 }, { 0.95, 0.55, 0.45 } }
 
 local function vec(x, y, z)
 	return RTX.Vector3.new(x, y, z)
@@ -111,7 +114,7 @@ function Entrance.create(view, opts)
 		view:place(f)
 	end
 	view.cam = { x = self.pos[1], y = self.pos[2], z = self.pos[3], tx = mx, ty = 1.15, tz = mz }
-	view.hud:text("hint", self.seen and "ENTER skip" or "")
+	view.hud:text("hint", self.seen and "ENTER / SPACE  skip" or "")
 	return self
 end
 
@@ -146,19 +149,47 @@ function Entrance:veils()
 		self.veiled = true
 		self.document:Show()
 		self.document:PullToFront()
+		-- the skip hint stays readable over the fog
+		if self.seen then
+			self.view.hud.document:PullToFront()
+		end
 	end
 	for i = 1, VEILS do
-		-- each layer a little behind the one before; all of them cover the screen between -125 and -75
-		local lag = (i - 1) / VEILS
+		-- Heights of the fog's top, in screens. The screen is covered between -40 and -170: it climbs into
+		-- sight from below, rolls on while it is black, and its lower edge then leaves by the top
+		local lag = (i - 1) * 0.05
 		local top
 		if t < CLEAR then
-			top = lerp(102 + (i - 1) * 14, -100 + (i - 2) * 8, smooth(span(t, VEIL_UP + lag * 0.2, COVERED)))
+			local rise = span(t, VEIL_UP + lag, COVERED - 0.1 + lag)
+			top = lerp(100, -45, rise * (2 - rise)) - 100 * span(t, COVERED, CLEAR) + (i - 1) * 7 * (1 - rise)
 		else
-			top = lerp(-100 + (i - 2) * 8, -305, smooth(span(t, CLEAR + lag * 0.12, CLEARED - 0.12 + lag * 0.12)))
+			top = lerp(-150 - (i - 1) * 8, -305, span(t, CLEAR + lag, CLEARED - 0.1 + lag))
 		end
 		local element = self.document:GetElementById("v" .. i)
 		element.style.top = string.format("%.1f%%", top)
-		element.style.left = string.format("%.1f%%", -20 + (i - 1) * 6 + math.sin(t * (0.9 + i * 0.4) + i * 2) * 7)
+		element.style.left = string.format("%.1f%%", -20 + (i - 1) * 6 + math.sin(t * (1.8 + i * 0.8) + i * 2) * 7)
+	end
+end
+
+-- Flakes of torn floor thrown up where the dissolve is eating it, a ring closing on each of the two
+function Entrance:spray(dt, front)
+	local distance = 11 * (0.9 - front) / 0.78
+	if distance > 11 or front > 1.05 then
+		return
+	end
+	distance = math.max(distance, 0)
+	self.flakes = (self.flakes or 0) + dt * 1100
+	while self.flakes >= 1 do
+		self.flakes = self.flakes - 1
+		local at = math.random() < 0.5 and self.view.hero or self.view.foe
+		local angle, radius = rand(0, math.pi * 2), math.max(0, distance + rand(-0.45, 0.45))
+		local dx, dz = math.cos(angle), math.sin(angle)
+		local shade = FLAKES[math.random(#FLAKES)]
+		RTX.VFX.Spawn({ shape = "shard", pos = { at.x + dx * radius, 0.05, at.z + dz * radius },
+			vel = { dx * rand(-0.2, 0.9), rand(0.6, 2.8), dz * rand(-0.2, 0.9) }, gravity = 1.5, drag = 1.2,
+			size = rand(0.09, 0.22), size1 = 0.03, rot = angle, normal = { rand(-1, 1), rand(-0.3, 0.6), rand(-1, 1) }, spin = rand(-9, 9), add = 0,
+			color = { shade[1], shade[2], shade[3], 1 }, color1 = { shade[1] * 0.5, shade[2] * 0.4, shade[3] * 0.6, 0 },
+			life = rand(0.35, 0.8) })
 	end
 end
 
@@ -219,7 +250,7 @@ function Entrance:land()
 	each(view, function(f)
 		f.y = 0
 		if view.Anim.has("standToCrouch") then
-			view.Anim.once(f.model, "standToCrouch", 0.08, 2.6)
+			view.Anim.once(f.model, "standToCrouch", 0.05, 4.5)
 		end
 		local c = view.set.theme.colour
 		for i, radius in ipairs({ 1.6, 3.2 }) do
@@ -245,7 +276,7 @@ function Entrance:camera()
 		local push = smooth(span(t, 0, DROP)) * 0.16
 		local fall = hero.y
 		local pos, look = mix(self.stand, self.middle, push), { self.middle[1], self.middle[2] + fall * 0.85, self.middle[3] }
-		pos[2] = self.stand[2] + fall * 0.45 + span(t, DROP, VEIL_UP + 0.6) * 0.9
+		pos[2] = self.stand[2] + fall * 0.45 + span(t, DROP, VEIL_UP + 0.3) * 0.9
 		self.pos, self.look = pos, look
 		return
 	end
@@ -263,12 +294,12 @@ function Entrance:camera()
 		return
 	end
 	-- behind the hero, turning from the great motif round to the foe
-	local v = smooth(span(t, LOOK, DONE - 0.35))
+	local v = smooth(span(t, LOOK, DONE - 0.18))
 	local from = { hero.x - fx * 2.7 + rx * 1.5, 1.55, hero.z - fz * 2.7 + rz * 1.5 }
 	local angle = lerp(-1.75, -0.08, v)
 	local around = { from[1] + (fx * math.cos(angle) + rx * math.sin(angle)) * 9, lerp(3.6, 1.2, v * v),
 		from[3] + (fz * math.cos(angle) + rz * math.sin(angle)) * 9 }
-	local ease = smooth(span(t, LOOK, LOOK + 0.55))
+	local ease = smooth(span(t, LOOK, LOOK + 0.28))
 	self.pos, self.look = mix(fallPos, from, ease), mix(fallLook, around, ease)
 end
 
@@ -278,13 +309,13 @@ function Entrance:update(dt, input)
 	dt = math.min(dt, 1 / 20)
 	self.t = self.t + dt
 	local t = self.t
-	if self.seen and t > 0.3 and (input("RaidConfirm") or input("RaidSpace")) then
+	if self.seen and t > 0.15 and (input("RaidConfirm") or input("RaidSpace")) then
 		self:finish()
 		return true
 	end
 	local hero, foe = view.hero, view.foe
 
-	if self:at(0.05, "alarm") then
+	if self:at(0.02, "alarm") then
 		self:sound("ambush")
 	end
 	if self:at(DISSOLVE, "dissolve") then
@@ -292,7 +323,11 @@ function Entrance:update(dt, input)
 		self:sound("break", 0.6)
 	end
 	if not self.swapped then
-		self:fade(smooth(span(t, DISSOLVE, FADED)))
+		local front = FRONT * span(t, DISSOLVE, FADED)
+		self:fade(front)
+		if front > 0 then
+			self:spray(dt, front)
+		end
 	end
 	if self:at(DROP, "drop") then
 		self:fallPose()
@@ -302,7 +337,7 @@ function Entrance:update(dt, input)
 	if t >= DROP and not self.swapped then
 		local k = span(t, DROP, SWAP)
 		hero.y, foe.y = -DEPTH * k * k, -DEPTH * k * k
-		self:wind(hero, dt, span(t, DROP, DROP + 0.4))
+		self:wind(hero, dt, span(t, DROP, DROP + 0.2))
 	end
 	if t >= SWAP and not self.swapped then
 		self:swap()
@@ -316,27 +351,27 @@ function Entrance:update(dt, input)
 		local k = span(t, SWAP, LAND)
 		local y = HEIGHT * (1 - k ^ 1.7)
 		hero.y, foe.y = y, y
-		self:wind(hero, dt, 1 - span(t, LAND - 0.5, LAND))
+		self:wind(hero, dt, 1 - span(t, LAND - 0.25, LAND))
 		if t >= LAND then
 			self:land()
 		end
 	end
-	if self:at(LAND + 0.55, "rise") then
+	if self:at(LAND + 0.28, "rise") then
 		each(view, function(f)
 			if view.Anim.has("crouchToStand") then
-				view.Anim.once(f.model, "crouchToStand", 0.1, 1.7)
+				view.Anim.once(f.model, "crouchToStand", 0.08, 3.2)
 			end
 		end)
 	end
-	if self:at(LOOK + 0.35, "stance") then
+	if self:at(LOOK + 0.2, "stance") then
 		each(view, function(f)
-			view:stance(f, 0.45)
+			view:stance(f, 0.25)
 		end)
 	end
 
 	if view.set.shown then
 		-- unhurried: the set takes the whole of the fall to stand up
-		view.set:update(self.landed and dt or dt * 0.6)
+		view.set:update(self.landed and dt * 2 or dt * 1.3)
 	end
 	self:veils()
 	self:camera()
