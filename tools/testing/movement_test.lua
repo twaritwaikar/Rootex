@@ -159,7 +159,8 @@ local function runWarden(d, dt)
 		else
 			warden.suspicion, warden.chasing = 0, false
 		end
-		watch(warden.model.animatedModel, math.min(dt, 0.05))
+		-- the first second goes on getting up: it lay asleep through the steps above, which no warden does
+		if stage.chase or watched > 1 then watch(warden.model.animatedModel, math.min(dt, 0.05)) end
 		if watched < stage.time then return false end
 		local problems = {}
 		local numbers = legProblems(legs, problems)

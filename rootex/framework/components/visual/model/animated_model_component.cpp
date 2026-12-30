@@ -296,9 +296,12 @@ void AnimatedModelComponent::inertialize(Vector<ozz::math::SoaTransform>& pose)
 		return;
 	}
 
-	// A critically damped spring from the offset to nothing, about 5% of it left at the end
-	const float decay = 4.74f * m_InertiaTime / m_InertiaDuration;
-	const float left = (1.0f + decay) * std::exp(-decay);
+	// A critically damped spring from the offset to nothing. What it would still have left at the end is taken
+	// off along the way: dropping it there shows as a twitch
+	const float stiffness = 4.74f;
+	const float decay = stiffness * m_InertiaTime / m_InertiaDuration;
+	const float residue = (1.0f + stiffness) * std::exp(-stiffness);
+	const float left = ((1.0f + decay) * std::exp(-decay) - residue) / (1.0f - residue);
 	for (int i = 0; i < joints; i++)
 	{
 		ozz::math::Transform transform = GetJoint(pose, i);
@@ -568,6 +571,13 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 	const float touchHeight = 0.025f;
 	const float standingDrift = 0.12f;
 	const float movingDrift = 0.4f;
+	// Radians the hips may turn over a planted foot before it has to come round with them
+	const float maxTwist = 0.5f;
+	const float stepTwist = 0.25f;
+	const float stepTurn = 0.9f;
+	const float gaitStride = 0.6f;
+	// Radians a second
+	const float turningSpeed = 0.3f;
 	const float releaseSeconds = 0.15f;
 	const float stepSeconds = 0.25f;
 	const float stepHeight = 0.12f;
@@ -606,11 +616,14 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 		resetFeet();
 	}
 	const bool isStanding = elapsedSeconds <= 0.0f || travelled < 0.1f * elapsedSeconds;
+	const Vector3 moved = travelled > 0.5f ? Vector3::Zero : origin - m_LastOrigin;
 	m_LastOrigin = origin;
 
 	// The way the clip walks, along which its steps are lengthened
 	float ratio = 0.0f;
 	const AnimationClip* clip = m_IsPlayingOnce ? nullptr : getLeadingClip(ratio);
+	// Metres a cycle. A standing clip which shuffles its feet is not a gait
+	const bool isWalking = clip && Vector3::TransformNormal(clip->m_Stride, world).Length() > gaitStride;
 	Vector3 way;
 	if (clip)
 	{
@@ -622,6 +635,15 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 	Vector3 sideways = Vector3::Transform(getJointPosition(nodes[1][0]), world) - Vector3::Transform(getJointPosition(nodes[0][0]), world);
 	sideways.y = 0.0f;
 	sideways.Normalize();
+	const float hipYaw = std::atan2(sideways.x, sideways.z);
+	const float turn = std::remainder(hipYaw - m_HipYaw, DirectX::XM_2PI);
+	m_HipYaw = hipYaw;
+	const float facing = std::atan2(world.Forward().x, world.Forward().z);
+	const bool isTurning = std::abs(std::remainder(facing - m_Facing, DirectX::XM_2PI)) > turningSpeed * elapsedSeconds;
+	m_Facing = facing;
+	// A looping clip which stands, on a body which stays put, is left to move its own feet: it may shuffle them,
+	// and holding them then only adds steps of our own
+	const bool isAtRest = !isWalking && !m_IsPlayingOnce && isStanding && !isTurning && !isTransitioning();
 
 	Vector3 targets[2];
 	Vector3 ankles[2];
@@ -637,11 +659,14 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 		toe += stretch;
 
 		const float height = toe.y - m_FloorHeight - m_ToeHeight;
-		// A one-off clip says nothing about its feet, so those on the floor are planted
-		// A toe coming down on the floor is held at once, a little before the clip's own contact
-		const bool isLanding = height < touchHeight && height < foot.m_Height;
-		const bool isDown = clip ? height < plantHeight && (m_IsDown[leg] || isLanding) : height < 0.6f * plantHeight;
+		// A toe coming down on the floor, or resting there, is held, though the clip's own contact may not say so
+		const bool isLanding = height < touchHeight && height - foot.m_Height < 0.1f * elapsedSeconds;
+		// A one-off or standing clip says nothing about its feet, so those on the floor are planted. A held one
+		// has to rise further to be let go of, or breathing would lift and catch it again and again
+		const bool isDown = isWalking ? height < plantHeight && (m_IsDown[leg] || isLanding)
+		                              : !isAtRest && height < (foot.m_IsLocked ? plantHeight : 0.6f * plantHeight);
 		foot.m_Height = height;
+		foot.m_Turned += turn;
 		const float drift = Vector2(foot.m_Lock.x - toe.x, foot.m_Lock.z - toe.z).Length();
 		const Vector3 hip = Vector3::Transform(getJointPosition(nodes[leg][0]), world);
 		const Vector3 knee = Vector3::Transform(getJointPosition(nodes[leg][1]), world);
@@ -652,12 +677,12 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 			// Too far behind the clip, or left on the other leg's side by a turn
 			const Vector3 held = ankle + Vector3(foot.m_Lock.x - toe.x, 0.0f, foot.m_Lock.z - toe.z);
 			const bool isAcross = (held - pelvis).Dot(sideways) * (leg == 0 ? 1.0f : -1.0f) > 0.03f;
-			const bool isLeftBehind = drift > (isStanding && !isOtherStepping ? standingDrift : movingDrift) || (isAcross && drift > standingDrift);
+			const bool isLeftBehind = drift > (isStanding && !isOtherStepping ? standingDrift : movingDrift) || (isAcross && drift > standingDrift) || std::abs(foot.m_Turned) > maxTwist;
 			if (!isDown || isLeftBehind)
 			{
 				foot.m_IsLocked = false;
 				// A held foot which has somewhere to go steps there off the floor rather than dragging
-				if (isLeftBehind || drift > 0.04f || isTransitioning())
+				if (isLeftBehind || isTransitioning() || drift > (isAtRest ? standingDrift : 0.04f))
 				{
 					foot.m_Step = 0.0f;
 				}
@@ -670,7 +695,12 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 		}
 		if (foot.m_Step >= 0.0f)
 		{
-			foot.m_Step += elapsedSeconds / stepSeconds;
+			// Once it is off the floor, where it stepped from comes along with the body, or a runner's foot trails
+			const float carry = std::clamp((foot.m_Step - 0.1f) / 0.2f, 0.0f, 1.0f);
+			foot.m_Lock.x += moved.x * carry;
+			foot.m_Lock.z += moved.z * carry;
+			// A step taken because the hips are swinging round keeps up with them
+			foot.m_Step += std::max(elapsedSeconds / stepSeconds, std::abs(turn) / stepTurn);
 			if (foot.m_Step >= 1.0f)
 			{
 				foot.m_Step = -1.0f;
@@ -682,6 +712,7 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 			foot.m_IsLocked = true;
 			// Where it is on screen, so that nothing jumps
 			foot.m_Lock = toe + foot.m_Offset * SmoothStep(foot.m_Weight);
+			foot.m_Turned = 0.0f;
 		}
 
 		Vector3 shown;
@@ -695,7 +726,14 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 		else if (foot.m_Step >= 0.0f)
 		{
 			// Lifts, then travels, then comes down
-			shown = Vector3(foot.m_Lock.x - toe.x, 0.0f, foot.m_Lock.z - toe.z) * (1.0f - SmoothStep((foot.m_Step - 0.2f) / 0.6f));
+			// Round the hips by as much as they have turned, so that the feet don't pass through each other
+			const float left = 1.0f - SmoothStep((foot.m_Step - 0.2f) / 0.6f);
+			const Vector3 from(foot.m_Lock.x - pelvis.x, 0.0f, foot.m_Lock.z - pelvis.z);
+			const Vector3 to(toe.x - pelvis.x, 0.0f, toe.z - pelvis.z);
+			const Vector3 carried = Vector3::Transform(from, Matrix::CreateRotationY(foot.m_Turned));
+			// Once in the air it may not lag far behind the hips; on the floor still, it stays where it is
+			const float limit = stepTwist + DirectX::XM_PI * (1.0f - SmoothStep((foot.m_Step - 0.15f) / 0.25f));
+			shown = Vector3::Transform(Vector3::Lerp(to, carried, left), Matrix::CreateRotationY(-std::clamp(foot.m_Turned * left, -limit, limit))) - to;
 			lift = stepHeight * std::sin(DirectX::XM_PI * foot.m_Step);
 		}
 		else
@@ -705,9 +743,10 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 		}
 
 		// A swinging foot clears the floor, so that it can't be seen to skate over it
-		const bool isSwinging = !foot.m_IsLocked && foot.m_Step < 0.0f && clip && clip->m_Stride.LengthSquared() > 0.0f;
+		const bool isSwinging = !foot.m_IsLocked && foot.m_Step < 0.0f && isWalking;
 		foot.m_Clearance = std::clamp(foot.m_Clearance + (isSwinging ? elapsedSeconds : -elapsedSeconds) / clearanceSeconds, 0.0f, 1.0f);
-		if (!foot.m_IsLocked)
+		// Only while it has some: a standing toe may rest a little under the floor, and isn't to be lifted for that
+		if (!foot.m_IsLocked && foot.m_Clearance > 0.0f)
 		{
 			lift = std::max(lift, clearance * foot.m_Clearance - height);
 		}

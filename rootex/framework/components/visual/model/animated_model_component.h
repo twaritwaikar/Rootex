@@ -49,6 +49,8 @@ protected:
 		float m_Clearance = 0.0f;
 		/// Of the toe in the pose, last frame
 		float m_Height = 0.0f;
+		/// Turn of the hips since the foot was held, radians
+		float m_Turned = 0.0f;
 		bool m_IsLocked = false;
 	};
 
@@ -108,6 +110,10 @@ protected:
 	float m_ToeHeight = 0.0f;
 	FootPlant m_Feet[2];
 	Vector3 m_LastOrigin;
+	/// Which way the hips faced last frame
+	float m_HipYaw = 0.0f;
+	/// Which way the model faced last frame
+	float m_Facing = 0.0f;
 	float m_PelvisDrop = 0.0f;
 	bool m_HasLookTarget = false;
 	Vector3 m_LookTarget;
