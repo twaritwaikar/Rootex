@@ -1,6 +1,7 @@
--- The rhythm combat HUD (ui/rhythm.rml, written by ui/gen_rhythm.py): a stop-motion star at the end
--- of the player's HP bar which turns a step on every beat, and keys sliding along a lane into it. A
--- key is pressed as it reaches the star, which flares.
+-- The rhythm combat HUD (ui/rhythm.rml, written by ui/gen_rhythm.py): across the middle of the picture,
+-- keys slide along a lane into a stop-motion star which turns a step on every beat. A key is pressed as
+-- it reaches the star, which flares. The lane fits the gap between the two fighters and is only drawn
+-- while there is something to press or a grade to tell.
 --
 --   local ui = RhythmUi.create()
 --   ui:draw{ beat, period, notes = { {away, key, band, blow, enemy} }, ticks = {away}, grade, gradeAge }
@@ -12,12 +13,13 @@ local P = dofile("game/stealth/ui/palette.lua")
 
 local NOTES, TICKS = 12, 6
 local SPEED = 300 -- design pixels a second
-local AHEAD = 2.3 -- seconds of the lane
+local AHEAD = 1.7 -- seconds of the lane, centred: longer would lie over the enemy
 local LABELS = { left = "A", up = "W", down = "S", right = "D", strike = "SPACE", defend = "Q/E" }
 local GRADES = { perfect = { "PERFECT", P.amber }, good = { "GOOD", P.text }, miss = { "MISS", P.rose } }
 -- The stop motion, at 12 frames a second from each beat: size, and how far of the turn
 local FRAMES = { { 1.4, 0.55 }, { 1.2, 1.3 }, { 1.0, 0.95 } }
 local TURN = 22.5
+local STAR = 0.85 -- size of the star
 
 -- A note's look by the band of its drum (1 low, 2 mid, 3 high): colour, turn of its face, size. Low is a
 -- big square, mid a diamond, high a small diamond
@@ -68,16 +70,19 @@ function RhythmUi:hide()
 end
 
 function RhythmUi:draw(state)
-	-- over the HP panel, which the battle HUD pulls to the front as a fight begins
+	-- over the battle HUD, which pulls itself to the front as a fight begins
 	if not self.front then
 		self.front = true
 		self.document:Show()
 		self.document:PullToFront()
 	end
 	local size = rmlui.contexts["default"].dimensions
-	local s = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 1.6)
-	-- just past the end of the HP bar as battle/ui.lua places it
-	local x, y = 600 * s, size.y - 150 * s
+	-- follows the screen up to 4K, so that the lane keeps to the same part of the picture
+	local s = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 2.6)
+	-- the star's place: the lane it ends is centred
+	local x, y = (size.x - AHEAD * SPEED * s) / 2, size.y / 2
+	local grade = state.grade and state.gradeAge < 0.5 and GRADES[state.grade]
+	local busy = #state.notes > 0 or grade
 
 	local beat = math.floor(state.beat)
 	local frame = math.floor((state.beat - beat) * state.period * 12)
@@ -89,12 +94,18 @@ function RhythmUi:draw(state)
 			flare = note
 		end
 	end
-	local scale = step[1] * s
-	self:place("starback", x - 64, y - 64, angle, scale * 1.18)
-	self:place("star", x - 64, y - 64, angle, scale)
-	self:style("star", "image-color", flare and (flare.enemy and P.rose or P.amber) or (step[1] > 1 and P.text or P.sand))
+	local scale = step[1] * s * STAR
+	if busy then
+		self:place("starback", x - 64, y - 64, angle, scale * 1.18)
+		self:place("star", x - 64, y - 64, angle, scale)
+		self:style("star", "image-color",
+			flare and (flare.enemy and P.rose or P.amber) or (step[1] > 1 and P.text or P.sand))
+	else
+		self:style("starback", "display", "none")
+		self:style("star", "display", "none")
+	end
 	if flare then
-		self:place("flare", x - 96, y - 96, -angle, s * (math.abs(flare.away) < 0.035 and 1.5 or 1.15))
+		self:place("flare", x - 96, y - 96, -angle, s * STAR * (math.abs(flare.away) < 0.035 and 1.5 or 1.15))
 		self:style("flare", "image-color", flare.enemy and P.rose or P.amber)
 	else
 		self:style("flare", "display", "none")
@@ -138,11 +149,11 @@ function RhythmUi:draw(state)
 		self:style("rn" .. i, "display", "none")
 	end
 
-	local grade = state.grade and state.gradeAge < 0.5 and GRADES[state.grade]
 	if grade then
 		self:text("grade", grade[1])
 		self:style("grade", "color", grade[2])
-		self:place("grade", x - 150, y - 140 * s, -4, s * (state.gradeAge < 0.09 and 1.35 or 1))
+		-- its box is scaled about its middle, so it is placed by that: above the star
+		self:place("grade", x - 150, y - 100 * s - 35, -4, s * (state.gradeAge < 0.09 and 1.35 or 1))
 	else
 		self:style("grade", "display", "none")
 	end

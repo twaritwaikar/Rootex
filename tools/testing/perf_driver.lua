@@ -5,6 +5,9 @@ local out = io.open(os.getenv("RTX_PERF") .. ".events", "w")
 local t, started, stepAt, acted, pressed, state = 0, nil, 0, 0, {}, ""
 local ROAM, FIGHT = tonumber(os.getenv("RTX_PERF_ROAM") or "25"), tonumber(os.getenv("RTX_PERF_FIGHT") or "45")
 
+-- The input of each key a note may ask for
+local KEYS = { left = "RaidLeft", up = "RaidForward", down = "RaidBack", right = "RaidRight", strike = "RaidSpace" }
+
 local function press(owner, name) owner.injected[name] = true end
 
 local function release(d)
@@ -25,10 +28,10 @@ local function fight(d, dt)
 			acted = 0
 		end
 	elseif b.phase == "player" and b.action then
-		for _, r in ipairs(b.action.rings) do
-			if not r.pressed and not pressed[r] and b.clock >= r.impactAt - 0.03 then
-				pressed[r] = true
-				press(d, "RaidSpace")
+		for _, n in ipairs(b.action.notes) do
+			if not n.grade and not pressed[n] and b.clock >= n.time - 0.02 then
+				pressed[n] = true
+				press(d, KEYS[n.key])
 			end
 		end
 	elseif b.phase == "enemy" and b.attack then

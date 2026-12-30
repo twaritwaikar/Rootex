@@ -65,5 +65,5 @@ return {
 	caughtSeconds = 2.8,
 	-- Fights to the music's beat (battle/rhythm_view.lua); latency in milliseconds is taken off every
 	-- press, for a screen or keyboard which is slow. The sound device's own delay is already counted
-	rhythm = { enabled = true, latency = 0 },
+	rhythm = { latency = 0 },
 }

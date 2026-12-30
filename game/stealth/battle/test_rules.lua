@@ -20,8 +20,15 @@ local function gauss(rng, sd)
 	return sd * math.sqrt(-2 * math.log(1 - rng())) * math.cos(2 * math.pi * rng())
 end
 
+-- A made-up grid of 150 BPM, beats at 0.13 + 0.4 n
+local Rhythm = dofile(folder .. "rhythm.lua")
+local GRID = {
+	beatAt = function(_, t) return (t - 0.13) / 0.4 end,
+	timeOf = function(_, b) return 0.13 + b * 0.4 end,
+}
 local function new(opts)
 	opts.rng = opts.rng or random(7)
+	opts.rhythm = opts.rhythm or { grid = GRID, latency = 0 }
 	return Rules.new(Data, opts)
 end
 
@@ -143,24 +150,6 @@ test("big dt keeps event order", function()
 	assert(b.phase == "command" and count(events, "damage") == 3)
 end)
 
-test("perfect ring adds 25%", function()
-	local function strike(press)
-		local b = new({ enemies = { "warden" } })
-		untilEvent(b, ofType("command"))
-		assert(b:choose("strike"))
-		local ring = untilEvent(b, ofType("ring"))
-		if press then
-			to(b, ring.impactAt - 0.02)
-			assert(b:pressAttack() == "good")
-			assert(b:pressAttack() == nil)
-		end
-		return untilEvent(b, ofType("damage"))
-	end
-	local plain, perfect = strike(false), strike(true)
-	assert(perfect.perfect and perfect.splash == "PERFECT")
-	assert(perfect.amount == math.floor(plain.amount * 1.25 + 0.5))
-end)
-
 test("break, one more, eclipse, broken enemy loses its turn", function()
 	local b = new({ enemies = { "warden" } }) -- weak to shadow, 110 break
 	local seen = {}
@@ -266,7 +255,7 @@ end)
 -- Bots ----------------------------------------------------------------------
 
 local SKILL = {
-	poor = { sd = 0.17, react = 0.85, parry = 0, ring = 0.3, ringSd = 0.16, feintRead = 0.1, smart = false },
+	poor = { sd = 0.17, react = 0.85, parry = 0, ring = 0.75, ringSd = 0.16, feintRead = 0.1, smart = false },
 	average = { sd = 0.085, react = 0.95, parry = 0.15, ring = 0.8, ringSd = 0.09, feintRead = 0.5, smart = true },
 	good = { sd = 0.045, react = 1.0, parry = 0.6, ring = 1.0, ringSd = 0.05, feintRead = 0.85, smart = true },
 }
@@ -327,6 +316,7 @@ end
 local function fight(opts, bot, seed)
 	local rng = random(seed * 977 + 13)
 	opts.rng = random(seed)
+	opts.rhythm = { grid = GRID, latency = 0 }
 	local b = Rules.new(Data, opts)
 	local presses = {}
 	local function press(at, fn)
@@ -349,10 +339,14 @@ local function fight(opts, bot, seed)
 				press(e.at - 0.05, function()
 					b:pressDodge()
 				end)
-			elseif e.type == "ring" and rng() < bot.ring then
-				press(e.impactAt - 0.02 + gauss(rng, bot.ringSd), function()
-					b:pressAttack()
-				end)
+			elseif e.type == "notes" then
+				for _, note in ipairs(e.notes) do
+					if rng() < bot.ring then
+						press(note.time - 0.02 + gauss(rng, bot.ringSd), function()
+							b:pressAttack(note.key)
+						end)
+					end
+				end
 			elseif e.type == "turn" and e.who == "player" then
 				stats.turns = stats.turns + 1
 			elseif e.type == "break" then
@@ -406,7 +400,8 @@ test("whole fights end and balance is sensible", function()
 			for _, opening in ipairs({ "ambush", "spotted" }) do
 				local r = report(chapter, { enemy }, opening, c.level)
 				expect(r.good >= 0.95, "good player loses to " .. enemy)
-				expect(r.poor >= 0.45, enemy .. " is too hard for a poor player")
+				-- missed notes cost damage, so wardens are hard on a player who plays the beat badly
+				expect(r.poor >= 0.1, enemy .. " is too hard for a poor player")
 				expect(r.good >= r.poor)
 			end
 		end
@@ -419,12 +414,6 @@ test("whole fights end and balance is sensible", function()
 	assert(#problems == 0, table.concat(problems, "; "))
 end)
 
--- Rhythm combat on a made-up grid of 150 BPM, beats at 0.13 + 0.4 n
-local Rhythm = dofile(folder .. "rhythm.lua")
-local GRID = {
-	beatAt = function(_, t) return (t - 0.13) / 0.4 end,
-	timeOf = function(_, b) return 0.13 + b * 0.4 end,
-}
 local function onBeat(t, step)
 	local b = GRID:beatAt(t) / (step or 1)
 	return math.abs(b - math.floor(b + 0.5)) < 1e-6

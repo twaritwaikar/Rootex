@@ -35,7 +35,6 @@ CONTROLS
 IN A FIGHT
   W / S, Enter or Space, 1 - 6   Choose a skill
   A  S  D        Rhythm keys: press as each note reaches the star
-  Space          As your blow lands: perfect hit
   Q or Space     Dodge
   E or F         Parry (parry every hit to counter)
 

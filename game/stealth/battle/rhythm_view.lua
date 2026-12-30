@@ -1,6 +1,6 @@
 -- Rhythm combat on stage: runs the battle's clock from the music, passes the keys to the rules, keeps
 -- the fighters' idle clips in step with the beat and draws the star and the key lane. view.lua calls
--- this; without it (create returns nil) a fight plays as the classic one.
+-- this.
 local folder = "game/stealth/battle/"
 local Rhythm = dofile(folder .. "rhythm.lua")
 local BeatClock = dofile(folder .. "beatclock.lua")
@@ -24,13 +24,9 @@ local function clamp(x, a, b)
 	return math.max(a, math.min(b, x))
 end
 
--- opts: config (config.rhythm = { enabled, latency in ms }), sfx. nil: classic combat
+-- opts: config (config.rhythm = { latency in ms }), sfx
 function View.create(opts)
 	local settings = opts.config.rhythm or {}
-	local forced = os.getenv("RTX_RHYTHM")
-	if forced == "0" or (forced ~= "1" and settings.enabled == false) then
-		return nil
-	end
 	local latency = (tonumber(os.getenv("RTX_RHYTHM_LATENCY")) or settings.latency or 0) / 1000
 	local self = setmetatable({
 		sfx = opts.sfx, clock = BeatClock.create(Maps), ui = RhythmUi.create(), offset = 0, position = 0,
@@ -75,7 +71,11 @@ function View:input(battle, input)
 	if battle.phase == "player" then
 		for _, key in ipairs(KEYS) do
 			if input(key[2]) or (key[3] and input(key[3])) then
-				battle:pressAttack(key[1], self.ahead)
+				local grade = battle:pressAttack(key[1], self.ahead)
+				-- a note which was hit sounds its drum
+				if grade == "perfect" or grade == "good" then
+					self.sfx:key(key[1])
+				end
 			end
 		end
 	elseif battle.phase == "enemy" then
