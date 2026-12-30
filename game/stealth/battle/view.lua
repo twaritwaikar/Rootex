@@ -389,6 +389,26 @@ function View:shot(name, speed)
 	self.shotSpeed = speed or 7
 end
 
+-- -1 to 1, one cycle to a cycle of her idle clip (or a whole fraction of a long one). It runs on real
+-- time and fades in and out, so neither hit-stop nor the debug toggle jerks the camera.
+function View:breath(dt)
+	if not self.breathPeriod then
+		local ok, seconds = pcall(self.Anim.duration, self.hero.model, "crouchIdle")
+		seconds = ok and seconds and seconds > 0.5 and seconds or 4
+		self.breathPeriod = seconds / math.max(1, math.floor(seconds / 3.8 + 0.5))
+		self.breathPhase, self.breathWeight = 0, 0
+	end
+	dt = math.min(dt, 0.05)
+	-- calmer while something is happening
+	local want = 0
+	if not PostFx or PostFx.breathe ~= false then
+		want = self.battle.phase == "command" and 1 or 0.45
+	end
+	self.breathWeight = self.breathWeight + (want - self.breathWeight) * (1 - math.exp(-dt * 1.5))
+	self.breathPhase = (self.breathPhase + dt / self.breathPeriod) % 1
+	return math.sin(self.breathPhase * 2 * math.pi) * self.breathWeight
+end
+
 function View:updateCamera(dt)
 	self.shotAge = self.shotAge + dt
 	local pos, look = self:framing(self.shotName)
@@ -416,6 +436,11 @@ function View:updateCamera(dt)
 	local yaw = self.World.yawTo(dx, dz)
 	local pitch = math.atan(dy / math.max(0.01, math.sqrt(dx * dx + dz * dz)))
 	local x, y, z = c.x + math.cos(yaw) * sx, c.y + sy, c.z - math.sin(yaw) * sx
+	-- breathing with her: the camera rises and draws back a little on each breath in
+	local rise = self:breath(dt)
+	local back = rise * 0.022
+	x, y, z = x - self.World.forward(yaw) * back, y + rise * 0.018, z - select(2, self.World.forward(yaw)) * back
+	pitch = pitch - rise * 0.0025
 	self.camera.transform:setPosition(vec(x, y, z))
 	self.camera.transform:setRotation(yaw + shake * 0.03 * math.sin(t * 47), pitch + shake * 0.03 * math.sin(t * 71),
 		self.roll + shake * 0.05 * math.sin(t * 43))
@@ -452,6 +477,14 @@ end
 
 function View:chest(f, height)
 	return { x = f.x + f.ox, y = (height or 1.1) * f.scale / 0.9, z = f.z + f.oz }
+end
+
+-- A point moved to the right of the picture, so that an attack's effects leave the enemy to be seen
+function View:aside(point, metres)
+	local yaw = self.view and self.view.yaw or self.hero.yaw
+	local fx, fz = self.World.forward(yaw)
+	local d = metres or 0.9
+	return { x = point.x - fz * d, y = point.y, z = point.z + fx * d }
 end
 
 function View:effect(name, f, height, opts)
@@ -742,7 +775,7 @@ function Handlers.tell(self, e)
 	self:after(lead - 0.12, function()
 		self:slide(foe, ox * 1.12, oz * 1.12, 0.12, "into")
 		self:lean(foe, -0.6, 0.3)
-		self:effect("slash", self.hero, 1.2, { color = { 0.4, 1.0, 0.7 } })
+		self.fx:play("slash", self:aside(self:chest(self.hero, 1.2)), { color = { 0.4, 1.0, 0.7 } })
 	end)
 	self:after(lead + 0.18, function()
 		self:slide(foe, ox * 0.75, oz * 0.75, 0.2, "smooth")
@@ -823,8 +856,8 @@ function Handlers.parry(self, e)
 	self.ui:splash(e.splash, "parry")
 	self.sfx:play("parry")
 	local hero, foe = self.hero, self.foe
-	self.fx:play("parry_spark", { x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.4), y = 1.25,
-		z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.4) })
+	self.fx:play("parry_spark", self:aside({ x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.4), y = 1.25,
+		z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.4) }))
 	foe.shudder = 0.8
 	self:lean(foe, 0.45, 0.35)
 	self.roll = 0.04
@@ -1101,7 +1134,7 @@ end
 
 local CONTROLS = {
 	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
-	player = "SPACE as the ring closes: PERFECT hit",
+	player = "SPACE as the shard lands in its slot: PERFECT hit",
 	enemy = "Q or SPACE dodge  -  E parry (tighter; parry every hit to COUNTER)",
 	won = "ENTER continue",
 }
@@ -1137,7 +1170,8 @@ function View:updateHud()
 	local ring = self.rings[1]
 	if ring and clock >= ring.start and not self.ending then
 		local total = ring.impactAt + ring.late - ring.start
-		ui:timing(ring.kind, (clock - ring.start) / total, clamp01((ring.impactAt - ring.early - ring.start) / total), 1)
+		ui:timing(ring.kind, (clock - ring.start) / total, clamp01((ring.impactAt - ring.early - ring.start) / total), 1,
+			self:lane(ring))
 		self.timing = true
 	elseif self.timing then
 		ui:timing(nil)
@@ -1145,6 +1179,52 @@ function View:updateHud()
 	end
 
 	self.hud:text("hint", CONTROLS[battle.phase] or "")
+end
+
+-- Where a ring's shard flies on screen (fractions): out of the enemy's side and towards us, to a gate
+-- on the right of the picture, so that nothing lies over what the enemy is doing
+function View:lane(ring)
+	local foe = self.foe
+	local height = 1.2 * foe.scale / 0.9
+	local chest = { x = foe.x + foe.ox, y = height + foe.y, z = foe.z + foe.oz }
+	local ex, ey = self:project(chest.x, chest.y, chest.z)
+	local side = self:aside(chest, 0.6 * foe.scale / 0.9)
+	local half = math.max(0.05, math.abs(self:project(side.x, side.y, side.z) - ex))
+	local ax, ay = math.min(0.74, ex + half + 0.02), math.max(0.36, math.min(0.56, ey))
+	local bx = math.min(0.9, math.max(ax + 0.2, 0.76))
+	local by = ay + 0.12
+	-- the camera glides between shots; the lane follows it without trembling
+	local lane = self.laneData
+	if not lane or lane.ring ~= ring then
+		lane = { ring = ring, ax = ax, ay = ay, bx = bx, by = by }
+		self.laneData = lane
+	else
+		local k = 0.2
+		lane.ax, lane.ay = lerp(lane.ax, ax, k), lerp(lane.ay, ay, k)
+		lane.bx, lane.by = lerp(lane.bx, bx, k), lerp(lane.by, by, k)
+	end
+	local clock = self.battle.clock
+	lane.impact = (ring.impactAt - ring.start) / (ring.impactAt + ring.late - ring.start)
+	lane.others = {}
+	local coming = 0
+	for i = 2, #self.rings do
+		local other = self.rings[i]
+		if clock >= other.start and #lane.others < 2 then
+			lane.others[#lane.others + 1] = (clock - other.start) / (other.impactAt - other.start)
+			coming = coming + 1
+		end
+	end
+	local waiting = 0
+	local attack = ring.kind ~= "attack" and self.battle.attack
+	if attack then
+		for _, hit in ipairs(attack.hits) do
+			if not hit.done and hit.impactAt > ring.impactAt + 0.001 then
+				waiting = waiting + 1
+			end
+		end
+	end
+	lane.waiting = math.max(0, waiting - coming)
+	return lane
 end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame

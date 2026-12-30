@@ -112,14 +112,13 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         .idesc { display: none; left: 70px; top: 58px; width: 350px; font-size: 20px; line-height: 24px; color: @base@; }
         #marker { width: 80px; height: 80px; }
 
-        /* timing */
-        #timing { width: 600px; height: 600px; }
-        #tname { left: 0px; top: 396px; width: 600px; text-align: center; font-size: 76px; font-effect: outline(5px @shade@); }
-        #tkey { left: 230px; top: 260px; width: 140px; text-align: center; font-size: 60px; font-effect: outline(4px @shade@); }
-        #tnow { left: 0px; top: 40px; width: 600px; text-align: center; font-size: 68px; color: @amber@; font-effect: outline(5px @shade@); }
-        #tbar { left: 100px; top: 494px; width: 400px; height: 20px; background-color: @shade@; }
-        #twin { left: 0px; top: 0px; height: 20px; background-color: @amber@; }
-        #tneedle { left: 0px; top: -10px; width: 8px; height: 40px; background-color: @text@; }
+        /* timing: shards flying out of the enemy, placed on screen by battle/ui.lua */
+        #timing { width: 0px; height: 0px; }
+        .lane { left: 0px; top: 0px; }
+        #trail { width: 256px; height: 64px; transform-origin: 0% 50%; }
+        #tname { left: 0px; top: 0px; width: 600px; text-align: center; font-size: 76px; font-effect: outline(5px @shade@); }
+        #tkey { left: 0px; top: 0px; width: 140px; text-align: center; font-size: 60px; font-effect: outline(4px @shade@); }
+        #tnow { left: 0px; top: 0px; width: 600px; text-align: center; font-size: 68px; color: @amber@; font-effect: outline(5px @shade@); }
 
         /* floating numbers */
         .dmg { display: none; width: 360px; height: 150px; }
@@ -213,12 +212,26 @@ def battle():
     a('</div>')
 
     a('<div id="timing" class="group">')
-    a(img("burst", 40, 40, 520, 520, P["amber"] + "c0", ident="tburst"))
-    a(img("ring_fat", 172, 172, 256, 256, P["shade"] + "d0"))
-    a(img("ring", 156, 156, 288, 288, P["text"], ident="ttarget"))
-    a(img("ring_fat", 156, 156, 288, 288, P["text"], ident="tclose"))
-    a('<div class="t big" id="tkey"></div><div class="t big" id="tname"></div><div class="t big" id="tnow">NOW!</div>')
-    a('<div id="tbar"><div id="twin"></div><div id="tneedle"></div></div></div>')
+    a(img("wedge", 0, 0, 256, 64, P["shade"], cls="lane", ident="trail"))
+
+    def shard(name, size, layers):
+        for part, src, colour in layers:
+            a(img(src, 0, 0, size, size, colour, cls="lane", ident=name + part))
+
+    # hits still to come, waiting behind the enemy
+    for i in range(1, 5):
+        shard("tpip%d" % i, 60, [("", "fang", P["rose"])])
+    # marks along the flight, and where the window opens
+    for i in range(1, 4):
+        shard("tread%d" % i, 150, [("", "fang_gate", P["steel"])])
+    shard("twin", 150, [("", "fang_gate", P["sand"])])
+    a(img("burst", 0, 0, 300, 300, P["amber"] + "c0", cls="lane", ident="tburst"))
+    shard("tgate", 150, [("shadow", "fang", P["shade"] + "b0"), ("", "fang_gate", P["text"])])
+    # the shards themselves, the next one on top
+    for i in (3, 2, 1):
+        shard("tfang%d" % i, 150, [("edge", "fang", P["text"]), ("", "fang", P["rose"]), ("core", "fang_core", P["base"])])
+    a('<div class="t big lane" id="tkey"></div><div class="t big lane" id="tname"></div>'
+      '<div class="t big lane" id="tnow">NOW!</div></div>')
 
     for i in range(1, 13):
         a('<div class="dmg group" id="d%d">%s<div class="t big dnum" id="d%dnum"></div>'

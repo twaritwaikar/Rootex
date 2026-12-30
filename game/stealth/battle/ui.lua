@@ -4,7 +4,7 @@
 --   Ui:show(bool)                     also gives the exploration HUD the class "battle" (hint moves up)
 --   Ui:setCombatants(list)            {id, name, hp, maxHp, ap, maxAp, brk, maxBrk, isPlayer}
 --   Ui:menu(items, selected)          items {label, cost, enabled, desc}; Ui:menu(nil) closes
---   Ui:timing(kind, progress, windowStart, windowEnd)   "attack"|"dodge"|"parry"; Ui:timing(nil)
+--   Ui:timing(kind, progress, windowStart, windowEnd, lane)   "attack"|"dodge"|"parry"; Ui:timing(nil)
 --   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
 --                                     kind "weak"|"perfect"|"crit"|"heal"|"hurt"|"break"|nil
 --   Ui:splash(text, kind)             kind "ambush"|"spotted"|"break"|"parry"|"perfect"|"onemore"|...
@@ -22,6 +22,7 @@ local function lerp(a, b, t)
 end
 
 local Typewriter = dofile("game/stealth/ui/typewriter.lua")
+local Lane = dofile("game/stealth/battle/lane.lua")
 
 local DESIGN_W, DESIGN_H = 1600, 900
 -- All colours live in ui/palette.lua
@@ -583,12 +584,17 @@ end
 -- Timing prompt ------------------------------------------------------------
 
 local TIMING = {
-	attack = { name = "STRIKE!", color = P.amber, ring = P.text },
-	dodge = { name = "DODGE", color = P.amber, ring = P.text },
-	parry = { name = "PARRY", color = P.rose, ring = P.rose },
+	attack = { name = "STRIKE!", color = P.amber, shard = P.amber },
+	dodge = { name = "DODGE", color = P.amber, shard = P.sand },
+	parry = { name = "PARRY", color = P.rose, shard = P.rose },
 }
+-- Where the shard flies without a fight around it (prewarm)
+local NO_LANE = { ax = 0.6, ay = 0.4, bx = 0.45, by = 0.5, impact = 0.72, others = {}, waiting = 1 }
 
-function Ui:timing(kind, progress, windowStart, windowEnd)
+-- progress and the window are fractions of the ring's time; lane says where on screen it flies:
+-- {ax, ay (enemy), bx, by (gate) as screen fractions, impact (progress at the blow),
+--  others = {u of later hits already on their way}, waiting = hits not yet thrown}
+function Ui:timing(kind, progress, windowStart, windowEnd, lane)
 	if not kind then
 		self.timingData = nil
 		self:display("timing", false)
@@ -599,8 +605,14 @@ function Ui:timing(kind, progress, windowStart, windowEnd)
 		d = { kind = kind, since = self.time }
 		self.timingData = d
 	end
-	d.progress, d.from, d.to = progress, windowStart, windowEnd
+	d.progress, d.from, d.to, d.lane = progress, windowStart, windowEnd, lane or NO_LANE
 	self:drawTiming()
+end
+
+-- Centres an element of the lane, `size` design pixels square, on a screen point
+function Ui:mark(id, size, x, y, scale, angle)
+	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg) scale(%.4f)",
+		x - size / 2, y - size / 2, angle or 0, scale * self.scale))
 end
 
 function Ui:drawTiming()
@@ -610,35 +622,88 @@ function Ui:drawTiming()
 		return
 	end
 	local style = TIMING[d.kind] or TIMING.dodge
-	local t = self.time
-	local p = clamp(d.progress, 0, 1)
-	local inside = p >= d.from and p <= d.to
-	local late = p > d.to
-	local mid = clamp(d.from + (d.to - d.from) * 0.68, 0.05, 1)
-	-- the closing ring meets the target ring about when the blow lands, late in the window
-	local closing = clamp(1 + (mid - p) / mid * 1.3, 0.62, 1.7)
+	local lane = d.lane
+	local t, s = self.time, self.scale
+	self:style("timing", "transform", "none")
+	local ax, ay = lane.ax * self.width, lane.ay * self.height
+	local bx, by = lane.bx * self.width, lane.by * self.height
+	local angle = math.deg(math.atan(by - ay, bx - ax))
+	local function at(u)
+		local w, size = Lane.depth(u)
+		return lerp(ax, bx, w), lerp(ay, by, w), size
+	end
+
+	local u = d.progress / lane.impact
+	local from, to = d.from / lane.impact, d.to / lane.impact
+	local inside = u >= from and u <= to
+	local late = u > to
 	local color = inside and P.amber or (late and P.dim or style.color)
+	d.u, d.inside = u, inside
+
+	self:strip("trail", ax, ay, bx, by, 256, 64, 1)
+	self:style("trail", "image-color", (inside and P.amber or P.shade) .. "b0")
+	for i = 1, 3 do
+		local x, y, size = at(i * 0.25)
+		self:mark("tread" .. i, 150, x, y, size * 0.55, angle)
+	end
+	-- the window opens here and closes just past the gate
+	local wx, wy, wsize = at(from)
+	self:mark("twin", 150, wx, wy, wsize, angle)
+	self:style("twin", "image-color", inside and P.amber or P.sand)
+
+	local pop = inside and 1.12 or 1
+	self:mark("tgate", 150, bx, by, pop * 1.08, angle)
+	self:mark("tgateshadow", 150, bx + 6 * s, by + 8 * s, pop * 1.08, angle)
+	self:style("tgate", "image-color", inside and P.amber or P.text)
+	self:display("tburst", inside)
+	if inside then
+		self:mark("tburst", 300, bx, by, 1, math.floor(t * 20) * 37 % 360)
+	end
+
+	for i = 1, 3 do
+		local v = i == 1 and u or lane.others[i - 1]
+		local id = "tfang" .. i
+		local shown = v ~= nil
+		self:display(id, shown)
+		self:display(id .. "edge", shown)
+		self:display(id .. "core", shown)
+		if shown then
+			local x, y, size = at(v)
+			local past = i == 1 and late
+			self:mark(id .. "edge", 150, x, y, size * 1.13, angle)
+			self:mark(id, 150, x, y, size, angle)
+			self:mark(id .. "core", 150, x, y, size, angle)
+			self:style(id, "image-color", i == 1 and inside and P.amber or (past and P.dim or style.shard))
+			local fade = past and "0.35" or (i > 1 and "0.7" or "1")
+			for _, part in ipairs({ id, id .. "edge", id .. "core" }) do
+				self:style(part, "opacity", fade)
+			end
+		end
+	end
+	-- the rest of a chain, waiting in a row under the gate
+	for i = 1, 4 do
+		local id = "tpip" .. i
+		self:display(id, i <= lane.waiting)
+		if i <= lane.waiting then
+			self:mark(id, 60, bx + (i - (lane.waiting + 1) / 2) * 36 * s, by + 146 * s, 0.8, angle)
+		end
+	end
+
 	self:text("tname", style.name)
 	self:text("tkey", self.keys[d.kind] or "")
 	self:style("tname", "color", color)
 	self:style("tkey", "color", inside and P.amber or P.text)
-	self:style("tclose", "image-color", inside and P.amber or (late and P.dim or style.ring))
-	self:style("tclose", "transform", string.format("scale(%.3f)", closing))
-	self:style("ttarget", "image-color", inside and P.amber or P.text)
-	self:style("ttarget", "transform", string.format("scale(%.3f)", inside and 1.12 or 1))
-	self:display("tburst", inside)
 	self:display("tnow", inside)
-	if inside then
-		self:style("tburst", "transform", string.format("rotate(%.0fdeg) scale(%.3f)", math.floor(t * 20) * 37 % 360,
-			1.05))
-		self:style("tnow", "transform", string.format("rotate(-6deg) scale(%.3f)", 1.1 + 0.05 * math.sin(t * 20)))
+	local appear = 0.8 + 0.2 * backOut((t - d.since) / 0.2)
+	local function write(id, w, h, x, y, scale, turn)
+		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg) scale(%.3f)",
+			x - w / 2, y - h / 2, turn or 0, scale * s))
 	end
-	self:style("twin", "left", int(400 * d.from) .. "px")
-	self:width_("twin", 400 * (d.to - d.from))
-	self:style("tneedle", "left", int(400 * p - 4) .. "px")
-	self:style("tneedle", "background-color", inside and P.rose or P.text)
-	-- above the fighters' heads and small enough not to hide them
-	self:place("timing", 0.5, 0.21, 600, 600, 0.5, 0.5, 0, 0, 0, (0.8 + 0.2 * backOut((t - d.since) / 0.2)) * 0.6)
+	write("tname", 600, 100, bx, by + 100 * s, 0.6 * appear, -4)
+	write("tkey", 140, 80, bx, by - 4 * s, 0.55 * appear)
+	if inside then
+		write("tnow", 600, 90, bx, by - 128 * s, 0.7 + 0.04 * math.sin(t * 20), -6)
+	end
 end
 
 -- Floating numbers ---------------------------------------------------------

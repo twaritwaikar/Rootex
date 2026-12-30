@@ -48,6 +48,10 @@ the enemy to sleep; losing restarts the level.
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
+Timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
+and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
+with you (debug panel "Combat camera breathing").
+
 ## Stealth
 
 Ward lamps and warden lanterns make you visible; walls block them. The lanterns and view cones are not

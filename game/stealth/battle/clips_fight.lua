@@ -187,7 +187,11 @@ H.fx = {
 				opts.follow = function() return v:chest(f, height) end
 			end
 		end
-		v:effect(p.name, f, p.height, opts)
+		if p.aside then
+			v.fx:play(p.name, v:aside(v:chest(f, p.height)), opts)
+		else
+			v:effect(p.name, f, p.height, opts)
+		end
 	end,
 }
 
@@ -205,8 +209,8 @@ H.clash = {
 	start = function(ctx, clip)
 		local v = ctx.view
 		local hero, foe = v.hero, v.foe
-		v.fx:play(clip.params.name, { x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.4), y = clip.params.height,
-			z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.4) })
+		v.fx:play(clip.params.name, v:aside({ x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.4), y = clip.params.height,
+			z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.4) }))
 	end,
 }
 
