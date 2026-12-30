@@ -32,6 +32,7 @@ VerletChainComponent::VerletChainComponent(Entity& owner, const JSON::json& data
     , m_Gravity(data.value("gravity", 9.8f))
     , m_Damping(data.value("damping", 0.03f))
     , m_Stiffness(data.value("stiffness", 0.02f))
+    , m_Follow(data.value("follow", 0.0f))
     , m_IsShown(data.value("isShown", true))
 {
 	for (auto& collider : data.value("colliders", JSON::json::array()))
@@ -122,9 +123,13 @@ void VerletChainComponent::update(float deltaSeconds)
 	m_Accumulator -= steps * STEP;
 	for (int step = 1; step <= steps; step++)
 	{
-		m_Points[0] = Vector3::Lerp(m_LastAnchor, anchor, (float)step / steps);
+		const Vector3 tied = Vector3::Lerp(m_LastAnchor, anchor, (float)step / steps);
+		const Vector3 carried = (tied - m_Points[0]) * m_Follow;
+		m_Points[0] = tied;
 		for (size_t i = 1; i < m_Points.size(); i++)
 		{
+			m_Points[i] += carried;
+			m_Previous[i] += carried;
 			const Vector3 velocity = (m_Points[i] - m_Previous[i]) * (1.0f - m_Damping);
 			m_Previous[i] = m_Points[i];
 			m_Points[i] += velocity + Vector3(0.0f, -m_Gravity * STEP * STEP, 0.0f);
@@ -143,9 +148,17 @@ void VerletChainComponent::update(float deltaSeconds)
 					const Vector3 closest = capsule.a + axis * along;
 					Vector3 out = m_Points[i] - closest;
 					const float distance = out.Length();
-					if (distance < capsule.radius && distance > 1e-5f)
+					// Never wider than where the chain is tied, or a capsule around that would keep flinging it out
+					const float tiedAlong = length > 0.0f ? std::clamp((anchor - capsule.a).Dot(axis) / length, 0.0f, 1.0f) : 0.0f;
+					const float radius = std::min(capsule.radius, Vector3::Distance(anchor, capsule.a + axis * tiedAlong));
+					if (distance < radius && distance > 1e-5f)
 					{
-						m_Points[i] = closest + out * (capsule.radius / distance);
+						out /= distance;
+						m_Points[i] = closest + out * radius;
+						// It comes to rest against what it touches instead of bouncing off
+						Vector3 motion = m_Points[i] - m_Previous[i];
+						motion -= out * motion.Dot(out);
+						m_Previous[i] = m_Points[i] - motion;
 					}
 				}
 				Vector3 link = m_Points[i] - m_Points[i - 1];
@@ -159,6 +172,7 @@ void VerletChainComponent::update(float deltaSeconds)
 		m_LastAnchor = anchor;
 	}
 
+	m_Root = anchor;
 	const Vector3 pin = anchor - m_Points[0];
 	for (size_t i = 0; i < segments.size(); i++)
 	{
@@ -206,6 +220,7 @@ JSON::json VerletChainComponent::getJSON() const
 	j["gravity"] = m_Gravity;
 	j["damping"] = m_Damping;
 	j["stiffness"] = m_Stiffness;
+	j["follow"] = m_Follow;
 	j["isShown"] = m_IsShown;
 	j["colliders"] = JSON::json::array();
 	for (auto& collider : m_Colliders)
@@ -224,5 +239,6 @@ void VerletChainComponent::draw()
 	ImGui::DragFloat("Width", &m_Width, 0.002f, 0.005f, 1.0f);
 	ImGui::DragFloat("Damping", &m_Damping, 0.002f, 0.0f, 1.0f);
 	ImGui::DragFloat("Stiffness", &m_Stiffness, 0.002f, 0.0f, 1.0f);
+	ImGui::DragFloat("Follow", &m_Follow, 0.01f, 0.0f, 1.0f);
 	ImGui::Checkbox("Shown", &m_IsShown);
 }

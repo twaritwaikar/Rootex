@@ -34,11 +34,15 @@ private:
 	float m_Gravity;
 	float m_Damping;
 	float m_Stiffness;
+	/// Share of its anchor's movement which the chain is carried along with: 0 swings freely behind, 1 has no inertia
+	float m_Follow;
 	bool m_IsShown;
 
 	Vector<Vector3> m_Points;
 	Vector<Vector3> m_Previous;
 	Vector3 m_LastAnchor;
+	/// Where it was tied at the last update. The points may be a step behind.
+	Vector3 m_Root;
 	float m_Accumulator = 0.0f;
 
 public:
@@ -51,8 +55,9 @@ public:
 	/// Velocity change of the free end, in metres per second
 	void impulse(const Vector3& velocity);
 	void setShown(bool shown) { m_IsShown = shown; }
-	/// World position of the free end
-	Vector3 getTip() const { return m_Points.empty() ? Vector3::Zero : m_Points.back(); }
+	/// World positions of the tied and free ends, as drawn
+	Vector3 getRoot() const { return m_Root; }
+	Vector3 getTip() const { return m_Points.empty() ? Vector3::Zero : m_Points.back() + m_Root - m_Points.front(); }
 
 	JSON::json getJSON() const override;
 	void draw() override;

@@ -751,6 +751,7 @@ void LuaInterpreter::registerTypes()
 		chain["reset"] = &VerletChainComponent::reset;
 		chain["impulse"] = &VerletChainComponent::impulse;
 		chain["setShown"] = &VerletChainComponent::setShown;
+		chain["getRoot"] = &VerletChainComponent::getRoot;
 		chain["getTip"] = &VerletChainComponent::getTip;
 	}
 	{
