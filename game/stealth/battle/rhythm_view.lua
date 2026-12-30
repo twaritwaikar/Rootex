@@ -71,7 +71,11 @@ function View:input(battle, input)
 	if battle.phase == "player" then
 		for _, key in ipairs(KEYS) do
 			if input(key[2]) or (key[3] and input(key[3])) then
-				battle:pressAttack(key[1], self.ahead)
+				local grade = battle:pressAttack(key[1], self.ahead)
+				-- a note which was hit sounds its drum
+				if grade == "perfect" or grade == "good" then
+					self.sfx:key(key[1])
+				end
 			end
 		end
 	elseif battle.phase == "enemy" then

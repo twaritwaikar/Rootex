@@ -4,6 +4,8 @@
 --   local sfx = Sfx.create(rootEntity)      -- the level root's entity
 --   sfx:play(name, { volume = 0..2 })       -- overlaps with itself and with other sounds; a sound with
 --                                           -- several variants picks one at random
+--   sfx:key(key)                            -- the sound of a rhythm key ("left" "down" "right") tuned to
+--                                           -- the track playing; false while none has been picked
 --   sfx:hurt(name, amount, maxHp)           -- a cry as big as the damage is to whoever took it
 --   sfx:loop(name, on)                      -- starts or stops a looping sound ("chasing")
 --   sfx:music("explore"|"battle"|"boss"|"victory"|"victory_boss"|"none")   -- cross-fades
@@ -26,6 +28,8 @@ local VOLUME = {
 	detected = 0.8, chasing = 0.6, exposed = 0.7, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
 	footstep_crouch = 0.55, attack_light = 0.8, attack_heavy = 0.9, spell_cast = 0.75, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
 }
+-- A rhythm key's. Keep in step with KEY_VOLUME in tools/audio_entities.py
+local KEY_VOLUME = 0.85
 -- Seconds for which a big sound pushes the music down
 local DUCK = {
 	["break"] = 0.6, crit = 0.4, parry = 0.25, eclipse = 1.8, ambush = 0.8, caught = 1.2,
@@ -109,6 +113,21 @@ function Sfx:play(name, opts)
 	-- Playing a source which is already playing restarts it
 	voice:play()
 	self.duck = math.max(self.duck, DUCK[name] or 0)
+	return true
+end
+
+-- The voices "key_<track>_<key>" come from audio_entities.py, for the takes installed by gen_rhythm_sfx.py
+function Sfx:key(key)
+	local track = self:track()
+	local file = track and track:getAudioPath():gsub("\\", "/"):match("([^/]+)%.%w+$")
+	local voices = file and self.voices["key_" .. file .. "_" .. key]
+	if not voices then
+		return false
+	end
+	voices.last = (voices.last or 0) % #voices + 1
+	local voice = voices[voices.last]
+	voice:setVolume(KEY_VOLUME * Settings.gain("sfx"))
+	voice:play()
 	return true
 end
 
