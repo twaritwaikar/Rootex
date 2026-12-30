@@ -85,7 +85,7 @@ function Raid:setup(entity)
 		self.keys[name] = { down = RTX.Input.IsPressed(name), pressed = false }
 	end
 	self.crouch = assert(loadfile(folder .. "crouch.lua"))(Config, self)
-	self.follow = assert(loadfile(folder .. "follow.lua"))(Config.camera).new()
+	self.chase = assert(loadfile(folder .. "follow.lua"))(Config.camera).new()
 	self.restFov = self.actors.Camera.camera:getFoV()
 	self.wantMouse = true
 	RTX.SetMouseCaptured(true)
@@ -268,7 +268,7 @@ function Raid:followCamera()
 
 	local px, ty, pz = self.player.x, settings.targetHeight, self.player.z
 	local dt = self.cameraDt or 0
-	local ox, oz = self.follow:update(px, pz, dt)
+	local ox, oz = self.chase:update(px, pz, dt)
 	local fx, fz = World.forward(self.yaw)
 	local flat = math.cos(self.pitch)
 	local ax, ay, az = fx * flat, math.sin(self.pitch), fz * flat
@@ -283,8 +283,8 @@ function Raid:followCamera()
 		fov = self.actors.Camera.camera:getFoV(), restFov = self.restFov, shoulder = settings.shoulder or 0,
 		rise = (self.player.height or Config.player.chestHeight) - ty,
 	}
-	ox, oz = self.follow.soften(view, ox, oz)
-	ox, oz = self.follow:clear(World, px, ty, pz, ox, oz, dt)
+	ox, oz = self.chase.soften(view, ox, oz)
+	ox, oz = self.chase:clear(World, px, ty, pz, ox, oz, dt)
 	local function room()
 		local tx, tz = px + ox, pz + oz
 		local hit = World.raycast(tx, ty, tz, tx - ax * longest, ty - ay * longest, tz - az * longest)
@@ -295,7 +295,7 @@ function Raid:followCamera()
 	-- may bring it closer again, so look again until the two agree
 	for _ = 1, 4 do
 		view.distance = math.min(view.distance, distance)
-		local lx, lz = self.follow.limit(view, ox, oz)
+		local lx, lz = self.chase.limit(view, ox, oz)
 		if lx == ox and lz == oz then
 			break
 		end
@@ -420,7 +420,7 @@ function Raid:startBattle(warden, opening)
 	player.pace, player.roll, player.pitch = 0, 0, 0
 	self.fighting = warden
 	-- a fight ends on a camera looking straight at the player again
-	self.follow:reset()
+	self.chase:reset()
 	self.reach = nil
 	-- the fight is staged at a spot of its own; both go back to where it started
 	self.origin = { player.x, player.z, warden and warden.x, warden and warden.z }
