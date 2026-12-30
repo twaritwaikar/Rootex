@@ -74,7 +74,8 @@ link to another scene file. `SceneLoader` (`rootex/framework/scene_loader.cpp`):
 2. Directional shadow map (2048, `core/renderer/shadow_map.*`), if the directional light casts shadows;
    `LightSystem::getDirectionalShadow` fits it to the camera.
 3. `renderWorldFx`: shadow maps for the four static point lights nearest a point ahead of the camera
-   (four 1024 tiles) and a half resolution reflection mirrored in the floor `y = 0`. Both are switched by
+   (four 1024 tiles) and a quarter resolution reflection (scenery culled to the mirrored view, read from its blurry mips)
+   mirrored in the floor `y = 0`. Both are switched by
    the camera's `postProcessingDetails` (`isLampShadows`, `isPlanarReflections`).
 4. Editor pass (editor only), basic pass (models, sprites, grids, particles, animated models with stencil
    2), decals, debug lines, sky, alpha pass.

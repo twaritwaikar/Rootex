@@ -17,3 +17,13 @@ Run from the repo root. Several agents can use these at the same time.
 
 The game itself reads `RTX_TEST_SCRIPT`, `RTX_NO_SAVE=1`, `RTX_NO_FOCUS=1`, `RTX_WINDOW=x,y,w,h`
 (physical pixels) and `RTX_DPI_AWARE=1`. Save slots in AppData are still shared between runs.
+
+## Performance
+
+    python tools/testing/perf.py --out DIR --tag NAME
+
+Plays 20 s of free roam and 35 s of a fight in `ch4_diamond` at 3840x2054, and prints p50, p99 and max
+milliseconds per system (`cpu:`) and GPU pass (`gpu:`) against budgets, the worst hitches, uneven frame
+pacing and things which tremble from frame to frame. `DIR/NAME.trace.json` opens in chrome://tracing or
+ui.perfetto.dev. `cpu:Present` is mostly the wait for the GPU. Other games or builds running at the same
+time skew everything: compare runs made back to back on a quiet machine.

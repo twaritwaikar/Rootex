@@ -177,8 +177,9 @@ void PlanarReflection::begin(int windowWidth, int windowHeight)
 {
 	ID3D11Device* device = RenderingDevice::GetSingleton()->getDevice();
 	ID3D11DeviceContext* context = RenderingDevice::GetSingleton()->getContext();
-	const int width = std::max(1, windowWidth / 2);
-	const int height = std::max(1, windowHeight / 2);
+	// Puddles only show a blurred image, so a quarter of the window is plenty
+	const int width = std::max(1, windowWidth / 4);
+	const int height = std::max(1, windowHeight / 4);
 	if (width != m_Width || height != m_Height)
 	{
 		m_Width = width;
@@ -190,17 +191,21 @@ void PlanarReflection::begin(int windowWidth, int windowHeight)
 		D3D11_TEXTURE2D_DESC textureDesc = {};
 		textureDesc.Width = width;
 		textureDesc.Height = height;
-		textureDesc.MipLevels = 1;
+		// The water samples the blurrier mips. The caller generates them
+		textureDesc.MipLevels = 4;
 		textureDesc.ArraySize = 1;
 		textureDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
 		textureDesc.SampleDesc.Count = 1;
 		textureDesc.Usage = D3D11_USAGE_DEFAULT;
 		textureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+		textureDesc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
 		Microsoft::WRL::ComPtr<ID3D11Texture2D> color;
 		GFX_ERR_CHECK(device->CreateTexture2D(&textureDesc, nullptr, &color));
 		GFX_ERR_CHECK(device->CreateRenderTargetView(color.Get(), nullptr, &m_RTV));
 		GFX_ERR_CHECK(device->CreateShaderResourceView(color.Get(), nullptr, &m_SRV));
 
+		textureDesc.MipLevels = 1;
+		textureDesc.MiscFlags = 0;
 		textureDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
 		textureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
 		Microsoft::WRL::ComPtr<ID3D11Texture2D> depth;

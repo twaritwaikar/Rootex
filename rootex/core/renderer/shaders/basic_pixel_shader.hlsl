@@ -73,18 +73,21 @@ float ValueNoise(float2 p)
     return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + float2(1, 1)), f.x), f.y);
 }
 
-// Puddles scattered over a floor, placed from the world position so that no tiling shows. x is 1 inside a
-// pool, y is 1 on the torn paper edge around it. amount (the material's wetness) sets how many there are
-float2 GetPuddle(float2 p, float amount)
+// Murky water standing in a floor's grooves and cracks. groove is the floor texture's water mask (1 in the
+// gap between tiles, falling off onto their faces); broad patches of the world, placed so that no tiling
+// shows, decide where those are full. x is 1 under water, y is 1 on the damp stone around it. amount (the
+// material's wetness) sets how much of the floor has water
+float2 GetPuddle(float2 p, float groove, float amount)
 {
-    float field = ValueNoise(p * 0.6f) * 0.7f + ValueNoise(p * 1.5f + 17.3f) * 0.3f;
-    // A torn, not a smooth, outline
-    field += (ValueNoise(p * 6.0f) - 0.5f) * 0.04f + (ValueNoise(p * 21.0f) - 0.5f) * 0.018f;
-    float edge = lerp(0.76f, 0.66f, saturate(amount));
-    float pixel = max(fwidth(field), 0.0001f);
-    float pool = saturate((field - edge) / pixel + 0.5f);
-    float ringed = saturate((field - edge + 0.035f) / pixel + 0.5f);
-    return float2(pool, ringed - pool);
+    float patch = ValueNoise(p * 0.45f) * 0.7f + ValueNoise(p * 1.3f + 17.3f) * 0.3f;
+    float start = lerp(0.6f, 0.3f, saturate(amount));
+    float fill = smoothstep(start, start + 0.25f, patch);
+    // The fuller, the further the water creeps out of its groove, with an uneven shore
+    float level = lerp(1.15f, 0.1f, fill) + (ValueNoise(p * 9.0f) - 0.5f) * 0.35f;
+    float soft = max(fwidth(groove), 0.06f);
+    float pool = smoothstep(level - soft, level + soft, groove);
+    float damp = smoothstep(level - 0.45f, level, groove) * fill;
+    return float2(pool, damp * (1.0f - pool));
 }
 
 struct PixelInputType
@@ -168,11 +171,12 @@ float4 main(PixelInputType input) : SV_TARGET
     float4 specularSample = SpecularTexture.Sample(SampleType, uv);
     // Water stands only in puddles on wet floors. Everywhere else they are dry, matte stone
     bool wetFloor = material.wetness > 0.0f && geometricNormal.y > 0.9f && input.worldPosition.y < 0.05f;
-    float2 puddle = GetPuddle(input.worldPosition.xz, material.wetness);
+    float2 puddle = GetPuddle(input.worldPosition.xz, specularSample.a, material.wetness);
     puddle *= wetFloor ? 1.0f : 0.0f;
     float wet = puddle.x;
-    materialColor.rgb = lerp(materialColor.rgb, float3(0.55f, 0.45f, 0.34f), puddle.y * 0.85f);
-    materialColor.rgb *= 1.0f - 0.8f * wet;
+    // Damp stone darkens, and silted water hides what lies under it
+    materialColor.rgb *= 1.0f - 0.35f * puddle.y;
+    materialColor.rgb = lerp(materialColor.rgb, float3(0.20f, 0.14f, 0.11f), 0.85f * wet);
     float4 finalColor = materialColor;
     
     clip(finalColor.a - 0.0001f);
@@ -198,9 +202,9 @@ float4 main(PixelInputType input) : SV_TARGET
     }
 
     float3 specularColor = specularSample.rgb;
-    float specPow = lerp(material.specPow, 160.0f, wet);
+    float specPow = lerp(material.specPow, 48.0f, wet);
     // A dry floor has next to no shine
-    float specIntensity = lerp(material.specularIntensity * (wetFloor ? 0.25f : 1.0f), 0.8f, wet);
+    float specIntensity = lerp(material.specularIntensity * (wetFloor ? 0.25f : 1.0f), 0.3f, wet);
     // Still water lies flat over the stone's bumps
     input.normal = normalize(lerp(input.normal, geometricNormal, wet * 0.9f));
     for (int i = 0; i < pointLightCount; i++)
@@ -245,33 +249,38 @@ float4 main(PixelInputType input) : SV_TARGET
         // Still water: the sky by Fresnel, and the images of the lamps above
         float3 mirrored = reflect(-toEye, input.normal);
         float fresnel = 0.08f + 0.92f * pow(1.0f - saturate(dot(input.normal, toEye)), 4.0f);
-        finalColor.rgb += SkyTexture.Sample(SampleType, mirrored).rgb * fresnel * wet * 1.6f;
+        finalColor.rgb += SkyTexture.Sample(SampleType, mirrored).rgb * fresnel * wet * 0.7f;
         for (i = 0; i < staticPointLightAffectingCount; i++)
         {
             PointLightInfo lamp = staticPointLightInfos[staticPointsLightsAffecting[i]];
             float3 toLamp = lamp.lightPos - input.worldPosition.xyz;
             float along = dot(toLamp, mirrored);
             float3 miss = toLamp - mirrored * along;
-            float glow = along > 0.0f ? exp(-dot(miss, miss) * 14.0f) + 0.25f * exp(-dot(miss, miss) * 1.5f) : 0.0f;
+            float glow = along > 0.0f ? 0.6f * exp(-dot(miss, miss) * 4.0f) + 0.2f * exp(-dot(miss, miss) * 1.0f) : 0.0f;
             finalColor.rgb += lamp.diffuseColor.rgb * glow * wet * (0.35f + fresnel);
         }
     }
 
-    // The collage's cut: a pale torn edge which reads even in shadow, and a cold sheen on the water
-    finalColor.rgb += puddle.y * float3(0.075f, 0.058f, 0.046f) + wet * float3(0.010f, 0.010f, 0.024f);
+    // A cold sheen on the water
+    finalColor.rgb += wet * float3(0.040f, 0.030f, 0.036f);
 
-    // The puddles' image of the world above them, bent by ripples
+    // The water's muddy image of the world above it: from the small mips of the mirrored pass, smeared
+    // along the vertical and broken by slow ripples
     if (reflectionEnabled > 0.0f && wet > 0.0f)
     {
-        float2 uv = saturate(input.screenPosition.xy * inverseScreen + input.normal.xz * 0.025f);
-        float4 image = ReflectionTexture.SampleLevel(SampleType, uv, 0);
-        image += ReflectionTexture.SampleLevel(SampleType, saturate(uv + float2(0.0f, 2.5f) * inverseScreen), 0);
-        image += ReflectionTexture.SampleLevel(SampleType, saturate(uv - float2(0.0f, 2.5f) * inverseScreen), 0);
-        image /= 3.0f;
-        float fresnel = 0.55f + 0.45f * pow(1.0f - saturate(dot(geometricNormal, toEye)), 3.0f);
-        float amount = wet * max(fresnel, 0.8f);
-        // Lifted, so that what stands in the dark still reads in the black ink of a puddle
-        finalColor.rgb = lerp(finalColor.rgb, image.rgb * 2.2f + 0.02f, saturate(image.a * amount));
+        float2 p = input.worldPosition.xz;
+        float2 ripple = float2(ValueNoise(p * 7.0f) + ValueNoise(p * 19.0f), ValueNoise(p * 7.0f + 31.7f) + ValueNoise(p * 19.0f + 11.3f)) - 1.0f;
+        float2 uv = input.screenPosition.xy * inverseScreen + ripple * float2(0.008f, 0.014f) + input.normal.xz * 0.02f;
+        float2 smear = float2(2.5f, 9.0f) * inverseScreen;
+        float4 image = ReflectionTexture.SampleLevel(SampleType, saturate(uv), 1.5f) * 2.0f;
+        image += ReflectionTexture.SampleLevel(SampleType, saturate(uv + smear), 1.5f);
+        image += ReflectionTexture.SampleLevel(SampleType, saturate(uv - smear), 1.5f);
+        image += ReflectionTexture.SampleLevel(SampleType, saturate(uv + smear * float2(-1.0f, 2.5f)), 2.0f);
+        image /= 5.0f;
+        float fresnel = 0.5f + 0.35f * pow(1.0f - saturate(dot(geometricNormal, toEye)), 3.0f);
+        // Dulled and browned by the silt
+        float3 murk = lerp(dot(image.rgb, float3(0.3f, 0.59f, 0.11f)).xxx, image.rgb, 0.7f) * float3(1.05f, 0.95f, 0.85f);
+        finalColor.rgb = lerp(finalColor.rgb, murk * 1.9f + float3(0.050f, 0.036f, 0.034f), saturate(image.a * wet * fresnel));
     }
 
     finalColor.rgb = GetReflectionFromSky(finalColor, toEye, input.normal, SkyTexture, SampleType, material.reflectivity, material.affectedBySky, material.fresnelPower, material.fresnelBrightness);
