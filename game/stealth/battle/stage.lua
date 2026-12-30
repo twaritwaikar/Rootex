@@ -142,7 +142,7 @@ end
 function Stage.create(root, data, fx)
 	local self = setmetatable({
 		root = root, data = data, fx = fx, theme = THEMES[data.boss], time = 0, clock = 0, rate = 1, glow = 1,
-		pieces = {}, lights = {}, due = {},
+		pieces = {}, lights = {}, due = {}, depth = 0,
 	}, Stage)
 	local found = children(root)
 	for i, piece in ipairs(data.pieces) do
@@ -158,14 +158,25 @@ function Stage.create(root, data, fx)
 			self.lights[#self.lights + 1] = { light = scene.entity.pointLight, intensity = light.intensity }
 		end
 	end
-	local floor = found.StageFloor
-	if floor then
-		show(floor, true)
-		self.floor = floor
-	end
+	self.floor = found.StageFloor
+	return self
+end
+
+-- Puts the set up: each piece stands up, from `depth` metres under the floor if given
+function Stage:begin(depth)
+	self.shown, self.depth = true, depth or 0
+	show(self.floor, true)
 	self:burst(1)
 	self:pose()
-	return self
+end
+
+-- Straight to standing
+function Stage:finish()
+	if not self.shown then
+		self:begin()
+	end
+	self.time = math.max(self.time, 3)
+	self:pose()
 end
 
 -- A rush of the stage's own paper from its floor
@@ -264,6 +275,9 @@ function Stage:pose()
 			local blink = (t * 0.23 + piece.seed) % 1 < 0.035 and 0.08 or 1
 			sy = math.max(up, 0.03) * blink * (self.phased and 1.3 or 1) * (self.calmed and 0.12 or 1)
 		end
+		if self.depth > 0 and motion ~= "sink" and motion ~= "drop" and motion ~= "swing" then
+			y = y - (1 - math.min(up, 1)) * self.depth
+		end
 		piece.transform:setPosition(vec(x, y, z))
 		if motion ~= "sink" then
 			piece.transform:setRotation(yaw, pitch, roll)
@@ -276,6 +290,10 @@ function Stage:pose()
 			piece.shown = visible
 			show(piece.scene, visible)
 		end
+	end
+	if self.depth > 0 then
+		local k = clamp01(self.time / 0.9)
+		self.floor.entity.transform:setPosition(vec(0, -0.1 - (1 - k) * (1 - k) * (self.depth + 3), 0))
 	end
 	local fade = self.leaving and 1 - clamp01(self.leaving / (LEAVE + 0.2)) or clamp01(self.time / 1.1)
 	for i, entry in ipairs(self.lights) do
@@ -310,6 +328,7 @@ function Stage:update(dt)
 end
 
 function Stage:close()
+	self.floor.entity.transform:setPosition(vec(0, -0.1, 0))
 	Stage.hide(self.root)
 end
 

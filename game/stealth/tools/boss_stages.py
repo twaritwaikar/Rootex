@@ -12,6 +12,8 @@ import math
 import os
 import random
 import runpy
+import struct
+import zlib
 
 _cut = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cutouts.py"))
 torn, bar, triangles, tree = _cut["torn"], _cut["bar"], _cut["triangles"], _cut["tree"]
@@ -682,7 +684,64 @@ def probe_points(level):
     return [(cx, 1.5, cz - 4.0), (cx - 6.0, 1.5, cz + 5.0), (cx + 6.0, 1.5, cz + 5.0)]
 
 
+# ---------------------------------------------------------------- the fog of the entrance (battle/entrance.lua)
+def veil_png(seed, width=192, height=576):
+    """A bank of black fog, ragged above and below, solid in its middle half."""
+    rng = random.Random(seed)
+    grid = [[rng.random() for _ in range(64)] for _ in range(64)]
+
+    def noise(x, y):
+        i, j = int(x), int(y)
+        fx, fy = x - i, y - j
+        fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+        a, b = grid[j % 64][i % 64], grid[j % 64][(i + 1) % 64]
+        c, d = grid[(j + 1) % 64][i % 64], grid[(j + 1) % 64][(i + 1) % 64]
+        return a + (b - a) * fx + (c - a + (a - b - c + d) * fx) * fy
+
+    rows = []
+    for y in range(height):
+        row = bytearray([0])
+        depth = min(y, height - 1 - y) / (height * 0.25)  # 0 at either end, 1 where it is solid
+        for x in range(width):
+            billow = noise(x / 34, y / 34) * 0.6 + noise(x / 13 + 7, y / 13) * 0.3 + noise(x / 5, y / 5 + 9) * 0.1
+            alpha = min(1.0, max(0.0, (depth - billow) / 0.3 + 0.35))
+            if depth <= 0.02:
+                alpha = 0.0
+            elif depth >= 1:
+                alpha = 1.0
+            alpha = alpha * alpha * (3 - 2 * alpha)
+            # a little colour in its thin parts, black where it is thick
+            thin = (1 - min(1.0, depth)) * billow
+            row += bytes((int(4 + 34 * thin), int(2 + 20 * thin), int(7 + 46 * thin), int(255 * alpha)))
+        rows.append(bytes(row))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
+VEIL_RML = """<rml>
+<head>
+    <title>Veil</title>
+    <style>
+        body { width: 100%; height: 100%; }
+        img { display: block; position: absolute; width: 140%; height: 300%; left: -20%; top: 100%; }
+    </style>
+</head>
+<body id="veil">
+    <img id="v1" src="img/veil_1.png"/>
+    <img id="v2" src="img/veil_2.png"/>
+    <img id="v3" src="img/veil_3.png"/>
+</body>
+</rml>
+"""
+
+
 def write(write_file, chapters):
+    for i in (1, 2, 3):
+        write_file("game/stealth/ui/img/veil_%d.png" % i, veil_png(40 + i))
+    write_file("game/stealth/ui/veil.rml", VEIL_RML)
     for chapter in chapters:
         s = STAGES[chapter][1]()
         for name, (polygons, z, flat) in s.meshes.items():

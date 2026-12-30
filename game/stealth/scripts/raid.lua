@@ -54,6 +54,9 @@ function Raid:setup(entity)
 	self.actors = actors
 	-- out of sight until the boss fight
 	View.Stage.hide(actors.BossStage)
+	View.Entrance.prepare()
+	-- a restart in the middle of an entrance leaves the fade on
+	RTX.SetWorldFade(0, 0, 0, 0, 0)
 	World.ignore = actors.Player.scene
 
 	self.player = {
@@ -274,11 +277,18 @@ function Raid:followCamera()
 	if hit then
 		distance = math.max(0.3, hit.distance - settings.wallMargin)
 	end
+	-- In at once, so that it never sits inside a wall, but out gently: a ray grazing a post hits and
+	-- misses on alternate frames, which made the picture jump
+	if self.reach and distance > self.reach then
+		distance = self.reach + (distance - self.reach) * (1 - math.exp(-5 * (self.cameraDt or 0)))
+	end
+	self.reach = distance
 	self:placeCamera(tx - ax * distance, ty - ay * distance, tz - az * distance, self.yaw, self.pitch)
 end
 
 function Raid:updatePlay(dt)
 	local player = self.player
+	self.cameraDt = dt
 	self:movePlayer(dt)
 	local crouched = player.crouched
 	player.height = crouched and Config.player.crouchChestHeight or Config.player.chestHeight

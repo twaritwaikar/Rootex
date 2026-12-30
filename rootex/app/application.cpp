@@ -22,6 +22,8 @@
 #include "systems/trigger_system.h"
 #include "systems/player_system.h"
 
+#include "core/renderer/frame_profiler.h"
+
 #include "Tracy/Tracy.hpp"
 
 Application* Application::s_Singleton = nullptr;
@@ -178,6 +180,14 @@ void Application::run()
 				{
 					if (system->isActive())
 					{
+						// Names live as long as their systems
+						static HashMap<System*, String> names;
+						String& name = names[system];
+						if (name.empty())
+						{
+							name = system->getName();
+						}
+						FrameProfiler::Zone zone(name.c_str(), true);
 						system->update(m_DeltaMultiplier * m_FrameTimer.getLastFrameTime());
 					}
 				}
@@ -188,10 +198,15 @@ void Application::run()
 
 		if (!suspended)
 		{
+			FrameProfiler::Zone zone("DeferredEvents");
 			EventManager::GetSingleton()->dispatchDeferred();
 		}
 
-		m_Window->swapBuffers();
+		{
+			FrameProfiler::Zone zone("Present");
+			m_Window->swapBuffers();
+		}
+		FrameProfiler::endFrame();
 		FrameMark;
 	}
 

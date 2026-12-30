@@ -9,6 +9,7 @@ local Beats = dofile(folder .. "beats.lua")
 local Arenas = dofile(folder .. "arenas.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
 local Stage = dofile(folder .. "stage.lua")
+local Entrance = dofile(folder .. "entrance.lua")
 
 local DESCRIPTIONS = {
 	strike = "Steel. Gains 1 AP.",
@@ -229,7 +230,7 @@ local function pickArena(World, list, x, z, boss, stage)
 		end
 	end
 	local fx, fz = FACES[spot.face][1], FACES[spot.face][2]
-	return { cx = spot.x, cz = spot.z, fx = fx, fz = fz, side = spot.side, yaw = World.yawTo(fx, fz), room = spot.room }
+	return { cx = spot.x, cz = spot.z, fx = fx, fz = fz, yaw = World.yawTo(fx, fz), room = spot.room }
 end
 
 -- Setup ---------------------------------------------------------------------
@@ -257,7 +258,6 @@ function View.create(opts)
 		self.set = Stage.create(opts.stageRoot, opts.stage, opts.fx)
 	end
 	self.arena = arena
-	self.side = arena.side
 	self.fx_, self.fz_ = arena.fx, arena.fz
 	local half = APART / 2
 	self.hero = fighter(opts.player, arena.cx - arena.fx * half, arena.cz - arena.fz * half, arena.yaw)
@@ -270,18 +270,52 @@ function View.create(opts)
 	end
 
 	-- A warm key light from the camera's side
-	local rx, rz = -arena.fz * arena.side, arena.fx * arena.side
+	local rx, rz = -arena.fz, arena.fx
 	self.light.transform:setPosition(vec(arena.cx + rx * 2.2, 2.9, arena.cz + rz * 2.2))
 	self.light.pointLight:setDiffuseIntensity(5.5)
 
+	self.sfx:music(opts.boss and "boss" or "battle")
+	if self.set then
+		-- the fight waits while the two are brought to the stage
+		-- Ends the HUD's warm-up and tells the game's own HUD a fight is on, as open() would. Left until the
+		-- fight opened, the second frame of the entrance stalled for a second longer
+		self.ui:show(true)
+		self.ui:show(false)
+		self.entry = Entrance.create(self, opts)
+		self:shot("wide", 30)
+	else
+		self:open()
+	end
+	return self
+end
+
+-- The fight's screen and first camera
+function View:open()
 	-- A cut, not a glide: the spot may be the other side of a wall. The battle's wipe covers it.
 	local pos, look = self:framing("wide")
 	self.cam = { x = lerp(look[1], pos[1], 1.12), y = pos[2] + 0.3, z = lerp(look[3], pos[3], 1.12),
 		tx = look[1], ty = look[2], tz = look[3] }
 	self.ui:show(true)
-	self.sfx:music(opts.boss and "boss" or "battle")
+	self.shotName = nil
 	self:shot("wide", 5)
-	return self
+end
+
+-- While the entrance plays nothing else of the fight moves
+function View:enter(dt, input)
+	self.realClock, self.stage = self.realClock + dt, self.stage + dt
+	local done = self.entry:update(dt, input)
+	self.fx:update(dt)
+	self:runTimers()
+	for _, f in ipairs({ self.hero, self.foe }) do
+		self:place(f)
+	end
+	if done then
+		self.entry = nil
+		self:open()
+		-- the entrance has had its own wipe
+		self.ui.wipe = nil
+	end
+	self:updateCamera(dt)
 end
 
 function View:over()
@@ -292,9 +326,13 @@ end
 
 -- Where a named shot wants the camera and what it looks at, kept inside the spot's room
 function View:framing(name)
+	if self.entry then
+		return { self.entry.pos[1], self.entry.pos[2], self.entry.pos[3] },
+			{ self.entry.look[1], self.entry.look[2], self.entry.look[3] }
+	end
 	local pos, look = self:shotFraming(name)
 	local arena = self.arena
-	local rx, rz = -self.fz_ * arena.side, self.fx_ * arena.side
+	local rx, rz = -self.fz_, self.fx_
 	local over = (pos[1] - arena.cx) * rx + (pos[3] - arena.cz) * rz - (arena.room - 0.3)
 	if over > 0 then
 		pos[1], pos[3] = pos[1] - rx * over, pos[3] - rz * over
@@ -492,6 +530,25 @@ function View:goHome(f, seconds)
 end
 
 -- Runs in so that the blow lands after `lead` seconds
+-- The hero's voice as she attacks: every grunt goes through here. "impact" is the seconds from now to the
+-- blow. Dodging and parrying are silent
+local COUNTER_THROW = 0.2 -- seconds into the counter at which her blow is thrown
+function View:grunt(move, impact)
+	local name, at = "attack_light", impact - 0.4 -- a blade blow, with its swing
+	if move == "eclipse" then
+		name, at = "attack_heavy", impact - 0.8 -- at the leap
+	elseif move == "counter" then
+		name, at = "attack_heavy", COUNTER_THROW
+	elseif move == "veil" then
+		name, at = "spell_cast", 0
+	elseif RANGED[move] then
+		name, at = "spell_cast", impact - 0.35 -- just before the bolt leaves her
+	end
+	self:after(math.max(0, at), function()
+		self.sfx:play(name)
+	end)
+end
+
 function View:lunge(f, lead, windup)
 	local ox, oz = self:reachOffset(f)
 	local travel = math.min(0.32, lead)
@@ -573,6 +630,7 @@ function Handlers.action(self, e)
 	self.ui:menu(nil)
 	local lead = e.impactAt - self.battle.clock
 	self.actionInfo = e
+	self:grunt(e.action, lead)
 	if e.target ~= "player" and not RANGED[e.action] then
 		self:reach(self.hero, lead)
 	end
@@ -774,6 +832,7 @@ function Handlers.parry(self, e)
 end
 
 function Handlers.counter(self, e)
+	self:grunt("counter", 0.55)
 	if self:beat("counter", { splash = e.splash, camera = e.camera, impact = 0.55 }) then
 		return
 	end
@@ -791,11 +850,11 @@ function Handlers.damage(self, e)
 	if e.target == "player" then
 		local hero = self.hero
 		local heavy = e.amount >= 30
+		self.sfx:hurt("hurt", e.amount, e.maxHp)
 		if self:beat("damage_player", { heavy = heavy, sound = heavy and "hit_heavy" or "hit_light",
 			knock = 0.35 + e.amount * 0.006, amount = e.amount }) then
 			return
 		end
-		self.sfx:play("hurt")
 		self.sfx:play(heavy and "hit_heavy" or "hit_light")
 		self:effect("impact", hero, 1.15)
 		self:recoil(hero, 0.35 + e.amount * 0.006, heavy)
@@ -813,7 +872,7 @@ function Handlers.damage(self, e)
 		self.sfx:play(blast)
 	end
 	local id = self.battle.enemies[e.target].id
-	self.sfx:play(CRIES[id] or ("hurt_" .. id))
+	self.sfx:hurt(CRIES[id] or ("hurt_" .. id), e.amount, e.maxHp)
 	if self:beat("damage_enemy", { big = big and true or false,
 		sound = sound,
 		hitfx = big and "crit_burst" or "impact", knock = big and 0.6 or 0.3, amount = e.amount, kind = kind or false }) then
@@ -1006,6 +1065,8 @@ function View:input(input)
 	local battle = self.battle
 	if battle.phase == "command" and self.menuOpen then
 		local options = battle:options()
+		-- the list shrinks when Eclipse goes
+		self.selected = math.min(self.selected, #options)
 		local move = (input("RaidBack") or input("RaidDown")) and 1 or ((input("RaidForward") or input("RaidUp")) and -1 or 0)
 		if move ~= 0 then
 			self.selected = (self.selected - 1 + move) % #options + 1
@@ -1046,7 +1107,7 @@ function View:input(input)
 end
 
 local CONTROLS = {
-	command = "W / S choose  -  ENTER or SPACE confirm  -  1-6 quick pick",
+	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
 	player = "SPACE as the ring closes: PERFECT hit",
 	enemy = "Q or SPACE dodge  -  E parry (tighter; parry every hit to COUNTER)",
 	won = "ENTER continue",
@@ -1071,6 +1132,7 @@ function View:updateHud()
 			items[i] = { label = option.name, cost = option.cost, enabled = option.enabled,
 				desc = option.reason or DESCRIPTIONS[option.id] }
 		end
+		self.selected = math.min(self.selected, #items)
 		ui:menu(items, self.selected)
 	end
 
@@ -1094,6 +1156,9 @@ end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame
 function View:update(dt, input)
+	if self.entry then
+		return self:enter(dt, input)
+	end
 	local battle = self.battle
 	self.realClock = self.realClock + dt
 	self.commandAge = self.commandAge + dt
@@ -1113,9 +1178,23 @@ function View:update(dt, input)
 		scale = self.slow
 	end
 	local step = dt * scale
+	-- Between turns the rules wait for an enemy's line to be read; the stage plays on. Confirm
+	-- shows the rest of the line, and a second press goes on.
+	local rules = step
+	if not self.previewing and not self.ending and self.reading and self.reading() > 0
+		and (battle.phase == "intro" or battle.phase == "busy") then
+		rules = 0
+		if input("RaidConfirm") or input("RaidSpace") then
+			if self.ui:typing() then
+				self.ui:finishTyping()
+			else
+				self.skipReading()
+			end
+		end
+	end
 	self.stage = self.stage + step
 	self.fx:update(step)
-	for _, event in ipairs(self.previewing and {} or battle:update(step)) do
+	for _, event in ipairs(self.previewing and {} or battle:update(rules)) do
 		self:handle(event)
 	end
 	self:runTimers()
@@ -1148,17 +1227,19 @@ function View:update(dt, input)
 		self.endAge = self.endAge + dt
 		local wait = self.ending == "won" and 4.5 or 3.5
 		local skip = self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))
+		-- and the last words are heard out
+		local heard = not (self.reading and self.reading() > 0)
 		if self.set then
 			-- the stage folds away first
 			if skip then
 				self.endAge = math.max(self.endAge, wait - 0.8)
 				skip = false
 			end
-			if self.endAge > wait - 0.8 then
+			if self.endAge > wait - 0.8 and heard then
 				self.set:leave()
 			end
 		end
-		if self.endAge > wait or skip then
+		if (self.endAge > wait and heard) or skip then
 			self.result = self.ending
 		end
 	end
@@ -1166,6 +1247,10 @@ end
 
 -- Leaves the stage clean
 function View:close()
+	if self.entry then
+		self.entry:finish()
+		self.entry = nil
+	end
 	self:stopSequences()
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
@@ -1242,6 +1327,11 @@ View.PREVIEW = {
 
 -- Plays one sequence over and over with the rules standing still. It is read again when saved.
 function View:preview(name)
+	if self.entry then
+		self.entry:finish()
+		self.entry = nil
+		self:open()
+	end
 	self.previewing, self.previewWait = name, 1.0
 end
 
@@ -1279,4 +1369,5 @@ end
 
 View.Data = Data
 View.Stage = Stage
+View.Entrance = Entrance
 return View

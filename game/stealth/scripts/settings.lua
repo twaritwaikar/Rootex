@@ -14,7 +14,8 @@ if not FILE and not os.getenv("RTX_TEST_SCRIPT") then
 	FILE = "game/stealth/save.lua"
 end
 -- chapter nil: nothing to continue
-local KEYS = { "master", "music", "sfx", "chapter", "level", "xp" }
+-- intros: which chapters' boss entrances have been seen, one bit each
+local KEYS = { "master", "music", "sfx", "chapter", "level", "xp", "intros" }
 
 local file = FILE and io.open(FILE, "r")
 if file then

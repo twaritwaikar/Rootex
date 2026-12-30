@@ -60,20 +60,28 @@ class RenderSystem : public System
 	RenderSystem();
 	RenderSystem(RenderSystem&) = delete;
 
+	void recordPositions();
 	void renderPassRender(float deltaMilliseconds, RenderPass renderPass);
 	void renderShadowPass(float deltaMilliseconds, const DirectionalShadow& shadow);
 	void setShadowPSBinds(const Optional<DirectionalShadow>& shadow);
 	void renderDepthCasters(float deltaMilliseconds, const Vector3* skipAround);
 	/// Fills the lamp shadow maps and the mirrored image, and hands both to the pixel shaders
 	void renderWorldFx(float deltaMilliseconds, float fogStart, float fogEnd);
+
+	float m_WorldFade = 0.0f;
+	Vector2 m_FadeKeepFirst;
+	Vector2 m_FadeKeepSecond;
 	void updateFrustumPlanes();
-	bool isOutsideFrustum(TransformComponent* transform) const;
+	bool isOutsideFrustum(TransformComponent* transform, bool inFloorMirror = false) const;
 
 	/// Captures every light probe of the scene and hands the result to EnvironmentLighting
 	void bakeLightProbes();
 	Variant onOpenedScene(const Event* event);
 
 public:
+	/// Fades everything but the surroundings of two spots on the ground (basic_pixel_shader.hlsl). 0 is off, 1 gone
+	void setWorldFade(float amount, const Vector2& keepFirst, const Vector2& keepSecond);
+
 	static RenderSystem* GetSingleton();
 
 	void setConfig(const SceneSettings& sceneSettings) override;

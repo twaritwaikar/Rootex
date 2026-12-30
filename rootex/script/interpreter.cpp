@@ -263,6 +263,9 @@ void LuaInterpreter::registerTypes()
 		rootex["BakeLightProbes"] = []() { EnvironmentLighting::GetSingleton()->requestBake(); };
 		rootex["SetEnvironmentLighting"] = [](bool enabled) { EnvironmentLighting::GetSingleton()->setEnabled(enabled); };
 		rootex["SetEnvironmentStrength"] = [](float strength) { EnvironmentLighting::GetSingleton()->setStrength(strength); };
+		rootex["SetWorldFade"] = [](float amount, float x1, float z1, float x2, float z2) {
+			RenderSystem::GetSingleton()->setWorldFade(amount, { x1, z1 }, { x2, z2 });
+		};
 		rootex["GetLightProbeCount"] = []() { return EnvironmentLighting::GetSingleton()->getProbeCount(); };
 		rootex["SetMouseCaptured"] = &Window::SetMouseCaptured;
 		rootex["IsMouseCaptured"] = &Window::IsMouseCaptured;

@@ -4,6 +4,7 @@
 --   local sfx = Sfx.create(rootEntity)      -- the level root's entity
 --   sfx:play(name, { volume = 0..2 })       -- overlaps with itself and with other sounds; a sound with
 --                                           -- several variants picks one at random
+--   sfx:hurt(name, amount, maxHp)           -- a cry as big as the damage is to whoever took it
 --   sfx:loop(name, on)                      -- starts or stops a looping sound ("chasing")
 --   sfx:music("explore"|"battle"|"boss"|"victory"|"none")   -- cross-fades
 --   sfx:update(dt)                          -- every frame, real (unscaled) seconds
@@ -20,9 +21,9 @@ local VOLUME = {
 	["break"] = 1.0, parry = 0.9, dodge = 0.9, perfect = 0.8, missed = 0.8, spell = 0.85, snuff = 0.85,
 	blast_shadow = 0.9, blast_blood = 0.9, heal = 0.8, eclipse = 1.0, stone_slam = 1.0, ward_blast = 0.9,
 	magic_bolt = 0.8, beam_blast = 0.9, starfall = 0.85, hurt = 0.9, hurt_apprentice = 0.85, hurt_warden = 0.85,
-	hurt_caster = 0.85, hurt_ward = 0.9, hurt_balthazar = 0.85, hurt_ysolde = 0.85, body_fall = 0.9, ambush = 0.95, alert = 0.8,
+	hurt_caster = 0.85, hurt_ward = 0.9, hurt_balthazar = 0.85, hurt_ysolde = 0.85, hurt_tamsin = 0.85, body_fall = 0.9, ambush = 0.95, alert = 0.8,
 	detected = 0.8, chasing = 0.6, exposed = 0.7, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
-	footstep_crouch = 0.55, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
+	footstep_crouch = 0.55, attack_light = 0.8, attack_heavy = 0.9, spell_cast = 0.75, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
 }
 -- Seconds for which a big sound pushes the music down
 local DUCK = {
@@ -37,6 +38,11 @@ local TRACKS = {
 	victory = { 0.45, 0.3 },
 }
 local FADE_OUT = 0.6
+-- A cry grows with the share of the victim's health which the blow took: from CHIP or less (quietest,
+-- softest variant) to HEAVY or more (loudest, biggest). The root lifts the middle, or bosses, whose
+-- health is large, would only ever whimper
+local CHIP, HEAVY = 0.02, 0.30
+local CRY_QUIET, CRY_LOUD = 0.45, 1.1
 
 function Sfx.create(rootEntity)
 	local self = setmetatable({ voices = {}, tracks = {}, current = "none", duck = 0, level = 1, step = 0 }, Sfx)
@@ -61,6 +67,27 @@ function Sfx.create(rootEntity)
 		end
 	end
 	return self
+end
+
+-- 0 (a scratch) to 1 (a heavy blow)
+function Sfx.weight(amount, maxHp)
+	local share = amount / math.max(maxHp, 1)
+	return math.sqrt(math.max(0, math.min(1, (share - CHIP) / (HEAVY - CHIP))))
+end
+
+function Sfx:hurt(name, amount, maxHp)
+	local voices = self.voices[name]
+	if not voices or amount <= 0 then
+		return false
+	end
+	local weight = Sfx.weight(amount, maxHp)
+	-- The voices run from the softest variant to the biggest; a little chance keeps repeats apart
+	local index = math.floor(1.5 + weight * (#voices - 1) + (math.random() - 0.5) * 0.8)
+	index = math.max(1, math.min(#voices, index))
+	local voice = voices[index]
+	voice:setVolume(VOLUME[name] * (CRY_QUIET + (CRY_LOUD - CRY_QUIET) * weight) * Settings.gain("sfx"))
+	voice:play()
+	return true
 end
 
 function Sfx:play(name, opts)
