@@ -67,6 +67,7 @@ void AnimatedModelComponent::render(float viewDistance)
 		D3D11_VIEWPORT front = viewport;
 		front.MaxDepth = viewport.MinDepth + (viewport.MaxDepth - viewport.MinDepth) * 0.7f;
 		RenderingDevice::GetSingleton()->setViewport(&front);
+		RenderingDevice::GetSingleton()->setStencilRef(3);
 	}
 
 	bool uploadBones = true;
@@ -91,6 +92,7 @@ void AnimatedModelComponent::render(float viewDistance)
 	if (m_IsOverlay)
 	{
 		RenderingDevice::GetSingleton()->setViewport(&viewport);
+		RenderingDevice::GetSingleton()->setStencilRef(2);
 	}
 }
 
@@ -334,9 +336,9 @@ void AnimatedModelComponent::updatePose(float elapsedSeconds)
 		return;
 	}
 
-	if (m_IsolatedNode >= 0)
+	if (m_IsPosed)
 	{
-		updateLimbPose();
+		updateTurnedPose();
 		return;
 	}
 
@@ -357,17 +359,13 @@ void AnimatedModelComponent::updatePose(float elapsedSeconds)
 	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_Models, m_RootExclusion, &m_NodeTransforms);
 }
 
-bool AnimatedModelComponent::isolateBone(const String& name)
+void AnimatedModelComponent::setPosed(bool enabled)
 {
-	const int node = m_AnimatedModelResourceFile->getNodeIndex(name);
-	if (node < 0 || !m_AnimatedModelResourceFile->getSkeleton())
+	m_IsPosed = enabled;
+	if (m_AnimatedModelResourceFile->getSkeleton() && findAnimation(m_CurrentAnimationName))
 	{
-		WARN("Bone " + name + " doesn't exist on " + m_AnimatedModelResourceFile->getPath().generic_string());
-		return false;
+		updatePose();
 	}
-	m_IsolatedNode = node;
-	updatePose();
-	return true;
 }
 
 void AnimatedModelComponent::turnBone(const String& name, const Vector3& axis, float angle)
@@ -390,7 +388,7 @@ bool AnimatedModelComponent::getRestPosition(const String& name, Vector3& positi
 	return true;
 }
 
-void AnimatedModelComponent::updateLimbPose()
+void AnimatedModelComponent::updateTurnedPose()
 {
 	const ozz::animation::Skeleton& skeleton = *m_AnimatedModelResourceFile->getSkeleton();
 	m_ProceduralPose.assign(skeleton.joint_rest_poses().begin(), skeleton.joint_rest_poses().end());
@@ -412,7 +410,6 @@ void AnimatedModelComponent::updateLimbPose()
 	m_AnimatedModelResourceFile->copyPoseToDuplicates(m_ProceduralPose);
 	updateModels();
 	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_Models, m_RootExclusion, &m_NodeTransforms);
-	m_AnimatedModelResourceFile->collapseOutside(m_FinalTransforms, m_IsolatedNode, m_NodeTransforms[m_IsolatedNode].Translation());
 }
 
 bool AnimatedModelComponent::IsIKEnabled()
@@ -447,7 +444,7 @@ bool AnimatedModelComponent::isProcedural() const
 	const bool isReaching = m_ReachTime < m_ReachLead + m_ReachRelease;
 	const bool isLooking = m_HasLookTarget || std::abs(m_LookYaw) > 0.001f || std::abs(m_LookPitch) > 0.001f;
 	const bool isWarping = std::abs(m_Warp - m_TargetWarp) > 0.001f;
-	return m_IsolatedNode >= 0 || isWarping || (IsIKEnabled() && (m_IsFootIK || isLooking || isReaching));
+	return m_IsPosed || isWarping || (IsIKEnabled() && (m_IsFootIK || isLooking || isReaching));
 }
 
 void AnimatedModelComponent::updateModels(int from)
@@ -1145,7 +1142,7 @@ void AnimatedModelComponent::assignOverrides(Ref<AnimatedModelResourceFile> file
 	m_AnkleHeight = -1.0f;
 	m_Layers.clear();
 	m_Pose.clear();
-	m_IsolatedNode = -1;
+	m_IsPosed = false;
 	m_Turns.clear();
 	m_IsInertiaPending = false;
 	m_InertiaDuration = 0.0f;

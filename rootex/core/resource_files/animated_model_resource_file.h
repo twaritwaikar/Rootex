@@ -84,8 +84,6 @@ public:
 	/// Bone matrices for the model space transforms of the skeleton's nodes.
 	/// `nodeTransforms` receives the model space transform of every node of the hierarchy.
 	void getFinalTransforms(Vector<Matrix>& transforms, const Vector<ozz::math::Float4x4>& models, RootExclusion rootExclusion, Vector<Matrix>* nodeTransforms = nullptr) const;
-	/// Shrinks to `point` everything skinned to a bone which isn't `root` or one of its descendants
-	void collapseOutside(Vector<Matrix>& transforms, int root, const Vector3& point) const;
 	/// Index into `nodeTransforms`, or -1 if there is no such node
 	int getNodeIndex(const String& name) const;
 	/// Some files repeat the skeleton, e.g. once per mesh, and skin to any of the copies. This gives every node the pose of the first of its name, which is the one getNodeIndex() finds.

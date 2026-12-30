@@ -19,6 +19,7 @@ struct BasicMaterial
 	float worldTiling;
 	float wetness;
 	float4 rimColor;
+	float4 inkShadow;
 };
 
 #endif

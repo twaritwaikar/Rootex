@@ -103,6 +103,26 @@ def hand_effects():
 
     white("hand_ring", 256, 256, ring)
 
+    # a sigil: two rings, a triangle and ticks of script between them
+    def sigil(x, y):
+        dx, dy = x - 64, y - 64
+        r, angle = math.hypot(dx, dy), math.atan2(dy, dx)
+        a = max(2.2 - abs(r - 60), 1.6 - abs(r - 46), 1.4 - abs(r - 9))
+        if 49 < r < 57:
+            n = int((angle + math.pi) / (2 * math.pi) * 24)
+            part = ((angle + math.pi) / (2 * math.pi) * 24) % 1
+            mark = abs(part - 0.5) < 0.12 if n % 3 else abs(part - 0.5 - (r - 53) / 12) < 0.16
+            a = max(a, 1.0 if mark else 0.0)
+        for k in range(3):
+            turn = k * 2 * math.pi / 3 - math.pi / 2
+            px, py = math.cos(turn), math.sin(turn)
+            # the sides of a triangle inscribed in the inner ring
+            if r < 46:
+                a = max(a, 1.5 - abs(-(dx * px + dy * py) - 23))
+        return a
+
+    white("hand_sigil", 128, 128, sigil)
+
     # the glass the counter punches through
     rng = random.Random(7)
     lines = []

@@ -241,7 +241,7 @@ function Raid:movePlayer(dt)
 	local ease = 1 - math.exp(-8 * dt)
 	player.roll = (player.roll or 0) + (roll - (player.roll or 0)) * ease
 	player.pitch = (player.pitch or 0) + (pitch - (player.pitch or 0)) * ease
-	self.sfx:footsteps(self.actors.PlayerModel.animatedModel:getStepCount(), length > 0 and not crouched, player.running)
+	self.sfx:footsteps(self.actors.PlayerModel.animatedModel:getStepCount(), length > 0, player.running, crouched)
 	self:placePlayer()
 end
 
@@ -288,8 +288,22 @@ function Raid:updatePlay(dt)
 	local engaged, spotted = Wardens.update(self.wardens, player, dt)
 	self:lookAround()
 	self.barks:explore(Level.chapter, View.Data.chapters[Level.chapter].enemies, self.wardens, dt)
+	-- Stepping out of the dark, but not on every flicker along the edge of a lamp's light
+	if hidden then
+		self.darkFor = (self.darkFor or 0) + dt
+	else
+		if (self.darkFor or 0) > 0.6 then
+			self.sfx:play("exposed")
+		end
+		self.darkFor = 0
+	end
+	local chased = false
+	for _, warden in ipairs(self.wardens) do
+		chased = chased or warden.chasing
+	end
+	self.sfx:loop("chasing", chased)
 	if spotted then
-		self.sfx:play("alert")
+		self.sfx:play("detected")
 		self.fx:play("ambush", { x = spotted.x, y = 2.1, z = spotted.z })
 	end
 	if engaged then
@@ -342,6 +356,8 @@ end
 
 -- warden == nil: the chapter's boss
 function Raid:startBattle(warden, opening)
+	-- the chase is over: the fight has its own music
+	self.sfx:loop("chasing", false)
 	local actors, player = self.actors, self.player
 	local chapter = View.Data.chapters[Level.chapter]
 	local foe, enemy

@@ -12,13 +12,14 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "img")
 SUB = 4
 
 
-def png(name, w, h, alpha):
+def png(name, w, h, alpha, colors=None):
     raw = bytearray()
     for y in range(h):
         raw.append(0)
         for x in range(w):
             a = max(0, min(255, int(alpha[y * w + x] * 255 + 0.5)))
-            raw += bytes((255, 255, 255, a))
+            raw += bytes(colors[y * w + x] if colors else (255, 255, 255))
+            raw.append(a)
 
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
@@ -254,6 +255,70 @@ def iron():
     field("shackle", 64, 64, shackle)
 
 
+def shine():
+    """The glow behind lit action points, the dot of an empty slot and the glint which runs along metal."""
+    field("glow", 64, 64, lambda x, y: max(0.0, 1 - math.hypot(x - 32, y - 32) / 32) ** 1.6)
+    field("dot", 32, 32, lambda x, y: smooth(14.5, 12.5, math.hypot(x - 16, y - 16)))
+
+    def glint(x, y):
+        dx, dy = abs(x - 32), abs(y - 32)
+        star = max(max(0.0, 1 - dy / 2.5) * max(0.0, 1 - dx / 31), max(0.0, 1 - dx / 2.5) * max(0.0, 1 - dy / 31))
+        return min(1.0, star + max(0.0, 1 - math.hypot(dx, dy) / 12) ** 1.5)
+
+    field("glint", 64, 64, glint)
+
+
+def chain_iron(w=192, h=40):
+    """The chain from the fighter to the chosen command: lit iron in its own colours, the links thinning
+    towards the left end, which starts inside the fighter."""
+    links, x, n = [], 0.0, 0
+    while x < w - 4:
+        size = 0.32 + 0.68 * smooth(0.0, 0.75, x / w)
+        length = 30.0 * size
+        links.append((x + length / 2, length / 2, size, n % 2 == 0))
+        # face links and edge-on links overlap into each other
+        x += length * 0.72
+        n += 1
+    alpha = [0.0] * (w * h)
+    colors = [(0, 0, 0)] * (w * h)
+    light = (-0.35, -0.72, 0.6)
+    for py in range(h):
+        for px in range(w):
+            x, y = px + 0.5, py + 0.5 - h / 2
+            i = py * w + px
+            # edge-on links lie over the face links
+            for cx, half, size, face in sorted(links, key=lambda l: not l[3]):
+                if face:
+                    ry, tube = 11.0 * size, 3.9 * size
+                    flat = max(half - ry, 0.0)
+                else:
+                    ry, tube = 0.0, 3.7 * size
+                    flat = half - tube
+                dx = x - cx
+                dx -= max(-flat, min(flat, dx))
+                r = math.hypot(dx, y)
+                off = r - ry
+                edge = smooth(tube + 1.9, tube + 0.7, abs(off))
+                if edge <= 0:
+                    continue
+                k = max(-1.0, min(1.0, off / tube))
+                nx, ny = (dx / r * k, y / r * k) if r > 0 else (0.0, 0.0)
+                nz = math.sqrt(max(0.0, 1 - k * k))
+                lit = max(0.0, nx * light[0] + ny * light[1] + nz * light[2])
+                spec = lit ** 14
+                # a second, warm bounce from below
+                bounce = max(0.0, ny) ** 3 * 0.5
+                rim = smooth(tube + 0.3, tube - 0.5, abs(off))
+                rgb = []
+                for dark, mid, warm in ((38, 176, 120), (34, 172, 84), (44, 190, 50)):
+                    v = (dark + (mid - dark) * lit + (255 - mid) * spec * 1.4 + warm * bounce) * rim + 8 * (1 - rim)
+                    rgb.append(max(0, min(255, int(v))))
+                colors[i] = tuple(int(colors[i][c] * (1 - edge) + rgb[c] * edge) if alpha[i] else rgb[c] for c in range(3))
+                alpha[i] = max(alpha[i], edge)
+            alpha[i] *= smooth(0.0, 0.22, x / w)
+    png("chain_iron", w, h, alpha, colors)
+
+
 def wedge():
     """A torn sliver from the fighter (thin end) to a command (wide end)."""
     def f(x, y):
@@ -271,4 +336,6 @@ if __name__ == "__main__":
     textures()
     iron()
     wedge()
+    shine()
+    chain_iron()
     print("art written to", OUT)

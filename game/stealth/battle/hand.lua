@@ -1,6 +1,7 @@
--- The player's own forearm and hand, seen in first person: the hero model's left arm (everything else
--- of it collapsed away), hung on the camera. It breathes while a command is chosen, shapes itself for
--- the highlighted skill, casts, closes into a fist as an attack is parried and punches for the counter.
+-- The player's own hands, seen in first person: long clawed arms (tools/gen_view_arms.py) hung on the
+-- camera. The left breathes while a command is chosen, shapes itself for the highlighted skill, casts,
+-- closes into a fist as an attack is parried and punches for the counter. The right comes in beside the
+-- command list and points at the highlighted entry.
 --
 --   local hand = Hand.create(view)   -- once per fight
 --   hand:update(dt)                  -- every frame, after the camera
@@ -9,45 +10,50 @@
 local Hand = {}
 Hand.__index = Hand
 
-local SCENE = "game/stealth/scenes/view_arm.scene.json"
-local SCALE = 0.9 -- as the hero's own model
+local LEFT = { scene = "game/stealth/scenes/view_arm.scene.json", name = "ViewArm" }
+local RIGHT = { scene = "game/stealth/scenes/view_point.scene.json", name = "ViewPointer" }
 local FINGERS = { "Thumb", "Index", "Middle", "Ring", "Pinky" }
-local JOINTS = { 0.95, 1.35, 1.1 } -- radians of each joint of a fully curled finger
+local JOINTS = { 1.05, 1.45, 1.1 } -- radians of each joint of a fully curled finger
 local THUMB_JOINTS = { 0.45, 0.7, 0.85 }
+local CLAW = 0.036 -- metres of claw past the last joint
 
 -- A pose: where the wrist is on screen (fractions) and how far from the eye (metres), where the
 -- forearm points and the palm faces (camera space: x right, y up, z towards the player), how far the
 -- wrist is bent, each finger curled (0 straight, 1 closed), thumb to little finger, and fanned out.
 local function pose(x, y, d, dir, palm, curl, spread, bend)
-	return { x - 0.02, y, d, dir[1], dir[2], dir[3], palm[1], palm[2], palm[3],
+	return { x, y, d, dir[1], dir[2], dir[3], palm[1], palm[2], palm[3],
 		curl[1], curl[2], curl[3], curl[4], curl[5], spread or 0, bend or 0 }
 end
 
-local FIST = { 0.85, 1, 1, 1, 1 }
+local FIST = { 0.8, 1, 1, 1, 1 }
 
 local POSES = {
-	-- at ease, the back of the hand towards us: the Morrowind idle
-	idle = pose(0.095, 0.66, 0.55, { 0.3, 0.8, -0.5 }, { 0.55, -0.25, -0.8 }, { 0.2, 0.22, 0.32, 0.42, 0.5 }, 0.15),
+	-- thinking: forefinger and thumb out towards the foe, the others curled
+	idle = pose(0.105, 0.63, 0.68, { 0.55, 0.66, -0.5 }, { 0.72, -0.1, 0.68 }, { 0.0, 0.1, 0.55, 0.68, 0.8 }, 0.2),
 	-- out of the way, between things
-	low = pose(0.05, 0.92, 0.55, { 0.3, 0.7, -0.6 }, { 0.5, -0.3, -0.8 }, { 0.3, 0.45, 0.5, 0.55, 0.6 }),
+	low = pose(0.02, 1.05, 0.66, { 0.4, 0.7, -0.6 }, { 0.6, -0.2, 0.6 }, { 0.3, 0.45, 0.5, 0.55, 0.6 }),
 
 	-- one for each skill, shown while it is highlighted
-	strike = pose(0.09, 0.64, 0.52, { 0.35, 0.75, -0.55 }, { 0.9, -0.3, 0.2 }, FIST, 0, -0.15),
-	umbral_fang = pose(0.11, 0.57, 0.55, { 0.3, 0.85, -0.45 }, { 0.35, 0.15, -0.93 }, { 0.35, 0.5, 0.52, 0.55, 0.6 }, 1, -0.35),
-	veil = pose(0.11, 0.56, 0.58, { 0.45, 0.75, -0.5 }, { 0.1, -0.35, -0.93 }, { 0.15, 0.04, 0.04, 0.05, 0.1 }, 0, -0.25),
-	snuff = pose(0.11, 0.58, 0.52, { 0.35, 0.8, -0.45 }, { 0.85, 0.0, -0.5 }, { 0.6, 0.55, 0.95, 1, 1 }, 0, 0.3),
-	blood_thorn = pose(0.09, 0.62, 0.55, { 0.25, 0.7, -0.65 }, { 0.8, 0.45, -0.4 }, { 0.8, 0, 0, 0.95, 1 }, 0.4, -0.1),
-	eclipse = pose(0.105, 0.52, 0.56, { 0.2, 0.9, -0.4 }, { 0.3, 0.55, 0.78 }, { 0.1, 0.18, 0.2, 0.25, 0.3 }, 1, 0.2),
-	ambush = pose(0.085, 0.6, 0.5, { 0.5, 0.7, -0.5 }, { 0.75, -0.66, 0.0 }, { 0.6, 0, 0, 0, 0 }, -0.3, 0),
+	strike = pose(0.11, 0.57, 0.64, { 0.5, 0.72, -0.48 }, { 0.82, -0.5, 0.25 }, FIST, 0, -0.15),
+	umbral_fang = pose(0.115, 0.55, 0.68, { 0.28, 0.92, -0.28 }, { 0.3, 0.05, -0.95 }, { 0.2, 0.35, 0.42, 0.48, 0.55 }, 1, 0.3),
+	veil = pose(0.11, 0.57, 0.68, { 0.35, 0.86, -0.36 }, { 0.55, 0.1, 0.83 }, { 0.1, 0.05, 0.2, 0.36, 0.52 }, 0.5, -0.35),
+	snuff = pose(0.11, 0.56, 0.62, { 0.4, 0.82, -0.4 }, { 0.8, -0.2, 0.55 }, { 0.55, 0.52, 0.12, 0.26, 0.4 }, 0.4, 0.3),
+	blood_thorn = pose(0.1, 0.62, 0.66, { 0.5, 0.62, -0.6 }, { 0.8, 0.2, 0.55 }, { 0.75, 0, 0, 0.9, 1 }, 0.5, -0.1),
+	eclipse = pose(0.12, 0.54, 0.68, { 0.3, 0.84, -0.45 }, { 0.3, 0.8, 0.52 }, { 0.15, 0.25, 0.32, 0.4, 0.48 }, 0.9, -0.3),
+	ambush = pose(0.09, 0.6, 0.62, { 0.55, 0.68, -0.48 }, { 0.75, -0.66, 0.0 }, { 0.6, 0, 0, 0, 0 }, -0.3, 0),
 
-	-- an attack coming: the open hand up between it and us
-	guard = pose(0.11, 0.57, 0.54, { 0.32, 0.86, -0.4 }, { 0.3, -0.1, -0.95 }, { 0.1, 0.12, 0.15, 0.2, 0.25 }, 0.8, -0.35),
-	fist = pose(0.12, 0.56, 0.52, { 0.32, 0.85, -0.42 }, { 0.55, -0.2, -0.8 }, FIST, 0, 0.05),
+	-- an attack coming: the open claw up between it and us
+	guard = pose(0.12, 0.56, 0.66, { 0.36, 0.89, -0.28 }, { 0.2, 0.0, -0.98 }, { 0.1, 0.12, 0.18, 0.24, 0.3 }, 0.9, -0.3),
+	fist = pose(0.125, 0.55, 0.62, { 0.4, 0.84, -0.36 }, { 0.6, -0.25, -0.75 }, FIST, 0, 0.1),
 
 	-- the counter: drawn back past the shoulder, then driven into the screen
-	windup = pose(0.04, 0.8, 0.46, { 0.55, 0.45, -0.7 }, { 0.6, -0.75, -0.25 }, FIST, 0, 0.2),
-	punch = pose(0.25, 0.5, 0.6, { 0.45, 0.35, -0.82 }, { 0.15, -0.99, 0.05 }, FIST, 0, 0.1),
+	windup = pose(0.04, 0.78, 0.55, { 0.62, 0.5, -0.6 }, { 0.6, -0.75, -0.25 }, FIST, 0, 0.2),
+	punch = pose(0.24, 0.52, 0.66, { 0.5, 0.34, -0.8 }, { 0.15, -0.99, 0.0 }, FIST, 0, 0.1),
 }
+
+-- the right hand: the long single-finger point
+local POINT = { dir = { -0.82, 0.26, -0.5 }, palm = { -0.55, -0.15, 0.82 }, curl = { 0.05, 0.0, 0.7, 0.85, 0.95 },
+	depth = 0.72 }
 
 -- Where a skill's cast throws the hand, from its own shape
 local function thrust(shape, x, y, d)
@@ -106,47 +112,56 @@ local function turning(a, b)
 	return x, y, z, w
 end
 
+-- Turns an offset the way quaternion q does
+local function rotate(qx, qy, qz, qw, x, y, z)
+	local tx, ty, tz = cross(qx, qy, qz, x, y, z)
+	tx, ty, tz = 2 * tx, 2 * ty, 2 * tz
+	local cx, cy, cz = cross(qx, qy, qz, tx, ty, tz)
+	return x + qw * tx + cx, y + qw * ty + cy, z + qw * tz + cz
+end
+
 local function sub(a, b)
 	return { a.x - b.x, a.y - b.y, a.z - b.z }
 end
 
-function Hand.create(view)
-	local found = RTX.Scene.FindScenesByName("ViewArm")
+-- Makes one side's arm on the camera, and measures its bones
+local function build(view, side)
+	local found = RTX.Scene.FindScenesByName(side.name)
 	local scene = found and found[1]
 	if not scene then
-		local made = RTX.Scene.CreateFromFile(SCENE)
+		local made = RTX.Scene.CreateFromFile(side.scene)
 		view.camera:getScene():addChild(made)
-		found = RTX.Scene.FindScenesByName("ViewArm")
+		found = RTX.Scene.FindScenesByName(side.name)
 		scene = found and found[1]
 	end
 	if not scene then
-		print("ERROR: the view arm could not be made")
+		print("ERROR: " .. side.name .. " could not be made")
 		return nil
 	end
 	local entity = scene.entity
 	local model = entity.animatedModel
 	model:setOverlay(true)
 	model:setCastShadows(false)
-	model:copyStaticLights(view.hero.model.animatedModel)
-	if not model:isolateBone("LeftForeArm") then
-		return nil
-	end
+	model:setPosed(true)
 
 	local function rest(name)
-		return model:getRestPosition("Left" .. name)
+		return model:getRestPosition(name)
 	end
-	local elbow, wrist = rest("ForeArm"), rest("Hand")
+	local wrist = rest("Hand")
 	local index, pinky = rest("HandIndex1"), rest("HandPinky1")
-	-- in the rest pose the arm hangs, the palm towards the body
-	local rig = { wrist = wrist, forward = sub(wrist, elbow), palm = { -1, 0, 0 } }
-	rig.basis = basis(rig.forward, rig.palm)
+	-- at rest the arm points up with the palm away
+	local rig = { wrist = wrist, basis = basis({ 0, 1, 0 }, { 0, 0, -1 }) }
 	local n = rig.basis[2]
 	rig.lateral = rig.basis[3] -- the wrist bends about this
+	-- from the wrist to the point of the forefinger's claw
+	local last = rest("HandIndex4")
+	local tip, past = sub(last, wrist), sub(last, index)
+	local fx, fy, fz = normal(past[1], past[2], past[3])
+	rig.tip = { tip[1] + fx * CLAW, tip[2] + fy * CLAW, tip[3] + fz * CLAW }
 	rig.fingers = {}
-	local middle = rest("HandMiddle1")
 	for i, name in ipairs(FINGERS) do
-		local base, mid = rest("Hand" .. name .. "1"), rest("Hand" .. name .. "3")
-		local d = sub(mid, base)
+		local base = rest("Hand" .. name .. "1")
+		local d = sub(rest("Hand" .. name .. "3"), base)
 		local towards = n
 		if i == 1 then
 			-- the thumb closes across the palm
@@ -155,23 +170,60 @@ function Hand.create(view)
 			towards = { ax + n[1], ay + n[2], az + n[3] }
 		end
 		local cx, cy, cz = normal(cross(d[1], d[2], d[3], towards[1], towards[2], towards[3]))
-		-- fanning: about the palm's normal, away from the middle finger
-		local side = (base.x - middle.x) * (index.x - pinky.x) + (base.y - middle.y) * (index.y - pinky.y)
-			+ (base.z - middle.z) * (index.z - pinky.z)
+		-- fanning: in the plane of the palm, away from the middle
 		local out = sub(index, pinky)
 		local sx, sy, sz = normal(cross(d[1], d[2], d[3], out[1], out[2], out[3]))
-		local amount = ({ 0.45, 0.16, 0.02, -0.12, -0.3 })[i]
-		rig.fingers[i] = { name = "LeftHand" .. name, curl = { cx, cy, cz }, fan = { sx, sy, sz }, amount = amount }
+		local amount = ({ 0.45, 0.2, 0.03, -0.14, -0.34 })[i]
+		rig.fingers[i] = { name = "Hand" .. name, curl = { cx, cy, cz }, fan = { sx, sy, sz }, amount = amount }
 	end
+	return { entity = entity, model = model, rig = rig }
+end
 
+-- Puts an arm on the camera: its wrist at px, py, pz, or with `aim` the point of its forefinger there
+local function place(arm, dir, palm, px, py, pz, aim)
+	local rig = arm.rig
+	local qx, qy, qz, qw = turning(rig.basis, basis(dir, palm))
+	local ox, oy, oz = rig.wrist.x, rig.wrist.y, rig.wrist.z
+	if aim then
+		ox, oy, oz = ox + rig.tip[1], oy + rig.tip[2], oz + rig.tip[3]
+	end
+	local rx, ry, rz = rotate(qx, qy, qz, qw, ox, oy, oz)
+	local transform = arm.entity.transform
+	transform:setPosition(RTX.Vector3.new(px - rx, py - ry, pz - rz))
+	transform.rotation = RTX.Quaternion.new(qx, qy, qz, qw)
+end
+
+local function shapeFingers(arm, curls, spread, stir)
+	local model, rig = arm.model, arm.rig
+	for i, finger in ipairs(rig.fingers) do
+		local curl = math.max(0, math.min(1, curls[i] + stir(i)))
+		local joints = i == 1 and THUMB_JOINTS or JOINTS
+		local fan = finger.fan
+		model:turnBone(finger.name .. "1", fan[1], fan[2], fan[3], spread * finger.amount * (1 - curl * 0.8))
+		for j = 1, 3 do
+			local axis = finger.curl
+			model:turnBone(finger.name .. j, axis[1], axis[2], axis[3], curl * joints[j])
+		end
+	end
+end
+
+function Hand.create(view)
+	local left = build(view, LEFT)
+	if not left then
+		return nil
+	end
 	local self = setmetatable({
-		view = view, entity = entity, model = model, rig = rig, value = {}, speed = {},
-		time = 0, kick = 0, kickSpeed = 0, grip = 0, glow = 0, shownFor = nil,
+		view = view, left = left, pointer = build(view, RIGHT), value = {}, speed = {},
+		time = 0, kick = 0, kickSpeed = 0, grip = 0, glow = 0,
+		point = { show = 0, tap = 0 },
 	}, Hand)
 	for i, v in ipairs(POSES.low) do
 		self.value[i], self.speed[i] = v, 0
 	end
-	model:setVisible(true)
+	left.model:setVisible(true)
+	if self.pointer then
+		self.pointer.model:setVisible(false)
+	end
 	return self
 end
 
@@ -271,6 +323,56 @@ function Hand:want(dt)
 	return POSES.idle, 6
 end
 
+-- The right hand beside the command list, the point of its claw on the highlighted entry
+function Hand:updatePointer(dt, halfUp, halfRight, rise)
+	local arm, point = self.pointer, self.point
+	if not arm then
+		return
+	end
+	local view = self.view
+	local spot = view.menuOpen and view.battle.phase == "command" and view.ui:menuSpot()
+	if spot then
+		if point.show <= 0 then
+			point.x, point.y, point.vx, point.vy = spot.x, spot.y, 0, 0
+		end
+		-- critically damped, from one entry to the next
+		local rate = 16
+		local decay = math.exp(-rate * dt)
+		for _, axis in ipairs({ { "x", "vx" }, { "y", "vy" } }) do
+			local from = point[axis[1]] - spot[axis[1]]
+			local along = (point[axis[2]] + rate * from) * dt
+			point[axis[2]] = (point[axis[2]] - rate * along) * decay
+			point[axis[1]] = spot[axis[1]] + (from + along) * decay
+		end
+		point.picked = true
+	elseif point.picked then
+		-- chosen: one tap at the entry, then away
+		point.picked, point.tap = false, 0.3
+	end
+	point.tap = math.max(0, point.tap - dt)
+	local stay = spot or point.tap > 0.08
+	point.show = math.max(0, math.min(1, point.show + (stay and dt / 0.28 or -dt / 0.22)))
+	arm.model:setVisible(point.show > 0)
+	if point.show <= 0 then
+		return
+	end
+	local out = 1 - point.show
+	out = out * out
+	local tap = point.tap > 0 and math.sin(math.pi * (1 - point.tap / 0.3)) or 0
+	local t = self.time
+	local d = POINT.depth
+	-- the claw stops just short of the entry; breathing and the tap move it along the way it points
+	local x = point.x + 0.016 + out * 0.3 - tap * 0.022 + math.sin(t * 1.3) * 0.0022
+	local y = point.y + 0.008 + out * 0.12 - rise * 0.006
+	local dir = { POINT.dir[1], POINT.dir[2] + rise * 0.02, POINT.dir[3] }
+	place(arm, dir, POINT.palm, (2 * x - 1) * halfRight * d, (1 - 2 * y) * halfUp * d, -d, true)
+	arm.model:clearTurns()
+	shapeFingers(arm, POINT.curl, 0.2, function(i)
+		return i == 2 and tap * 0.12 or math.sin(t * 1.5 + i * 2.1) * 0.03
+	end)
+	self.pointing = { x = x, y = y }
+end
+
 function Hand:update(dt)
 	local view = self.view
 	dt = math.min(dt, 0.05)
@@ -313,36 +415,18 @@ function Hand:update(dt)
 	if effect == "snuff" then
 		palm[1] = palm[1] + math.sin(t * 5) * 0.06
 	end
-	local rig = self.rig
-	local qx, qy, qz, qw = turning(rig.basis, basis(dir, palm))
-	local px, py, pz = (2 * x - 1) * halfRight * d, (1 - 2 * y) * halfUp * d, -d
-	-- the wrist goes where the pose says: rotate its rest place and take that off
-	local wx, wy, wz = rig.wrist.x * SCALE, rig.wrist.y * SCALE, rig.wrist.z * SCALE
-	local tx, ty, tz = cross(qx, qy, qz, wx, wy, wz)
-	tx, ty, tz = 2 * tx, 2 * ty, 2 * tz
-	local cx, cy, cz = cross(qx, qy, qz, tx, ty, tz)
-	local rx, ry, rz = wx + qw * tx + cx, wy + qw * ty + cy, wz + qw * tz + cz
-	local transform = self.entity.transform
-	transform:setPosition(RTX.Vector3.new(px - rx, py - ry, pz - rz))
-	transform.rotation = RTX.Quaternion.new(qx, qy, qz, qw)
+	local arm = self.left
+	place(arm, dir, palm, (2 * x - 1) * halfRight * d, (1 - 2 * y) * halfUp * d, -d)
 
-	local model = self.model
+	local model = arm.model
 	model:clearTurns()
-	local lateral = rig.lateral
-	model:turnBone("LeftHand", lateral[1], lateral[2], lateral[3], v[16] + rise * 0.04 - self.kick * 1.2)
-	for i, finger in ipairs(rig.fingers) do
-		-- never quite still: each finger stirs on its own, and a straining hand clutches
-		local stir = math.sin(t * (1.1 + i * 0.17) + i * 1.9) * 0.025 + rise * 0.045
-		local curl = math.max(0, math.min(1, v[9 + i] + stir + self.kick * 0.25))
-		local joints = i == 1 and THUMB_JOINTS or JOINTS
-		local fan = finger.fan
-		model:turnBone(finger.name .. "1", fan[1], fan[2], fan[3], v[15] * finger.amount * (1 - curl * 0.8))
-		for j = 1, 3 do
-			local axis = finger.curl
-			model:turnBone(finger.name .. j, axis[1], axis[2], axis[3], curl * joints[j])
-		end
-	end
-
+	local lateral = arm.rig.lateral
+	model:turnBone("Hand", lateral[1], lateral[2], lateral[3], v[16] + rise * 0.04 - self.kick * 1.2)
+	-- never quite still: each finger stirs on its own, and a straining hand clutches
+	shapeFingers(arm, { v[10], v[11], v[12], v[13], v[14] }, v[15], function(i)
+		return math.sin(t * (1.1 + i * 0.17) + i * 1.9) * 0.025 + rise * 0.045 + self.kick * 0.25
+	end)
+	self:updatePointer(dt, halfUp, halfRight, rise)
 	self:effects(dt, effect, strength, x, y, d, dir, halfUp)
 end
 
@@ -361,11 +445,11 @@ function Hand:aspect()
 	return self.ratio or 16 / 9
 end
 
--- The glow and motes over the hand, drawn by the HUD where the palm is on screen
+-- The glow, motes and sigil over the hand, drawn by the HUD where the palm and wrist are on screen
 function Hand:effects(dt, kind, strength, x, y, d, dir, halfUp)
 	-- the palm lies a little past the wrist, along the forearm
 	local length = math.sqrt(dir[1] * dir[1] + dir[2] * dir[2] + dir[3] * dir[3])
-	local reach = 0.09 / length
+	local reach = 0.07 / length
 	local palmD = d - dir[3] * reach
 	local up = dir[2] * reach / (2 * halfUp * palmD)
 	local right = dir[1] * reach / (2 * halfUp * self:aspect() * palmD)
@@ -394,16 +478,19 @@ function Hand:effects(dt, kind, strength, x, y, d, dir, halfUp)
 	local punch = self.punch
 	local strike = punch and punch.age >= 0.55 and punch.age < 1.1 and punch.age - 0.55 or nil
 	self.at = { x = x, y = y, d = d, palmX = px, palmY = py }
-	self.view.ui:handfx(kind, px, py, self.glow, self.time, flash or 0, stung or 0, strike)
+	self.view.ui:handfx(kind, px, py, self.glow, self.time, flash or 0, stung or 0, strike, x, y)
 end
 
 function Hand:probe()
 	return { kind = self.kind, grip = self.grip, punch = self.punch and self.punch.age,
-		at = self.at, value = self.value }
+		at = self.at, pointing = self.pointing }
 end
 
 function Hand:close()
-	self.model:setVisible(false)
+	self.left.model:setVisible(false)
+	if self.pointer then
+		self.pointer.model:setVisible(false)
+	end
 	self.view.ui:handfx(nil)
 end
 

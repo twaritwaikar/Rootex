@@ -12,8 +12,6 @@ private:
 	static inline Ptr<Shader> s_Shader;
 	static inline Microsoft::WRL::ComPtr<ID3D11SamplerState> s_Sampler;
 
-	BasicMaterialData m_MaterialData;
-
 	Ref<ImageResourceFile> m_DiffuseImageFile;
 	Ref<ImageResourceFile> m_NormalImageFile;
 	Ref<ImageResourceFile> m_SpecularImageFile;
@@ -22,6 +20,8 @@ private:
 protected:
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_PSCB;
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_VSCB;
+
+	BasicMaterialData m_MaterialData;
 
 	BasicMaterialResourceFile(const Type type, const FilePath& path);
 

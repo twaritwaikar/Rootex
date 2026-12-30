@@ -8,16 +8,29 @@
     "entity": {
         "components": {
             "TransformComponent": {
-                "position": { "x": 0.0, "y": 0.0, "z": 0.0 },
-                "rotation": { "x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0 },
-                "scale": { "x": 0.9, "y": 0.9, "z": 0.9 }
+                "position": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0
+                },
+                "rotation": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1
+                },
+                "scale": {
+                    "x": 1,
+                    "y": 1,
+                    "z": 1
+                }
             },
             "AnimatedModelComponent": {
-                "resFile": "game/assets/models/player/player.fbx",
+                "resFile": "game/stealth/models/view_arm_left.gltf",
                 "materialOverrides": {
-                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/stealth/materials/view_arm.anim.rmat"
+                    "rootex/assets/materials/default.anim.rmat": "game/stealth/materials/view_arm.anim.rmat"
                 },
-                "currentAnimationName": "Armature|idle",
+                "currentAnimationName": "idle",
                 "animationMode": 1,
                 "isPlayOnStart": true,
                 "speedMultiplier": 1.0,

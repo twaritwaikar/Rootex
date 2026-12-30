@@ -10,6 +10,7 @@ class AnimatedBasicMaterialResourceFile : public BasicMaterialResourceFile
 {
 private:
 	static inline Ptr<Shader> s_Shader;
+	static inline Ptr<Shader> s_InkShader;
 
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_BonesVSCB;
 
@@ -22,7 +23,7 @@ public:
 
 	void uploadAnimationBuffer(const PerModelAnimationVSCBData& animationBuffer);
 
-	const Shader* getShader() const override { return s_Shader.get(); };
+	const Shader* getShader() const override;
 
 	void bindShader() override;
 	void bindVSCB() override;

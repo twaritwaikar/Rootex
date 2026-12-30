@@ -1,20 +1,25 @@
 {
     "color": {
-        "r": 1.9,
-        "g": 1.75,
-        "b": 1.7,
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
         "a": 1.0
     },
-    "diffuse": "game/assets/models/player/textures/akai_diffuse.png",
-    "normal": "game/assets/models/player/textures/akai_normal.png",
-    "hasNormal": 1,
+    "diffuse": "game/stealth/models/view_arm.png",
     "isLit": 1,
-    "specIntensity": 0.3,
-    "specPower": 60.0,
+    "specIntensity": 0.0,
+    "specPower": 30.0,
+    "hasNormal": 0,
     "rim": {
         "r": 0.95,
-        "g": 0.82,
-        "b": 0.7,
-        "a": 0.4
+        "g": 0.62,
+        "b": 0.5,
+        "a": 0.35
+    },
+    "inkShadow": {
+        "r": 0.27,
+        "g": 0.07,
+        "b": 0.13,
+        "a": 1.0
     }
 }

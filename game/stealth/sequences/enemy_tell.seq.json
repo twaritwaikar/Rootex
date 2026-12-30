@@ -32,7 +32,7 @@
             "at": "impact",
             "offset": -0.3,
             "params": {
-                "name": "swing"
+                "name": "$swoosh"
             },
             "track": "audio",
             "type": "sfx"

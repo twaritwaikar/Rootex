@@ -744,7 +744,7 @@ void LuaInterpreter::registerTypes()
 		animatedModelComponent["setLookTarget"] = &AnimatedModelComponent::setLookTarget;
 		animatedModelComponent["clearLookTarget"] = &AnimatedModelComponent::clearLookTarget;
 		animatedModelComponent["reachFor"] = &AnimatedModelComponent::reachFor;
-		animatedModelComponent["isolateBone"] = &AnimatedModelComponent::isolateBone;
+		animatedModelComponent["setPosed"] = &AnimatedModelComponent::setPosed;
 		animatedModelComponent["turnBone"] = [](AnimatedModelComponent& self, const String& name, float x, float y, float z, float angle) { self.turnBone(name, Vector3(x, y, z), angle); };
 		animatedModelComponent["clearTurns"] = &AnimatedModelComponent::clearTurns;
 		animatedModelComponent["getRestPosition"] = [](AnimatedModelComponent& self, const String& name) -> sol::optional<Vector3> {

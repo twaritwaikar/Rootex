@@ -379,23 +379,6 @@ Ref<AnimationClip> AnimatedModelResourceFile::buildClip(float duration, const Cl
 	return clip;
 }
 
-void AnimatedModelResourceFile::collapseOutside(Vector<Matrix>& transforms, int root, const Vector3& point) const
-{
-	const Matrix collapsed = Matrix::CreateScale(0.0f) * Matrix::CreateTranslation(point);
-	for (auto& [name, bone] : m_BoneMapping)
-	{
-		int node = getNodeIndex(name);
-		while (node >= 0 && node != root)
-		{
-			node = m_ParentIndices[node];
-		}
-		if (node != root)
-		{
-			transforms[bone] = collapsed;
-		}
-	}
-}
-
 void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, const Vector<ozz::math::Float4x4>& models, RootExclusion rootExclusion, Vector<Matrix>* nodeTransforms) const
 {
 	ZoneScoped;

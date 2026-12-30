@@ -61,6 +61,8 @@ struct PerModelPSCBData
 	float wetness = 0.0f;
 	/// Rim light for characters, alpha is its strength
 	Color rimColor = Color(0.0f, 0.0f, 0.0f, 0.0f);
+	/// With alpha above 0, animated materials are drawn as inked card, shaded towards this colour
+	Color inkShadow = Color(0.0f, 0.0f, 0.0f, 0.0f);
 };
 
 struct PerFrameCustomPSCBData

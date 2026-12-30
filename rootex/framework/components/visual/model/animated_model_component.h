@@ -79,15 +79,15 @@ protected:
 	HashMap<String, String> m_ExtraAnimations;
 	String m_LastMissingName;
 
-	/// A rotation given to a bone of an isolated limb, see turnBone()
+	/// A rotation given to a bone of a model posed from code, see turnBone()
 	struct Turn
 	{
 		int m_Node;
 		Vector3 m_Axis;
 		float m_Angle;
 	};
-	/// Root of the only subtree which is drawn, or -1 for the whole model
-	int m_IsolatedNode = -1;
+	/// Posed bone by bone from code in place of the clips
+	bool m_IsPosed = false;
 	Vector<Turn> m_Turns;
 	bool m_IsOverlay = false;
 
@@ -131,7 +131,7 @@ protected:
 	float m_ReachLead = 0.0f;
 	float m_ReachRelease = 0.0f;
 
-	void updateLimbPose();
+	void updateTurnedPose();
 	const AnimationClip* findAnimation(const String& name);
 	bool warnIfMissing(const String& name);
 	/// Cross-fades from the pose on screen into whatever plays next
@@ -225,10 +225,10 @@ public:
 	/// Model space transform of a skeleton node (without the "mixamorig:" prefix) in the current pose
 	bool getBoneTransform(const String& name, Matrix& transform);
 
-	/// Draws only the bone `name` and its descendants, e.g. a first person forearm. The clips are ignored
-	/// from then on: the bones keep their rest pose apart from what turnBone() gives them.
-	bool isolateBone(const String& name);
-	/// Turns a bone of an isolated limb by `angle` radians about `axis`, given in model space of the rest
+	/// Poses the model from code, e.g. a first person arm: the clips are ignored, and the bones keep their
+	/// rest pose apart from what turnBone() gives them
+	void setPosed(bool enabled);
+	/// Turns a bone of a posed model by `angle` radians about `axis`, given in model space of the rest
 	/// pose. Turns of a bone add up in the order given and its descendants follow.
 	void turnBone(const String& name, const Vector3& axis, float angle);
 	void clearTurns() { m_Turns.clear(); }

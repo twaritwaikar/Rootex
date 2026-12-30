@@ -2,7 +2,6 @@
   "version": 1,
   "markers": {},
   "clips": [
-    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "hurt" } },
     { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "$sound" } },
     { "track": "vfx", "type": "fx", "at": 0, "params": { "role": "hero", "name": "impact", "height": 1.15 } },
     {

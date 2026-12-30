@@ -20,6 +20,15 @@ local DESCRIPTIONS = {
 }
 -- Skills thrown from where the player stands
 local RANGED = { umbral_fang = true, snuff = true, blood_thorn = true }
+-- What a skill's blow sounds like, and each beat of an enemy's attack whether it lands or not
+local BLASTS = { umbral_fang = "blast_shadow", blood_thorn = "blast_blood" }
+local IMPACTS = {
+	ward_slam = "stone_slam", ward_pulse = "ward_blast", ward_nova = "ward_blast", starfall = "starfall",
+	quick_pair = "magic_bolt", late_pair = "magic_bolt", rhythm = "magic_bolt", hex_volley = "magic_bolt",
+	mind_shards = "magic_bolt", lamp_lance = "beam_blast", diamond_ray = "beam_blast",
+}
+-- Enemies whose cry has another name than their id. Without a sound of that name they take hits in silence
+local CRIES = { waking_ward = "hurt_ward", caster = "hurt_caster" }
 
 local APART = 3.6 -- metres between the fighters
 local REACH = 1.15 -- how close a melee blow lands
@@ -219,7 +228,7 @@ local function pickArena(World, list, x, z, boss)
 		end
 	end
 	local fx, fz = FACES[spot.face][1], FACES[spot.face][2]
-	return { cx = spot.x, cz = spot.z, fx = fx, fz = fz, side = spot.side, yaw = World.yawTo(fx, fz), room = spot.room }
+	return { cx = spot.x, cz = spot.z, fx = fx, fz = fz, yaw = World.yawTo(fx, fz), room = spot.room }
 end
 
 -- Setup ---------------------------------------------------------------------
@@ -243,7 +252,6 @@ function View.create(opts)
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
 		(opts.player.z + opts.foe.z) / 2, opts.boss)
 	self.arena = arena
-	self.side = arena.side
 	self.fx_, self.fz_ = arena.fx, arena.fz
 	local half = APART / 2
 	self.hero = fighter(opts.player, arena.cx - arena.fx * half, arena.cz - arena.fz * half, arena.yaw)
@@ -256,7 +264,7 @@ function View.create(opts)
 	end
 
 	-- A warm key light from the camera's side
-	local rx, rz = -arena.fz * arena.side, arena.fx * arena.side
+	local rx, rz = -arena.fz, arena.fx
 	self.light.transform:setPosition(vec(arena.cx + rx * 2.2, 2.9, arena.cz + rz * 2.2))
 	self.light.pointLight:setDiffuseIntensity(5.5)
 
@@ -281,7 +289,7 @@ end
 function View:framing(name)
 	local pos, look = self:shotFraming(name)
 	local arena = self.arena
-	local rx, rz = -self.fz_ * arena.side, self.fx_ * arena.side
+	local rx, rz = -self.fz_, self.fx_
 	local over = (pos[1] - arena.cx) * rx + (pos[3] - arena.cz) * rz - (arena.room - 0.3)
 	if over > 0 then
 		pos[1], pos[3] = pos[1] - rx * over, pos[3] - rz * over
@@ -629,7 +637,10 @@ function Handlers.action(self, e)
 		end)
 	else
 		if e.finisher then
-			self.sfx:play("eclipse")
+			-- the blast lands with the blow (it peaks about half a second in)
+			self:after(lead - 0.45, function()
+				self.sfx:play("eclipse")
+			end)
 			self:effect("eclipse", foe, 1.6, { impactAt = lead })
 			self:effect("aura", hero, 0.2, { color = { 1.0, 0.15, 0.2 } })
 			self:after(lead - 0.8, function()
@@ -676,7 +687,14 @@ function Handlers.tell(self, e)
 		early = e.dodge.early, late = e.dodge.late }
 	local foe = self.foe
 	self:reach(foe, lead)
-	if self:beat("enemy_tell", { impact = lead, windEnd = math.max(lead - 0.12, 0.05),
+	local impact = IMPACTS[self.enemyAction.attack]
+	if impact then
+		self:after(lead, function()
+			self.sfx:play(impact)
+		end)
+	end
+	local swoosh = (self.enemyAction.heavy and not impact) and "enemy_heavy" or "swing"
+	if self:beat("enemy_tell", { impact = lead, swoosh = swoosh, windEnd = math.max(lead - 0.12, 0.05),
 		clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack" }) then
 		return
 	end
@@ -687,7 +705,7 @@ function Handlers.tell(self, e)
 	end)
 	local ox, oz = self:reachOffset(foe)
 	self:after(lead - 0.3, function()
-		self.sfx:play("swing")
+		self.sfx:play(swoosh)
 		local clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack"
 		if Anim.has(clip) then
 			Anim.once(foe.model, clip, 0.08, Anim.duration(foe.model, clip) * 0.45 / 0.3)
@@ -730,7 +748,7 @@ function Handlers.press(self, e)
 		if self:beat("press_attack", { good = e.result == "good" }) then
 			return
 		end
-		self.sfx:play(e.result == "good" and "perfect" or "ui_back")
+		self.sfx:play(e.result == "good" and "perfect" or "missed")
 	elseif e.kind == "dodge" then
 		-- the hop shows the press itself, good or not
 		self.dodgeSide = -(self.dodgeSide or 1)
@@ -813,11 +831,11 @@ function Handlers.damage(self, e)
 		end
 		local hero = self.hero
 		local heavy = e.amount >= 30
+		self.sfx:hurt("hurt", e.amount, e.maxHp)
 		if self:beat("damage_player", { heavy = heavy, sound = heavy and "hit_heavy" or "hit_light",
 			knock = 0.35 + e.amount * 0.006, amount = e.amount }) then
 			return
 		end
-		self.sfx:play("hurt")
 		self.sfx:play(heavy and "hit_heavy" or "hit_light")
 		self:effect("impact", hero, 1.15)
 		self:recoil(hero, 0.35 + e.amount * 0.006, heavy)
@@ -829,12 +847,19 @@ function Handlers.damage(self, e)
 	local finisher = action and action.finisher and self.battle.action
 	local big = e.weak or e.perfect or e.broken or finisher
 	local kind = finisher and "crit" or (e.perfect and "perfect" or (e.weak and "weak") or (e.broken and "break"))
+	local blast = action and BLASTS[action.action]
+	local sound = big and "crit" or blast or (e.amount >= 30 and "hit_heavy" or "hit_light")
+	if blast and big then
+		self.sfx:play(blast)
+	end
+	local id = self.battle.enemies[e.target].id
+	self.sfx:hurt(CRIES[id] or ("hurt_" .. id), e.amount, e.maxHp)
 	if self:beat("damage_enemy", { big = big and true or false,
-		sound = big and "crit" or (e.amount >= 30 and "hit_heavy" or "hit_light"),
+		sound = sound,
 		hitfx = big and "crit_burst" or "impact", knock = big and 0.6 or 0.3, amount = e.amount, kind = kind or false }) then
 		return
 	end
-	self.sfx:play(big and "crit" or (e.amount >= 30 and "hit_heavy" or "hit_light"))
+	self.sfx:play(sound)
 	self:effect(big and "crit_burst" or "impact", foe, 1.15)
 	self:effect("slash", foe, 1.2, { dir = { x = self.fx_, y = 0, z = self.fz_ } })
 	self:recoil(foe, big and 0.6 or 0.3, big)
@@ -913,6 +938,7 @@ function Handlers.defeat(self)
 	if self:beat("defeat", {}) then
 		return
 	end
+	self.sfx:play("body_fall")
 	self.sfx:play("sleep")
 	self:knockDown(self.foe)
 	self:effect("sleep_z", self.foe, 0.9, { follow = function() return self:chest(self.foe, 0.7) end })
@@ -1014,6 +1040,8 @@ function View:input(input)
 	local battle = self.battle
 	if battle.phase == "command" and self.menuOpen then
 		local options = battle:options()
+		-- the list shrinks when Eclipse goes
+		self.selected = math.min(self.selected, #options)
 		local move = (input("RaidBack") or input("RaidDown")) and 1 or ((input("RaidForward") or input("RaidUp")) and -1 or 0)
 		if move ~= 0 then
 			self.selected = (self.selected - 1 + move) % #options + 1
@@ -1054,7 +1082,7 @@ function View:input(input)
 end
 
 local CONTROLS = {
-	command = "W / S choose  -  ENTER or SPACE confirm  -  1-6 quick pick",
+	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
 	player = "SPACE as the shard lands in its slot: PERFECT hit",
 	enemy = "Q or SPACE dodge  -  E parry (tighter; parry every hit to COUNTER)",
 	won = "ENTER continue",
@@ -1079,6 +1107,7 @@ function View:updateHud()
 			items[i] = { label = option.name, cost = option.cost, enabled = option.enabled,
 				desc = option.reason or DESCRIPTIONS[option.id] }
 		end
+		self.selected = math.min(self.selected, #items)
 		ui:menu(items, self.selected)
 	end
 
@@ -1168,9 +1197,23 @@ function View:update(dt, input)
 		scale = self.slow
 	end
 	local step = dt * scale
+	-- Between turns the rules wait for an enemy's line to be read; the stage plays on. Confirm
+	-- shows the rest of the line, and a second press goes on.
+	local rules = step
+	if not self.previewing and not self.ending and self.reading and self.reading() > 0
+		and (battle.phase == "intro" or battle.phase == "busy") then
+		rules = 0
+		if input("RaidConfirm") or input("RaidSpace") then
+			if self.ui:typing() then
+				self.ui:finishTyping()
+			else
+				self.skipReading()
+			end
+		end
+	end
 	self.stage = self.stage + step
 	self.fx:update(step)
-	for _, event in ipairs(self.previewing and {} or battle:update(step)) do
+	for _, event in ipairs(self.previewing and {} or battle:update(rules)) do
 		self:handle(event)
 	end
 	self:runTimers()
@@ -1203,7 +1246,8 @@ function View:update(dt, input)
 	if self.ending and not self.previewing then
 		self.endAge = self.endAge + dt
 		local wait = self.ending == "won" and 4.5 or 3.5
-		if self.endAge > wait or (self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))) then
+		-- and the last words are heard out
+		if (self.endAge > wait and not (self.reading and self.reading() > 0)) or (self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))) then
 			self.result = self.ending
 		end
 	end
