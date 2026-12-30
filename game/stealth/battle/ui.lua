@@ -185,19 +185,17 @@ end
 function Ui:prewarm()
 	self:show(true)
 	self.document.style.opacity = "0.01"
-	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, ap = 1, maxAp = 1, isPlayer = true },
+	-- half the points held, so that the ring draws both its shapes, and a Broken enemy for its badge
+	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, ap = 1, maxAp = 2, isPlayer = true },
 		{ id = 1, name = "Foe", hp = 1, maxHp = 1, brk = 1, maxBrk = 1, isPlayer = false } })
 	self:menu({ { label = "Strike", cost = 1, enabled = true, desc = "Steel" } }, 1)
 	self:timing("attack", 0.5, 0.4, 0.6)
 	self:damage(1, 0.5, 0.5, "weak")
 	self:turn("Your turn")
 	self:splash("Ambush", "ambush")
-	self:result("victory")
-	-- result() closes the menu and banners; they are wanted on screen too
-	self:menu({ { label = "Strike", cost = 1, enabled = true, desc = "Steel" } }, 1)
-	self:timing("attack", 0.5, 0.4, 0.6)
 	self.turnData, self.splashData = { age = 0.5 }, { age = 0.3, style = { seconds = 9, big = true }, length = 6 }
-	self.warming = 3
+	-- the cards first: the result screen, which comes last, hides them
+	self.warming = 6
 end
 
 function Ui:endPrewarm()
@@ -696,6 +694,10 @@ end
 
 -- Banners ------------------------------------------------------------------
 
+-- #s1..#s3 are set this much smaller in ui/build.py than they look: at their full size the glyphs
+-- took a long stall to rasterise, and the group is drawn at half its design size or less anyway
+local SPLASH_TEXT = 2
+
 local SPLASH = {
 	ambush = { band = P.rose, seconds = 1.5, big = true },
 	spotted = { band = P.rose, seconds = 1.5, big = true },
@@ -768,7 +770,7 @@ function Ui:updateSplash(dt)
 	for i = 1, 3 do
 		local jitter = i < 3 and glitch == 1 and noise(tick + i * 11) * 26 or 0
 		self:style("s" .. i, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f) skewX(-10deg)",
-			offsets[i][1] * glitch + jitter + 1800 * leave * leave, offsets[i][2] * glitch, size))
+			offsets[i][1] * glitch + jitter + 1800 * leave * leave, offsets[i][2] * glitch, size * SPLASH_TEXT))
 	end
 	self:style("sband1", "transform", string.format("translateX(%.0fpx) scaleY(%.3f)", -2200 * (1 - enter) + 2200 * leave, 1 - leave * 0.6))
 	self:style("sband2", "transform", string.format("translateX(%.0fpx) scaleY(%.3f)", 2200 * (1 - enter) - 2200 * leave, 1 - leave * 0.6))
@@ -945,7 +947,10 @@ function Ui:update(dt)
 			self:endPrewarm()
 			return
 		end
-		self.wipe, self.smooth, self.flash = nil, nil, 0
+		self.wipe, self.smooth, self.flash, self.hurt = nil, nil, 0, 1
+		if self.warming == 2 then
+			self:result("victory")
+		end
 	end
 	self:layout()
 	self:updateCombatants(dt)

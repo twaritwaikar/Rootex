@@ -80,14 +80,14 @@
         #turnmain { left: 60px; top: 14px; font-size: 90px; color: #ece6da; }
         #turnsub { left: 66px; top: 96px; font-size: 24px; color: #ece6da; font-effect: outline(2px #030304); }
         .layer { left: 0px; width: 1600px; text-align: center; }
-        #s1, #s2, #s3 { top: 330px; font-size: 251px; }
+        #s1, #s2, #s3 { top: 405px; font-size: 125px; }
         #s1 { color: #645a5c; }
         #s2 { color: #ff4d6d; }
-        #s3 { color: #ece6da; font-effect: outline(8px #030304); }
+        #s3 { color: #ece6da; font-effect: outline(4px #030304); }
         #r1, #r2, #r3 { top: 250px; font-size: 304px; }
         #r1 { color: #645a5c; }
         #r2 { color: #ff4d6d; }
-        #r3 { color: #ece6da; font-effect: outline(9px #030304); }
+        #r3 { color: #ece6da; font-effect: shadow(8px 8px #030304); }
         #rmotif.caught { decorator: image(img/motif_bars.png); }
         #rsubbox { left: 330px; top: 566px; width: 940px; height: 74px; }
         #rsubbg { left: 0px; top: 0px; width: 940px; height: 74px; }
