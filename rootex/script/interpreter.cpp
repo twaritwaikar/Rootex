@@ -712,7 +712,20 @@ void LuaInterpreter::registerTypes()
 
 		animatedModelComponent["transition"] = &AnimatedModelComponent::transition;
 		animatedModelComponent["playOnce"] = &AnimatedModelComponent::playOnce;
-		animatedModelComponent["transitionSynced"] = &AnimatedModelComponent::transitionSynced;
+		animatedModelComponent["blend"] = [](AnimatedModelComponent& self, const sol::table& names, const sol::table& weights, float transitionTime, float cadence) {
+			Vector<String> clips;
+			Vector<float> amounts;
+			for (size_t i = 1; i <= names.size(); i++)
+			{
+				clips.push_back(names.get<String>(i));
+				amounts.push_back(weights.get_or(i, 0.0f));
+			}
+			self.blend(clips, amounts, transitionTime, cadence);
+		};
+		animatedModelComponent["setOrientationWarp"] = &AnimatedModelComponent::setOrientationWarp;
+		animatedModelComponent["setStrideScale"] = &AnimatedModelComponent::setStrideScale;
+		animatedModelComponent["getStride"] = &AnimatedModelComponent::getStride;
+		animatedModelComponent["getStepCount"] = &AnimatedModelComponent::getStepCount;
 		// World position of a skeleton node, or nil
 		animatedModelComponent["getBonePosition"] = [](AnimatedModelComponent& self, const String& name) -> sol::optional<Vector3> {
 			Matrix bone;

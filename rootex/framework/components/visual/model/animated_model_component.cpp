@@ -6,6 +6,12 @@
 #include "framework/systems/render_system.h"
 #include "scene_loader.h"
 
+#include "ozz/animation/runtime/blending_job.h"
+#include "ozz/animation/runtime/ik_aim_job.h"
+#include "ozz/animation/runtime/ik_two_bone_job.h"
+#include "ozz/animation/runtime/local_to_model_job.h"
+#include "ozz/base/maths/simd_quaternion.h"
+
 DEFINE_COMPONENT(AnimatedModelComponent);
 
 bool AnimatedModelComponent::s_IsIKEnabled = true;
@@ -14,21 +20,6 @@ static float SmoothStep(float x)
 {
 	x = std::clamp(x, 0.0f, 1.0f);
 	return x * x * (3.0f - 2.0f * x);
-}
-
-/// Rotation which takes the direction of `from` to that of `to`
-static Matrix RotationBetween(Vector3 from, Vector3 to)
-{
-	from.Normalize();
-	to.Normalize();
-	Vector3 axis = from.Cross(to);
-	const float sine = axis.Length();
-	if (sine < 1e-5f)
-	{
-		return Matrix::Identity;
-	}
-	axis /= sine;
-	return Matrix::CreateFromAxisAngle(axis, std::atan2(sine, from.Dot(to)));
 }
 
 AnimatedModelComponent::AnimatedModelComponent(Entity& owner, const JSON::json& data)
@@ -44,6 +35,8 @@ AnimatedModelComponent::AnimatedModelComponent(Entity& owner, const JSON::json& 
 {
 	assignOverrides(ResourceLoader::CreateAnimatedModelResourceFile(data.value("resFile", "rootex/assets/animation.dae")), data.value("materialOverrides", HashMap<String, String>()));
 	m_FinalTransforms.resize(m_AnimatedModelResourceFile->getBoneCount());
+	const ozz::animation::Skeleton* skeleton = m_AnimatedModelResourceFile->getSkeleton();
+	m_Context = std::make_shared<ozz::animation::SamplingJob::Context>(skeleton ? skeleton->num_joints() : 0);
 }
 
 bool AnimatedModelComponent::setupData()
@@ -113,20 +106,20 @@ void AnimatedModelComponent::renderDepth(float viewDistance)
 	}
 }
 
-const SkeletalAnimation* AnimatedModelComponent::findAnimation(const String& name)
+const AnimationClip* AnimatedModelComponent::findAnimation(const String& name)
 {
 	auto extra = m_ExtraAnimations.find(name);
 	if (extra != m_ExtraAnimations.end())
 	{
-		if (const SkeletalAnimation* clip = m_AnimatedModelResourceFile->getClip(extra->second))
+		if (const AnimationClip* clip = m_AnimatedModelResourceFile->getClip(extra->second))
 		{
 			return clip;
 		}
 	}
 
-	HashMap<String, SkeletalAnimation>& animations = m_AnimatedModelResourceFile->getAnimations();
+	auto& animations = m_AnimatedModelResourceFile->getAnimations();
 	auto embedded = animations.find(name);
-	return embedded != animations.end() ? &embedded->second : nullptr;
+	return embedded != animations.end() ? embedded->second.get() : nullptr;
 }
 
 bool AnimatedModelComponent::warnIfMissing(const String& name)
@@ -163,7 +156,7 @@ bool AnimatedModelComponent::checkCurrentAnimationExists()
 	{
 		return true;
 	}
-	const HashMap<String, SkeletalAnimation>& animations = m_AnimatedModelResourceFile->getAnimations();
+	const auto& animations = m_AnimatedModelResourceFile->getAnimations();
 	if (animations.empty())
 	{
 		return false;
@@ -181,15 +174,10 @@ void AnimatedModelComponent::update(float deltaMilliseconds)
 
 	float elapsedSeconds = deltaMilliseconds * MS_TO_S;
 
-	switch (m_IsPlayingOnce ? AnimationMode::None : m_AnimationMode)
+	switch (m_IsPlayingOnce || !m_Layers.empty() ? AnimationMode::None : m_AnimationMode)
 	{
 	case AnimationMode::None:
-		break;
 	case AnimationMode::Looping:
-		if (m_CurrentTimePosition > getEndTime())
-		{
-			m_CurrentTimePosition = 0.0f;
-		}
 		break;
 	case AnimationMode::Alternating:
 		if (m_CurrentTimePosition < getStartTime() || getEndTime() < m_CurrentTimePosition)
@@ -201,97 +189,151 @@ void AnimatedModelComponent::update(float deltaMilliseconds)
 		break;
 	}
 	m_CurrentTimePosition += deltaMilliseconds * m_SpeedMultiplier * MS_TO_S;
-	m_RemainingTransitionTime = std::max(m_RemainingTransitionTime - elapsedSeconds, 0.0f);
-	m_ReachTime += elapsedSeconds;
+	if (m_Layers.empty() && !m_IsPlayingOnce && m_AnimationMode == AnimationMode::Looping && getEndTime() > 0.0f)
+	{
+		m_CurrentTimePosition -= std::floor(m_CurrentTimePosition / getEndTime()) * getEndTime();
+	}
 
-	if (isTransitioning() && !m_FromAnimationName.empty() && m_IsFromSynced && getEndTime() > 0.0f)
+	const float ease = 1.0f - std::exp(-10.0f * elapsedSeconds);
+	for (Layer& layer : m_Layers)
 	{
-		const float phase = m_CurrentTimePosition / getEndTime();
-		m_FromTimePosition = (phase - std::floor(phase)) * getAnimationDuration(m_FromAnimationName);
+		layer.m_Weight += (layer.m_TargetWeight - layer.m_Weight) * ease;
 	}
-	else if (isTransitioning() && !m_FromAnimationName.empty())
+	if (!m_Layers.empty())
 	{
-		m_FromTimePosition += deltaMilliseconds * m_FromSpeed * MS_TO_S;
-		const float fromEnd = getAnimationDuration(m_FromAnimationName);
-		if (m_IsFromLooping && fromEnd > 0.0f)
-		{
-			m_FromTimePosition = std::fmod(m_FromTimePosition, fromEnd);
-			if (m_FromTimePosition < 0.0f)
-			{
-				m_FromTimePosition += fromEnd;
-			}
-		}
-		else
-		{
-			m_FromTimePosition = std::clamp(m_FromTimePosition, 0.0f, fromEnd);
-		}
+		m_Phase += m_Cadence * elapsedSeconds;
+		m_Phase -= std::floor(m_Phase);
+		m_CurrentTimePosition = m_Phase * getEndTime();
 	}
+	if (!m_IsInertiaPending)
+	{
+		m_InertiaTime += elapsedSeconds;
+	}
+	m_ReachTime += elapsedSeconds;
 
 	updatePose(elapsedSeconds);
 }
 
-void AnimatedModelComponent::removeRootMotion(Vector<BonePose>& pose, const SkeletalAnimation& clip, float time) const
+void AnimatedModelComponent::sampleClip(const AnimationClip& clip, float ratio, bool isLooping, ozz::animation::SamplingJob::Context& context, Vector<ozz::math::SoaTransform>& pose) const
 {
+	const ozz::animation::Skeleton& skeleton = *m_AnimatedModelResourceFile->getSkeleton();
+	pose.resize(skeleton.num_soa_joints());
+
+	ozz::animation::SamplingJob sampling;
+	sampling.animation = clip.m_Animation.get();
+	sampling.context = &context;
+	sampling.ratio = std::clamp(ratio, 0.0f, 1.0f);
+	sampling.output = ozz::make_span(pose);
+	sampling.Run();
+
 	const int hips = m_AnimatedModelResourceFile->getNodeIndex("Hips");
-	const float duration = clip.getEndTime();
-	if (hips < 0 || hips >= (int)pose.size() || duration <= 0.0f)
+	if (isLooping && hips >= 0)
+	{
+		// Only the steady travel over a cycle is taken out, so that the sway and bounce stay
+		ozz::math::Transform transform = GetJoint(pose, hips);
+		const Vector3 travel = clip.m_Travel * sampling.ratio;
+		transform.translation = transform.translation - ozz::math::Float3(travel.x, travel.y, travel.z);
+		SetJoint(pose, hips, transform);
+	}
+}
+
+void AnimatedModelComponent::samplePlaying(Vector<ozz::math::SoaTransform>& pose)
+{
+	const ozz::animation::Skeleton& skeleton = *m_AnimatedModelResourceFile->getSkeleton();
+	if (m_Layers.empty())
+	{
+		const AnimationClip& clip = *findAnimation(m_CurrentAnimationName);
+		const bool isLooping = !m_IsPlayingOnce && m_AnimationMode == AnimationMode::Looping;
+		sampleClip(clip, m_CurrentTimePosition / clip.m_Duration, isLooping, *m_Context, pose);
+		return;
+	}
+
+	Vector<ozz::animation::BlendingJob::Layer> layers;
+	for (Layer& layer : m_Layers)
+	{
+		const AnimationClip* clip = findAnimation(layer.m_Name);
+		if (!clip || layer.m_Weight < 0.001f)
+		{
+			continue;
+		}
+		const float ratio = m_Phase + clip->m_PhaseOffset;
+		sampleClip(*clip, ratio - std::floor(ratio), true, *layer.m_Context, layer.m_Pose);
+		ozz::animation::BlendingJob::Layer blended;
+		blended.weight = layer.m_Weight;
+		blended.transform = ozz::make_span(layer.m_Pose);
+		layers.push_back(blended);
+	}
+
+	pose.resize(skeleton.num_soa_joints());
+	ozz::animation::BlendingJob blending;
+	blending.layers = ozz::make_span(layers);
+	blending.rest_pose = skeleton.joint_rest_poses();
+	blending.output = ozz::make_span(pose);
+	blending.Run();
+}
+
+void AnimatedModelComponent::inertialize(Vector<ozz::math::SoaTransform>& pose)
+{
+	const int joints = m_AnimatedModelResourceFile->getSkeleton()->num_joints();
+	if (m_IsInertiaPending)
+	{
+		m_IsInertiaPending = false;
+		m_InertiaTime = 0.0f;
+		m_OffsetRotations.resize(joints);
+		m_OffsetTranslations.resize(joints);
+		for (int i = 0; i < joints; i++)
+		{
+			const ozz::math::Transform from = GetJoint(m_Pose, i);
+			const ozz::math::Transform to = GetJoint(pose, i);
+			const Quaternion fromRotation(from.rotation.x, from.rotation.y, from.rotation.z, from.rotation.w);
+			Quaternion toInverse(-to.rotation.x, -to.rotation.y, -to.rotation.z, to.rotation.w);
+			m_OffsetRotations[i] = DirectX::XMQuaternionMultiply(toInverse, fromRotation);
+			m_OffsetTranslations[i] = Vector3(from.translation.x - to.translation.x, from.translation.y - to.translation.y, from.translation.z - to.translation.z);
+		}
+	}
+	if (m_InertiaTime >= m_InertiaDuration || (int)m_OffsetRotations.size() != joints)
 	{
 		return;
 	}
-	BonePose first = pose[hips];
-	BonePose last = pose[hips];
-	clip.sample("Hips", 0.0f, first);
-	clip.sample("Hips", duration, last);
 
-	// Model space transform of the hips' parent, to tell which way is up
-	Matrix parent = Matrix::Identity;
-	for (int node = m_AnimatedModelResourceFile->getParentIndex(hips); node >= 0; node = m_AnimatedModelResourceFile->getParentIndex(node))
+	// A critically damped spring from the offset to nothing, about 5% of it left at the end
+	const float decay = 4.74f * m_InertiaTime / m_InertiaDuration;
+	const float left = (1.0f + decay) * std::exp(-decay);
+	for (int i = 0; i < joints; i++)
 	{
-		parent = parent * Matrix(DirectX::XMMatrixAffineTransformation(pose[node].m_Scaling, Vector4::Zero, pose[node].m_Rotation, pose[node].m_Translation));
+		ozz::math::Transform transform = GetJoint(pose, i);
+		const Quaternion rotation(transform.rotation.x, transform.rotation.y, transform.rotation.z, transform.rotation.w);
+		const Quaternion offset = Quaternion::Slerp(Quaternion::Identity, m_OffsetRotations[i], left);
+		const Quaternion result = DirectX::XMQuaternionMultiply(rotation, offset);
+		transform.rotation = ozz::math::Quaternion(result.x, result.y, result.z, result.w);
+		const Vector3 translation = m_OffsetTranslations[i] * left;
+		transform.translation = transform.translation + ozz::math::Float3(translation.x, translation.y, translation.z);
+		SetJoint(pose, i, transform);
 	}
-	// Only the steady travel over a cycle is taken out, so that the sway and bounce stay
-	Vector3 travel = Vector3::TransformNormal(last.m_Translation - first.m_Translation, parent);
-	travel.y = 0.0f;
-	pose[hips].m_Translation -= Vector3::TransformNormal(travel, parent.Invert()) * std::clamp(time / duration, 0.0f, 1.0f);
 }
 
 void AnimatedModelComponent::updatePose(float elapsedSeconds)
 {
-	const SkeletalAnimation& current = *findAnimation(m_CurrentAnimationName);
-	m_AnimatedModelResourceFile->getPose(m_Pose, current, m_CurrentTimePosition);
-	if (m_AnimationMode == AnimationMode::Looping && !m_IsPlayingOnce)
+	if (!m_AnimatedModelResourceFile->getSkeleton())
 	{
-		removeRootMotion(m_Pose, current, m_CurrentTimePosition);
+		return;
 	}
 
-	const SkeletalAnimation* from = isTransitioning() && !m_FromAnimationName.empty() ? findAnimation(m_FromAnimationName) : nullptr;
-	if (from)
-	{
-		m_AnimatedModelResourceFile->getPose(m_FromPose, *from, m_FromTimePosition);
-		if (m_IsFromLooping)
-		{
-			removeRootMotion(m_FromPose, *from, m_FromTimePosition);
-		}
-	}
+	Vector<ozz::math::SoaTransform> pose;
+	samplePlaying(pose);
+	inertialize(pose);
+	m_Pose = pose;
 
-	if (isTransitioning() && m_FromPose.size() == m_Pose.size())
-	{
-		float weight = 1.0f - m_RemainingTransitionTime / m_TransitionTime;
-		weight = weight * weight * (3.0f - 2.0f * weight);
-		for (size_t i = 0; i < m_Pose.size(); i++)
-		{
-			m_Pose[i].m_Scaling = Vector3::Lerp(m_FromPose[i].m_Scaling, m_Pose[i].m_Scaling, weight);
-			m_Pose[i].m_Rotation = Quaternion::Slerp(m_FromPose[i].m_Rotation, m_Pose[i].m_Rotation, weight);
-			m_Pose[i].m_Translation = Vector3::Lerp(m_FromPose[i].m_Translation, m_Pose[i].m_Translation, weight);
-		}
-	}
-
-	// Adjusted on a copy, so that a fade which starts from this pose doesn't adjust it twice
+	// Adjusted on a copy, so that a transition which starts from this pose doesn't adjust it twice
 	m_ProceduralPose = m_Pose;
+	updateContacts();
+	m_StrideScale += (m_TargetStrideScale - m_StrideScale) * (1.0f - std::exp(-10.0f * elapsedSeconds));
+	applyOrientationWarp(elapsedSeconds);
 	applyProcedural(elapsedSeconds);
 	m_AnimatedModelResourceFile->copyPoseToDuplicates(m_ProceduralPose);
+	updateModels();
 
-	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_ProceduralPose, m_RootExclusion, &m_NodeTransforms);
+	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_Models, m_RootExclusion, &m_NodeTransforms);
 }
 
 bool AnimatedModelComponent::IsIKEnabled()
@@ -325,88 +367,219 @@ bool AnimatedModelComponent::isProcedural() const
 {
 	const bool isReaching = m_ReachTime < m_ReachLead + m_ReachRelease;
 	const bool isLooking = m_HasLookTarget || std::abs(m_LookYaw) > 0.001f || std::abs(m_LookPitch) > 0.001f;
-	return IsIKEnabled() && (m_IsFootIK || isLooking || isReaching);
+	const bool isWarping = std::abs(m_Warp - m_TargetWarp) > 0.001f;
+	return isWarping || (IsIKEnabled() && (m_IsFootIK || isLooking || isReaching));
 }
 
-Matrix AnimatedModelComponent::getNodeWorld(int node, const Matrix& world) const
+void AnimatedModelComponent::updateModels(int from)
 {
-	Matrix transform = Matrix::Identity;
-	for (; node >= 0; node = m_AnimatedModelResourceFile->getParentIndex(node))
+	const ozz::animation::Skeleton& skeleton = *m_AnimatedModelResourceFile->getSkeleton();
+	m_Models.resize(skeleton.num_joints());
+
+	ozz::animation::LocalToModelJob job;
+	job.skeleton = &skeleton;
+	job.input = ozz::make_span(m_ProceduralPose);
+	job.output = ozz::make_span(m_Models);
+	if (from >= 0)
 	{
-		const BonePose& pose = m_ProceduralPose[node];
-		transform = transform * Matrix(DirectX::XMMatrixAffineTransformation(pose.m_Scaling, Vector4::Zero, pose.m_Rotation, pose.m_Translation));
+		job.from = from;
 	}
-	return transform * world;
+	job.Run();
 }
 
-/// The rotation and possible mirroring of a transform, without its scale and translation
-static Matrix OrientationOf(const Matrix& transform)
+Vector3 AnimatedModelComponent::getJointPosition(int joint) const
 {
-	Vector3 x(transform._11, transform._12, transform._13);
-	Vector3 y(transform._21, transform._22, transform._23);
-	Vector3 z(transform._31, transform._32, transform._33);
-	x.Normalize();
-	y.Normalize();
-	z.Normalize();
-	return Matrix(x, y, z);
+	float position[4];
+	ozz::math::StorePtrU(m_Models[joint].cols[3], position);
+	return Vector3(position[0], position[1], position[2]);
 }
 
-void AnimatedModelComponent::rotateNode(int node, const Matrix& rotation, const Matrix& world)
+void AnimatedModelComponent::correctJoint(int joint, const ozz::math::SimdQuaternion& correction)
 {
-	const int parent = m_AnimatedModelResourceFile->getParentIndex(node);
-	const Matrix parentOrientation = OrientationOf(parent >= 0 ? getNodeWorld(parent, world) : world);
-	const Matrix local = Matrix::CreateFromQuaternion(m_ProceduralPose[node].m_Rotation)
-	    * parentOrientation * rotation * parentOrientation.Transpose();
-	m_ProceduralPose[node].m_Rotation = Quaternion::CreateFromRotationMatrix(local);
+	float values[4];
+	ozz::math::StorePtrU(correction.xyzw, values);
+	ozz::math::Transform transform = GetJoint(m_ProceduralPose, joint);
+	transform.rotation = transform.rotation * ozz::math::Quaternion(values[0], values[1], values[2], values[3]);
+	SetJoint(m_ProceduralPose, joint, transform);
 }
 
-void AnimatedModelComponent::solveTwoBone(int upper, int middle, int end, const Vector3& target, const Matrix& world)
+void AnimatedModelComponent::solveTwoBone(int upper, int middle, int end, const Vector3& target, const Vector3& bendHint, float weight)
 {
-	const Vector3 root = getNodeWorld(upper, world).Translation();
-	const Vector3 joint = getNodeWorld(middle, world).Translation();
-	const Vector3 tip = getNodeWorld(end, world).Translation();
-	Vector3 first = joint - root;
-	Vector3 second = tip - joint;
-	const float a = first.Length();
-	const float b = second.Length();
-	if (a < 1e-4f || b < 1e-4f)
-	{
-		return;
-	}
-	// A straight chain has no bend plane, so it is left alone
-	Vector3 axis = first.Cross(second);
-	if (axis.Length() < 1e-5f * a * b)
+	const Vector3 root = getJointPosition(upper);
+	const Vector3 joint = getJointPosition(middle);
+	const Vector3 tip = getJointPosition(end);
+	const Vector3 chain = tip - root;
+	const float length = Vector3::Distance(root, joint) + Vector3::Distance(joint, tip);
+	if (length <= 0.0f || chain.LengthSquared() <= 0.0f)
 	{
 		return;
 	}
+
+	// The pole is where the clip has the knee or elbow, off the line from end to end. The hint only
+	// matters when the chain is straight.
+	Vector3 pole = joint - (root + chain * ((joint - root).Dot(chain) / chain.LengthSquared()));
+	pole += bendHint * (length * 0.02f);
+	Vector3 axis = chain.Cross(pole);
+	if (axis.LengthSquared() <= 0.0f)
+	{
+		return;
+	}
+	const Matrix middleModel = ToMatrix(m_Models[middle]);
+	axis = Vector3::TransformNormal(axis, middleModel.Invert());
 	axis.Normalize();
+	const Matrix endModel = ToMatrix(m_Models[end]);
 
-	const float distance = std::clamp(Vector3::Distance(root, target), std::abs(a - b) + 0.001f, (a + b) * 0.999f);
-	const float bend = std::acos(std::clamp(first.Dot(second) / (a * b), -1.0f, 1.0f));
-	const float newBend = std::acos(std::clamp((distance * distance - a * a - b * b) / (2.0f * a * b), -1.0f, 1.0f));
-	const Matrix bendRotation = Matrix::CreateFromAxisAngle(axis, newBend - bend);
-	rotateNode(middle, bendRotation, world);
+	ozz::math::SimdQuaternion upperCorrection;
+	ozz::math::SimdQuaternion middleCorrection;
+	ozz::animation::IKTwoBoneJob job;
+	job.start_joint = &m_Models[upper];
+	job.mid_joint = &m_Models[middle];
+	job.end_joint = &m_Models[end];
+	job.target = ToSimd(target);
+	job.pole_vector = ToSimd(pole);
+	job.mid_axis = ToSimd(axis);
+	// Exact up to full stretch, so that a held foot stays held
+	job.soften = 1.0f;
+	job.weight = weight;
+	job.start_joint_correction = &upperCorrection;
+	job.mid_joint_correction = &middleCorrection;
+	if (!job.Run())
+	{
+		return;
+	}
+	correctJoint(upper, upperCorrection);
+	correctJoint(middle, middleCorrection);
+	updateModels(upper);
 
-	const Matrix swing = RotationBetween(getNodeWorld(end, world).Translation() - root, target - root);
-	rotateNode(upper, swing, world);
+	Matrix endLocal = endModel * ToMatrix(m_Models[middle]).Invert();
+	Vector3 scaling;
+	Vector3 translation;
+	Quaternion rotation;
+	if (endLocal.Decompose(scaling, rotation, translation))
+	{
+		ozz::math::Transform transform = GetJoint(m_ProceduralPose, end);
+		transform.rotation = ozz::math::Quaternion(rotation.x, rotation.y, rotation.z, rotation.w);
+		SetJoint(m_ProceduralPose, end, transform);
+		updateModels(end);
+	}
+}
 
-	rotateNode(end, (bendRotation * swing).Transpose(), world);
+void AnimatedModelComponent::rotateJoint(int joint, const Matrix& rotation)
+{
+	const int parent = m_AnimatedModelResourceFile->getParentIndex(joint);
+	const Matrix parentModel = parent >= 0 ? ToMatrix(m_Models[parent]) : Matrix::Identity;
+	Matrix model = ToMatrix(m_Models[joint]);
+	const Vector3 position = model.Translation();
+	model.Translation(Vector3::Zero);
+	model = model * rotation;
+	model.Translation(position);
+
+	Matrix local = model * parentModel.Invert();
+	Vector3 scaling;
+	Vector3 translation;
+	Quaternion turned;
+	if (local.Decompose(scaling, turned, translation))
+	{
+		ozz::math::Transform transform = GetJoint(m_ProceduralPose, joint);
+		transform.rotation = ozz::math::Quaternion(turned.x, turned.y, turned.z, turned.w);
+		SetJoint(m_ProceduralPose, joint, transform);
+		updateModels(joint);
+	}
+}
+
+void AnimatedModelComponent::applyOrientationWarp(float elapsedSeconds)
+{
+	m_Warp += (m_TargetWarp - m_Warp) * (1.0f - std::exp(-10.0f * elapsedSeconds));
+	const int hips = m_AnimatedModelResourceFile->getNodeIndex("Hips");
+	if (std::abs(m_Warp) < 0.001f || hips < 0)
+	{
+		return;
+	}
+	updateModels();
+	rotateJoint(hips, Matrix::CreateFromAxisAngle(Vector3::UnitY, m_Warp));
+	static const char* spine[] = { "Spine", "Spine1", "Spine2" };
+	for (const char* name : spine)
+	{
+		const int node = m_AnimatedModelResourceFile->getNodeIndex(name);
+		if (node >= 0)
+		{
+			rotateJoint(node, Matrix::CreateFromAxisAngle(Vector3::UnitY, -m_Warp / 3.0f));
+		}
+	}
+}
+
+void AnimatedModelComponent::resetFeet()
+{
+	m_Feet[0] = FootPlant();
+	m_Feet[1] = FootPlant();
+	m_PelvisDrop = 0.0f;
+}
+
+const AnimationClip* AnimatedModelComponent::getLeadingClip(float& ratio)
+{
+	const AnimationClip* clip = findAnimation(m_CurrentAnimationName);
+	if (!clip)
+	{
+		return nullptr;
+	}
+	if (m_Layers.empty())
+	{
+		ratio = std::clamp(m_CurrentTimePosition / clip->m_Duration, 0.0f, 1.0f);
+	}
+	else
+	{
+		ratio = m_Phase + clip->m_PhaseOffset;
+		ratio -= std::floor(ratio);
+	}
+	return clip;
+}
+
+void AnimatedModelComponent::updateContacts()
+{
+	float ratio = 0.0f;
+	const AnimationClip* clip = m_IsPlayingOnce ? nullptr : getLeadingClip(ratio);
+	for (int foot = 0; foot < 2; foot++)
+	{
+		const bool isDown = clip && clip->isDown(foot, ratio);
+		if (isDown && !m_IsDown[foot] && !m_Layers.empty())
+		{
+			m_StepCount++;
+		}
+		m_IsDown[foot] = isDown;
+	}
+}
+
+float AnimatedModelComponent::getStride(const String& name)
+{
+	const AnimationClip* clip = findAnimation(name);
+	if (!clip)
+	{
+		return 0.0f;
+	}
+	return Vector3::TransformNormal(clip->m_Stride, getTransformComponent()->getAbsoluteTransform()).Length();
 }
 
 void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSeconds)
 {
-	static const char* legs[2][3] = { { "LeftUpLeg", "LeftLeg", "LeftFoot" }, { "RightUpLeg", "RightLeg", "RightFoot" } };
-	/// Metres: how far above its standing height an ankle plants and lets go, and how far a plant may be held
-	const float plantHeight = 0.06f;
-	const float liftHeight = 0.1f;
-	const float maxDrift = 0.3f;
-	const float maxDrop = 0.2f;
+	static const char* legs[2][4] = { { "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase" }, { "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase" } };
+	// Metres. A toe is held where it comes down for as long as the clip keeps that foot down. Standing, a
+	// foot left too far behind the clip steps over; moving, it is let go of
+	const float plantHeight = 0.08f;
+	const float touchHeight = 0.025f;
+	const float standingDrift = 0.12f;
+	const float movingDrift = 0.4f;
+	const float releaseSeconds = 0.15f;
+	const float stepSeconds = 0.25f;
+	const float stepHeight = 0.12f;
+	const float clearance = 0.05f;
+	const float clearanceSeconds = 0.05f;
+	const float maxDrop = 0.1f;
 
 	const int hips = m_AnimatedModelResourceFile->getNodeIndex("Hips");
-	int nodes[2][3];
+	int nodes[2][4];
 	for (int leg = 0; leg < 2; leg++)
 	{
-		for (int i = 0; i < 3; i++)
+		for (int i = 0; i < 4; i++)
 		{
 			nodes[leg][i] = m_AnimatedModelResourceFile->getNodeIndex(legs[leg][i]);
 			if (nodes[leg][i] < 0 || hips < 0)
@@ -415,67 +588,163 @@ void AnimatedModelComponent::applyFootIK(const Matrix& world, float elapsedSecon
 			}
 		}
 	}
-
 	if (m_AnkleHeight < 0.0f)
 	{
-		Vector<BonePose> posed = m_ProceduralPose;
-		m_AnimatedModelResourceFile->getPose(m_ProceduralPose, SkeletalAnimation(), 0.0f);
-		m_AnkleHeight = std::max(getNodeWorld(nodes[0][2], world).Translation().y - world.Translation().y, 0.0f);
-		m_ProceduralPose = posed;
+		const auto restHeight = [&](int node) {
+			return std::max(Vector3::Transform(m_AnimatedModelResourceFile->getRestPosition(node), world).y - world.Translation().y, 0.0f);
+		};
+		m_AnkleHeight = restHeight(nodes[0][2]);
+		m_ToeHeight = restHeight(nodes[0][3]);
 	}
 
+	const Matrix toModel = world.Invert();
+	const Vector3 origin = world.Translation();
+	const float travelled = Vector3::Distance(origin, m_LastOrigin);
+	if (travelled > 0.5f)
+	{
+		// Teleported
+		resetFeet();
+	}
+	const bool isStanding = elapsedSeconds <= 0.0f || travelled < 0.1f * elapsedSeconds;
+	m_LastOrigin = origin;
+
+	// The way the clip walks, along which its steps are lengthened
+	float ratio = 0.0f;
+	const AnimationClip* clip = m_IsPlayingOnce ? nullptr : getLeadingClip(ratio);
+	Vector3 way;
+	if (clip)
+	{
+		way = Vector3::TransformNormal(Vector3::TransformNormal(clip->m_Stride, Matrix::CreateFromAxisAngle(Vector3::UnitY, m_Warp)), world);
+		way.Normalize();
+	}
+	const Vector3 pelvis = Vector3::Transform(getJointPosition(hips), world);
+	// From the left hip joint to the right one
+	Vector3 sideways = Vector3::Transform(getJointPosition(nodes[1][0]), world) - Vector3::Transform(getJointPosition(nodes[0][0]), world);
+	sideways.y = 0.0f;
+	sideways.Normalize();
+
 	Vector3 targets[2];
-	float drop = 0.0f;
+	Vector3 ankles[2];
+	float drop = std::max(m_StrideScale - 1.0f, 0.0f) * 0.2f;
 	for (int leg = 0; leg < 2; leg++)
 	{
-		const Vector3 ankle = getNodeWorld(nodes[leg][2], world).Translation();
-		const float height = ankle.y - m_FloorHeight - m_AnkleHeight;
 		FootPlant& foot = m_Feet[leg];
+		Vector3 ankle = Vector3::Transform(getJointPosition(nodes[leg][2]), world);
+		Vector3 toe = Vector3::Transform(getJointPosition(nodes[leg][3]), world);
+		ankles[leg] = ankle;
+		const Vector3 stretch = way * (way.Dot(ankle - pelvis) * (m_StrideScale - 1.0f));
+		ankle += stretch;
+		toe += stretch;
 
-		const float drift = Vector2(ankle.x - foot.m_Lock.x, ankle.z - foot.m_Lock.z).Length();
-		if (foot.m_Weight > 0.0f && drift > 1.0f)
+		const float height = toe.y - m_FloorHeight - m_ToeHeight;
+		// A one-off clip says nothing about its feet, so those on the floor are planted
+		// A toe coming down on the floor is held at once, a little before the clip's own contact
+		const bool isLanding = height < touchHeight && height < foot.m_Height;
+		const bool isDown = clip ? height < plantHeight && (m_IsDown[leg] || isLanding) : height < 0.6f * plantHeight;
+		foot.m_Height = height;
+		const float drift = Vector2(foot.m_Lock.x - toe.x, foot.m_Lock.z - toe.z).Length();
+		const Vector3 hip = Vector3::Transform(getJointPosition(nodes[leg][0]), world);
+		const Vector3 knee = Vector3::Transform(getJointPosition(nodes[leg][1]), world);
+		const float length = Vector3::Distance(hip, knee) + Vector3::Distance(knee, ankles[leg]);
+		if (foot.m_IsLocked)
 		{
-			// Teleported
-			foot = FootPlant();
+			const bool isOtherStepping = m_Feet[1 - leg].m_Step >= 0.0f;
+			// Too far behind the clip, or left on the other leg's side by a turn
+			const Vector3 held = ankle + Vector3(foot.m_Lock.x - toe.x, 0.0f, foot.m_Lock.z - toe.z);
+			const bool isAcross = (held - pelvis).Dot(sideways) * (leg == 0 ? 1.0f : -1.0f) > 0.03f;
+			const bool isLeftBehind = drift > (isStanding && !isOtherStepping ? standingDrift : movingDrift) || (isAcross && drift > standingDrift);
+			if (!isDown || isLeftBehind)
+			{
+				foot.m_IsLocked = false;
+				// A held foot which has somewhere to go steps there off the floor rather than dragging
+				if (isLeftBehind || drift > 0.04f || isTransitioning())
+				{
+					foot.m_Step = 0.0f;
+				}
+				else
+				{
+					foot.m_Offset = Vector3(foot.m_Lock.x - toe.x, 0.0f, foot.m_Lock.z - toe.z);
+					foot.m_Weight = 1.0f;
+				}
+			}
 		}
-		if (foot.m_IsLocked && (height > liftHeight || drift > maxDrift))
+		if (foot.m_Step >= 0.0f)
 		{
-			foot.m_IsLocked = false;
+			foot.m_Step += elapsedSeconds / stepSeconds;
+			if (foot.m_Step >= 1.0f)
+			{
+				foot.m_Step = -1.0f;
+				foot.m_Weight = 0.0f;
+			}
 		}
-		else if (!foot.m_IsLocked && foot.m_Weight <= 0.0f && height < plantHeight)
+		if (!foot.m_IsLocked && isDown && foot.m_Step < 0.0f)
 		{
 			foot.m_IsLocked = true;
-			foot.m_Lock = ankle;
+			// Where it is on screen, so that nothing jumps
+			foot.m_Lock = toe + foot.m_Offset * SmoothStep(foot.m_Weight);
 		}
-		foot.m_Weight = std::clamp(foot.m_Weight + (foot.m_IsLocked ? elapsedSeconds / 0.06f : -elapsedSeconds / 0.14f), 0.0f, 1.0f);
 
-		Vector3 held(foot.m_Lock.x - ankle.x, 0.0f, foot.m_Lock.z - ankle.z);
-		if (held.Length() > maxDrift)
+		Vector3 shown;
+		float lift = 0.0f;
+		if (foot.m_IsLocked)
 		{
-			held *= maxDrift / held.Length();
+			foot.m_Offset = Vector3(foot.m_Lock.x - toe.x, 0.0f, foot.m_Lock.z - toe.z);
+			foot.m_Weight = 1.0f;
+			shown = foot.m_Offset;
 		}
-		targets[leg] = ankle + held * SmoothStep(foot.m_Weight);
-		// Never through the floor
-		targets[leg].y = std::max(ankle.y, m_FloorHeight + m_AnkleHeight);
+		else if (foot.m_Step >= 0.0f)
+		{
+			// Lifts, then travels, then comes down
+			shown = Vector3(foot.m_Lock.x - toe.x, 0.0f, foot.m_Lock.z - toe.z) * (1.0f - SmoothStep((foot.m_Step - 0.2f) / 0.6f));
+			lift = stepHeight * std::sin(DirectX::XM_PI * foot.m_Step);
+		}
+		else
+		{
+			foot.m_Weight = std::max(foot.m_Weight - elapsedSeconds / releaseSeconds, 0.0f);
+			shown = foot.m_Offset * SmoothStep(foot.m_Weight);
+		}
 
-		const Vector3 hip = getNodeWorld(nodes[leg][0], world).Translation();
-		const Vector3 knee = getNodeWorld(nodes[leg][1], world).Translation();
-		const float length = (Vector3::Distance(hip, knee) + Vector3::Distance(knee, ankle)) * 0.999f;
+		// A swinging foot clears the floor, so that it can't be seen to skate over it
+		const bool isSwinging = !foot.m_IsLocked && foot.m_Step < 0.0f && clip && clip->m_Stride.LengthSquared() > 0.0f;
+		foot.m_Clearance = std::clamp(foot.m_Clearance + (isSwinging ? elapsedSeconds : -elapsedSeconds) / clearanceSeconds, 0.0f, 1.0f);
+		if (!foot.m_IsLocked)
+		{
+			lift = std::max(lift, clearance * foot.m_Clearance - height);
+		}
+
+		targets[leg] = ankle + shown;
+		// Never through the floor
+		targets[leg].y = std::max(ankle.y + lift, m_FloorHeight + 0.6f * m_AnkleHeight);
+
 		const float flat = Vector2(targets[leg].x - hip.x, targets[leg].z - hip.z).Length();
-		if (foot.m_Weight > 0.0f && flat < length)
+		if (foot.m_IsLocked && flat < length)
 		{
 			drop = std::max(drop, hip.y - targets[leg].y - std::sqrt(length * length - flat * flat));
 		}
 	}
 
-	m_PelvisDrop += (std::clamp(drop, 0.0f, maxDrop) - m_PelvisDrop) * (1.0f - std::exp(-15.0f * elapsedSeconds));
-	const int parent = m_AnimatedModelResourceFile->getParentIndex(hips);
-	const Matrix parentWorld = parent >= 0 ? getNodeWorld(parent, world) : world;
-	m_ProceduralPose[hips].m_Translation += Vector3::TransformNormal(Vector3(0.0f, -m_PelvisDrop, 0.0f), parentWorld.Invert());
+	m_PelvisDrop += (std::clamp(drop, 0.0f, maxDrop) - m_PelvisDrop) * (1.0f - std::exp(-10.0f * elapsedSeconds));
+	if (m_PelvisDrop > 0.001f)
+	{
+		const int parent = m_AnimatedModelResourceFile->getParentIndex(hips);
+		Vector3 sink = Vector3::TransformNormal(Vector3(0.0f, -m_PelvisDrop, 0.0f), toModel);
+		if (parent >= 0)
+		{
+			sink = Vector3::TransformNormal(sink, ToMatrix(m_Models[parent]).Invert());
+		}
+		ozz::math::Transform transform = GetJoint(m_ProceduralPose, hips);
+		transform.translation = transform.translation + ozz::math::Float3(sink.x, sink.y, sink.z);
+		SetJoint(m_ProceduralPose, hips, transform);
+		updateModels(hips);
+	}
 
 	for (int leg = 0; leg < 2; leg++)
 	{
-		solveTwoBone(nodes[leg][0], nodes[leg][1], nodes[leg][2], targets[leg], world);
+		if (m_PelvisDrop > 0.001f || Vector3::Distance(targets[leg], ankles[leg]) > 0.001f)
+		{
+			// Knees bend forwards, which is -Z for the characters
+			solveTwoBone(nodes[leg][0], nodes[leg][1], nodes[leg][2], Vector3::Transform(targets[leg], toModel), Vector3(0.0f, 0.0f, -1.0f), 1.0f);
+		}
 	}
 }
 
@@ -488,16 +757,13 @@ void AnimatedModelComponent::applyLookAt(const Matrix& world, float elapsedSecon
 		return;
 	}
 
-	// Characters face -Z
-	Vector3 forward = Vector3::TransformNormal(Vector3(0.0f, 0.0f, -1.0f), world);
-	forward.y = 0.0f;
-	forward.Normalize();
-
+	// Characters face -Z in model space
+	const Vector3 forward(0.0f, 0.0f, -1.0f);
 	float yaw = 0.0f;
 	float pitch = 0.0f;
 	if (m_HasLookTarget)
 	{
-		const Vector3 direction = m_LookTarget - getNodeWorld(head, world).Translation();
+		const Vector3 direction = Vector3::Transform(m_LookTarget, world.Invert()) - getJointPosition(head);
 		const Vector3 flat(direction.x, 0.0f, direction.z);
 		const float angle = std::atan2(forward.Cross(flat).y, forward.Dot(flat));
 		// What is behind is not looked at
@@ -515,14 +781,36 @@ void AnimatedModelComponent::applyLookAt(const Matrix& world, float elapsedSecon
 		return;
 	}
 
-	Vector3 side = forward.Cross(Vector3::UnitY);
-	side.Normalize();
+	// Each joint of the chain aims the character's forward a share of the way there, which keeps what the
+	// clip does with the head and back
+	const Vector3 side = forward.Cross(Vector3::UnitY);
 	for (auto& [name, share] : chain)
 	{
 		const int node = m_AnimatedModelResourceFile->getNodeIndex(name);
-		if (node >= 0)
+		if (node < 0)
 		{
-			rotateNode(node, Matrix::CreateFromAxisAngle(side, m_LookPitch * share) * Matrix::CreateFromAxisAngle(Vector3::UnitY, m_LookYaw * share), world);
+			continue;
+		}
+		const Matrix inverse = ToMatrix(m_Models[node]).Invert();
+		Vector3 localForward = Vector3::TransformNormal(forward, inverse);
+		Vector3 localUp = Vector3::TransformNormal(Vector3::UnitY, inverse);
+		localForward.Normalize();
+		localUp.Normalize();
+		const Matrix turn = Matrix::CreateFromAxisAngle(side, m_LookPitch * share) * Matrix::CreateFromAxisAngle(Vector3::UnitY, m_LookYaw * share);
+		const Vector3 aim = Vector3::TransformNormal(forward, turn);
+
+		ozz::math::SimdQuaternion correction;
+		ozz::animation::IKAimJob job;
+		job.joint = &m_Models[node];
+		job.forward = ToSimd(localForward);
+		job.up = ToSimd(localUp);
+		job.pole_vector = ToSimd(Vector3::UnitY);
+		job.target = ToSimd(getJointPosition(node) + aim * 1000.0f);
+		job.joint_correction = &correction;
+		if (job.Run())
+		{
+			correctJoint(node, correction);
+			updateModels(node);
 		}
 	}
 }
@@ -542,9 +830,9 @@ void AnimatedModelComponent::applyReach(const Matrix& world)
 	}
 
 	const float weight = m_ReachTime < m_ReachLead ? SmoothStep(m_ReachTime / m_ReachLead) : SmoothStep(1.0f - (m_ReachTime - m_ReachLead) / m_ReachRelease);
-	Vector3 away = m_ReachTarget - getNodeWorld(shoulder, world).Translation();
+	Vector3 away = m_ReachTarget - Vector3::Transform(getJointPosition(shoulder), world);
 	away.Normalize();
-	const Vector3 current = getNodeWorld(hand, world).Translation();
+	const Vector3 current = Vector3::Transform(getJointPosition(hand), world);
 	Vector3 offset = m_ReachTarget - away * m_ReachStopShort - current;
 	// Only a correction: the swing of the clip must stay recognisable
 	const float maxOffset = 0.45f;
@@ -552,19 +840,19 @@ void AnimatedModelComponent::applyReach(const Matrix& world)
 	{
 		offset *= maxOffset / offset.Length();
 	}
-	solveTwoBone(shoulder, elbow, hand, current + offset * weight, world);
+	// Elbows bend back and down
+	solveTwoBone(shoulder, elbow, hand, Vector3::Transform(current + offset, world.Invert()), Vector3(0.0f, -0.6f, 0.8f), weight);
 }
 
 void AnimatedModelComponent::applyProcedural(float elapsedSeconds)
 {
-	if (!isProcedural() || m_RootExclusion != RootExclusion::None || m_ProceduralPose.empty())
+	if (!IsIKEnabled() || !isProcedural() || m_RootExclusion != RootExclusion::None || m_ProceduralPose.empty())
 	{
-		m_Feet[0] = FootPlant();
-		m_Feet[1] = FootPlant();
-		m_PelvisDrop = 0.0f;
+		resetFeet();
 		return;
 	}
 	const Matrix world = getTransformComponent()->getAbsoluteTransform();
+	updateModels();
 	applyLookAt(world, elapsedSeconds);
 	if (m_IsFootIK)
 	{
@@ -572,9 +860,7 @@ void AnimatedModelComponent::applyProcedural(float elapsedSeconds)
 	}
 	else
 	{
-		m_Feet[0] = FootPlant();
-		m_Feet[1] = FootPlant();
-		m_PelvisDrop = 0.0f;
+		resetFeet();
 	}
 	applyReach(world);
 }
@@ -622,9 +908,8 @@ void AnimatedModelComponent::setAnimation(const String& name)
 	}
 	swapAnimation(name);
 	m_CurrentTimePosition = 0.0f;
-	m_RemainingTransitionTime = 0.0f;
-	m_FromAnimationName.clear();
-	m_IsFromSynced = false;
+	m_IsInertiaPending = false;
+	m_InertiaDuration = 0.0f;
 }
 
 void AnimatedModelComponent::swapAnimation(const String& name)
@@ -634,13 +919,25 @@ void AnimatedModelComponent::swapAnimation(const String& name)
 		return;
 	}
 	m_CurrentAnimationName = name;
+	m_Layers.clear();
 	m_IsPlayingOnce = false;
+}
+
+void AnimatedModelComponent::beginTransition(float transitionTime)
+{
+	// Nothing on screen yet: there is nothing to fade from
+	if (m_Pose.empty() || transitionTime <= 0.0f)
+	{
+		return;
+	}
+	m_IsInertiaPending = true;
+	m_InertiaDuration = transitionTime;
 }
 
 void AnimatedModelComponent::transition(const String& name, float transitionTime)
 {
 	// Scripts may call this every frame, which must not hold the animation at its first frame
-	if ((name == m_CurrentAnimationName && !hasEnded()) || warnIfMissing(name))
+	if ((m_Layers.empty() && name == m_CurrentAnimationName && !hasEnded()) || warnIfMissing(name))
 	{
 		return;
 	}
@@ -654,24 +951,8 @@ void AnimatedModelComponent::swapTransition(const String& name, float transition
 	{
 		return;
 	}
-	// A finished fade leaves one clip on screen, which can keep playing while it fades out.
-	// Interrupting a fade starts from the still pose instead, so that nothing pops.
-	if (!isTransitioning() && findAnimation(m_CurrentAnimationName))
-	{
-		m_FromAnimationName = m_CurrentAnimationName;
-		m_FromTimePosition = m_CurrentTimePosition;
-		m_FromSpeed = m_IsPlaying ? m_SpeedMultiplier : 0.0f;
-		m_IsFromLooping = !m_IsPlayingOnce && m_AnimationMode == AnimationMode::Looping;
-	}
-	else
-	{
-		m_FromAnimationName.clear();
-	}
+	beginTransition(transitionTime);
 	swapAnimation(name);
-	m_IsFromSynced = false;
-	m_FromPose = m_Pose;
-	m_TransitionTime = transitionTime;
-	m_RemainingTransitionTime = std::max(transitionTime, 0.0f);
 }
 
 void AnimatedModelComponent::playOnce(const String& name, float transitionTime)
@@ -686,22 +967,54 @@ void AnimatedModelComponent::playOnce(const String& name, float transitionTime)
 	m_IsPlaying = true;
 }
 
-void AnimatedModelComponent::transitionSynced(const String& name, float transitionTime)
+void AnimatedModelComponent::blend(const Vector<String>& names, const Vector<float>& weights, float transitionTime, float cadence)
 {
-	if (name == m_CurrentAnimationName || warnIfMissing(name))
+	if (names.empty() || names.size() != weights.size())
 	{
 		return;
 	}
-	const float end = getEndTime();
-	const float phase = end > 0.0f ? std::clamp(m_CurrentTimePosition / end, 0.0f, 1.0f) : 0.0f;
-	swapTransition(name, transitionTime);
-	m_CurrentTimePosition = phase * getEndTime();
-	m_IsFromSynced = !m_FromAnimationName.empty() && m_IsFromLooping;
+	for (const String& name : names)
+	{
+		if (warnIfMissing(name))
+		{
+			return;
+		}
+	}
+
+	m_Cadence = cadence;
+	const bool isSame = m_Layers.size() == names.size()
+	    && std::equal(names.begin(), names.end(), m_Layers.begin(), [](const String& name, const Layer& layer) { return name == layer.m_Name; });
+	if (!isSame)
+	{
+		beginTransition(transitionTime);
+		const int joints = m_AnimatedModelResourceFile->getSkeleton()->num_joints();
+		m_Layers.clear();
+		for (size_t i = 0; i < names.size(); i++)
+		{
+			Layer layer;
+			layer.m_Name = names[i];
+			layer.m_Weight = weights[i];
+			layer.m_Context = std::make_shared<ozz::animation::SamplingJob::Context>(joints);
+			m_Layers.push_back(layer);
+		}
+		m_IsPlayingOnce = false;
+	}
+
+	size_t heaviest = 0;
+	for (size_t i = 0; i < names.size(); i++)
+	{
+		m_Layers[i].m_TargetWeight = weights[i];
+		if (weights[i] > weights[heaviest])
+		{
+			heaviest = i;
+		}
+	}
+	m_CurrentAnimationName = names[heaviest];
 }
 
 float AnimatedModelComponent::getStartTime()
 {
-	const SkeletalAnimation* animation = findAnimation(m_CurrentAnimationName);
+	const AnimationClip* animation = findAnimation(m_CurrentAnimationName);
 	return animation ? animation->getStartTime() : 0.0f;
 }
 
@@ -712,14 +1025,14 @@ float AnimatedModelComponent::getEndTime()
 
 float AnimatedModelComponent::getAnimationDuration(const String& name)
 {
-	const SkeletalAnimation* animation = findAnimation(name);
+	const AnimationClip* animation = findAnimation(name);
 	return animation ? animation->getEndTime() : 0.0f;
 }
 
 bool AnimatedModelComponent::hasEnded()
 {
 	bool isOneShot = m_IsPlayingOnce || m_AnimationMode == AnimationMode::None;
-	return isOneShot && findAnimation(m_CurrentAnimationName) && m_CurrentTimePosition >= getEndTime();
+	return isOneShot && m_Layers.empty() && findAnimation(m_CurrentAnimationName) && m_CurrentTimePosition >= getEndTime();
 }
 
 void AnimatedModelComponent::assignBoundingBox()
@@ -751,6 +1064,11 @@ void AnimatedModelComponent::assignOverrides(Ref<AnimatedModelResourceFile> file
 {
 	m_AnimatedModelResourceFile = file;
 	m_AnkleHeight = -1.0f;
+	m_Layers.clear();
+	m_Pose.clear();
+	m_IsInertiaPending = false;
+	m_InertiaDuration = 0.0f;
+	resetFeet();
 
 	if (!file)
 	{
@@ -784,12 +1102,10 @@ void AnimatedModelComponent::setAnimatedResourceFile(Ref<AnimatedModelResourceFi
 	}
 	assignOverrides(resFile, materialOverrides);
 	assignBoundingBox();
+	m_Context = std::make_shared<ozz::animation::SamplingJob::Context>(resFile->getSkeleton()->num_joints());
 	m_FinalTransforms.resize(m_AnimatedModelResourceFile->getBoneCount());
 	m_CurrentAnimationName = m_AnimatedModelResourceFile->getAnimationNames().front();
 	m_IsPlayingOnce = false;
-	m_RemainingTransitionTime = 0.0f;
-	m_FromAnimationName.clear();
-	m_Pose.clear();
 	m_NodeTransforms.clear();
 }
 

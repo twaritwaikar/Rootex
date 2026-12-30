@@ -1,64 +1,60 @@
 #include "animation.h"
 
-/// Finds the two keyframes around `time` and how far between them it lies.
-/// Times outside the track are held at the first or last keyframe.
-template <class Keyframe>
-static float findKeyframes(const Vector<Keyframe>& keys, float time, size_t& from, size_t& to)
+ozz::math::Transform GetJoint(const Vector<ozz::math::SoaTransform>& pose, int joint)
 {
-	to = 0;
-	while (to + 1 < keys.size() && keys[to].m_Time < time)
+	const ozz::math::SoaTransform& soa = pose[joint / 4];
+	const int lane = joint % 4;
+	float values[10][4];
+	const ozz::math::SimdFloat4* channels[10] = {
+		&soa.translation.x, &soa.translation.y, &soa.translation.z,
+		&soa.rotation.x, &soa.rotation.y, &soa.rotation.z, &soa.rotation.w,
+		&soa.scale.x, &soa.scale.y, &soa.scale.z
+	};
+	for (int i = 0; i < 10; i++)
 	{
-		to++;
+		ozz::math::StorePtrU(*channels[i], values[i]);
 	}
-	from = to > 0 ? to - 1 : 0;
-
-	float timeBetween = keys[to].m_Time - keys[from].m_Time;
-	return timeBetween > 0.0f ? std::clamp((time - keys[from].m_Time) / timeBetween, 0.0f, 1.0f) : 0.0f;
+	ozz::math::Transform transform;
+	transform.translation = ozz::math::Float3(values[0][lane], values[1][lane], values[2][lane]);
+	transform.rotation = ozz::math::Quaternion(values[3][lane], values[4][lane], values[5][lane], values[6][lane]);
+	transform.scale = ozz::math::Float3(values[7][lane], values[8][lane], values[9][lane]);
+	return transform;
 }
 
-BonePose BoneAnimation::sample(float time) const
+void SetJoint(Vector<ozz::math::SoaTransform>& pose, int joint, const ozz::math::Transform& transform)
 {
-	size_t from = 0;
-	size_t to = 0;
-
-	float lerpFactor = findKeyframes(m_Scaling, time, from, to);
-	Vector3 scaling = Vector3::Lerp(m_Scaling[from].m_Scaling, m_Scaling[to].m_Scaling, lerpFactor);
-
-	lerpFactor = findKeyframes(m_Rotation, time, from, to);
-	Quaternion rotation = Quaternion::Slerp(m_Rotation[from].m_Rotation, m_Rotation[to].m_Rotation, lerpFactor);
-	rotation.Normalize();
-
-	lerpFactor = findKeyframes(m_Translation, time, from, to);
-	Vector3 translation = Vector3::Lerp(m_Translation[from].m_Translation, m_Translation[to].m_Translation, lerpFactor);
-
-	return { scaling, rotation, translation };
-}
-
-float BoneAnimation::getStartTime() const
-{
-	return std::min(m_Translation.front().m_Time, std::min(m_Rotation.front().m_Time, m_Scaling.front().m_Time));
-}
-
-float BoneAnimation::getEndTime() const
-{
-	return std::max(m_Translation.back().m_Time, std::max(m_Rotation.back().m_Time, m_Scaling.back().m_Time));
-}
-
-void SkeletalAnimation::sample(const String& nodeName, float currentTime, BonePose& pose) const
-{
-	auto findIt = m_BoneAnimations.find(nodeName);
-	if (findIt != m_BoneAnimations.end())
+	ozz::math::SoaTransform& soa = pose[joint / 4];
+	const int lane = joint % 4;
+	ozz::math::SimdFloat4* channels[10] = {
+		&soa.translation.x, &soa.translation.y, &soa.translation.z,
+		&soa.rotation.x, &soa.rotation.y, &soa.rotation.z, &soa.rotation.w,
+		&soa.scale.x, &soa.scale.y, &soa.scale.z
+	};
+	const float values[10] = {
+		transform.translation.x, transform.translation.y, transform.translation.z,
+		transform.rotation.x, transform.rotation.y, transform.rotation.z, transform.rotation.w,
+		transform.scale.x, transform.scale.y, transform.scale.z
+	};
+	for (int i = 0; i < 10; i++)
 	{
-		pose = findIt->second.sample(currentTime);
+		float lanes[4];
+		ozz::math::StorePtrU(*channels[i], lanes);
+		lanes[lane] = values[i];
+		*channels[i] = ozz::math::simd_float4::LoadPtrU(lanes);
 	}
 }
 
-float SkeletalAnimation::getStartTime() const
+Matrix ToMatrix(const ozz::math::Float4x4& matrix)
 {
-	return 0.0f;
+	Matrix result;
+	for (int i = 0; i < 4; i++)
+	{
+		ozz::math::StorePtrU(matrix.cols[i], result.m[i]);
+	}
+	return result;
 }
 
-float SkeletalAnimation::getEndTime() const
+ozz::math::SimdFloat4 ToSimd(const Vector3& vector)
 {
-	return m_Duration;
+	return ozz::math::simd_float4::Load(vector.x, vector.y, vector.z, 0.0f);
 }
