@@ -65,6 +65,13 @@ drop as black fog (`ui/veil.rml`) climbs the picture, the stage assembles under 
 they land and look around, and the fight begins. Once a chapter's entrance has been seen, Enter or
 Space skips it.
 
+### Winning a fight
+
+`battle/victory.lua`: she turns her back on the fallen, calls a guitar out of the air and plays it with a
+dance, timed to the jingle (`victory.wav`; boss fights play `victory_2.wav` when it is there), ending on a
+held pose on its last hit, with the result and XP down the left of the picture. It moves on by itself a few
+seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.py`.
+
 ### Rhythm combat
 
 On by default; "Rhythm combat" in the debug panel (F1) switches back to the classic single-press timing from
@@ -172,8 +179,10 @@ and `game/assets/materials/player/Akai_MAT.anim.rmat`.
 
 ## Music
 
-Levels use `game/assets/music/{battle,boss,boss_final}.wav` (kept out of git) when `tools/build_level.py`
-finds them, and the generated loops otherwise. ALUT reads WAV only, so convert MP3s with ffmpeg.
+Levels use `game/assets/music/{battle,boss,boss_final}.wav` and the exploration and menu tracks beside them
+(kept out of git) when `tools/build_level.py` finds them. A copy without them has no exploration or fight
+music (rhythm combat then keeps its own steady beat); only the victory loop is generated and committed.
+ALUT reads WAV only, so convert MP3s with ffmpeg.
 
 ## Look
 

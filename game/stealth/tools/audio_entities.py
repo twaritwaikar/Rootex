@@ -47,7 +47,8 @@ SURFACE = {"ch3_weak_island": "ground"}
 TRACKS = ("explore", "battle", "boss", "victory", "victory_boss")
 # The jingles play once; a boss's is another take
 ONCE = ("victory", "victory_boss")
-# Licensed tracks kept out of git (game/assets is ignored) replace the generated loop when present.
+# Licensed tracks, kept out of git (game/assets is ignored). Without one there is no such music; only the
+# victory jingle is generated (tools/gen_music.py) and stands in.
 LOCAL_MUSIC = "game/assets/music"
 # Downloaded samples (credits: game/stealth/audio/CREDITS.md) stay out of git too, and likewise
 # replace the synthesised WAV of the same name, which tools/gen_audio.py never writes there.
@@ -71,7 +72,7 @@ def _music_path(level_id, name):
         path = "%s/%s.wav" % (LOCAL_MUSIC, candidate)
         if os.path.exists(os.path.join(ROOT, path)):
             return path
-    return "%s/music_%s.wav" % (AUDIO, "victory" if name in ONCE else name)
+    return "%s/music_victory.wav" % AUDIO if name in ONCE else None
 
 
 def _sound_path(level_id, name, variant):
@@ -142,6 +143,7 @@ def entities(ctx):
                 sounds.append(_sound(ctx, "Sfx_%s_%d" % (name, i + 1), "ShortMusicComponent", path, volume,
                                      name in LOOPING, "SFX"))
     for name in TRACKS:
-        sounds.append(_sound(ctx, "Music_" + name, "MusicComponent",
-                             _music_path(ctx.level["id"], name), 0.0, name not in ONCE, "Music"))
+        path = _music_path(ctx.level["id"], name)
+        if path:
+            sounds.append(_sound(ctx, "Music_" + name, "MusicComponent", path, 0.0, name not in ONCE, "Music"))
     return [_scene(ctx, "Audio", {"TransformComponent": _transform()}, sounds)]

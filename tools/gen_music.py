@@ -1,7 +1,7 @@
-"""The four music loops: physically modelled guitars and bass through a simulated amp, layered
+"""The victory music loop: physically modelled guitars and bass through a simulated amp, layered
 drums, side-chained synths, mixed on stems and limited. Original compositions, standard library only.
 
-Used by tools/gen_audio.py. Also: python tools/gen_music.py --preview out.wav (30 s of the battle loop).
+Used by tools/gen_audio.py. Also: python tools/gen_music.py --preview out.wav (30 s of the victory loop).
 Every stem is a loop: notes wrap round the end, and effects get a pre-roll taken from the end,
 so that their tails carry over the seam.
 """
@@ -177,33 +177,11 @@ def string(freq, seconds, rng, t60=4.0, bright=0.8, damp=0.25, pick=0.17):
     return out
 
 
-def amp(di, drive=1.0):
-    """High gain head and 4x12 cabinet."""
-    x = biquad(di, "high", 110)
-    x = biquad(x, "peak", 850, 0.8, 8)
-    x = saturate(x, 14 * drive, 0.25)
-    x = biquad(x, "high", 140)
-    x = biquad(x, "low", 6500)
-    x = saturate(x, 5 * drive, 0.1)
-    x = biquad(x, "peak", 450, 1.0, -4)
-    x = biquad(x, "peak", 120, 1.2, 3)
-    x = biquad(x, "peak", 2400, 1.1, 4)
-    x = biquad(x, "low", 5000, 0.9)
-    x = biquad(x, "low", 5600, 0.6)
-    return biquad(x, "high", 85)
-
-
 def crunch(di):
     x = biquad(di, "high", 120)
     x = saturate(biquad(x, "peak", 900, 0.8, 4), 2.6, 0.2)
     x = biquad(x, "low", 4800)
     return biquad(x, "high", 100)
-
-
-def clean(di):
-    x = biquad(di, "high", 150)
-    x = saturate(x, 0.9)
-    return biquad(biquad(x, "peak", 2200, 1.0, 3), "low", 5500)
 
 
 def bass_rig(di):
@@ -422,17 +400,6 @@ class Song:
             return [x * math.exp(-i / RATE * 9) for i, x in enumerate(out)]
         self.put(stem, self.cached(("pluck", midi), build), bar, step, level)
 
-    def riser(self, bar, step, steps, level=1.0):
-        rng = random.Random("%s riser" % self.seed)
-        n = int(self.seconds(steps) * RATE)
-        noise = sweep_low([rng.uniform(-1, 1) for _ in range(n)], lambda i: 200 * 45 ** (i / n), 3.0)
-        phase, out = 0.0, zeros(n)
-        for i in range(n):
-            p = i / n
-            phase += 110 * 8 ** p / RATE
-            out[i] = (noise[i] * 0.8 + (phase % 1.0 - 0.5) * 0.35) * p * p * min(1.0, (n - i) / 200)
-        self.put("fx", out, bar, step, level)
-
     def impact(self, bar, level=1.0):
         def build():
             rng = random.Random(3)
@@ -527,214 +494,7 @@ def master(left, right, rms_db, ceiling=0.89):
     return left, right
 
 
-def lead_chain(song):
-    return lambda d: echo(vibrato(amp(d, 0.8)), song.step * 3, 0.35, 0.32, 3200)
-
-
-def band(song, rms_db, pump=0.55, levels=None):
-    """The usual mix of a full band."""
-    settings = {
-        "drums": (-13.5, lambda d: biquad(biquad([a * 0.7 + 0.45 * math.tanh(a * 3.5) for a in d],
-                                                 "peak", 70, 0.9, 3), "peak", 4500, 0.8, 3), 0.0, 0.3, 0),
-        "cym": (-23, None, 0.12, 0.12, 0),
-        "gtrL": (-17.5, amp, -0.85, 0.05, 0.15),
-        "gtrR": (-17.5, amp, 0.85, 0.05, 0.15),
-        "bass": (-16, bass_rig, 0.0, 0.0, 0.45),
-        "lead": (-19, lead_chain(song), 0.08, 0.28, 0),
-        "synth": (-22, lambda d: biquad(d, "high", 250), 0.0, 0.3, 0.9),
-        "arp": (-24, lambda d: echo(biquad(d, "high", 300), song.step * 3, 0.4, 0.45, 2500), -0.25, 0.25, 0.6),
-        "choir": (-23, lambda d: biquad([a * 1.5 + b for a, b in zip(biquad(d, "band", 700, 2.5),
-                                                                     biquad(d, "band", 1200, 3))], "high", 250),
-                  0.0, 0.55, 0.5),
-        "fx": (-19, None, 0.0, 0.25, 0),
-    }
-    for name, level in (levels or {}).items():
-        settings[name] = (level,) + settings[name][1:]
-    return song.mixdown(settings, rms_db, pump)
-
-
-# ---------------------------------------------------------------- the four loops
-def music_battle():
-    """160 bpm, E minor. Bars 0-7 riff, 8-15 verse, 16-23 hook."""
-    s = Song(160, 24, "battle")
-    pm = True
-    riff_a = [(0, 40, 2, pm), (2, 40, 1, pm), (3, 40, 1, pm), (4, 43, 2, False), (6, 40, 1, pm), (7, 40, 1, pm),
-              (8, 40, 2, pm), (10, 45, 2, False), (12, 40, 1, pm), (13, 40, 1, pm), (14, 46, 2, False)]
-    riff_b = [(0, 40, 2, pm), (2, 40, 1, pm), (3, 40, 1, pm), (4, 43, 2, False), (6, 40, 1, pm), (7, 40, 1, pm),
-              (8, 48, 4, False), (12, 47, 4, False)]
-    for bar in range(8):
-        riff = riff_b if bar % 2 else riff_a
-        for step, midi, steps, mute in riff:
-            s.power(bar, step, midi, steps, mute)
-            s.bass(bar, step, midi - 12, steps)
-        s.beat(bar, [step for step, _, _, _ in riff if step not in (4, 12)])
-        for step in (0, 6, 12):
-            s.synth(bar, step, 64 if step < 12 else 65, 2, 0.6, bright=3500)
-
-    verse = [40, 40, 36, 38, 40, 40, 36, 35]
-    arps = {40: (64, 67, 71, 76), 36: (60, 64, 67, 72), 38: (62, 66, 69, 74), 35: (59, 63, 66, 71)}
-    for i, root in enumerate(verse):
-        bar = 8 + i
-        gtr = root if root >= 40 else root + 12
-        for step in range(0, 16, 2):
-            accent = step in (0, 6, 12)
-            s.power(bar, step, gtr, 2, not accent)
-            s.bass(bar, step, root - (12 if root >= 40 else 0) + (12 if step in (10, 14) else 0), 2)
-        s.beat(bar, (0, 6, 8, 10) if i % 2 == 0 else (0, 3, 8, 11, 14))
-        for k in range(16):
-            s.pluck(bar, k, arps[root][(0, 1, 2, 3, 2, 1)[k % 6]], 1.0 if k % 4 == 0 else 0.7)
-
-    hook = [40, 48, 43, 50, 40, 48, 45, 47]
-    chords = {40: (64, 67, 71), 48: (60, 64, 67), 43: (62, 67, 71), 50: (62, 66, 69), 45: (64, 69, 72), 47: (63, 66, 71)}
-    melody = [
-        [(0, 76, 6), (6, 79, 4), (10, 78, 2), (12, 76, 2), (14, 74, 2)],
-        [(0, 76, 8), (8, 72, 4), (12, 74, 4)],
-        [(0, 79, 6), (6, 83, 4), (10, 81, 2), (12, 79, 2), (14, 78, 2)],
-        [(0, 78, 10), (10, 74, 2), (12, 76, 2), (14, 78, 2)],
-        [(0, 76, 6), (6, 79, 4), (10, 78, 2), (12, 79, 2), (14, 83, 2)],
-        [(0, 84, 8), (8, 83, 4), (12, 79, 4)],
-        [(0, 81, 6), (6, 84, 4), (10, 83, 2), (12, 81, 4)],
-        [(0, 83, 12), (12, 87, 4)],
-    ]
-    for i, root in enumerate(hook):
-        bar = 16 + i
-        for step, steps in ((0, 6), (6, 6), (12, 4)):
-            s.power(bar, step, root, steps)
-        for step in range(0, 16, 2):
-            s.bass(bar, step, root - (12 if root >= 40 else 0), 2)
-        s.beat(bar, (0, 6, 8, 10, 14), hats=2, cymbal="open", level=1.0)
-        for step, midi, steps in melody[i]:
-            s.lead(bar, step, midi, steps)
-        for midi in chords[root]:
-            s.synth(bar, 0, midi, 16, 0.8, bright=4500)
-    for bar in (0, 8, 16, 20):
-        s.hit("crash", bar, 0)
-    for bar in (0, 8, 16):
-        s.impact(bar, 0.8)
-    s.fill(7)
-    s.fill(15)
-    s.riser(14, 0, 32)
-    s.fill(23, 8)
-    s.riser(23, 0, 16, 0.7)
-    return band(s, -12.0)
-
-
-def music_boss():
-    """140 bpm, D phrygian. Bars 0-7 the slam, 8-15 gallop, 16-23 the hook with choir."""
-    s = Song(140, 24, "boss")
-    pm = True
-    slam = [
-        [(0, 38, 3, False), (3, 38, 1, pm), (4, 38, 1, pm), (6, 39, 2, False), (8, 38, 1, pm), (9, 38, 1, pm),
-         (11, 38, 1, pm), (12, 44, 2, False), (14, 43, 2, False)],
-        [(0, 38, 3, False), (3, 38, 1, pm), (4, 38, 1, pm), (6, 39, 2, False), (8, 38, 1, pm), (10, 38, 1, pm),
-         (11, 38, 1, pm), (12, 39, 4, False)],
-    ]
-    for bar in range(8):
-        riff = slam[bar % 2]
-        for step, midi, steps, mute in riff:
-            s.power(bar, step, midi, steps, mute)
-            s.bass(bar, step, midi - 12, steps)
-        s.beat(bar, [step for step, _, _, _ in riff], snares=(4, 12), hats=4, cymbal="open")
-        for midi in (62, 63):
-            if bar % 4 == 3:
-                s.synth(bar, 0, midi + 12, 16, 0.7, attack=0.4)
-
-    roots = [38, 38, 39, 38, 38, 38, 46, 45]
-    for i, root in enumerate(roots):
-        bar = 8 + i
-        for quarter in range(0, 16, 4):
-            for step, steps in ((0, 2), (2, 1), (3, 1)):
-                s.power(bar, quarter + step, root, steps, not (quarter == 0 and step == 0))
-                s.bass(bar, quarter + step, root - 12, steps)
-        s.beat(bar, (0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15), hats=2, cymbal="ride")
-        for k in range(16):
-            s.pluck(bar, k, root + 36 + (0, 1, 7, 12, 7, 1)[k % 6], 0.8)
-
-    hook = [38, 46, 43, 45, 38, 46, 39, 45]
-    choir = {38: (62, 65, 69), 46: (62, 65, 70), 43: (62, 67, 70), 45: (61, 64, 69), 39: (63, 67, 70)}
-    melody = [
-        [(0, 74, 8), (8, 77, 4), (12, 75, 4)], [(0, 74, 12), (12, 70, 4)],
-        [(0, 79, 8), (8, 77, 4), (12, 75, 4)], [(0, 76, 8), (8, 73, 8)],
-        [(0, 81, 8), (8, 82, 4), (12, 81, 4)], [(0, 77, 12), (12, 74, 4)],
-        [(0, 87, 6), (6, 86, 6), (12, 82, 4)], [(0, 85, 16)],
-    ]
-    for i, root in enumerate(hook):
-        bar = 16 + i
-        s.power(bar, 0, root, 8)
-        s.power(bar, 8, root, 4)
-        for step in (12, 13, 14, 15):
-            s.power(bar, step, root, 1, True)
-        for step in range(0, 16, 2):
-            s.bass(bar, step, root - 12, 2)
-        s.beat(bar, (0, 3, 6, 8, 11, 12, 13, 14, 15), snares=(4, 12), hats=2, cymbal="open")
-        for step, midi, steps in melody[i]:
-            s.lead(bar, step, midi, steps)
-            s.lead(bar, step, midi - 12, steps, 0.5)
-        for midi in choir[root]:
-            s.synth(bar, 0, midi, 16, 1.0, stem="choir", bright=4000, attack=0.15)
-            s.synth(bar, 0, midi + 12, 16, 0.5, stem="choir", bright=4000, attack=0.15)
-    for bar in (0, 4, 8, 16, 20):
-        s.hit("crash", bar, 0)
-    for bar in (0, 8, 16):
-        s.impact(bar)
-    s.fill(7)
-    s.fill(15, 4)
-    s.riser(14, 0, 32)
-    s.fill(23)
-    s.riser(23, 0, 16, 0.8)
-    return band(s, -11.5, 0.5)
-
-
-def music_explore():
-    """96 bpm, D minor. A creeping bass groove, rim and hats, a clean guitar motif. Tense, not loud."""
-    s = Song(96, 16, "explore")
-    groove = [
-        [(0, 38, 3), (3, 38, 1), (6, 41, 2), (8, 38, 2), (11, 45, 1), (12, 44, 2), (14, 43, 2)],
-        [(0, 38, 3), (3, 38, 1), (6, 41, 2), (8, 38, 3), (11, 36, 3), (14, 37, 2)],
-        [(0, 34, 3), (3, 34, 1), (6, 41, 2), (8, 34, 2), (11, 46, 1), (12, 45, 2), (14, 41, 2)],
-        [(0, 33, 3), (3, 33, 1), (6, 40, 2), (8, 33, 3), (11, 37, 3), (14, 40, 2)],
-    ]
-    chords = [(62, 65, 69), (62, 65, 69), (62, 65, 70), (61, 64, 69)]
-    motif = [
-        [(2, 74, 3), (5, 81, 3), (8, 77, 6)], [(10, 76, 2), (12, 74, 4)],
-        [(2, 74, 3), (5, 82, 3), (8, 81, 6)], [(4, 76, 4), (8, 73, 8)],
-    ]
-    for bar in range(16):
-        part = bar % 4
-        for step, midi, steps in groove[part]:
-            s.bass(bar, step, midi, steps)
-        s.hit("kick", bar, 0, 0.7)
-        s.hit("kick", bar, 10, 0.55)
-        if bar >= 4:
-            s.hit("rim", bar, 4)
-            s.hit("rim", bar, 12)
-        if bar >= 8:
-            s.hit("kick", bar, 7, 0.4)
-        for step in range(0, 16, 2 if bar < 8 else 1):
-            s.hit("hat", bar, step, 0.7 if step % 4 == 2 else 0.35)
-        for midi in chords[part]:
-            s.synth(bar, 0, midi - 12, 16, 0.7, stem="choir", bright=1400, attack=0.8)
-        if bar % 8 >= 2:
-            for step, midi, steps in motif[part]:
-                s.lead(bar, step, midi - 12, steps + 2, 0.8, stem="clean")
-        if bar >= 8:
-            # Muted guitar ticking away under it
-            for step in (2, 5, 9, 13):
-                s.lead(bar, step, chords[part][step % 3] - 12, 1, 0.5, stem="clean")
-    s.riser(15, 0, 16, 0.5)
-    s.impact(0, 0.45)
-    s.fill(15, 12)
-    settings = {
-        "drums": (-22, None, 0.0, 0.3, 0),
-        "cym": (-33, None, 0.2, 0.2, 0),
-        "bass": (-17, bass_rig, 0.0, 0.0, 0.3),
-        "clean": (-22, lambda d: echo(clean(d), s.step * 3, 0.42, 0.45, 2800), -0.2, 0.45, 0),
-        "choir": (-26, lambda d: biquad(d, "high", 180), 0.0, 0.5, 0.7),
-        "fx": (-27, None, 0.0, 0.3, 0),
-    }
-    return s.mixdown(settings, -19.0, 0.4)
-
-
+# ---------------------------------------------------------------- the victory loop
 def music_victory():
     """132 bpm, D major. Crunch chords, a singing lead, a four-on-the-floor bounce."""
     s = Song(132, 16, "victory")
@@ -780,7 +540,7 @@ def music_victory():
 
 
 # name -> builder. Loudness is set inside each.
-MUSIC = {"explore": music_explore, "battle": music_battle, "boss": music_boss, "victory": music_victory}
+MUSIC = {"victory": music_victory}
 
 
 def write_preview(source, target, start=6.0, seconds=30.0):
@@ -808,6 +568,6 @@ if __name__ == "__main__":
     import sys
     if len(sys.argv) == 3 and sys.argv[1] == "--preview":
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-        write_preview(os.path.join(root, "game", "stealth", "audio", "music_battle.wav"), sys.argv[2])
+        write_preview(os.path.join(root, "game", "stealth", "audio", "music_victory.wav"), sys.argv[2])
     else:
         print(__doc__)
