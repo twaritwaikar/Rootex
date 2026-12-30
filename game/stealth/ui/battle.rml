@@ -47,11 +47,13 @@
 
         /* command menu */
         /* it bursts out of the fighter: battle/ui.lua places every piece on screen */
-        #menu { left: 0px; top: 0px; width: 0px; height: 0px; }
+        #menu, #apring { left: 0px; top: 0px; width: 0px; height: 0px; }
         .item { display: none; width: 480px; height: 70px; left: 0px; top: 0px; transform-origin: 0% 50%; }
         .link { display: none; left: 0px; top: 0px; width: 256px; height: 64px; transform-origin: 0% 50%; }
-        #mchain { left: 0px; top: 0px; width: 100px; height: 20px; overflow: hidden; transform-origin: 0% 50%; }
-        .orbit { display: none; left: 0px; top: 0px; width: 46px; height: 46px; }
+        #mchain { left: 0px; top: 0px; width: 192px; height: 40px; transform-origin: 0% 50%; }
+        .orbit, .halo { display: none; left: 0px; top: 0px; width: 46px; height: 46px; }
+        .halo { width: 100px; height: 100px; }
+        #mglint { display: none; left: 0px; top: 0px; width: 64px; height: 64px; }
         .label { left: 74px; top: 10px; font-size: 50px; }
         .cost { left: 340px; top: 20px; width: 100px; text-align: right; font-size: 29px; }
         #desc { width: 500px; height: 92px; left: 0px; top: 0px; transform-origin: 0% 0%; }
@@ -176,15 +178,8 @@
 <img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk5"/>
 <img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk6"/>
 <img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk7"/>
-<div id="mchain"><img src="img/chain.png" style="left:0px;top:0px;width:420px;height:20px;image-color:#c9a97a;"/></div>
-<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o1"/>
-<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o2"/>
-<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o3"/>
-<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o4"/>
-<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o5"/>
-<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o6"/>
-<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o7"/>
-<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o8"/>
+<img id="mchain" src="img/chain_iron.png"/>
+<img src="img/glint.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" id="mglint"/>
 <div class="item" id="m1">
 <img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m1shadow"/>
 <img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m1bg"/>
@@ -228,6 +223,32 @@
 <img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m7ico"/>
 <div class="t big label" id="m7label"></div><div class="t mono cost" id="m7cost"></div></div>
 <div id="desc"><img src="img/shard_l.png" style="left:8px;top:6px;width:500px;height:90px;image-color:#645a5c;"/><img src="img/shard_l.png" style="left:0px;top:0px;width:500px;height:90px;" class="ink"/><img src="img/shard_l_tex.png" style="left:0px;top:0px;width:500px;height:90px;image-color:#ece6da;"/><div id="desctext" class="head"></div></div>
+</div>
+<div id="apring" class="group">
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#ece6da;" class="orbit" id="od1"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#ece6da;" class="orbit" id="od2"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#ece6da;" class="orbit" id="od3"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#ece6da;" class="orbit" id="od4"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#ece6da;" class="orbit" id="od5"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#ece6da;" class="orbit" id="od6"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#ece6da;" class="orbit" id="od7"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#ece6da;" class="orbit" id="od8"/>
+<img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#c9a97a;" class="halo" id="h1"/>
+<img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#c9a97a;" class="halo" id="h2"/>
+<img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#c9a97a;" class="halo" id="h3"/>
+<img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#c9a97a;" class="halo" id="h4"/>
+<img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#c9a97a;" class="halo" id="h5"/>
+<img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#c9a97a;" class="halo" id="h6"/>
+<img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#c9a97a;" class="halo" id="h7"/>
+<img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#c9a97a;" class="halo" id="h8"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o1"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o2"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o3"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o4"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o5"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o6"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o7"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#c9a97a;" class="orbit" id="o8"/>
 </div>
 <div id="timing" class="group">
 <img src="img/burst.png" style="left:40px;top:40px;width:520px;height:520px;image-color:#ffb02ec0;" id="tburst"/>

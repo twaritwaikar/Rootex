@@ -3,7 +3,15 @@
 local Lines = dofile("game/stealth/barks.lua")
 local Data = dofile("game/stealth/battle/data.lua")
 
-local CHARS_PER_SECOND, LINGER = 42, 1.8
+local CHARS_PER_SECOND = 42 -- as ui/typewriter.lua rolls it out
+
+-- Seconds a fight waits for a line: the time to say it, then to read it, longer the longer it is
+local function readTime(line)
+	return #line / CHARS_PER_SECOND + 1.3 + #line * 0.05
+end
+
+-- and the plate stays a little after that
+local LINGER = 1.2
 local AGAIN = 4.0 -- seconds before the same warden speaks again, unless it has just seen you
 local LOW = 0.35
 
@@ -11,7 +19,7 @@ local Barks = {}
 Barks.__index = Barks
 
 function Barks.create(hud, sfx, alertAt)
-	return setmetatable({ hud = hud, sfx = sfx, alertAt = alertAt, left = 0, turn = {}, wardens = {} }, Barks)
+	return setmetatable({ hud = hud, sfx = sfx, alertAt = alertAt, left = 0, hold = 0, turn = {}, wardens = {} }, Barks)
 end
 
 -- delay: seconds until it is said
@@ -28,17 +36,25 @@ function Barks:say(chapter, enemy, moment, delay)
 end
 
 function Barks:clear()
-	self.queued, self.left = nil, 0
+	self.queued, self.left, self.hold = nil, 0, 0
 	self.hud:show("bark", false)
 end
 
+-- Seconds still wanted for the line which is up or about to be
+function Barks:reading()
+	local queued = self.queued
+	return queued and queued.wait + readTime(queued.line) or math.max(0, self.hold)
+end
+
 function Barks:update(dt)
+	self.hold = self.hold - dt
 	local queued = self.queued
 	if queued then
 		queued.wait = queued.wait - dt
 		if queued.wait <= 0 then
 			self.queued = nil
-			self.left = #queued.line / CHARS_PER_SECOND + LINGER
+			self.hold = readTime(queued.line)
+			self.left = self.hold + LINGER
 			self.hud:text("barkname", queued.name)
 			-- emptied first, so that a line said twice rolls out twice
 			self.hud.cache.barkline = nil
@@ -95,6 +111,13 @@ function Barks:watch(view, chapter, enemy)
 	self:clear()
 	self.wardens = {}
 	local hurt, parries = false, 0
+	-- the fight waits between turns while a line is read; skip is a press asking to get on
+	view.reading = function()
+		return self:reading()
+	end
+	view.skipReading = function()
+		self.hold = 0
+	end
 	local handle = view.handle
 	view.handle = function(v, event)
 		local kind = event.type

@@ -144,7 +144,7 @@ function Menu:accept(index)
 	end
 	self.selected = index
 	if row.go then
-		self.sfx:play("ui_select")
+		self.sfx:play("menu_select")
 		row.go()
 	end
 end
