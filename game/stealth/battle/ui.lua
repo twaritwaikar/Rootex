@@ -361,6 +361,11 @@ end
 
 -- Command menu -------------------------------------------------------------
 
+-- Rhythm combat: 1 on a beat, falling to 0; the chosen command swells with it
+function Ui:beat(pulse)
+	self.pulse = pulse
+end
+
 function Ui:menu(items, selected)
 	if not items then
 		self.menuData = nil
@@ -434,7 +439,7 @@ function Ui:updateMenu()
 			local y = top + (i - 1) * step
 			-- out of the chest
 			local px, py = lerp(ax, x, intro), lerp(ay, y, intro)
-			local scale = k * (chosen and (1 + 0.14 * pick) or 0.95) * lerp(0.2, 1, intro)
+			local scale = k * (chosen and (1 + 0.14 * pick + 0.07 * (self.pulse or 0)) or 0.95) * lerp(0.2, 1, intro)
 			local lean = d * 7
 			self:text(id .. "label", (item.label or ""):upper())
 			local cost = item.cost or 0

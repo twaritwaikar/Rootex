@@ -419,4 +419,80 @@ test("whole fights end and balance is sensible", function()
 	assert(#problems == 0, table.concat(problems, "; "))
 end)
 
+-- Rhythm combat on a made-up grid of 150 BPM, beats at 0.13 + 0.4 n
+local Rhythm = dofile(folder .. "rhythm.lua")
+local GRID = {
+	beatAt = function(_, t) return (t - 0.13) / 0.4 end,
+	timeOf = function(_, b) return 0.13 + b * 0.4 end,
+}
+local function onBeat(t, step)
+	local b = GRID:beatAt(t) / (step or 1)
+	return math.abs(b - math.floor(b + 0.5)) < 1e-6
+end
+
+test("rhythm: enemy blows and feints fall on beats, never early", function()
+	for id, a in pairs(Data.attacks) do
+		local blows = Rhythm.blows(GRID, 3, a.hits)
+		assert(onBeat(blows[1]) and blows[1] >= 3 + a.hits[1] - 1e-6, id)
+		for i = 2, #blows do
+			assert(onBeat(blows[i], 0.5) and blows[i] - blows[i - 1] >= 0.39, id)
+		end
+		for _, f in ipairs(a.feints or {}) do
+			local t = Rhythm.feint(GRID, 3, f, blows[1])
+			assert(onBeat(t, 0.5) and t < blows[1] - 0.39, id)
+		end
+	end
+end)
+
+test("rhythm: notes are graded and scale the blow", function()
+	local function strike(offsets, keys)
+		local b = new({ chapter = 1, enemies = { "warden" }, rhythm = { grid = GRID, latency = 0.03 } })
+		local notes = untilEvent(b, function(e) return e.type == "command" end) and b:choose("strike")
+		local list, seen = untilEvent(b, function(e) return e.type == "notes" end)
+		notes = list.notes
+		assert(onBeat(notes[1].time) and onBeat(notes[2].time))
+		local grades, damage = {}, nil
+		local index = 1
+		for _ = 1, 600 do
+			-- the press is heard 30 ms late: that is the latency
+			if notes[index] and offsets[index] and b.clock + 1 / 60 >= notes[index].time + offsets[index] + 0.03 then
+				grades[index] = b:pressAttack(keys and keys[index] or notes[index].key,
+					notes[index].time + offsets[index] + 0.03 - b.clock)
+				index = index + 1
+			elseif notes[index] and not offsets[index] then
+				index = index + 1
+			end
+			for _, e in ipairs(b:update(1 / 60)) do
+				if e.type == "damage" and e.target ~= "player" then
+					damage = e
+				end
+			end
+		end
+		return grades, damage
+	end
+	local grades, perfect = strike({ 0, 0.02 })
+	assert(grades[1] == "perfect" and grades[2] == "perfect" and perfect.perfect)
+	local g2, good = strike({ -0.09, 0.09 })
+	assert(g2[1] == "good" and g2[2] == "good" and not good.perfect)
+	local g3, wrong = strike({ 0, 0 }, { "up", "up" })
+	assert(g3[1] == "miss" and g3[2] == "miss")
+	local g4, late = strike({ 0.16, 0.16 })
+	assert(g4[1] ~= "perfect" and g4[1] ~= "good" and g4[2] ~= "perfect" and g4[2] ~= "good")
+	local _, none = strike({})
+	assert(perfect.amount > good.amount and good.amount > wrong.amount)
+	assert(wrong.amount == none.amount and late.amount == none.amount)
+end)
+
+test("rhythm: parry on the beat, with latency", function()
+	local b = new({ chapter = 1, enemies = { "warden" }, opening = "spotted",
+		rhythm = { grid = GRID, latency = 0.05 } })
+	local tell = untilEvent(b, function(e) return e.type == "tell" end)
+	assert(onBeat(tell.impactAt, 0.5))
+	while b.clock + 1 / 60 < tell.impactAt + 0.05 do
+		b:update(1 / 60)
+	end
+	assert(b:pressParry(tell.impactAt + 0.05 - b.clock) == "good")
+	untilEvent(b, function(e) return e.type == "parry" end)
+end)
+
 print(passed .. " tests passed")

@@ -82,6 +82,8 @@ class StreamingAudioSource : public AudioSource
 	bool m_IsLooping;
 	/// Set between play() and pause()/stop(), so that refilling buffers doesn't restart playback
 	bool m_IsPlayRequested = false;
+	/// Bytes of the buffers already played and taken off the queue since playback started
+	unsigned long long m_PlayedBytes = 0;
 
 public:
 	StreamingAudioSource(Ref<StreamingAudioBuffer> audio);
@@ -95,4 +97,7 @@ public:
 	void stop() override;
 
 	virtual float getDuration() const override;
+	/// Seconds of audio which have reached the output since play() started from the beginning. Keeps
+	/// counting across loops, so modulo getDuration() is the place in the file.
+	double getPlaybackPosition() const;
 };

@@ -8,6 +8,7 @@
 --   sfx:loop(name, on)                      -- starts or stops a looping sound ("chasing")
 --   sfx:music("explore"|"battle"|"boss"|"victory"|"none")   -- cross-fades
 --   sfx:update(dt)                          -- every frame, real (unscaled) seconds
+--   sfx:track()                             -- the MusicComponent playing, or nil
 --   sfx:footsteps(steps, moving, running, crouched) -- optional: a step as the feet of the player come down
 local Sfx = {}
 Sfx.__index = Sfx
@@ -121,6 +122,12 @@ function Sfx:music(name)
 		track.component:play()
 		track.playing = true
 	end
+end
+
+-- The component of the music playing now, for its playback position (battle/beatclock.lua)
+function Sfx:track()
+	local track = self.tracks[self.current]
+	return track and track.component
 end
 
 function Sfx:update(dt)
