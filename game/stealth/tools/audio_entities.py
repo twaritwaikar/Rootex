@@ -28,6 +28,10 @@ VOICES = {
     "defeat": (1, 1, 0.9),
 }
 LOOPING = ("chasing",)
+# The rhythm keys' sounds, per combat track: only those installed (tools/gen_rhythm_sfx.py --install) get voices.
+KEY_TRACKS = ("battle", "boss", "boss_final")
+KEY_NAMES = ("left", "down", "right")
+KEY_VOICES, KEY_VOLUME = 3, 0.85
 # Names without a synthesised WAV of their own: (stand-in in game/stealth/audio, its variants). Without
 # the local sample the stand-in plays; None leaves the sound out.
 FALLBACK = {
@@ -142,6 +146,17 @@ def entities(ctx):
             if path:
                 sounds.append(_sound(ctx, "Sfx_%s_%d" % (name, i + 1), "ShortMusicComponent", path, volume,
                                      name in LOOPING, "SFX"))
+    for track in KEY_TRACKS:
+        for key in KEY_NAMES:
+            name = "key_%s_%s" % (track, key)
+            path = "%s/%s.wav" % (AUDIO, name)
+            if os.path.exists(os.path.join(ROOT, path)):
+                # voice i plays the variant <name>_i.wav if the take has one, and the voices play in turn
+                for i in range(KEY_VOICES):
+                    variant = "%s/%s_%d.wav" % (AUDIO, name, i + 1)
+                    sounds.append(_sound(ctx, "Sfx_%s_%d" % (name, i + 1), "ShortMusicComponent",
+                                         variant if os.path.exists(os.path.join(ROOT, variant)) else path,
+                                         KEY_VOLUME, False, "SFX"))
     for name in TRACKS:
         path = _music_path(ctx.level["id"], name)
         if path:

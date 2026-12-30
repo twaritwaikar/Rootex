@@ -21,6 +21,9 @@ return {
 		minPitch = -1.0,
 		maxPitch = 0.35,
 		wallMargin = 0.3,
+		drift = 0.1, -- most the player moves from their place on screen, as a share of its width or height
+		followRate = 8, -- the spring which catches up with the player, per second; lower trails further
+		followDepth = 0.8, -- most it trails toward or away from the camera, metres
 	},
 	-- Ground speed (m/s) which fight scripts' rates for the run clip assume (anim.lua). Walking about,
 	-- locomotion.lua measures the clips instead
@@ -62,5 +65,5 @@ return {
 	caughtSeconds = 2.8,
 	-- Fights to the music's beat (battle/rhythm_view.lua); latency in milliseconds is taken off every
 	-- press, for a screen or keyboard which is slow. The sound device's own delay is already counted
-	rhythm = { enabled = true, latency = 0 },
+	rhythm = { latency = 0 },
 }

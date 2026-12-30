@@ -12,9 +12,7 @@ Data.tuning = {
 	-- A press counts if it falls within [impact - early, impact + late]
 	dodge = { early = 0.18, late = 0.07 },  -- 0.25 s
 	parry = { early = 0.09, late = 0.04 },  -- 0.13 s
-	attack = { early = 0.13, late = 0.07 }, -- the ring on your own skills
 	whiffLockout = 0.45, -- a mistimed press locks defence this long; pressing again restarts it
-	perfectBonus = 1.25,
 	veilDodgeScale = 1.5, -- dodge and parry windows during the attack after Veil
 	brokenBonus = 1.5,
 	counter = { damage = 22, breakPower = 30 },
@@ -38,7 +36,7 @@ Data.skills = {
 	snuff = { name = "Snuff", element = "void", cost = 3, damage = 10, breakPower = 40, stun = true,
 		windup = 0.9, hits = 1, recover = 0.6, camera = "close_up", target = "enemy" },
 	blood_thorn = { name = "Blood Thorn", element = "blood", cost = 2, damage = 16, breakPower = 30,
-		windup = 0.8, gap = 0.45, hits = 2, recover = 0.6, camera = "close_up", target = "enemy" },
+		windup = 0.8, hits = 2, recover = 0.6, camera = "close_up", target = "enemy" },
 	eclipse = { name = "Eclipse", element = "eclipse", cost = 0, damage = 70, breakPower = 0,
 		windup = 1.8, hits = 1, recover = 1.0, camera = "low_angle", target = "enemy",
 		finisher = true },

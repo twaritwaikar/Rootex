@@ -370,9 +370,9 @@ HUD = """<rml>
 
         #card { top: 17%; text-align: center; transform: rotate(-1.2deg); }
         #card .continue { animation: 1.4s sine-in-out infinite alternate breathe; }
-        #dialogue { bottom: 7%; display: none; transform: rotate(-1deg); }
+        #dialogue { left: 20%; width: 52%; bottom: 7%; display: none; transform: rotate(-1deg); }
         #speaker {
-            position: absolute; left: 22px; top: -52px; padding: 2px 30px;
+            position: absolute; right: 22px; top: -52px; padding: 2px 30px;
             font-family: @font@; font-size: 40px; color: @text@; background-color: @rose@;
             transform: rotate(-2deg);
         }
@@ -385,22 +385,25 @@ HUD = """<rml>
             animation: 0.8s sine-in-out infinite alternate nudge; }
         @keyframes nudge { from { transform: translateY(-3px); } to { transform: translateY(2px); } }
 
-        /* the player's own lines: name plate on the right, in the calm accent */
+        /* the player's own lines: name plate on the left, as their portrait is, in the calm accent */
         #dialogue.hero { border-left-color: @sand@; border-right-color: @sand@; }
-        #dialogue.hero #speaker { left: auto; right: 22px; background-color: @sand@; color: @base@; }
+        #dialogue.hero #speaker { right: auto; left: 22px; background-color: @sand@; color: @base@; }
 
         /* GAME sets these on #dialogue when the text advances / somebody else starts talking */
         @keyframes line-in { from { opacity: 0.1; transform: translateX(34px); } to { opacity: 1; transform: translateX(0px); } }
         #dialogue.line-change #line { animation: 0.22s cubic-out line-in; }
         @keyframes plate-left {
             from { transform: translateX(-90px) rotate(-2deg) scale(1.45); background-color: @text@; }
-            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @rose@; } }
+            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @sand@; } }
         @keyframes plate-right {
             from { transform: translateX(90px) rotate(-2deg) scale(1.45); background-color: @text@; }
-            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @sand@; } }
+            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @rose@; } }
         @keyframes chain-run { from { transform: translateX(-48px); image-color: @amber@; } to { transform: translateX(0px); image-color: @steel@; } }
-        #dialogue.speaker-change #speaker { animation: 0.34s back-out plate-left; }
-        #dialogue.hero.speaker-change #speaker { animation: 0.34s back-out plate-right; }
+        #dialogue.speaker-change #speaker { animation: 0.34s back-out plate-right; }
+        #dialogue.hero.speaker-change #speaker { animation: 0.34s back-out plate-left; }
+
+        /* who is talking (ui/portraits.lua places them); before the panels, which cover their edges */
+        #portrait-left, #portrait-right, #portrait-bark { display: none; }
         #dialogue.speaker-change #chain { animation: 0.4s cubic-out chain-run; }
 
         #caught { top: 32%; text-align: center; display: none; border-left-color: @rose@; transform: rotate(-1.5deg); }
@@ -429,6 +432,7 @@ HUD = """<rml>
     <div id="objective" class="solid"></div>
     <div id="hint" class="solid">WASD move - Shift run - Mouse look - E shadow strike - Esc mouse - R restart</div>
     <div id="prompt"></div>
+    <img id="portrait-bark"/>
     <div id="bark" class="solid">
         <div id="barkname"></div>
         <div id="barkline"></div>
@@ -444,6 +448,8 @@ HUD = """<rml>
         <p id="card4"></p>
         <p class="continue">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
     </div>
+    <img id="portrait-left"/>
+    <img id="portrait-right"/>
     <div id="dialogue" class="panel solid">
         <div class="motif"></div>
         <div class="grain"></div>

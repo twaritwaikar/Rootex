@@ -22,5 +22,4 @@ for id, a in pairs(Data.attacks) do
 	check(id .. " dodge", T.dodge.early, T.dodge.late, a.tell)
 	check(id .. " parry", T.parry.early, T.parry.late, a.tell)
 end
-check("own blow", T.attack.early, T.attack.late, 0.75)
 print(failed == 0 and "PASS" or "FAIL " .. failed)

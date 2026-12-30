@@ -4,7 +4,7 @@
 --   Ui:show(bool)                     also gives the exploration HUD the class "battle" (hint moves up)
 --   Ui:setCombatants(list)            {id, name, hp, maxHp, ap, maxAp, brk, maxBrk, isPlayer}
 --   Ui:menu(items, selected)          items {label, cost, enabled, desc}; Ui:menu(nil) closes
---   Ui:timing(kind, progress, windowStart, windowEnd, lane)   "attack"|"dodge"|"parry"; Ui:timing(nil)
+--   Ui:timing(kind, progress, windowStart, windowEnd, lane)   "dodge"|"parry"; Ui:timing(nil)
 --   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
 --                                     kind "weak"|"perfect"|"crit"|"heal"|"hurt"|"break"|nil
 --   Ui:splash(text, kind)             kind "ambush"|"spotted"|"break"|"parry"|"perfect"|"onemore"|...
@@ -22,6 +22,7 @@ local function lerp(a, b, t)
 end
 
 local Typewriter = dofile("game/stealth/ui/typewriter.lua")
+local Portraits = dofile("game/stealth/ui/portraits.lua")
 local Lane = dofile("game/stealth/battle/lane.lua")
 
 local DESIGN_W, DESIGN_H = 1600, 900
@@ -78,7 +79,7 @@ end
 function Ui.create(rootEntity)
 	local self = setmetatable({
 		document = findDocument(rootEntity),
-		keys = { attack = "SPACE", dodge = "Q", parry = "E" },
+		keys = { dodge = "Q", parry = "E" },
 		cache = {},
 		elements = {},
 		visible = false,
@@ -98,6 +99,7 @@ function Ui.create(rootEntity)
 	local ok, sfx = pcall(function()
 		return dofile("game/stealth/battle/sfx.lua").create(rootEntity)
 	end)
+	self.portraits = Portraits.create()
 	-- the menu comes out of the player's character
 	for _, child in pairs(rootEntity:getScene().children) do
 		if child.name == "Player" then
@@ -190,7 +192,7 @@ function Ui:prewarm()
 	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, ap = 1, maxAp = 2, isPlayer = true },
 		{ id = 1, name = "Foe", hp = 1, maxHp = 1, brk = 1, maxBrk = 1, isPlayer = false } })
 	self:menu({ { label = "Strike", cost = 1, enabled = true, desc = "Steel" } }, 1)
-	self:timing("attack", 0.5, 0.4, 0.6)
+	self:timing("dodge", 0.5, 0.4, 0.6)
 	self:damage(1, 0.5, 0.5, "weak")
 	self:turn("Your turn")
 	self:splash("Ambush", "ambush")
@@ -597,7 +599,6 @@ end
 -- Timing prompt ------------------------------------------------------------
 
 local TIMING = {
-	attack = { name = "STRIKE!", color = P.amber, shard = P.amber },
 	dodge = { name = "DODGE", color = P.amber, shard = P.sand },
 	parry = { name = "PARRY", color = P.rose, shard = P.rose },
 }
@@ -1045,6 +1046,7 @@ function Ui:update(dt)
 	local hud = rmlui.contexts["default"].documents["raid-hud"]
 	if hud then
 		self.typewriter:update(hud, math.min(dt or 0, 0.05))
+		self.portraits:update(hud, math.min(dt or 0, 0.05))
 	end
 	if not self.visible then
 		return

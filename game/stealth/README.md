@@ -42,13 +42,13 @@ the enemy to sleep; losing restarts the level.
 | Key | In a fight |
 | --- | --- |
 | W / S, Enter or Space, 1 - 6 | Choose a skill |
-| Space | As your blow lands: perfect hit |
+| A S D (also W and Space when no music plays) | Your blows: press each note as it reaches the star |
 | Q or Space | Dodge |
 | E or F | Parry (tighter window; parry every hit to counter) |
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
-Timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
+Dodge and parry timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
 and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
 with you (debug panel "Combat camera breathing").
 
@@ -74,14 +74,13 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 
 ### Rhythm combat
 
-On by default; "Rhythm combat" in the debug panel (F1) switches back to the classic single-press timing from
-the next fight (`RTX_RHYTHM=0` does it for a run). The fight runs on the music's time:
+The fight runs on the music's time (without a track, on a steady beat of its own):
 
-- A chosen skill is a run of keys which slide into the star at the end of the HP bar, one on each coming
+- A chosen skill is a run of keys which slide across the middle of the screen into a star, one on each coming
   drum hit of the music: A for the kick (amber square), S for the snare (green diamond), D for cymbals and
   hats (small blue diamond). Press each as it arrives: within 50 ms is perfect, 110 ms good. The blow does
   60% of its damage with every note missed, about 99% all good, 125% all perfect.
-- Enemy blows fall on those hits too; dodge and parry windows are the same as before.
+- Enemy blows fall on those hits too; dodge and parry windows are in `battle/data.lua`.
 - Idle clips keep the beat, and the star turns a step on each one.
 
 | Skill | Notes (the last, or last two for Blood Thorn, land the blow) |
@@ -91,6 +90,11 @@ the next fight (`RTX_RHYTHM=0` does it for a run). The fight runs on the music's
 | Blood Thorn | 4 |
 | Umbral Fang, Snuff | 5 |
 | Eclipse | 8 |
+
+A hit note also sounds its drum in the key of the track: A and S a thick burst with a boom under it, D a short,
+soft, wet cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five
+takes of D and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2 ..."`
+with the picks writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
 
 Note counts are in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
 slow screen or keyboard (the sound device's own delay is already counted). Beat and hit times come from
@@ -114,6 +118,8 @@ the distance. Very close in front counts as seen even in the dark.
 - `tools/build_level.py`: checks every chapter (patrols clear, goal reachable) and generates
   `scenes/`, `scripts/levels/`, `materials/` and `textures/`. Run it after editing a level and
   don't hand-edit those. Key bindings live in the scenes it generates.
+- `scripts/follow.lua`: the exploring camera trails the player on a spring and catches up; `camera.drift` in
+  `config.lua` is the most they move from their place on screen
 - `scripts/raid.lua` (flow, player, camera), `wardens.lua`, `world.lua` (collision, sight, light),
   `ui/hud.rml`.
 - `scenes/*.probes.json`: baked environment light. `build_level.py` places the probes (a grid, or a
@@ -194,6 +200,15 @@ New Game, Continue, Chapters, Settings (master, music and effects volume) and Qu
 mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene. Volumes and the
 chapter reached are kept in `save.lua` (not in git; `RTX_SAVE_FILE` names another, and test runs use
 none without it). `scripts/settings.lua` reads and writes it.
+
+## Portraits
+
+Whoever speaks has a paper portrait (`ui/portraits.lua` places them): in a conversation the player stands
+on the left and the one they talk to on the right, the listener dimmed, and each name plate sits on its
+portrait's side; a bark has its speaker beside the plate. They are found by the speaker's name as the HUD
+shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
+`tools/gen_portrait_art.py`, which writes `ui/portraits/` (placeholders, standard library only;
+`--sheet <file>` puts them side by side).
 
 ## Enemy lines
 
