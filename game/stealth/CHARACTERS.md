@@ -25,8 +25,9 @@ Run `python game/stealth/tools/build_level.py` after changing either.
 A clip is named after its file in `animations/combat/`, first letter lower case. Play it with
 `Anim.loop(model, name, fade, speed)` or `Anim.once(...)`.
 
-- Crouch: `standToCrouch`, `crouchToStand` (once), `crouchWalk`, `crouchWalkBack`, `crouchWalkLeft`,
-  `crouchWalkRight` (loops, in place). Crouched idle is the older `crouch`.
+- Crouch: `standToCrouch`, `crouchToStand` (once), `crouchWalk`, `crouchWalkBack` (loops, in place).
+  Crouched idle is the older `crouch`. `crouchWalkLeft` and `crouchWalkRight` are not used: they cross
+  the legs; sideways and diagonal steps turn the legs under the torso instead.
 - Moving in a fight: `combatForward`, `combatBack`, `combatLeft`, `combatRight`, `weaponIdle` (loops).
 - Attacks (once): `stab`, `reverseStab`, `doubleStab`, `thrustSlash`, `slashDown`, `slashSide`,
   `slashBackhand`, `spinSlash`, `tripleSlash`, `swordCombo`, `shieldSlash`, `greatSlash`,
@@ -36,6 +37,13 @@ A clip is named after its file in `animations/combat/`, first letter lower case.
   measuring). `Anim.loop(PlayerModel, "run", ...)` plays `sprint` and converts the speed.
 
 Enemies with their own model also map `idle`, `walk`, `run`, `jump` to clips, so existing scripts work.
+
+## Moving and standing
+
+`scripts/locomotion.lua` is the state machine of every character (idle, start, walk, run, stop, turn,
+crouch and action states, with a transition table). Call `Locomotion.update` every frame with what the
+character is doing; it picks the clips and matches their cadence to the ground speed. Speeds and stride
+scales are in `config.lua`. `tools/testing/movement_test.lua` checks that feet don't slide or cross.
 
 ## Weapon attacks
 
@@ -49,11 +57,15 @@ Weapons sit on the `RightHand` bone (the one the clips swing); the meshes are dr
 
 `entity.animatedModel`:
 
-- `transition(clip, seconds)`: cross-fade; the clip being left keeps playing while it fades.
-- `transitionSynced(clip, seconds)`: the same, entering the new clip at the same point of its cycle.
+- `transition(clip, seconds)`: cross-fade from the pose on screen (inertialization).
+- `blend(clips, weights, seconds, cadence)`: looping clips together by weight, in step, `cadence` cycles a
+  second. Call every frame.
+- `getStride(clip)`: metres the clip walks in a cycle, measured from its feet. `setStrideScale(k)` lengthens
+  the steps, `setOrientationWarp(radians)` turns the legs under the torso, `getStepCount()` counts footfalls.
 - `getBonePosition(node)`: world position of a skeleton node (`"Hips"`, `"RightHand"`), or nil.
-- `setFootIK(bool, floorHeight)`: planted feet stay put on a flat floor and the hips sink when a leg can't
-  reach. `anim.lua` turns it off for clips which leave the floor.
+- `setFootIK(bool, floorHeight)`: a toe is held where it comes down for as long as the clip keeps that foot
+  down, and steps (lifted) when it has to move. Flat floor only. `anim.lua` turns it off for clips which
+  leave the floor.
 - `setLookTarget(point)` / `clearLookTarget()`: spine and head turn towards it.
 - `reachFor(point, stopShort, lead, release)`: pulls the right hand towards a point for one blow.
 - `setIKEnabled(bool)` / `isIKEnabled()`: all of the above and the leaning, for every model. The debug

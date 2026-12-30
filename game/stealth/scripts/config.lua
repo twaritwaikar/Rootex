@@ -1,14 +1,15 @@
 -- Gameplay tuning. Level geometry, lamp positions and patrol routes live in tools/build_level.py.
 return {
 	player = {
-		walkSpeed = 2.2,
-		-- Slows the walk's steps without slowing the player, so the feet slide
-		walkClipRate = 0.4,
+		-- An unhurried walk whose feet don't slide: the steps keep pace with the ground, so speed and
+		-- stride set the cadence (about 0.64 cycles a second)
+		walkSpeed = 1.3,
+		walkStride = 1.25, -- longer steps than the clip's
 		runSpeed = 5.4,
 		radius = 0.35,
 		turnSpeed = 12.0, -- radians per second
 		chestHeight = 1.1,
-		crouchSpeed = 1.5,
+		crouchSpeed = 1.15,
 		crouchChestHeight = 0.65, -- what lamps and wardens look for: low walls hide a crouched player
 		crouchVisibility = 0.6, -- share of the light on a crouched player which gives them away
 	},
@@ -21,8 +22,9 @@ return {
 		maxPitch = 0.35,
 		wallMargin = 0.3,
 	},
-	-- Ground speed (m/s) at which the feet of each clip stay planted when played at normal rate
-	stride = { walk = 1.5, run = 3.2, sneak = 1.3 },
+	-- Ground speed (m/s) which fight scripts' rates for the run clip assume (anim.lua). Walking about,
+	-- locomotion.lua measures the clips instead
+	stride = { run = 3.2 },
 	-- Added to the yaw of character models, in case a model faces the other way (use math.pi)
 	modelYawOffset = 0.0,
 	light = {
@@ -31,8 +33,9 @@ return {
 		shadowThreshold = 0.3, -- below this the player is hidden
 	},
 	warden = {
-		walkSpeed = 1.3,
+		walkSpeed = 1.0,
 		chaseSpeed = 3.3,
+		runStride = 0.8, -- shorter steps than the run clip, which is faster than a chase
 		engageRange = 1.9, -- a chasing warden this close starts the fight
 		giveUpSeconds = 4.0, -- out of sight this long ends the chase
 		turnSpeed = 2.6,
