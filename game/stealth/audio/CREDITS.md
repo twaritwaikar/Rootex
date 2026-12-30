@@ -122,3 +122,9 @@ three pitches, `perfect_1` and layered hits are two files mixed, and `parry_1` h
 | Swishes Sound Pack | artisticdude | https://opengameart.org/content/swishes-sound-pack | CC0 1.0 |
 | Space Impending Danger SFX | aquinn | https://opengameart.org/content/space-impending-danger-sfx | CC0 1.0 |
 | Voice Clip Packs, Mature Female | cicifyre | https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs | CC0 1.0 |
+
+## Rhythm keys
+
+`key_*_right.wav` (D) is synthesised. The A and S takes of `tools/gen_rhythm_sfx.py` lay synthesis over CC0
+recordings, to be credited here if installed: 50 RPG sound effects and Sci-fi sounds (Kenney), 80 CC0 RPG SFX
+and 100 CC0 SFX (rubberduck), RPG sound pack (artisticdude).
