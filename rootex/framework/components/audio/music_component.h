@@ -20,6 +20,8 @@ public:
 	~MusicComponent();
 
 	AudioResourceFile* getAudioFile() const { return m_AudioFile.get(); }
+	String getAudioPath() const { return m_AudioFile->getPath().generic_string(); }
+	double getPlaybackPosition() const override { return m_StreamingAudioSource ? m_StreamingAudioSource->getPlaybackPosition() : -1.0; }
 	void setAudioFile(Ref<AudioResourceFile> audioFile);
 
 	bool setupData() override;

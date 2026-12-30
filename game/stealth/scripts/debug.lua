@@ -23,10 +23,12 @@ local NUMBERS = {
 	{ "shoulder", "Shoulder offset", "camera", "shoulder", -2.5, 2.5, 0.25 },
 	{ "sensitivity", "Mouse sensitivity", "camera", "sensitivity", 0.0008, 0.0084, 0.0004, "%.4f" },
 	{ "gameSpeed", "Game speed", "debug", "gameSpeed", 0.25, 3, 0.25 },
+	{ "latency", "Beat latency (ms)", "rhythm", "latency", -200, 200, 10, "%d" },
 }
 local TOGGLES = {
 	{ "unseen", "Wardens cannot detect you", false },
 	{ "godMode", "HP and AP stay full", false },
+	{ "rhythm", "Rhythm combat (next fight)", true },
 	{ "effects", "Particles and screen effects", true },
 	{ "shake", "Camera shake", true },
 	{ "breathe", "Combat camera breathing", true },
@@ -149,6 +151,7 @@ end
 
 -- The renderer's switches live in scripts/post.lua
 function Debug:applyRender()
+	self.config.rhythm.enabled = self.values.rhythm
 	PostFx = PostFx or { enabled = true, jolt = 0 }
 	PostFx.stylise = self.values.stylise
 	PostFx.reflections = self.values.reflections

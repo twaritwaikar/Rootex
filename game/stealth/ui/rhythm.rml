@@ -1,0 +1,31 @@
+<rml>
+<head>
+    <title>Rhythm</title>
+    <style>
+        body { font-family: Teko Light; color: #ece6da; width: 100%; height: 100%; }
+        div { display: block; position: absolute; }
+        img { display: block; position: absolute; }
+        #lane, .tick { display: none; left: 0px; top: 0px; background-color: #c9a97a90; transform-origin: 0px 0px; }
+        .tick { width: 3px; height: 22px; }
+        .note { display: none; left: 0px; top: 0px; width: 0px; height: 0px; }
+        .note .back { left: -40px; top: -40px; width: 80px; height: 80px; image-color: #030304; }
+        .note .face { left: -34px; top: -34px; width: 68px; height: 68px; image-color: #645a5c; }
+        .note .key { left: -60px; top: -24px; width: 120px; text-align: center; font-size: 45px;
+            font-effect: outline(3px #030304); }
+        #star, #starback, #flare { display: none; left: 0px; top: 0px; transform-origin: 50% 50%; }
+        #star, #starback { width: 128px; height: 128px; }
+        #starback { image-color: #030304; }
+        #flare { width: 192px; height: 192px; }
+        #grade { display: none; left: 0px; top: 0px; width: 300px; text-align: center; font-size: 58px;
+            font-effect: outline(4px #030304); transform-origin: 50% 50%; }
+    </style>
+</head>
+<body id="rhythm">
+    <div id="lane"></div><div class="tick" id="rt1"></div><div class="tick" id="rt2"></div><div class="tick" id="rt3"></div><div class="tick" id="rt4"></div><div class="tick" id="rt5"></div><div class="tick" id="rt6"></div>
+    <img id="starback" src="img/rhythm_star.png"/>
+    <img id="star" src="img/rhythm_star.png"/>
+    <img id="flare" src="img/rhythm_flare.png"/>
+    <div class="note" id="rn1"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf1" src="img/rhythm_note.png"/><div class="key" id="rk1"></div></div><div class="note" id="rn2"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf2" src="img/rhythm_note.png"/><div class="key" id="rk2"></div></div><div class="note" id="rn3"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf3" src="img/rhythm_note.png"/><div class="key" id="rk3"></div></div><div class="note" id="rn4"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf4" src="img/rhythm_note.png"/><div class="key" id="rk4"></div></div><div class="note" id="rn5"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf5" src="img/rhythm_note.png"/><div class="key" id="rk5"></div></div><div class="note" id="rn6"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf6" src="img/rhythm_note.png"/><div class="key" id="rk6"></div></div><div class="note" id="rn7"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf7" src="img/rhythm_note.png"/><div class="key" id="rk7"></div></div><div class="note" id="rn8"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf8" src="img/rhythm_note.png"/><div class="key" id="rk8"></div></div><div class="note" id="rn9"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf9" src="img/rhythm_note.png"/><div class="key" id="rk9"></div></div><div class="note" id="rn10"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf10" src="img/rhythm_note.png"/><div class="key" id="rk10"></div></div><div class="note" id="rn11"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf11" src="img/rhythm_note.png"/><div class="key" id="rk11"></div></div><div class="note" id="rn12"><img class="back" src="img/rhythm_note.png"/><img class="face" id="rf12" src="img/rhythm_note.png"/><div class="key" id="rk12"></div></div>
+    <div id="grade"></div>
+</body>
+</rml>

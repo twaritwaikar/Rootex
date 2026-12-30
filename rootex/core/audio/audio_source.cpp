@@ -3,6 +3,7 @@
 #include "framework/systems/audio_system.h"
 #include "static_audio_buffer.h"
 #include "streaming_audio_buffer.h"
+#include "AL/alext.h"
 
 AudioSource::AudioSource(bool isStreaming)
     : m_IsStreaming(isStreaming)
@@ -163,6 +164,7 @@ void StreamingAudioSource::play()
 		// Detaching empties the queue, which frees every buffer for refilling
 		AL_CHECK(alSourcei(m_SourceID, AL_BUFFER, 0));
 		m_StreamingAudio->rewind(isLooping());
+		m_PlayedBytes = 0;
 		AL_CHECK(alSourceQueueBuffers(m_SourceID, m_StreamingAudio->getBufferQueueLength(), m_StreamingAudio->getBuffers()));
 	}
 
@@ -206,6 +208,12 @@ void StreamingAudioSource::queueNewBuffers()
 	{
 		ALuint freed[BUFFER_COUNT];
 		AL_CHECK(alSourceUnqueueBuffers(m_SourceID, numUsedUp, freed));
+		for (int i = 0; i < numUsedUp; i++)
+		{
+			ALint size = 0;
+			AL_CHECK(alGetBufferi(freed[i], AL_SIZE, &size));
+			m_PlayedBytes += size;
+		}
 
 		// Move the freed IDs to the front by swapping, overwriting would lose the other IDs
 		ALuint* buffers = m_StreamingAudio->getBuffers();
@@ -237,6 +245,32 @@ void StreamingAudioSource::queueNewBuffers()
 			}
 		}
 	}
+}
+
+double StreamingAudioSource::getPlaybackPosition() const
+{
+	AudioResourceFile* file = m_StreamingAudio->getAudioFile();
+	const double bytesPerSecond = (double)file->getFrequency() * file->getChannels() * (file->getBitDepth() / 8);
+	double offset = 0.0;
+
+	// With the latency of the device taken off, this is what is being heard rather than what is being mixed
+	static const auto getSourceDoubles = alIsExtensionPresent("AL_SOFT_source_latency")
+	    ? (LPALGETSOURCEDVSOFT)alGetProcAddress("alGetSourcedvSOFT")
+	    : nullptr;
+	if (getSourceDoubles && isPlaying())
+	{
+		ALdouble offsetAndLatency[2] = { 0.0, 0.0 };
+		getSourceDoubles(m_SourceID, AL_SEC_OFFSET_LATENCY_SOFT, offsetAndLatency);
+		offset = offsetAndLatency[0] - offsetAndLatency[1];
+	}
+	else
+	{
+		float seconds = 0.0f;
+		AL_CHECK(alGetSourcef(m_SourceID, AL_SEC_OFFSET, &seconds));
+		offset = seconds;
+	}
+
+	return std::max(0.0, m_PlayedBytes / bytesPerSecond + offset);
 }
 
 float StreamingAudioSource::getDuration() const

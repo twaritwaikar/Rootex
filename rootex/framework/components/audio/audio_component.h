@@ -73,6 +73,10 @@ public:
 	void applyGain();
 
 	AudioSource* getAudioSource() { return m_AudioSource; }
+	/// Seconds of this sound which have been heard since it was started, loops counted on. -1 if unknown
+	virtual double getPlaybackPosition() const { return -1.0; }
+	float getDuration() const { return m_AudioSource ? m_AudioSource->getDuration() : 0.0f; }
+	bool isPlaying() const { return m_AudioSource && m_AudioSource->isPlaying(); }
 	RigidBodyComponent* getCollider();
 
 	bool setupData() override;
