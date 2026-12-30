@@ -752,6 +752,7 @@ void LuaInterpreter::registerTypes()
 		animatedModelComponent["hasEnded"] = &AnimatedModelComponent::hasEnded;
 		animatedModelComponent["isTransitioning"] = &AnimatedModelComponent::isTransitioning;
 		animatedModelComponent["getAnimationDuration"] = &AnimatedModelComponent::getAnimationDuration;
+		animatedModelComponent["getCurrentTime"] = &AnimatedModelComponent::getCurrentTime;
 		animatedModelComponent["play"] = &AnimatedModelComponent::play;
 		animatedModelComponent["stop"] = &AnimatedModelComponent::stop;
 		animatedModelComponent["setPlaying"] = &AnimatedModelComponent::setPlaying;
@@ -861,6 +862,9 @@ void LuaInterpreter::registerTypes()
 		audioComponent["getBusName"] = &AudioComponent::getBusName;
 		audioComponent["setBusName"] = &AudioComponent::setBusName;
 		audioComponent["getVolume"] = &AudioComponent::getVolume;
+		audioComponent["getPlaybackPosition"] = &AudioComponent::getPlaybackPosition;
+		audioComponent["getDuration"] = &AudioComponent::getDuration;
+		audioComponent["isPlaying"] = &AudioComponent::isPlaying;
 		audioComponent["setVolume"] = &AudioComponent::setVolume;
 	}
 	{
@@ -872,6 +876,7 @@ void LuaInterpreter::registerTypes()
 		sol::usertype<MusicComponent> musicComponent = rootex.new_usertype<MusicComponent>(
 		    "MusicComponent",
 		    sol::base_classes, sol::bases<Component, AudioComponent>());
+		musicComponent["getAudioPath"] = &MusicComponent::getAudioPath;
 	}
 	{
 		sol::usertype<TransformAnimationComponent> transformAnimationComponent = rootex.new_usertype<TransformAnimationComponent>(

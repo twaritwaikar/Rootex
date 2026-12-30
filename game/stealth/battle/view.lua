@@ -7,6 +7,7 @@ local Anim = dofile("game/stealth/scripts/anim.lua")
 local Locomotion = dofile("game/stealth/scripts/locomotion.lua")
 local Beats = dofile(folder .. "beats.lua")
 local Arenas = dofile(folder .. "arenas.lua")
+local RhythmView = dofile(folder .. "rhythm_view.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
 local Stage = dofile(folder .. "stage.lua")
 local Entrance = dofile(folder .. "entrance.lua")
@@ -91,10 +92,10 @@ function View:place(f)
 	local offset = self.config.modelYawOffset
 	if f.yawOnRoot then
 		f.root.transform:setRotation(f.yaw, 0, 0)
-		f.model.transform:setRotation(offset, f.pitch + f.punch, 0)
+		f.model.transform:setRotation(offset, f.pitch + f.punch + (f.beat or 0), 0)
 	else
 		f.root.transform:setRotation(0, 0, 0)
-		f.model.transform:setRotation(f.yaw + offset, f.pitch + f.punch, 0)
+		f.model.transform:setRotation(f.yaw + offset, f.pitch + f.punch + (f.beat or 0), 0)
 	end
 	self:lookAt(f)
 	local jitter = f.shudder * 0.07 * math.sin(self.realClock * 95)
@@ -131,7 +132,8 @@ end
 -- Scheduling: tweens and timers run on stage time, which hit-stop and slow motion bend
 
 function View:after(seconds, fn)
-	self.timers[#self.timers + 1] = { at = self.stage + seconds, fn = fn }
+	-- in rhythm combat a stage which a hit-stop has held back catches up, so deadlines allow for it
+	self.timers[#self.timers + 1] = { at = self.stage + seconds + (self.lag or 0), fn = fn }
 end
 
 -- channel: tweens on the same channel of the same fighter replace each other
@@ -264,9 +266,10 @@ function View.create(opts)
 		trauma = 0, roll = 0, selected = 1, commandAge = 0, shotAge = 0, shotName = "wide",
 		rings = {}, side = 1, sequences = {}, owners = {}, Anim = Anim,
 	}, View)
+	self.rhythm = RhythmView.create(opts)
 	self.battle = Rules.new(Data, {
 		chapter = opts.chapter, enemies = { opts.enemy }, opening = opts.opening,
-		level = opts.level, xp = opts.xp,
+		level = opts.level, xp = opts.xp, rhythm = self.rhythm and self.rhythm.rules,
 	})
 
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
@@ -909,15 +912,17 @@ function Handlers.parry(self, e)
 end
 
 function Handlers.counter(self, e)
-	self:grunt("counter", 0.55)
-	if self:beat("counter", { splash = e.splash, camera = e.camera, impact = 0.55 }) then
+	-- in rhythm combat the rules say which beat it lands on
+	local blow = self.rhythm and e.impactAt and e.impactAt - self.battle.clock or 0.55
+	self:grunt("counter", blow)
+	if self:beat("counter", { splash = e.splash, camera = e.camera, impact = blow }) then
 		return
 	end
 	self.ui:splash(e.splash, "counter")
 	self:shot(e.camera, 10)
 	self.sfx:play("perfect")
-	self:reach(self.hero, 0.55)
-	self:lunge(self.hero, 0.55)
+	self:reach(self.hero, blow)
+	self:lunge(self.hero, blow)
 	self:after(1.0, function()
 		self:goHome(self.hero, 0.4)
 	end)
@@ -1124,6 +1129,9 @@ function View:handle(e)
 	if handler then
 		handler(self, e)
 	end
+	if self.rhythm then
+		self.rhythm:event(e)
+	end
 	-- Splashes which the handlers above don't raise themselves
 	if e.splash and (e.type == "damage" or e.type == "break") then
 		self.ui:splash(e.splash, e.type == "break" and "break" or (e.perfect and "perfect" or "weak"))
@@ -1170,7 +1178,9 @@ function View:input(input)
 		end
 		return
 	end
-	if battle.phase == "player" then
+	if self.rhythm then
+		self.rhythm:input(battle, input)
+	elseif battle.phase == "player" then
 		if input("RaidSpace") or input("RaidStrike") or input("RaidConfirm") then
 			battle:pressAttack()
 		end
@@ -1182,6 +1192,8 @@ function View:input(input)
 		end
 	end
 end
+
+local RHYTHM_CONTROLS = "Press  W A S D / SPACE  as each key reaches the star"
 
 local CONTROLS = {
 	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
@@ -1229,7 +1241,7 @@ function View:updateHud()
 		self.timing = false
 	end
 
-	self.hud:text("hint", CONTROLS[battle.phase] or "")
+	self.hud:text("hint", self.rhythm and battle.phase == "player" and RHYTHM_CONTROLS or CONTROLS[battle.phase] or "")
 end
 
 -- Where a ring's shard flies on screen (fractions): out of the enemy's side and towards us, to a gate
@@ -1287,6 +1299,13 @@ function View:update(dt, input)
 	self.realClock = self.realClock + dt
 	self.commandAge = self.commandAge + dt
 
+	-- Between turns the rules wait for an enemy's line to be read; the stage plays on
+	local stalled = not self.previewing and not self.ending and self.reading and self.reading() > 0
+		and (battle.phase == "intro" or battle.phase == "busy")
+	-- Rhythm combat runs on the music's time, not the frame's
+	local rhythm = not self.previewing and self.rhythm
+	local beats = rhythm and rhythm:advance(battle, stalled)
+
 	if self.previewing then
 		self:updatePreview(dt)
 	else
@@ -1298,15 +1317,27 @@ function View:update(dt, input)
 		self.hitStop = self.hitStop - dt
 		scale = 0
 	elseif self.slowLeft > 0 then
+		if rhythm then
+			-- short, so that the stage is back in time for the next blow
+			self.slowLeft = math.min(self.slowLeft, 0.2)
+		end
 		self.slowLeft = self.slowLeft - dt
 		scale = self.slow
 	end
 	local step = dt * scale
-	-- Between turns the rules wait for an enemy's line to be read; the stage plays on. Confirm
-	-- shows the rest of the line, and a second press goes on.
 	local rules = step
-	if not self.previewing and not self.ending and self.reading and self.reading() > 0
-		and (battle.phase == "intro" or battle.phase == "busy") then
+	if rhythm then
+		-- what hit-stop and slow motion take from the stage it makes up again, at twice the pace
+		step = rhythm.passed * scale
+		self.lag = math.min(1, (self.lag or 0) + rhythm.passed - step)
+		if scale == 1 then
+			local back = math.min(self.lag, rhythm.passed)
+			step, self.lag = step + back, self.lag - back
+		end
+		rules = beats
+	end
+	-- Confirm shows the rest of a line, and a second press goes on
+	if stalled then
 		rules = 0
 		if input("RaidConfirm") or input("RaidSpace") then
 			if self.ui:typing() then
@@ -1344,6 +1375,9 @@ function View:update(dt, input)
 		end
 	end
 
+	if rhythm then
+		rhythm:update(self, self.frozen)
+	end
 	self:updateCamera(dt)
 	self:updateHud()
 
@@ -1376,6 +1410,9 @@ function View:close()
 		self.entry = nil
 	end
 	self:stopSequences()
+	if self.rhythm then
+		self.rhythm:close()
+	end
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
 		f.model.animatedModel:clearLookTarget()
