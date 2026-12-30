@@ -179,8 +179,6 @@ public:
 
 	void setPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY pt);
 	void setViewport(const D3D11_VIEWPORT* vp);
-	/// The viewport set last
-	D3D11_VIEWPORT getViewport();
 
 	/// The last boss, draws Triangles
 	void drawIndexed(UINT indices);

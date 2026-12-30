@@ -6,7 +6,6 @@ local Data = dofile(folder .. "data.lua")
 local Anim = dofile("game/stealth/scripts/anim.lua")
 local Locomotion = dofile("game/stealth/scripts/locomotion.lua")
 local Beats = dofile(folder .. "beats.lua")
-local Hand = dofile(folder .. "hand.lua")
 local Arenas = dofile(folder .. "arenas.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
 
@@ -275,7 +274,6 @@ function View.create(opts)
 	self.ui:show(true)
 	self.sfx:music(opts.boss and "boss" or "battle")
 	self:shot("wide", 5)
-	self.viewArm = Hand.create(self)
 	return self
 end
 
@@ -601,9 +599,6 @@ function Handlers.action(self, e)
 	self.ui:menu(nil)
 	local lead = e.impactAt - self.battle.clock
 	self.actionInfo = e
-	if self.viewArm and e.target ~= nil then
-		self.viewArm:cast(e.action, lead)
-	end
 	if e.target ~= "player" and not RANGED[e.action] then
 		self:reach(self.hero, lead)
 	end
@@ -791,9 +786,6 @@ function Handlers.dodge(self)
 end
 
 function Handlers.parry(self, e)
-	if self.viewArm then
-		self.viewArm:parried()
-	end
 	if self:beat("parry", { splash = e.splash }) then
 		return
 	end
@@ -808,9 +800,6 @@ function Handlers.parry(self, e)
 end
 
 function Handlers.counter(self, e)
-	if self.viewArm then
-		self.viewArm:counter()
-	end
 	if self:beat("counter", { splash = e.splash, camera = e.camera, impact = 0.55 }) then
 		return
 	end
@@ -826,9 +815,6 @@ end
 
 function Handlers.damage(self, e)
 	if e.target == "player" then
-		if self.viewArm then
-			self.viewArm:missed()
-		end
 		local hero = self.hero
 		local heavy = e.amount >= 30
 		self.sfx:hurt("hurt", e.amount, e.maxHp)
@@ -1237,10 +1223,6 @@ function View:update(dt, input)
 	end
 
 	self:updateCamera(dt)
-	-- after the camera, which it hangs on and breathes with
-	if self.viewArm then
-		self.viewArm:update(dt)
-	end
 	self:updateHud()
 
 	if self.ending and not self.previewing then
@@ -1256,9 +1238,6 @@ end
 -- Leaves the stage clean
 function View:close()
 	self:stopSequences()
-	if self.viewArm then
-		self.viewArm:close()
-	end
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
 		f.model.animatedModel:clearLookTarget()

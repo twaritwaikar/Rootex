@@ -64,13 +64,7 @@ float Distance(int2 p)
 
 bool IsCharacter(int2 p)
 {
-    return Stencil.Load(int3(Clamped(p), 0)).g >= 2;
-}
-
-// The first person arms, which come already drawn
-bool IsDrawn(int2 p)
-{
-    return Stencil.Load(int3(Clamped(p), 0)).g == 3;
+    return Stencil.Load(int3(Clamped(p), 0)).g == 2;
 }
 
 float3 ViewPosition(int2 p)
@@ -117,41 +111,6 @@ float3 Collage(float3 color, float2 position, bool character)
     int2 p = int2(position);
     float scale = max(resolution.y / 760.0f, 0.75f);
     float luma = dot(color, float3(0.299f, 0.587f, 0.114f));
-
-    // The arms are cut from card like the opening's figures: a torn pale edge, a shadow thrown on what
-    // lies behind, and a brush line. Their own shader has drawn the rest
-    const int2 around[8] = { int2(1, 0), int2(-1, 0), int2(0, 1), int2(0, -1), int2(1, 1), int2(-1, 1), int2(1, -1), int2(-1, -1) };
-    int2 throws = int2(round(float2(8.0f, 11.0f) * scale));
-    int border = max(int((3.0f + 3.5f * Noise(position / 7.0f) + 1.5f * Noise(position / 2.5f)) * scale), 1);
-    if (IsDrawn(p))
-    {
-        // where one finger lies over another it shades it, as layers of card do
-        int2 from = p - throws / 2;
-        if (IsDrawn(from) && Distance(from) < Distance(p) * 0.985f)
-        {
-            color *= 0.55f;
-        }
-        int w = max(int(1.6f * scale + 0.5f), 2);
-        float outside = 0.0f;
-        [unroll] for (int i = 0; i < 4; i++)
-        {
-            outside = max(outside, IsDrawn(p + around[i] * w) ? 0.0f : 1.0f);
-        }
-        return lerp(color, INK, max(outside, InkLines(p, max(w / 2, 1))));
-    }
-    float rim = 0.0f;
-    [unroll] for (int i = 0; i < 8; i++)
-    {
-        rim = max(rim, IsDrawn(p + around[i] * (i < 4 ? border : max(border * 7 / 10, 1))) ? 1.0f : 0.0f);
-    }
-    if (rim > 0.0f)
-    {
-        float fibre = Noise(position / (1.6f * scale)) - 0.5f;
-        return BONE * (0.86f + fibre * 0.22f);
-    }
-    float thrown = IsDrawn(p - throws) ? 0.45f : 1.0f;
-    color *= thrown;
-    luma *= thrown;
 
     // Posterised tones, like a few sheets of coloured paper. Steps are even to the eye, and soft edged
     float tone = sqrt(saturate(luma)) * 7.0f + (Noise(position / (3.0f * scale)) - 0.5f) * 0.35f;

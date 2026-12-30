@@ -43,8 +43,6 @@ public:
 	virtual void renderDepth(float viewDistance) { }
 
 	void setCastShadows(bool enabled) { m_CastShadows = enabled; }
-	/// Drawn over the world, see AnimatedModelComponent::setOverlay()
-	virtual bool isOverlay() const { return false; }
 	bool getCastShadows() const { return m_CastShadows; }
 
 	virtual bool addAffectingStaticLight(SceneID id);

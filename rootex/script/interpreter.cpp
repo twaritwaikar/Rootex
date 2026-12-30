@@ -744,19 +744,6 @@ void LuaInterpreter::registerTypes()
 		animatedModelComponent["setLookTarget"] = &AnimatedModelComponent::setLookTarget;
 		animatedModelComponent["clearLookTarget"] = &AnimatedModelComponent::clearLookTarget;
 		animatedModelComponent["reachFor"] = &AnimatedModelComponent::reachFor;
-		animatedModelComponent["setPosed"] = &AnimatedModelComponent::setPosed;
-		animatedModelComponent["turnBone"] = [](AnimatedModelComponent& self, const String& name, float x, float y, float z, float angle) { self.turnBone(name, Vector3(x, y, z), angle); };
-		animatedModelComponent["clearTurns"] = &AnimatedModelComponent::clearTurns;
-		animatedModelComponent["getRestPosition"] = [](AnimatedModelComponent& self, const String& name) -> sol::optional<Vector3> {
-			Vector3 position;
-			if (!self.getRestPosition(name, position))
-			{
-				return sol::nullopt;
-			}
-			return position;
-		};
-		animatedModelComponent["setOverlay"] = &AnimatedModelComponent::setOverlay;
-		animatedModelComponent["copyStaticLights"] = &AnimatedModelComponent::copyStaticLights;
 		animatedModelComponent["setIKEnabled"] = [](AnimatedModelComponent&, bool enabled) { AnimatedModelComponent::SetIKEnabled(enabled); };
 		animatedModelComponent["isIKEnabled"] = [](AnimatedModelComponent&) { return AnimatedModelComponent::IsIKEnabled(); };
 		animatedModelComponent["hasEnded"] = &AnimatedModelComponent::hasEnded;

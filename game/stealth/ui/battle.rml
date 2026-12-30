@@ -60,10 +60,6 @@
         #desctext { left: 34px; top: 16px; width: 440px; font-size: 26px; line-height: 34px; }
         #marker { width: 80px; height: 80px; }
 
-        /* what plays over the first-person hand (battle/hand.lua), placed by battle/ui.lua */
-        #handfx { width: 0px; height: 0px; }
-        .fx { display: none; left: 0px; top: 0px; }
-
         /* timing: shards flying out of the enemy, placed on screen by battle/ui.lua */
         #timing { width: 0px; height: 0px; }
         .lane { left: 0px; top: 0px; }
@@ -115,36 +111,6 @@
 </head>
 <body id="battle-ui">
 <img id="vig" src="img/vignette.png"/><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>
-<div id="handfx" class="group">
-<img src="img/hand_glow.png" style="left:0px;top:0px;width:128px;height:128px;image-color:#ffb02e;" class="fx" id="fxglow"/>
-<img src="img/hand_ring.png" style="left:0px;top:0px;width:256px;height:256px;image-color:#ffb02e;" class="fx" id="fxring"/>
-<img src="img/hand_mote.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxmote1"/>
-<img src="img/hand_thorn.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ff4d6d;" class="fx" id="fxthorn1"/>
-<img src="img/fang.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxfang1"/>
-<img src="img/hand_mote.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxmote2"/>
-<img src="img/hand_thorn.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ff4d6d;" class="fx" id="fxthorn2"/>
-<img src="img/fang.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxfang2"/>
-<img src="img/hand_mote.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxmote3"/>
-<img src="img/hand_thorn.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ff4d6d;" class="fx" id="fxthorn3"/>
-<img src="img/fang.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxfang3"/>
-<img src="img/hand_mote.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxmote4"/>
-<img src="img/hand_thorn.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ff4d6d;" class="fx" id="fxthorn4"/>
-<img src="img/fang.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxfang4"/>
-<img src="img/hand_mote.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxmote5"/>
-<img src="img/hand_thorn.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ff4d6d;" class="fx" id="fxthorn5"/>
-<img src="img/fang.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxfang5"/>
-<img src="img/hand_mote.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxmote6"/>
-<img src="img/hand_thorn.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ff4d6d;" class="fx" id="fxthorn6"/>
-<img src="img/fang.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxfang6"/>
-<img src="img/hand_mote.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxmote7"/>
-<img src="img/hand_thorn.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ff4d6d;" class="fx" id="fxthorn7"/>
-<img src="img/fang.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxfang7"/>
-<img src="img/hand_mote.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxmote8"/>
-<img src="img/hand_thorn.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ff4d6d;" class="fx" id="fxthorn8"/>
-<img src="img/fang.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" class="fx" id="fxfang8"/>
-<img src="img/hand_sigil.png" style="left:0px;top:0px;width:128px;height:128px;image-color:#ffb02e;" class="fx" id="fxsigil"/>
-<img src="img/hand_crack.png" style="left:0px;top:0px;width:384px;height:384px;image-color:#ece6da;" class="fx" id="fxcrack"/>
-</div>
 <div id="enemies" class="group">
 <div class="card" id="e1">
 <img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#645a5c;" id="e1back"/>

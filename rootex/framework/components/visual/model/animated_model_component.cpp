@@ -59,17 +59,6 @@ void AnimatedModelComponent::render(float viewDistance)
 
 	std::sort(m_AnimatedModelResourceFile->getMeshes().begin(), m_AnimatedModelResourceFile->getMeshes().end(), CompareMaterials);
 
-	// The front of the depth range is the overlay's own, so that nothing in the world covers it
-	D3D11_VIEWPORT viewport;
-	if (m_IsOverlay)
-	{
-		viewport = RenderingDevice::GetSingleton()->getViewport();
-		D3D11_VIEWPORT front = viewport;
-		front.MaxDepth = viewport.MinDepth + (viewport.MaxDepth - viewport.MinDepth) * 0.7f;
-		RenderingDevice::GetSingleton()->setViewport(&front);
-		RenderingDevice::GetSingleton()->setStencilRef(3);
-	}
-
 	bool uploadBones = true;
 	for (auto& [material, meshes] : m_AnimatedModelResourceFile->getMeshes())
 	{
@@ -87,12 +76,6 @@ void AnimatedModelComponent::render(float viewDistance)
 				RenderSystem::GetSingleton()->getRenderer()->draw(mesh.m_VertexBuffer.get(), mesh.getLOD(getLODFactor(viewDistance)).get());
 			}
 		}
-	}
-
-	if (m_IsOverlay)
-	{
-		RenderingDevice::GetSingleton()->setViewport(&viewport);
-		RenderingDevice::GetSingleton()->setStencilRef(2);
 	}
 }
 
@@ -336,12 +319,6 @@ void AnimatedModelComponent::updatePose(float elapsedSeconds)
 		return;
 	}
 
-	if (m_IsPosed)
-	{
-		updateTurnedPose();
-		return;
-	}
-
 	Vector<ozz::math::SoaTransform> pose;
 	samplePlaying(pose);
 	inertialize(pose);
@@ -356,59 +333,6 @@ void AnimatedModelComponent::updatePose(float elapsedSeconds)
 	m_AnimatedModelResourceFile->copyPoseToDuplicates(m_ProceduralPose);
 	updateModels();
 
-	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_Models, m_RootExclusion, &m_NodeTransforms);
-}
-
-void AnimatedModelComponent::setPosed(bool enabled)
-{
-	m_IsPosed = enabled;
-	if (m_AnimatedModelResourceFile->getSkeleton() && findAnimation(m_CurrentAnimationName))
-	{
-		updatePose();
-	}
-}
-
-void AnimatedModelComponent::turnBone(const String& name, const Vector3& axis, float angle)
-{
-	const int node = m_AnimatedModelResourceFile->getNodeIndex(name);
-	if (node >= 0)
-	{
-		m_Turns.push_back({ node, axis, angle });
-	}
-}
-
-bool AnimatedModelComponent::getRestPosition(const String& name, Vector3& position) const
-{
-	const int node = m_AnimatedModelResourceFile->getNodeIndex(name);
-	if (node < 0)
-	{
-		return false;
-	}
-	position = m_AnimatedModelResourceFile->getRestPosition(node);
-	return true;
-}
-
-void AnimatedModelComponent::updateTurnedPose()
-{
-	const ozz::animation::Skeleton& skeleton = *m_AnimatedModelResourceFile->getSkeleton();
-	m_ProceduralPose.assign(skeleton.joint_rest_poses().begin(), skeleton.joint_rest_poses().end());
-	updateModels();
-	// Axes are brought into each bone's frame before any bone is turned
-	const Vector<ozz::math::Float4x4> rest = m_Models;
-	for (const Turn& turn : m_Turns)
-	{
-		Matrix model = ToMatrix(rest[turn.m_Node]);
-		model.Translation(Vector3::Zero);
-		Vector3 axis = Vector3::TransformNormal(turn.m_Axis, model.Invert());
-		axis.Normalize();
-		const Quaternion rotation = Quaternion::CreateFromAxisAngle(axis, turn.m_Angle);
-		ozz::math::Transform transform = GetJoint(m_ProceduralPose, turn.m_Node);
-		transform.rotation = transform.rotation * ozz::math::Quaternion(rotation.x, rotation.y, rotation.z, rotation.w);
-		SetJoint(m_ProceduralPose, turn.m_Node, transform);
-	}
-	m_Pose = m_ProceduralPose;
-	m_AnimatedModelResourceFile->copyPoseToDuplicates(m_ProceduralPose);
-	updateModels();
 	m_AnimatedModelResourceFile->getFinalTransforms(m_FinalTransforms, m_Models, m_RootExclusion, &m_NodeTransforms);
 }
 
@@ -444,7 +368,7 @@ bool AnimatedModelComponent::isProcedural() const
 	const bool isReaching = m_ReachTime < m_ReachLead + m_ReachRelease;
 	const bool isLooking = m_HasLookTarget || std::abs(m_LookYaw) > 0.001f || std::abs(m_LookPitch) > 0.001f;
 	const bool isWarping = std::abs(m_Warp - m_TargetWarp) > 0.001f;
-	return m_IsPosed || isWarping || (IsIKEnabled() && (m_IsFootIK || isLooking || isReaching));
+	return isWarping || (IsIKEnabled() && (m_IsFootIK || isLooking || isReaching));
 }
 
 void AnimatedModelComponent::updateModels(int from)
@@ -1142,8 +1066,6 @@ void AnimatedModelComponent::assignOverrides(Ref<AnimatedModelResourceFile> file
 	m_AnkleHeight = -1.0f;
 	m_Layers.clear();
 	m_Pose.clear();
-	m_IsPosed = false;
-	m_Turns.clear();
 	m_IsInertiaPending = false;
 	m_InertiaDuration = 0.0f;
 	resetFeet();

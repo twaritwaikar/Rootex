@@ -1,5 +1,4 @@
-"""Draws the combat HUD's art into ui/img: the effects over the first-person hand and the shards of the
-timing lane. Original art, standard library only.
+"""Draws the combat HUD's art into ui/img: the shards of the timing lane. Original art, standard library only.
 
 Run from anywhere: python game/stealth/ui/gen_combat_art.py
 
@@ -77,79 +76,6 @@ def white(name, w, h, fn):
     png(name, w, h, px)
 
 
-def shape(name, points, size, tear=2.0):
-    """A torn polygon."""
-    sdf = polygon(points)
-    white(name, size, size, lambda x, y: 0.5 - (sdf(x, y) + (noise(x / 5.0, y / 5.0) - 0.5) * tear))
-
-
-# What plays over the first-person hand (battle/hand.lua)
-def hand_effects():
-    def glow(x, y):
-        r = math.hypot(x - 64, y - 64) / 64
-        return max(0.0, 1 - r) ** 1.8 * (0.85 + 0.3 * noise(x / 9.0, y / 9.0))
-
-    white("hand_glow", 128, 128, glow)
-    star = [(32, 2), (37, 25), (62, 32), (37, 39), (32, 62), (27, 39), (2, 32), (27, 25)]
-    shape("hand_mote", star, 64)
-    shape("hand_thorn", [(2, 26), (20, 30), (26, 20), (31, 30), (62, 32), (34, 36), (28, 46), (22, 36)], 64)
-
-    def ring(x, y):
-        dx, dy = x - 128, y - 128
-        angle = math.atan2(dy, dx)
-        teeth = 9 * abs((angle * 11 / math.pi) % 2 - 1)
-        r = math.hypot(dx, dy) - 104 - teeth
-        return 0.5 - (abs(r) - 4 - 5 * noise(angle * 6, 3.0))
-
-    white("hand_ring", 256, 256, ring)
-
-    # a sigil: two rings, a triangle and ticks of script between them
-    def sigil(x, y):
-        dx, dy = x - 64, y - 64
-        r, angle = math.hypot(dx, dy), math.atan2(dy, dx)
-        a = max(2.2 - abs(r - 60), 1.6 - abs(r - 46), 1.4 - abs(r - 9))
-        if 49 < r < 57:
-            n = int((angle + math.pi) / (2 * math.pi) * 24)
-            part = ((angle + math.pi) / (2 * math.pi) * 24) % 1
-            mark = abs(part - 0.5) < 0.12 if n % 3 else abs(part - 0.5 - (r - 53) / 12) < 0.16
-            a = max(a, 1.0 if mark else 0.0)
-        for k in range(3):
-            turn = k * 2 * math.pi / 3 - math.pi / 2
-            px, py = math.cos(turn), math.sin(turn)
-            # the sides of a triangle inscribed in the inner ring
-            if r < 46:
-                a = max(a, 1.5 - abs(-(dx * px + dy * py) - 23))
-        return a
-
-    white("hand_sigil", 128, 128, sigil)
-
-    # the glass the counter punches through
-    rng = random.Random(7)
-    lines = []
-    for n in range(13):
-        angle = n * 2 * math.pi / 13 + rng.uniform(-0.2, 0.2)
-        point, length = (192.0, 192.0), rng.uniform(100, 188)
-        for k in range(4):
-            angle2 = angle + rng.uniform(-0.3, 0.3)
-            step = length / 4
-            end = (point[0] + math.cos(angle2) * step, point[1] + math.sin(angle2) * step)
-            lines.append((point, end, 5.0 * (1 - k / 4) + 0.8))
-            if rng.random() < 0.4:
-                side = angle2 + rng.choice((-1, 1)) * rng.uniform(0.7, 1.2)
-                lines.append((end, (end[0] + math.cos(side) * step * 0.7, end[1] + math.sin(side) * step * 0.7), 1.6))
-            point = end
-    px = [(255, 255, 255, 0.0)] * (384 * 384)
-    for (x0, y0), (x1, y1), width in lines:
-        dx, dy = x1 - x0, y1 - y0
-        for j in range(max(0, int(min(y0, y1) - 6)), min(384, int(max(y0, y1) + 7))):
-            for i in range(max(0, int(min(x0, x1) - 6)), min(384, int(max(x0, x1) + 7))):
-                t = max(0.0, min(1.0, ((i - x0) * dx + (j - y0) * dy) / (dx * dx + dy * dy)))
-                a = max(0.0, min(1.0, width / 2 + 0.5 - math.hypot(i - x0 - dx * t, j - y0 - dy * t)))
-                if a > px[j * 384 + i][3]:
-                    px[j * 384 + i] = (255, 255, 255, a)
-    png("hand_crack", 384, 384, px)
-
-
 # A shard flying towards +x: a barbed head with a torn tail
 FANG = [(250, 128), (134, 22), (142, 78), (6, 52), (66, 104), (26, 128), (70, 152), (12, 206), (142, 178), (134, 234)]
 
@@ -169,7 +95,6 @@ def lane():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    hand_effects()
     lane()
     print("combat art written to", OUT)
 

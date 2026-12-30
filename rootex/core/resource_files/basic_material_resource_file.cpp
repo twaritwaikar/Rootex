@@ -26,7 +26,6 @@ void from_json(const JSON::json& j, BasicMaterialData& b)
 	b.pixelBufferData.worldTiling = j.value("tiling", 0.0f);
 	b.pixelBufferData.wetness = j.value("wetness", 0.0f);
 	b.pixelBufferData.rimColor = j.value("rim", Color(0.0f, 0.0f, 0.0f, 0.0f));
-	b.pixelBufferData.inkShadow = j.value("inkShadow", Color(0.0f, 0.0f, 0.0f, 0.0f));
 }
 
 void to_json(JSON::json& j, const BasicMaterialData& b)
@@ -50,7 +49,6 @@ void to_json(JSON::json& j, const BasicMaterialData& b)
 	j["tiling"] = b.pixelBufferData.worldTiling;
 	j["wetness"] = b.pixelBufferData.wetness;
 	j["rim"] = b.pixelBufferData.rimColor;
-	j["inkShadow"] = b.pixelBufferData.inkShadow;
 }
 
 void BasicMaterialResourceFile::Load()

@@ -52,11 +52,6 @@ Timing is shown beside the enemy, to the right: a shard flies out of them toward
 and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
 with you (debug panel "Combat camera breathing").
 
-Your own left forearm is in the picture, in first person (`battle/hand.lua`): the hero model's arm, hung on
-the camera. It breathes while you think, takes a different shape and effect for each highlighted skill,
-throws the cast, closes into a fist as you parry (a hit that gets through opens it) and punches into the
-screen for the counter.
-
 ## Stealth
 
 Ward lamps and warden lanterns make you visible; walls block them. The lanterns and view cones are not

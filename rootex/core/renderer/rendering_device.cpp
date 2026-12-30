@@ -913,14 +913,6 @@ void RenderingDevice::setViewport(const D3D11_VIEWPORT* vp)
 	}
 }
 
-D3D11_VIEWPORT RenderingDevice::getViewport()
-{
-	D3D11_VIEWPORT viewport = {};
-	UINT count = 1;
-	m_Context->RSGetViewports(&count, &viewport);
-	return viewport;
-}
-
 Microsoft::WRL::ComPtr<ID3D11SamplerState> RenderingDevice::createSS(SamplerState type)
 {
 	D3D11_SAMPLER_DESC samplerDesc;

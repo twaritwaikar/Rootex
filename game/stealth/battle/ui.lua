@@ -5,8 +5,6 @@
 --   Ui:setCombatants(list)            {id, name, hp, maxHp, ap, maxAp, brk, maxBrk, isPlayer}
 --   Ui:menu(items, selected)          items {label, cost, enabled, desc}; Ui:menu(nil) closes
 --   Ui:timing(kind, progress, windowStart, windowEnd, lane)   "attack"|"dodge"|"parry"; Ui:timing(nil)
---   Ui:handfx(kind, x, y, strength, time, flash, stung, strike)   the effects over the first-person
---                                     hand at screen fractions x, y (battle/hand.lua); Ui:handfx(nil)
 --   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
 --                                     kind "weak"|"perfect"|"crit"|"heal"|"hurt"|"break"|nil
 --   Ui:splash(text, kind)             kind "ambush"|"spotted"|"break"|"parry"|"perfect"|"onemore"|...
@@ -195,12 +193,6 @@ function Ui:prewarm()
 	self:damage(1, 0.5, 0.5, "weak")
 	self:turn("Your turn")
 	self:splash("Ambush", "ambush")
-	-- the hand's effects are loaded now rather than in the middle of a parry
-	self:handfx("counter", 0.5, 0.5, 1, 0, 1, 0, 0)
-	for i = 1, 8 do
-		self:display("fxthorn" .. i, true)
-		self:display("fxfang" .. i, true)
-	end
 	self:result("victory")
 	-- result() closes the menu and banners; they are wanted on screen too
 	self:menu({ { label = "Strike", cost = 1, enabled = true, desc = "Steel" } }, 1)
@@ -247,7 +239,7 @@ function Ui:show(visible)
 		self.combatants, self.cards = {}, {}
 		self.playerData, self.turnData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil, nil
 		self.hurt, self.flash, self.level = 0, 0, nil
-		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "dim", "flash", "hurtvig", "handfx" }) do
+		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "dim", "flash", "hurtvig" }) do
 			self:display(id, false)
 		end
 		for i = 1, 12 do
@@ -368,133 +360,6 @@ function Ui:updateCombatants(dt)
 	end
 end
 
--- The hand's effects -------------------------------------------------------
-
-local TINT = {
-	strike = "#dfe6f0", umbral_fang = "#a46bff", veil = "#63d8c8", snuff = "#ff8a34", blood_thorn = "#e8283c",
-	eclipse = "#ffd36a", ambush = "#b04cff", guard = "#ffb030", counter = "#ffd36a",
-}
-
--- One sprite centred dx, dy design pixels from the palm
-local function sprite(self, id, x, y, size, dx, dy, turn, opacity, tint)
-	local shown = opacity > 0.02 and size > 1
-	self:display(id, shown)
-	if not shown then
-		return
-	end
-	self:style(id, "opacity", string.format("%.2f", math.min(1, opacity)))
-	if tint then
-		self:style(id, "image-color", tint)
-	end
-	local k = self.scale
-	local side = math.floor(size * k + 0.5)
-	self:style(id, "width", side .. "px")
-	self:style(id, "height", side .. "px")
-	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg)",
-		x * self.width + dx * k - side / 2, y * self.height + dy * k - side / 2, turn or 0))
-end
-
-function Ui:handfx(kind, x, y, strength, time, flash, stung, strike, wristX, wristY)
-	local tint = TINT[kind]
-	local k = tint and (strength or 0) or 0
-	self.fx = kind and { kind = kind, k = k, strike = strike } or nil
-	self:display("handfx", kind ~= nil)
-	x, y, time, flash, stung = x or 0, y or 0, time or 0, flash or 0, stung or 0
-
-	local glow, size, colour = k * 0.6, 170, tint
-	local ring, ringSize, ringTurn = 0, 0, 0
-	if kind == "snuff" then
-		-- gutters and dies, over and over
-		local life = (time / 1.5) % 1
-		glow = k * (life < 0.7 and 0.7 + 0.3 * noise(math.floor(time * 18)) or (1 - life) * 1.5)
-		size = 130
-	elseif kind == "eclipse" then
-		glow, size, colour = k, 190, "#05030a"
-		ring, ringSize, ringTurn = k, 215 + 10 * math.sin(time * 3), time * 40
-	elseif kind == "guard" then
-		glow, size = k * 0.55, 130 + 90 * k
-		-- the ring draws tight as the hand closes
-		ring, ringSize, ringTurn = k * 0.8, 320 - 170 * k, time * 60
-	elseif kind == "counter" then
-		glow, size = k * 0.8, 240
-	end
-	if flash > 0 then
-		ring, ringSize, ringTurn = flash, 150 + 190 * (1 - flash), time * 200
-		glow, size, colour = math.max(glow, flash), 260, "#fff1c8"
-	end
-	if stung > 0 then
-		glow, size, colour = stung, 280, "#ff2038"
-	end
-	sprite(self, "fxglow", x, y, size, 0, 0, 0, glow, colour or "#ffffff")
-	sprite(self, "fxring", x, y, ringSize, 0, 0, ringTurn % 360, ring, colour or "#ffffff")
-
-	for i = 1, 8 do
-		local mote, thorn, fang = 0, 0, 0
-		local size, dx, dy, turn = 0, 0, 0, 0
-		local a = i * 0.785
-		if kind == "strike" and i <= 3 then
-			-- a glint runs along the knuckles
-			local life = (time * 0.8 + i / 3) % 1
-			mote, size = k * math.sin(life * math.pi), 46 * math.sin(life * math.pi)
-			dx, dy, turn = -50 + i * 26, -55 + i * 9, life * 90
-		elseif kind == "umbral_fang" and i <= 5 then
-			local life = (time * 0.7 + i / 5) % 1
-			local radius = 130 - 90 * life
-			a = i * 1.257 + time * 1.3
-			fang, size = k * math.sin(life * math.pi), 34 + 26 * life
-			dx, dy, turn = math.cos(a) * radius, math.sin(a) * radius, math.deg(a) + 180
-		elseif kind == "veil" then
-			local life = (time * 0.45 + i / 8) % 1
-			mote, size = k * 0.6 * math.sin(life * math.pi), 20 + 36 * life
-			dx, dy, turn = math.sin(time * 1.7 + i * 2.3) * (30 + 50 * life), 40 - 170 * life, time * 50 + i * 40
-		elseif kind == "snuff" and i <= 5 then
-			local life = (time * 0.6 + i / 5) % 1
-			mote, size = k * (1 - life), 18 * (1 - life) + 6
-			dx, dy, turn = math.sin(i * 4.1) * 45, -20 + 120 * life, time * 120
-		elseif kind == "blood_thorn" then
-			local grow = math.max(0, math.min(1, 1.6 * math.sin(((time * 0.6 + i * 0.13) % 1) * math.pi)))
-			local radius = 46 + 40 * grow
-			thorn, size = k * grow, 30 + 52 * grow
-			dx, dy, turn = math.cos(a) * radius, math.sin(a) * radius, math.deg(a)
-		elseif kind == "eclipse" and i <= 6 then
-			local radius = 120 + 8 * math.sin(time * 4 + i)
-			a = i * 1.047 - time * 0.7
-			mote, size = k, 26 + 10 * math.sin(time * 5 + i * 2)
-			dx, dy = math.cos(a) * radius, math.sin(a) * radius
-		elseif kind == "ambush" and i <= 3 then
-			local life = (time * 1.4 + i / 3) % 1
-			thorn, size = k * math.sin(life * math.pi), 130
-			dx, dy, turn = -90 + 180 * life, -50 + i * 36 - 60 * life, -18
-		elseif (kind == "guard" and flash > 0) or kind == "counter" then
-			local out = kind == "counter" and (strike and strike * 2.4 or 1 - (time * 3 % 1)) or 1 - flash
-			local radius = 40 + 190 * math.min(1, out)
-			a = a + 0.3
-			mote, size = (kind == "counter" and k or flash) * math.max(0, 1 - out), 48
-			dx, dy, turn = math.cos(a) * radius, math.sin(a) * radius, math.deg(a)
-		end
-		sprite(self, "fxmote" .. i, x, y, size, dx, dy, turn % 360, mote, tint or "#ffffff")
-		sprite(self, "fxthorn" .. i, x, y, size, dx, dy, turn % 360, thorn, tint or "#ffffff")
-		sprite(self, "fxfang" .. i, x, y, size, dx, dy, turn % 360, fang, tint or "#ffffff")
-	end
-
-	-- a ring of runes burns on the back of the hand while a skill is readied or thrown
-	local cast = kind and kind ~= "guard" and kind ~= "counter" and k or 0
-	sprite(self, "fxsigil", wristX or x, wristY or y, 150 * math.min(1.3, cast), 0, -14, (time * 28) % 360, cast * 0.95,
-		tint or "#ffffff")
-
-	if strike then
-		local open = math.min(1, strike / 0.07)
-		sprite(self, "fxcrack", x, y, 300 + 90 * open, 0, -30, 0, 1 - math.max(0, strike - 0.25) / 0.3, "#f4ecd8")
-	else
-		sprite(self, "fxcrack", x, y, 0, 0, 0, 0, 0)
-	end
-end
-
--- For test scripts: the lane being drawn and the hand's effect
-function Ui:probe()
-	return { timing = self.timingData, fx = self.fx }
-end
-
 -- Command menu -------------------------------------------------------------
 
 function Ui:menu(items, selected)
@@ -512,12 +377,6 @@ function Ui:menu(items, selected)
 		m.selected, m.picked = selected, self.time
 	end
 	m.items = items
-end
-
--- Screen fractions of the right hand end of the highlighted command, where the pointing hand aims
-function Ui:menuSpot()
-	local m = self.menuData
-	return m and m.spot and { x = m.spot.x, y = m.spot.y }
 end
 
 -- Where the fighter is on screen: its chest, and the chest-to-head distance which sizes everything
@@ -591,11 +450,6 @@ function Ui:updateMenu()
 			self:style(id .. "ico", "image-color", chosen and base or (enabled and P.steel or P.dim))
 			self:style(id .. "label", "color", chosen and base or (enabled and P.text or P.dim))
 			self:style(id .. "cost", "color", chosen and base or (enabled and P.sand or P.dim))
-			if chosen then
-				-- the entry is 480 wide and turns about the middle of its left end
-				local turn = math.rad(lean)
-				m.spot = { x = (px + math.cos(turn) * 480 * scale) / W, y = (py + math.sin(turn) * 480 * scale) / H }
-			end
 			-- the sliver which ties the command to the body; the chosen one hangs on the chain instead
 			local fromX, fromY = ax + b * 0.1, ay + b * 0.25 + d * b * 0.3
 			if chosen then

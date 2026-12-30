@@ -542,8 +542,6 @@ function Battle:enemyAttack(index)
 	self.phase = "enemy"
 	self.lockedUntil = 0
 	local duration = a.hits[#a.hits] + 0.6
-	-- for the staging: how far through the attack we are
-	attack.start, attack.duration = start, duration
 	self:emit("attack", { who = index, attack = id, name = a.name, hits = #a.hits, camera = "enemy_focus", duration = duration })
 	for _, f in ipairs(a.feints or {}) do
 		self:at(start + f - a.tell, function()

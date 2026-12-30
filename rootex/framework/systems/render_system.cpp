@@ -318,7 +318,7 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 		auto draw = [&](auto& components) {
 			for (auto& mc : components)
 			{
-				if (!(mc.getRenderPass() & (unsigned int)RenderPass::Basic) || !mc.isVisible() || mc.isOverlay())
+				if (!(mc.getRenderPass() & (unsigned int)RenderPass::Basic) || !mc.isVisible())
 				{
 					continue;
 				}
