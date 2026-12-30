@@ -175,6 +175,29 @@ return {
 	},
 	start = { -6, 19.5 },
 	goal = { 0, -20.6, 2 },
+	hubs = {
+		{
+			name = "Antechamber",
+			x = 12.5,
+			z = 18,
+			face = "n",
+			room = 5.4,
+		},
+		{
+			name = "Nave",
+			x = -4,
+			z = 3.5,
+			face = "w",
+			room = 4.6,
+		},
+		{
+			name = "West sanctum",
+			x = -13.5,
+			z = -14,
+			face = "s",
+			room = 4.4,
+		},
+	},
 	chapter = 4,
 	cutscene = {
 		npc = { 0.9, -20.6 },

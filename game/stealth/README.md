@@ -11,11 +11,10 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 
 | Key | Action |
 | --- | --- |
-| WASD | Sneak (in shadow) or walk, relative to the camera |
+| WASD | Walk, relative to the camera, always in a semi-alert half crouch |
 | Shift | Run (wardens within a few steps hear you) |
 | Mouse | Look |
-| E | Shadow strike: behind a warden, close, while hidden |
-| C / left Ctrl | Crouch (toggle): slower, silent, harder to see; low walls hide you |
+| E | Surprise attack: behind a warden and close, in any light |
 | Esc | Release or capture the mouse |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
@@ -35,7 +34,7 @@ call it a frame or more after `open`), `Feedback.cancel()` and `Feedback.isOpen(
 
 ## Battles
 
-A warden who fills their alert meter chases you and starts a fight when they reach you; a shadow
+A warden whose suspicion fills chases you and starts a fight when they reach you; a surprise
 strike starts one with a free hit for you. Each chapter's goal is guarded by a boss. Winning puts
 the enemy to sleep; losing restarts the level.
 
@@ -47,6 +46,12 @@ the enemy to sleep; losing restarts the level.
 | E or F | Parry (tighter window; parry every hit to counter) |
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
+
+A fight with a warden is never staged where you happen to meet them. Each chapter has two or three combat
+hubs ("hubs" in `levels/chN_*.py`): open floors, marked by an inlay, with room for the fighters and every
+camera shot. The nearest one is used (one in sight of where it started if possible), behind a quick shutter
+(`scripts/shutter.lua`); afterwards you are back where you were and the warden sleeps where they stood.
+`build_level.py` checks that nothing stands in a hub; `battle/arenas.lua` lists them for the fight.
 
 Dodge and parry timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
 and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
@@ -104,12 +109,12 @@ slow screen or keyboard (the sound device's own delay is already counted). Beat 
 alone; the hits come from all three, following which drums carry each section. A downbeat heard elsewhere
 than found is moved with `DOWNBEAT_SHIFT` in that script.
 
-## Stealth
+## Being noticed
 
-Ward lamps and warden lanterns make you visible; walls block them. The lanterns and view cones are not
-drawn: standing in front of a warden raises your visibility all the same. Below the threshold you are
-"Hidden". A warden sees you inside its view cone if nothing is in the way and you are lit enough for
-the distance. Very close in front counts as seen even in the dark.
+A warden notices you when you are inside their view cone and nothing is in the way, the sooner the
+closer you are; light and shadow make no difference. Running within a few steps is heard, walking is
+not. The cones are not drawn: a warden stops and turns to look, then gives chase. Come from behind to
+get the surprise attack. The half crouch is `scripts/posture.lua`, laid over the clips while exploring.
 
 ## Files
 
@@ -228,8 +233,7 @@ and `game/assets/materials/player/Akai_MAT.anim.rmat`.
 - Everyone, wizard included, is the same model with a different tint. Walls and props are cubes.
 - Extra character clips are picked up by file name from `game/assets/models/player/animations/`
   when `build_level.py` runs (`scripts/clips.lua`).
-- Only the four lamps nearest the player cast shadows, and visibility is computed apart from the renderer,
-  so the light you see and the light you count as standing in can differ.
+- Only the four lamps nearest the player cast shadows.
 - Walking is blocked by boxes in Lua (`scripts/world.lua`), not by the physics engine.
 
 ## Music

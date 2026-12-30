@@ -11,6 +11,8 @@ Beats.register(dofile("game/stealth/battle/clips_story.lua"))
 local Debug = dofile(folder .. "debug.lua")
 local Barks = dofile(folder .. "barks.lua")
 local Settings = dofile(folder .. "settings.lua")
+local Posture = dofile(folder .. "posture.lua")
+local Shutter = dofile(folder .. "shutter.lua")
 local Ink = dofile(folder .. "ink.lua")
 -- The current chapter and the modules which read it, loaded once the scene's name is known
 local Level, World, Wardens
@@ -20,7 +22,7 @@ local KEYS = {
 	"RaidRestart", "RaidEscape", "RaidConfirm", "RaidSpace", "RaidChoice1", "RaidChoice2",
 	"RaidChoice3", "RaidChoice4", "RaidChoice5", "RaidChoice6", "RaidParry", "RaidUp", "RaidDown", "RaidDodge",
 }
-local EXPLORE_HINT = "WASD move - C crouch - Shift run - Mouse look - E shadow strike (from behind, in shadow) - Esc mouse - R restart"
+local EXPLORE_HINT = "WASD move - Shift run - Mouse look - E surprise attack (from behind) - Esc mouse - R restart"
 -- What the player has earned, kept from level to level
 RaidProgress = RaidProgress or { level = 1, xp = 0 }
 local Raid = class("Raid")
@@ -62,7 +64,7 @@ function Raid:setup(entity)
 
 	self.player = {
 		x = Level.start[1], z = Level.start[2], yaw = 0,
-		visibility = 0, running = false,
+		running = false, height = Config.player.chestHeight,
 	}
 	self.root = entity
 	self.ui = Modules.load("ui", entity)
@@ -75,9 +77,11 @@ function Raid:setup(entity)
 	RaidDirector = self
 	self.injected = {}
 	Locomotion.reset(actors.PlayerModel, "idle")
+	Posture.apply(actors.PlayerModel.animatedModel)
 	self.yaw, self.pitch = 0, Config.camera.startPitch
 	self.wardens = Wardens.create(actors)
 	self.hud = Hud.create(actors.HUD)
+	self.shutter = Shutter.create(self.hud)
 	self.barks = Barks.create(self.hud, self.sfx, Config.warden.alertAt)
 	Settings.reached(Level.chapter, RaidProgress)
 	self.keys = {}
@@ -85,7 +89,6 @@ function Raid:setup(entity)
 		-- Keys already held when the level loads don't count as presses
 		self.keys[name] = { down = RTX.Input.IsPressed(name), pressed = false }
 	end
-	self.crouch = assert(loadfile(folder .. "crouch.lua"))(Config, self)
 	self.chase = assert(loadfile(folder .. "follow.lua"))(Config.camera).new()
 	self.restFov = self.actors.Camera.camera:getFoV()
 	self.wantMouse = true
@@ -127,7 +130,7 @@ function Raid:previewSequence(name)
 	if name:find("^dialogue_") then
 		self:startCapture()
 	elseif name:find("^ending") then
-		for _, id in ipairs({ "topleft", "hint", "objective" }) do
+		for _, id in ipairs({ "hint", "objective" }) do
 			self.hud:show(id, false)
 		end
 		self:showEnding(name)
@@ -194,15 +197,13 @@ function Raid:movePlayer(dt)
 	local length = math.sqrt(dx * dx + dz * dz)
 
 	local run = length > 0 and (keys.RaidRun.down or keys.RaidRunRight.down)
-	local crouched = self.crouch:update(run)
-	player.crouched = crouched
-	player.running, player.walking = false, false
+	player.running = false
 	local oldX, oldZ, oldYaw, oldPace = player.x, player.z, player.yaw, player.pace or 0
 	local ik = self.actors.PlayerModel.animatedModel:isIKEnabled()
 	local speed = 0
 	if length > 0 then
-		player.running, player.walking = run, not run and not crouched
-		speed = run and settings.runSpeed or (crouched and settings.crouchSpeed or settings.walkSpeed)
+		player.running = run
+		speed = run and settings.runSpeed or settings.walkSpeed
 		dx, dz = dx / length, dz / length
 	end
 	-- Starting takes a moment. Stopping is at once, so the player ends up where they let go; the
@@ -225,8 +226,7 @@ function Raid:movePlayer(dt)
 	local mx, mz = player.x - oldX, player.z - oldZ
 	local covered = dt > 0 and math.sqrt(mx * mx + mz * mz) / dt or 0
 	if length > 0 then
-		-- Crouched, the player keeps facing where the camera looks and steps sideways or back
-		local facing = crouched and self.yaw or World.yawTo(dx, dz)
+		local facing = World.yawTo(dx, dz)
 		local off = math.abs((facing - player.yaw + math.pi) % (2 * math.pi) - math.pi)
 		-- Turns quickly at first and settles into the new heading
 		local turn = ik and math.min(settings.turnSpeed, off * 14 + 1) or settings.turnSpeed
@@ -235,13 +235,13 @@ function Raid:movePlayer(dt)
 	-- the direction of travel as the body sees it
 	local bx, bz = World.forward(player.yaw)
 	Locomotion.update(self.actors.PlayerModel, dt, {
-		moving = length > 0, run = run, crouched = crouched, speed = covered, top = speed,
+		moving = length > 0, run = run, speed = covered, top = speed,
 		forward = dx * bx + dz * bz, right = dz * bx - dx * bz,
-		stride = not run and not crouched and settings.walkStride or 1,
+		stride = not run and settings.walkStride or 1,
 	})
 	-- Leans into turns and into speeding up or slowing down
 	local roll, pitch = 0, 0
-	if ik and dt > 0 and not crouched then
+	if ik and dt > 0 then
 		local turned = (player.yaw - oldYaw + math.pi) % (2 * math.pi) - math.pi
 		roll = World.clamp(turned / dt * covered * 0.006, -0.12, 0.12)
 		pitch = -World.clamp((player.pace - oldPace) / dt * 0.006, -0.08, 0.1)
@@ -249,7 +249,7 @@ function Raid:movePlayer(dt)
 	local ease = 1 - math.exp(-8 * dt)
 	player.roll = (player.roll or 0) + (roll - (player.roll or 0)) * ease
 	player.pitch = (player.pitch or 0) + (pitch - (player.pitch or 0)) * ease
-	self.sfx:footsteps(self.actors.PlayerModel.animatedModel:getStepCount(), length > 0, player.running, crouched)
+	self.sfx:footsteps(self.actors.PlayerModel.animatedModel:getStepCount(), length > 0, player.running)
 	self:placePlayer()
 end
 
@@ -281,25 +281,9 @@ function Raid:updatePlay(dt)
 	local player = self.player
 	self.cameraDt = dt
 	self:movePlayer(dt)
-	local crouched = player.crouched
-	player.height = crouched and Config.player.crouchChestHeight or Config.player.chestHeight
-	player.visibility = World.visibility(player.x, player.height, player.z, self.wardens)
-		* (crouched and Config.player.crouchVisibility or 1)
-	local hidden = player.visibility < Config.light.shadowThreshold
-	self.hidden = hidden
-
 	local engaged, spotted = Wardens.update(self.wardens, player, dt)
 	self:lookAround()
 	self.barks:explore(Level.chapter, View.Data.chapters[Level.chapter].enemies, self.wardens, dt)
-	-- Stepping out of the dark, but not on every flicker along the edge of a lamp's light
-	if hidden then
-		self.darkFor = (self.darkFor or 0) + dt
-	else
-		if (self.darkFor or 0) > 0.6 then
-			self.sfx:play("exposed")
-		end
-		self.darkFor = 0
-	end
 	local chased = false
 	for _, warden in ipairs(self.wardens) do
 		chased = chased or warden.chasing
@@ -310,7 +294,7 @@ function Raid:updatePlay(dt)
 		self.fx:play("ambush", { x = spotted.x, y = 2.1, z = spotted.z })
 	end
 	if engaged then
-		self:startBattle(engaged, "spotted")
+		self:engage(engaged, "spotted")
 		return
 	end
 
@@ -322,14 +306,10 @@ function Raid:updatePlay(dt)
 	end
 	local target = Wardens.behind(self.wardens, player)
 	if target and not target.chasing then
-		if hidden then
-			prompt = "E - Shadow strike"
-			if self:pressed("RaidStrike") then
-				self:startBattle(target, "ambush")
-				return
-			end
-		else
-			prompt = "Step into shadow to strike"
+		prompt = "E - Surprise attack"
+		if self:pressed("RaidStrike") then
+			self:engage(target, "ambush")
+			return
 		end
 	end
 	self.hud:text("prompt", prompt)
@@ -357,6 +337,16 @@ function Raid:lookAround()
 	end
 end
 
+-- A fight with a warden is staged in one of the chapter's hubs (battle/arenas.lua), behind the shutter
+function Raid:engage(warden, opening)
+	self.state = "engage"
+	self.sfx:loop("chasing", false)
+	self.hud:text("prompt", "")
+	self.shutter:close(function()
+		self:startBattle(warden, opening)
+	end)
+end
+
 -- warden == nil: the chapter's boss
 function Raid:startBattle(warden, opening)
 	-- the chase is over: the fight has its own music
@@ -380,7 +370,7 @@ function Raid:startBattle(warden, opening)
 		foe = { name = "foe", root = actors.Boss, model = actors.BossModel, yawOnRoot = true, x = nx, z = nz, scale = 1.3 }
 		Wardens.setStage(self.wardens, false)
 	end
-	self.crouch.on, player.crouched = false, false
+	Posture.clear(actors.PlayerModel.animatedModel)
 	player.pace, player.roll, player.pitch = 0, 0, 0
 	self.fighting = warden
 	-- a fight ends on a camera looking straight at the player again
@@ -398,9 +388,7 @@ function Raid:startBattle(warden, opening)
 	})
 	self.barks:watch(self.battleView, Level.chapter, enemy)
 	self.state = "battle"
-	for _, id in ipairs({ "topleft", "objective" }) do
-		self.hud:show(id, false)
-	end
+	self.hud:show("objective", false)
 	self.hud:text("prompt", "")
 	self.hud:overlay(true)
 end
@@ -434,6 +422,7 @@ function Raid:updateBattle(dt)
 	self.yaw, self.pitch = self.player.yaw - 0.35, Config.camera.startPitch
 	self:placePlayer()
 	Locomotion.reset(self.actors.PlayerModel, "idle")
+	Posture.apply(self.actors.PlayerModel.animatedModel)
 
 	local warden = self.fighting
 	if warden then
@@ -445,7 +434,8 @@ function Raid:updateBattle(dt)
 		warden.sleepFor = 2.0
 		Anim.loop(warden.model, "sleep", 0.3)
 		Wardens.calm(self.wardens)
-		self.hud:show("topleft", true)
+		-- back where the fight started, out of the hub
+		self.shutter:open()
 		self.hud:show("objective", true)
 		self.hud:text("hint", EXPLORE_HINT)
 		self.state = "play"
@@ -456,19 +446,6 @@ function Raid:updateBattle(dt)
 	end
 end
 
-function Raid:updateMeters()
-	local alert = 0
-	for _, warden in ipairs(self.wardens) do
-		alert = math.max(alert, warden.suspicion)
-	end
-	local hidden = self.player.visibility < Config.light.shadowThreshold
-	self.hud:text("status", hidden and "Hidden" or "Exposed")
-	self.hud:style("status", "color", hidden and "#8fa8ff" or "#f0b35a")
-	self.hud:text("vislabel", self.player.crouched and "// VISIBILITY - CROUCHED" or "// VISIBILITY")
-	self.hud:bar("visfill", self.player.visibility)
-	self.hud:bar("alertfill", alert)
-end
-
 function Raid:startCapture()
 	local player, stage = self.player, Level.cutscene
 	local nx, nz = stage.npc[1], stage.npc[2]
@@ -476,6 +453,7 @@ function Raid:startCapture()
 	player.yaw = World.yawTo(nx - player.x, nz - player.z)
 	self:placePlayer()
 	Locomotion.reset(self.actors.PlayerModel, "idle")
+	Posture.clear(self.actors.PlayerModel.animatedModel)
 	Wardens.hide(self.wardens)
 	self.actors.NpcModel.animatedModel:setVisible(true)
 	self.actors.KeyLight.pointLight:setDiffuseIntensity(8.0)
@@ -485,7 +463,6 @@ function Raid:startCapture()
 	local dx, dy, dz = nx + (player.x - nx) * 0.45 - x, 1.3 - y, nz + (player.z - nz) * 0.45 - z
 	self:placeCamera(x, y, z, World.yawTo(dx, dz), math.atan(dy / math.sqrt(dx * dx + dz * dz)))
 
-	self.hud:show("topleft", false)
 	self.hud:show("hint", false)
 	self.hud:text("prompt", "")
 	self.hud:text("objective", "")
@@ -693,6 +670,7 @@ function Raid:update(entity, delta)
 		end
 	end
 	self:updateModules(dt)
+	self.shutter:update(dt)
 	if self.cue then
 		self:lineClass(self.cue)
 		self.cue = nil
@@ -734,6 +712,8 @@ function Raid:update(entity, delta)
 			-- Reaching the goal has just placed the camera for the capture
 			return
 		end
+	elseif self.state == "engage" then
+		return
 	elseif self.state == "battle" then
 		self:updateBattle(dt)
 		return
@@ -748,7 +728,6 @@ function Raid:update(entity, delta)
 	end
 
 	self:followCamera()
-	self:updateMeters()
 end
 
 function Raid:destroy(entity)

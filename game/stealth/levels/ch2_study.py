@@ -45,12 +45,10 @@ LEVEL = {
         # spine between library and workshop, crossing at z = 2..4.5
         (0, -2.25, 0.4, 4.25, TALL),
         (0, 8.3, 0.4, 3.8, TALL),
-        # library stacks
-        (-10, 3.5, 0.5, 4.5, 3.2),
+        # the library stack; west of it the reading floor is open (a combat hub)
         (-5, 3.5, 0.5, 5.0, 3.2),
-        # workshop benches and specimen cabinets
+        # workshop bench and specimen cabinets; south of the bench the floor is open (a combat hub)
         (6.75, 6.5, 2.0, 0.6, BENCH),
-        (6.75, 1.0, 2.0, 0.6, BENCH),
         (12.1, 4.0, 0.3, 4.0, 3.2),
         # apparatus hall front, doors at x = -12.75, 0 and 12.75
         (-6.5, -6.5, 5.0, 0.4, TALL),
@@ -71,9 +69,9 @@ LEVEL = {
     ],
     "lamps": [
         (0, 2.8, 15.2, 5.0, WARM),     # beside the table you woke on
-        (-8.8, 2.8, 3.0, 5.5, WARM),   # library reading aisle
+        (-13.6, 2.8, 3.0, 5.5, WARM),   # library reading aisle
         (-2.4, 2.8, -4.6, 4.5, WARM),  # library north corner
-        (6.75, 2.8, 3.7, 6.0, GREEN),  # workshop, between the benches
+        (6.75, 2.8, 5.5, 6.0, GREEN),  # workshop, by the bench
         (2.3, 2.8, -10.0, 6.0, VIOLET), # alembic burner, east side only
         (12.6, 2.8, -10.0, 4.0, GREEN),
         (0, 2.8, -18.2, 5.0, CYAN),    # Ysolde's lamp
@@ -87,6 +85,11 @@ LEVEL = {
         [(-5.0, -7.8), (5.0, -7.8), (5.0, -12.3), (-5.0, -12.3)],
         # before Ysolde
         [(-8.5, -15.4), (8.5, -15.4)],
+    ],
+    # Where the fights with the chapter's wardens are staged (build_level.py checks and dresses them)
+    "hubs": [
+        {"name": "Reading floor", "x": -11.0, "z": 1.0, "face": "n", "room": 5.4},
+        {"name": "Workshop floor", "x": 5.6, "z": 0.0, "face": "n", "room": 5.8},
     ],
     "start": (-2.2, 14.4),
     "goal": (0, -17.8, 1.6),
@@ -181,18 +184,7 @@ if __name__ == "__main__":
             low, high = max(low, t0), min(high, t1)
         return low <= high
 
-    TALL_BOXES = [w[:4] for w in LEVEL["walls"] if w[4] >= 3.0]
-
-    def lit(x, z):
-        """Lamp light only (no lanterns), with the game's fade and hidden threshold."""
-        total = 0.08
-        for lx, _, lz, reach, _ in LEVEL["lamps"]:
-            strength = max(0.0, min(1.0, (reach - math.hypot(x - lx, z - lz)) / (reach * 0.6)))
-            if strength and not any(crosses((lx, lz), (x, z), w) for w in TALL_BOXES):
-                total += strength
-        return total >= 0.3
-
-    def solve(extra=(), dark=False):
+    def solve(extra=()):
         """Grid search; returns the path length in metres, or None."""
         obstacles = boxes(extra)
         gx, gz, gr = LEVEL["goal"]
@@ -205,9 +197,6 @@ if __name__ == "__main__":
             for n in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
                 x, z = n[0] * STEP, n[1] * STEP
                 if n in seen or blocked(x, z, RADIUS, obstacles):
-                    continue
-                # "dark" allows lamp light only at the two places every route must end or start
-                if dark and lit(x, z) and abs(z - LEVEL["start"][1]) > 4 and math.hypot(x - gx, z - gz) > 4:
                     continue
                 seen[n] = seen[(i, j)] + 1
                 queue.append(n)
@@ -229,7 +218,6 @@ if __name__ == "__main__":
         "start to goal": solve(),
         "library only (workshop door shut)": solve([(7.75, 12.5, 1.3, 0.4), (0, 3.25, 0.4, 1.3)]),
         "workshop only (library door shut)": solve([(-7.75, 12.5, 1.3, 0.4), (0, 3.25, 0.4, 1.3)]),
-        "dark route (no lantern light)": solve(dark=True),
     }
     for name, length in routes.items():
         print("%s: %s" % (name, "%s m" % length if length else "NO PATH"))
