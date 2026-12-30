@@ -132,14 +132,14 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #turnmain { left: 60px; top: 14px; font-size: 68px; color: @text@; }
         #turnsub { left: 66px; top: 96px; font-size: 18px; color: @text@; font-effect: outline(2px @shade@); }
         .layer { left: 0px; width: 1600px; text-align: center; }
-        #s1, #s2, #s3 { top: 330px; font-size: 190px; }
+        #s1, #s2, #s3 { top: 405px; font-size: 95px; }
         #s1 { color: @steel@; }
         #s2 { color: @rose@; }
-        #s3 { color: @text@; font-effect: outline(8px @shade@); }
+        #s3 { color: @text@; font-effect: outline(4px @shade@); }
         #r1, #r2, #r3 { top: 250px; font-size: 230px; }
         #r1 { color: @steel@; }
         #r2 { color: @rose@; }
-        #r3 { color: @text@; font-effect: outline(9px @shade@); }
+        #r3 { color: @text@; font-effect: shadow(8px 8px @shade@); }
         #rmotif.caught { decorator: image(img/motif_bars.png); }
         #rsubbox { left: 330px; top: 566px; width: 940px; height: 74px; }
         #rsubbg { left: 0px; top: 0px; width: 940px; height: 74px; }
