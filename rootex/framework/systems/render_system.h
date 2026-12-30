@@ -69,6 +69,8 @@ class RenderSystem : public System
 	void updateFrustumPlanes();
 	bool isOutsideFrustum(TransformComponent* transform) const;
 
+	/// Captures every light probe of the scene and hands the result to EnvironmentLighting
+	void bakeLightProbes();
 	Variant onOpenedScene(const Event* event);
 
 public:

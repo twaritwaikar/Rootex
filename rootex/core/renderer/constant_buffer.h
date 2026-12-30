@@ -64,6 +64,9 @@ struct PerModelPSCB
 	int staticPointsLightsAffectingCount = 0;
 	float pad[3];
 	StaticLightID staticPointsLightsAffecting[MAX_STATIC_POINT_LIGHTS_AFFECTING_1_OBJECT];
+	/// Spherical harmonics of the surrounding light. The w of the first is how much of the flat
+	/// ambient light they replace, 0 for none
+	Vector4 environment[9] = {};
 };
 
 struct PerDecalPSCB
@@ -186,6 +189,9 @@ static_assert(offsetof(ShadowPSCB, texelSize) == 68);
 static_assert(offsetof(ShadowPSCB, strength) == 72);
 static_assert(offsetof(ShadowPSCB, normalBias) == 76);
 static_assert(sizeof(ShadowPSCB) == 80);
+
+static_assert(offsetof(PerModelPSCB, environment) == 272);
+static_assert(sizeof(PerModelPSCB) == 416);
 
 /// Constant buffer uploaded at least once per scene load in the PS
 struct PerScenePSCB

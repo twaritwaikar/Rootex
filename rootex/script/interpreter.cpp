@@ -10,6 +10,7 @@
 #include "system.h"
 #include "script.h"
 #include "systems/vfx_system.h"
+#include "systems/environment_lighting.h"
 #include "components/visual/effect/cpu_particles_component.h"
 #include "systems/animation_system.h"
 #include "systems/audio_system.h"
@@ -259,6 +260,10 @@ void LuaInterpreter::registerTypes()
 		inputManager["GetMousePosition"] = &InputManager::GetMousePosition;
 	}
 	{
+		rootex["BakeLightProbes"] = []() { EnvironmentLighting::GetSingleton()->requestBake(); };
+		rootex["SetEnvironmentLighting"] = [](bool enabled) { EnvironmentLighting::GetSingleton()->setEnabled(enabled); };
+		rootex["SetEnvironmentStrength"] = [](float strength) { EnvironmentLighting::GetSingleton()->setStrength(strength); };
+		rootex["GetLightProbeCount"] = []() { return EnvironmentLighting::GetSingleton()->getProbeCount(); };
 		rootex["SetMouseCaptured"] = &Window::SetMouseCaptured;
 		rootex["IsMouseCaptured"] = &Window::IsMouseCaptured;
 		rootex["GetMouseDelta"] = &Window::GetMouseDelta;

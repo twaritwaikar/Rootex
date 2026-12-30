@@ -58,6 +58,35 @@ float GetLampShadow(int lamp, float3 position, float3 normal)
     return result;
 }
 
+float Hash(float2 p)
+{
+    p = frac(p * float2(0.1031f, 0.1030f));
+    p += dot(p, p.yx + 33.33f);
+    return frac((p.x + p.y) * p.x);
+}
+
+float ValueNoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0f - 2.0f * f);
+    return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + float2(1, 1)), f.x), f.y);
+}
+
+// Puddles scattered over a floor, placed from the world position so that no tiling shows. x is 1 inside a
+// pool, y is 1 on the torn paper edge around it. amount (the material's wetness) sets how many there are
+float2 GetPuddle(float2 p, float amount)
+{
+    float field = ValueNoise(p * 0.6f) * 0.7f + ValueNoise(p * 1.5f + 17.3f) * 0.3f;
+    // A torn, not a smooth, outline
+    field += (ValueNoise(p * 6.0f) - 0.5f) * 0.04f + (ValueNoise(p * 21.0f) - 0.5f) * 0.018f;
+    float edge = lerp(0.76f, 0.66f, saturate(amount));
+    float pixel = max(fwidth(field), 0.0001f);
+    float pool = saturate((field - edge) / pixel + 0.5f);
+    float ringed = saturate((field - edge + 0.035f) / pixel + 0.5f);
+    return float2(pool, ringed - pool);
+}
+
 struct PixelInputType
 {
     float4 screenPosition : SV_POSITION;
@@ -78,7 +107,21 @@ cbuffer CBuf : register(PER_MODEL_PS_HLSL)
 {
 	int staticPointLightAffectingCount = 0;
     int staticPointsLightsAffecting[MAX_STATIC_POINT_LIGHTS_AFFECTING_1_OBJECT];
+    // Surrounding light baked in probes, blended for this object (systems/environment_lighting.h).
+    // environment[0].a is how much of the flat ambient light it replaces, 0 without probes
+    float4 environment[9];
 };
+
+// Light arriving from the surroundings at a surface facing n (irradiance / pi)
+float3 GetEnvironmentLight(float3 n)
+{
+    float3 light = environment[0].rgb
+        + environment[1].rgb * n.y + environment[2].rgb * n.z + environment[3].rgb * n.x
+        + environment[4].rgb * (n.x * n.y) + environment[5].rgb * (n.y * n.z)
+        + environment[6].rgb * (3.0f * n.z * n.z - 1.0f) + environment[7].rgb * (n.x * n.z)
+        + environment[8].rgb * (n.x * n.x - n.y * n.y);
+    return max(light, 0.0f);
+}
 
 float4 main(PixelInputType input) : SV_TARGET
 {
@@ -123,8 +166,13 @@ float4 main(PixelInputType input) : SV_TARGET
     }
     float4 materialColor = albedo * material.color * input.color;
     float4 specularSample = SpecularTexture.Sample(SampleType, uv);
-    float wet = material.wetness * specularSample.a;
-    materialColor.rgb *= 1.0f - 0.4f * wet;
+    // Water stands only in puddles on wet floors. Everywhere else they are dry, matte stone
+    bool wetFloor = material.wetness > 0.0f && geometricNormal.y > 0.9f && input.worldPosition.y < 0.05f;
+    float2 puddle = GetPuddle(input.worldPosition.xz, material.wetness);
+    puddle *= wetFloor ? 1.0f : 0.0f;
+    float wet = puddle.x;
+    materialColor.rgb = lerp(materialColor.rgb, float3(0.55f, 0.45f, 0.34f), puddle.y * 0.85f);
+    materialColor.rgb *= 1.0f - 0.8f * wet;
     float4 finalColor = materialColor;
     
     clip(finalColor.a - 0.0001f);
@@ -151,7 +199,10 @@ float4 main(PixelInputType input) : SV_TARGET
 
     float3 specularColor = specularSample.rgb;
     float specPow = lerp(material.specPow, 160.0f, wet);
-    float specIntensity = lerp(material.specularIntensity, 0.8f, wet);
+    // A dry floor has next to no shine
+    float specIntensity = lerp(material.specularIntensity * (wetFloor ? 0.25f : 1.0f), 0.8f, wet);
+    // Still water lies flat over the stone's bumps
+    input.normal = normalize(lerp(input.normal, geometricNormal, wet * 0.9f));
     for (int i = 0; i < pointLightCount; i++)
     {
         finalColor += saturate(GetColorFromPointLight(pointLightInfos[i], toEye, input.normal, input.worldPosition, materialColor, specularColor, specPow, specIntensity, material.isLit));
@@ -170,7 +221,11 @@ float4 main(PixelInputType input) : SV_TARGET
     }
 
     float shadow = GetDirectionalShadow(input.worldPosition.xyz, geometricNormal, normalize(directionalLightInfo.direction));
-    finalColor += saturate(GetColorFromDirectionalLight(directionalLightInfo, toEye, input.normal, materialColor, specularColor, specPow, specIntensity, material.isLit, shadow));
+    DirectionalLightInfo keyLight = directionalLightInfo;
+    float environmentShare = environment[0].a;
+    keyLight.ambientColor.rgb *= 1.0f - environmentShare;
+    finalColor.rgb += GetEnvironmentLight(input.normal) * environmentShare * materialColor.rgb * material.isLit;
+    finalColor += saturate(GetColorFromDirectionalLight(keyLight, toEye, input.normal, materialColor, specularColor, specPow, specIntensity, material.isLit, shadow));
     
     for (i = 0; i < spotLightCount; i++)
     {
@@ -202,8 +257,11 @@ float4 main(PixelInputType input) : SV_TARGET
         }
     }
 
-    // The floor's image of the world above it, bent by the surface: clear in puddles, faint on wet stone
-    if (reflectionEnabled > 0.0f && material.wetness > 0.0f && geometricNormal.y > 0.9f && input.worldPosition.y < 0.05f)
+    // The collage's cut: a pale torn edge which reads even in shadow, and a cold sheen on the water
+    finalColor.rgb += puddle.y * float3(0.075f, 0.058f, 0.046f) + wet * float3(0.010f, 0.010f, 0.024f);
+
+    // The puddles' image of the world above them, bent by ripples
+    if (reflectionEnabled > 0.0f && wet > 0.0f)
     {
         float2 uv = saturate(input.screenPosition.xy * inverseScreen + input.normal.xz * 0.025f);
         float4 image = ReflectionTexture.SampleLevel(SampleType, uv, 0);
@@ -211,9 +269,9 @@ float4 main(PixelInputType input) : SV_TARGET
         image += ReflectionTexture.SampleLevel(SampleType, saturate(uv - float2(0.0f, 2.5f) * inverseScreen), 0);
         image /= 3.0f;
         float fresnel = 0.55f + 0.45f * pow(1.0f - saturate(dot(geometricNormal, toEye)), 3.0f);
-        float amount = saturate(wet * 1.4f + material.wetness * 0.4f) * fresnel;
+        float amount = wet * max(fresnel, 0.8f);
         // Lifted, so that what stands in the dark still reads in the black ink of a puddle
-        finalColor.rgb = lerp(finalColor.rgb, image.rgb * 1.7f + 0.012f, saturate(image.a * amount));
+        finalColor.rgb = lerp(finalColor.rgb, image.rgb * 2.2f + 0.02f, saturate(image.a * amount));
     }
 
     finalColor.rgb = GetReflectionFromSky(finalColor, toEye, input.normal, SkyTexture, SampleType, material.reflectivity, material.affectedBySky, material.fresnelPower, material.fresnelBrightness);
@@ -229,7 +287,15 @@ float4 main(PixelInputType input) : SV_TARGET
         finalColor.rgb += materialColor.rgb * 0.05f;
         // The rim separates dark outlines from the night. It stops short of the bloom threshold, or every
         // figure it touches glows like a lantern
-        float3 rimmed = finalColor.rgb + material.rimColor.rgb * material.rimColor.a * edge * fromAbove;
+        float3 rimLight = material.rimColor.rgb * material.rimColor.a;
+        if (environmentShare > 0.0f)
+        {
+            // Takes the hue of whatever light there is behind the figure
+            float3 behind = GetEnvironmentLight(-toEye);
+            float brightness = dot(behind, float3(0.299f, 0.587f, 0.114f));
+            rimLight *= lerp(float3(1.0f, 1.0f, 1.0f), min(behind / max(brightness, 0.001f), 1.5f), 0.5f);
+        }
+        float3 rimmed = finalColor.rgb + rimLight * edge * fromAbove;
         finalColor.rgb = max(finalColor.rgb, min(rimmed, 0.45f));
     }
     finalColor.rgb = (lerp(fogColor, finalColor, input.fogFactor)).rgb;
