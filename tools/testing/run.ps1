@@ -76,9 +76,13 @@ if ($Full) {
 	$env:RTX_DPI_AWARE = $null
 }
 
-# -Window "x,y,w,h" in real pixels, for measuring at a given resolution
+# -Window "x,y,w,h" sets the size in real pixels, for measuring at a given resolution. Its position is ignored:
+# the window always opens on the Claude app's screen. One larger than that screen hangs off the side which
+# faces away from the primary screen, so it never spills onto it.
 if ($Window) {
-	$env:RTX_WINDOW = $Window
+	$size = $Window -split ","
+	$left = if (-not $screen.Primary -and $screen.Bounds.X -lt 0) { $area.Right - [int]$size[2] } else { $area.X }
+	$env:RTX_WINDOW = "{0},{1},{2},{3}" -f $left, $area.Y, $size[2], $size[3]
 	$env:RTX_DPI_AWARE = "1"
 }
 
