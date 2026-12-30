@@ -103,6 +103,68 @@ void Window::AccumulateRawMouseInput(LPARAM lParam)
 	}
 }
 
+void Window::TrackHeldInput(UINT msg, WPARAM wParam, LPARAM lParam)
+{
+	switch (msg)
+	{
+	case WM_KEYDOWN:
+	case WM_SYSKEYDOWN:
+		s_HeldKeys[wParam] = lParam;
+		break;
+	case WM_KEYUP:
+	case WM_SYSKEYUP:
+		s_HeldKeys.erase(wParam);
+		break;
+	case WM_LBUTTONDOWN:
+	case WM_LBUTTONUP:
+		s_HeldButtons[0] = msg == WM_LBUTTONDOWN;
+		break;
+	case WM_RBUTTONDOWN:
+	case WM_RBUTTONUP:
+		s_HeldButtons[1] = msg == WM_RBUTTONDOWN;
+		break;
+	case WM_MBUTTONDOWN:
+	case WM_MBUTTONUP:
+		s_HeldButtons[2] = msg == WM_MBUTTONDOWN;
+		break;
+	}
+}
+
+void Window::ReleaseHeldInput(HWND window)
+{
+	if (!s_HeldKeys.empty())
+	{
+		// Shift releases are told apart by the key state, which would still say held
+		BYTE state[256];
+		if (GetKeyboardState(state))
+		{
+			for (int key : { VK_SHIFT, VK_LSHIFT, VK_RSHIFT, VK_CONTROL, VK_LCONTROL, VK_RCONTROL, VK_MENU, VK_LMENU, VK_RMENU })
+			{
+				state[key] &= ~0x80;
+			}
+			SetKeyboardState(state);
+		}
+	}
+
+	// Sent like real releases so that ImGui, the game's UI and its input all see them
+	const HashMap<WPARAM, LPARAM> keys = s_HeldKeys;
+	for (auto& [key, lParam] : keys)
+	{
+		SendMessage(window, WM_KEYUP, key, lParam | (1u << 30) | (1u << 31));
+	}
+	const UINT buttonUps[3] = { WM_LBUTTONUP, WM_RBUTTONUP, WM_MBUTTONUP };
+	for (int i = 0; i < 3; i++)
+	{
+		if (s_HeldButtons[i])
+		{
+			POINT cursor;
+			GetCursorPos(&cursor);
+			ScreenToClient(window, &cursor);
+			SendMessage(window, buttonUps[i], 0, MAKELPARAM(cursor.x, cursor.y));
+		}
+	}
+}
+
 void Window::applyDefaultViewport()
 {
 	D3D11_VIEWPORT vp;
@@ -189,6 +251,8 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 
 LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+	TrackHeldInput(msg, wParam, lParam);
+
 	if (ImGui_ImplWin32_WndProcHandler(windowHandler, msg, wParam, lParam))
 	{
 		return true;
@@ -218,11 +282,21 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 		break;
 	case WM_KILLFOCUS:
 		ReleaseMouse();
+		ReleaseHeldInput(windowHandler);
 		break;
 	case WM_ACTIVATE:
 		if (LOWORD(wParam) == WA_INACTIVE)
 		{
 			ReleaseMouse();
+			ReleaseHeldInput(windowHandler);
+		}
+		break;
+	case WM_SYSCOMMAND:
+		// Alt on its own, as left over from Alt+Tab, would open the window menu: its modal loop stops
+		// the game while the cursor is still hidden and clipped
+		if ((wParam & 0xFFF0) == SC_KEYMENU)
+		{
+			return 0;
 		}
 		break;
 	}
