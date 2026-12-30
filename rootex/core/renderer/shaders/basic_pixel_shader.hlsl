@@ -140,7 +140,7 @@ float4 main(PixelInputType input) : SV_TARGET
         float3 at = input.worldPosition.xyz;
         // Characters (they alone have a rim) within reach of a spot, and whatever they hold close
         float nearest = min(distance(at.xz, fadeKeepFirst.xy), distance(at.xz, fadeKeepSecond.xy));
-        bool kept = at.y > 0.04f && at.y < 4.0f && nearest < (material.rimColor.a > 0.0f ? fadeKeepFirst.z : fadeKeepFirst.z * 0.2f);
+        bool kept = at.y > 0.04f && at.y < 4.0f && nearest < (material.rimColor.a > 0.0f ? fadeKeepFirst.z : fadeKeepFirst.z * 0.12f);
         if (!kept)
         {
             float threshold = ValueNoise(input.screenPosition.xy / 70.0f) * 0.55f + Hash(floor(input.screenPosition.xy / 2.0f)) * 0.45f;
