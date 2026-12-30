@@ -67,6 +67,9 @@ three pitches, `perfect_1` and layered hits are two files mixed, and `parry_1` h
 | hurt_ysolde_1, hurt_ysolde_2, hurt_ysolde_3 | `anime_ah.wav`, `anime_uh.wav`, `anime_haa.wav` (Voice Clip Packs, Mature Female) |
 | hurt_tamsin_1 | `damaged3.wav`, Type 2 (Female RPG Voice Starter Pack) |
 | hurt_tamsin_2 | `gasp1.wav` (Voice Clip Packs, Mature Female) |
+| attack_light_1, attack_light_2, attack_light_3 | `attack3.wav`, Type 2, at three pitches (Female RPG Voice Starter Pack) |
+| attack_heavy_1, attack_heavy_2, attack_heavy_3 | `attack2.wav`, Type 3, at three pitches (Female RPG Voice Starter Pack) |
+| spell_cast_1, spell_cast_2, spell_cast_3 | `healed3.wav`, Type 3, at three pitches (Female RPG Voice Starter Pack) |
 | body_fall_1 | `bfh1_metal_falling_04.ogg` (75 CC0 breaking / falling / hit sfx) + `dropLeather.ogg` (50 RPG sound effects) |
 
 `parry_1` also uses `ding.3.ogg` (4 metal dings/rings) and `glass_002.ogg` (Interface Sounds).
