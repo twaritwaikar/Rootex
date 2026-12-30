@@ -66,6 +66,8 @@ $w = [int][Math]::Floor($area.Width / 2); $h = [int][Math]::Floor($area.Height /
 $env:RTX_WINDOW = "{0},{1},{2},{3}" -f ($area.X + ($tile % 2) * $w), ($area.Y + [int][Math]::Floor($tile / 2) * $h), $w, $h
 $env:RTX_NO_FOCUS = "1"
 $env:RTX_NO_SAVE = "1"
+# Test runs are silent unless the caller chose an audio driver (slices.py records to a file)
+if (-not $env:ALSOFT_DRIVERS) { $env:ALSOFT_DRIVERS = "null" }
 # A tile is rendered in real pixels so the UI has room. -Full looks exactly like a normal launch.
 $env:RTX_DPI_AWARE = "1"
 if ($Full) {
