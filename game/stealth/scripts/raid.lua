@@ -13,6 +13,7 @@ local Barks = dofile(folder .. "barks.lua")
 local Settings = dofile(folder .. "settings.lua")
 local Posture = dofile(folder .. "posture.lua")
 local Shutter = dofile(folder .. "shutter.lua")
+local Ink = dofile(folder .. "ink.lua")
 -- The current chapter and the modules which read it, loaded once the scene's name is known
 local Level, World, Wardens
 
@@ -505,17 +506,85 @@ function Raid:startCapture()
 	self.barks:clear()
 	self.hud:show("dialogue", true)
 	self.state = "cutscene"
+	-- Lines and choices come from the chapter's Ink story if it has one, else from say clips of the
+	-- sequence, else from the level's own dialogue
+	self.node = nil
 	self.talk = self:story("dialogue_" .. self.name)
-	if not self.talk then
+	self.inkPath = "game/stealth/story/" .. self.name .. ".ink"
+	local problem
+	self.ink, problem = Ink.open(self.inkPath)
+	if self.ink then
+		self.opening = true
+		self:showInk(self.ink:next())
+	elseif problem then
+		self:inkFailed(problem)
+	elseif not self.node then
 		self:showNode("start")
 	end
 end
 
+-- node, problem: what Ink:next() or Ink:choose() gave
+function Raid:showInk(node, problem)
+	if problem then
+		self:inkFailed(problem)
+		return
+	end
+	if not node then
+		self:endTalk()
+		return
+	end
+	-- the sequence already stands at "start" when the conversation opens
+	if node.beat and self.talk and not (self.opening and node.beat == "start") then
+		self.talk:jump(node.beat)
+		self.talk:update(0)
+	end
+	self.opening = false
+	local choices
+	if node.choices then
+		if #node.choices > 2 then
+			print("[ink] " .. self.inkPath .. ": only 2 of " .. #node.choices .. " choices fit on screen")
+		end
+		choices = {}
+		for i = 1, math.min(#node.choices, 2) do
+			choices[i] = { text = self:rml(node.choices[i]), next = i }
+		end
+	end
+	self:showLine({
+		speaker = self:rml(node.speaker), line = self:rml(node.line), choices = choices, next = node.more or nil,
+		ink = true,
+	})
+end
+
+function Raid:rml(text)
+	return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
+-- A story that can't be used: say why, and play the level's own dialogue from the start
+function Raid:inkFailed(problem)
+	print("[ink] ERROR in " .. self.inkPath .. ": " .. problem .. " (using the level's dialogue)")
+	self.ink = nil
+	self:showNode("start")
+end
+
+function Raid:endTalk()
+	if self.talk then
+		self.talk:stop()
+		self.talk = nil
+	end
+	if Level.nextScene then
+		self:load(Level.nextScene)
+	else
+		self:showEnding("ending_" .. self.name)
+	end
+end
+
+-- A node of the level's own dialogue
 function Raid:showNode(name)
 	self:showLine(Level.dialogue[name])
 end
 
--- node: speaker, line, next (a node, or a marker of the dialogue sequence), choices {text, next}
+-- node: speaker, line, next (a node, or a marker of the dialogue sequence), choices {text, next};
+-- from Ink (node.ink), next only says that there is more, and a choice's next is its number
 function Raid:showLine(node)
 	self.node = node
 	-- A cue for each new line, another when someone else starts speaking: a sound, and a class on the
@@ -533,7 +602,7 @@ function Raid:showLine(node)
 	end
 	local footer = "Press Enter"
 	if node.choices then
-		footer = "Press 1 or 2"
+		footer = node.choices[2] and "Press 1 or 2" or "Press 1"
 	elseif not node.next then
 		footer = "To be continued - press Enter"
 	end
@@ -575,27 +644,28 @@ function Raid:updateCapture()
 			end
 		end
 	elseif self:confirmed() then
-		if node.next then
+		if node.ink then
+			self:showInk(self.ink:next())
+		elseif node.next then
 			self:follow(node.next)
-			return
-		end
-		if self.talk then
-			self.talk:stop()
-			self.talk = nil
-		end
-		if Level.nextScene then
-			self:load(Level.nextScene)
 		else
-			self:showEnding("ending_" .. self.name)
+			self:endTalk()
 		end
 	end
 end
 
 function Raid:follow(name)
+	local shown = self.node
+	if shown.ink then
+		self:showInk(self.ink:choose(name))
+		return
+	end
 	if self.talk then
 		self.talk:jump(name)
 		self.talk:update(0)
-	else
+	end
+	-- no say clip spoke for it
+	if self.node == shown then
 		self:showNode(name)
 	end
 end
