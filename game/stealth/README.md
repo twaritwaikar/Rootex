@@ -57,28 +57,27 @@ with you (debug panel "Combat camera breathing").
 On by default; "Rhythm combat" in the debug panel (F1) switches back to the classic single-press timing from
 the next fight (`RTX_RHYTHM=0` does it for a run). The fight runs on the music's time:
 
-- A chosen skill is a pattern of keys (W A S D, Space) which slide into the star at the end of the HP
-  bar. Press each as it arrives: within 50 ms is perfect, 110 ms good. The blow does 60% of its
-  damage with every note missed, about 99% all good, 125% all perfect.
-- Notes and enemy blows fall on the hits of the music's low end (kick and bass); dodge and parry windows
-  are the same as before.
+- A chosen skill is a run of keys which slide into the star at the end of the HP bar, one on each coming
+  drum hit of the music: A for the kick (amber square), S for the snare (green diamond), D for cymbals and
+  hats (small blue diamond). Press each as it arrives: within 50 ms is perfect, 110 ms good. The blow does
+  60% of its damage with every note missed, about 99% all good, 125% all perfect.
+- Enemy blows fall on those hits too; dodge and parry windows are the same as before.
 - Idle clips keep the beat, and the star turns a step on each one.
 
-| Skill | Keys, one on each coming hit (the last note, or last two for Blood Thorn, land the blow) |
+| Skill | Notes (the last, or last two for Blood Thorn, land the blow) |
 | --- | --- |
-| Strike | A, Space |
-| Shadow Strike | D, Space |
-| Veil | S, S, W |
-| Blood Thorn | A, D, A, D |
-| Umbral Fang | W, A, S, D, Space |
-| Snuff | D, W, A, S, Space |
-| Eclipse | W, W, A, D, A, D, S, Space |
+| Strike, Shadow Strike | 2 |
+| Veil | 3 |
+| Blood Thorn | 4 |
+| Umbral Fang, Snuff | 5 |
+| Eclipse | 8 |
 
-Patterns are in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
+Note counts are in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
 slow screen or keyboard (the sound device's own delay is already counted). Beat and hit times come from
 `battle/beatmaps.lua`: after changing a combat track, run `python game/stealth/tools/gen_beatmaps.py`
-(add `--clicks <dir>` for copies with a click on every hit, high on downbeats, to check by ear, and
-`--plot <dir>` for a picture of 20 s of each). Only the low band is analysed. A downbeat heard elsewhere
+(add `--clicks <dir>` for copies with a click on every hit, a sound per band, to check by ear, and
+`--plot <dir>` for pictures of the bands, sections and hits). Tempo and downbeat come from the low band
+alone; the hits come from all three, following which drums carry each section. A downbeat heard elsewhere
 than found is moved with `DOWNBEAT_SHIFT` in that script.
 
 ## Stealth

@@ -12,6 +12,9 @@ return {
 	rose = "#ff4d6d", -- danger: damage, parry, alert, enemies striking
 	steel = "#645a5c", -- neutral (not an accent): borders and banner backs
 	sand = "#c9a97a", -- amber at rest: AP, stripes, costs, meters
+	-- Rhythm notes by the drum they are on (the kick's are amber)
+	snare = "#8fce6a",
+	cymbal = "#5cc3e6",
 	-- The one font of the whole UI: change it here, then run build.py. family is the name stored inside
 	-- the file (this SemiBold file calls its family "Teko Light"); scale multiplies every text size,
 	-- as Teko draws small and narrow

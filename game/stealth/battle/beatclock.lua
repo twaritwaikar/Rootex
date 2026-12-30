@@ -104,7 +104,8 @@ function BeatClock:timeOf(beat)
 	return round * map.duration + from + (to - from) * (inside - i)
 end
 
--- The first hit of the low end at or after `position`; a track without any has one on every beat
+-- The first hit at or after `position`, and its band (1 low, 2 mid, 3 high); a track without hits has one
+-- on every beat
 function BeatClock:nextHit(position)
 	local map = self.map
 	local hits = map.hits or map.beats
@@ -120,9 +121,9 @@ function BeatClock:nextHit(position)
 		end
 	end
 	if low > #hits then
-		return (round + 1) * map.duration + hits[1]
+		round, low = round + 1, 1
 	end
-	return round * map.duration + hits[low]
+	return round * map.duration + hits[low], map.bands and map.bands[low]
 end
 
 function BeatClock:period(position)

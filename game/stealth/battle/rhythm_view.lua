@@ -42,7 +42,10 @@ function View.create(opts)
 		grid = {
 			beatAt = function(_, t) return clock:beatAt(t + self.offset) end,
 			timeOf = function(_, beat) return clock:timeOf(beat) - self.offset end,
-			nextHit = function(_, t) return clock:nextHit(t + self.offset) - self.offset end,
+			nextHit = function(_, t)
+				local time, band = clock:nextHit(t + self.offset)
+				return time - self.offset, band
+			end,
 		},
 	}
 	return self
@@ -89,7 +92,7 @@ function View:event(e)
 		self.notes = {}
 		local blows = self.blows or 1
 		for i, note in ipairs(e.notes) do
-			self.notes[i] = { time = note.time, key = note.key, blow = i > #e.notes - blows }
+			self.notes[i] = { time = note.time, key = note.key, band = note.band, blow = i > #e.notes - blows }
 		end
 	elseif e.type == "action" then
 		self.blows = e.action == "blood_thorn" and 2 or 1
@@ -152,7 +155,8 @@ function View:update(view, frozen)
 				table.remove(self.notes, i)
 			end
 		else
-			table.insert(notes, 1, { away = away, key = note.key, blow = note.blow, enemy = note.enemy })
+			table.insert(notes, 1, { away = away, key = note.key, band = note.band, blow = note.blow,
+				enemy = note.enemy })
 		end
 	end
 	local ticks = {}

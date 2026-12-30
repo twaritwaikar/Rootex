@@ -4,8 +4,10 @@
 -- A grid turns battle clock into beats and back:
 --   grid:beatAt(clock) -> beat (a float; whole numbers are beats)
 --   grid:timeOf(beat) -> clock
---   grid:nextHit(clock) -> clock of the next hit of the music's low end at or after it (optional)
--- With hits, notes and blows are put on them: what the player presses is the kick's own pattern.
+--   grid:nextHit(clock) -> clock of the next hit of the music at or after it, and its band: 1 low (kick),
+--                          2 mid (snare), 3 high (cymbals) (optional)
+-- With hits, notes and blows are put on them, and a note's key is that of its band: the player plays the
+-- drums of the track.
 local Rhythm = {}
 
 -- A press is perfect or good this close to its note (seconds). Further off, but within `reach`, it
@@ -32,6 +34,10 @@ local function pattern(...)
 	return notes
 end
 
+-- The key of each band, left to right as low to high: A, S, D
+Rhythm.BAND_KEYS = { "left", "down", "right" }
+
+-- How many notes a move has, and the keys and beats it takes on a grid without hits
 Rhythm.PATTERNS = {
 	strike = pattern(0, "left", 1, "strike"),
 	ambush = pattern(0, "right", 1, "strike"),
@@ -55,18 +61,22 @@ end
 
 -- The next hit at or after `clock`, or the next beat on a grid without hits
 function Rhythm.nextHit(grid, clock)
-	return grid.nextHit and grid:nextHit(clock) or grid:timeOf(Rhythm.nextBeat(grid, clock))
+	if grid.nextHit then
+		return (grid:nextHit(clock))
+	end
+	return grid:timeOf(Rhythm.nextBeat(grid, clock))
 end
 
 -- The notes of a move chosen at `clock`: { {time, key}, ... }. The first is at least `lead` seconds
--- away. With hits, note n is on the nth hit from there; without, on the pattern's beats.
+-- away. With hits, note n is on the nth hit from there, with the key of its band; without, keys and
+-- beats are the pattern's.
 function Rhythm.notes(grid, id, clock, lead)
 	local keys = Rhythm.PATTERNS[id] or Rhythm.PATTERNS.strike
 	if grid.nextHit then
-		local notes, time = {}, grid:nextHit(clock + lead)
+		local notes, time, band = {}, grid:nextHit(clock + lead)
 		for i, note in ipairs(keys) do
-			notes[i] = { time = time, key = note.key }
-			time = grid:nextHit(time + APART)
+			notes[i] = { time = time, key = Rhythm.BAND_KEYS[band] or note.key, band = band }
+			time, band = grid:nextHit(time + APART)
 		end
 		return notes
 	end
@@ -83,11 +93,11 @@ end
 -- first is never earlier than written, so its warning still fits; the gaps keep their shape.
 function Rhythm.blows(grid, start, times)
 	if grid.nextHit then
-		local out = { grid:nextHit(start + times[1]) }
+		local out = { Rhythm.nextHit(grid, start + times[1]) }
 		for i = 2, #times do
 			-- about the written gap, to the nearest hit not much sooner
 			local gap = math.max(APART, times[i] - times[i - 1] - 0.15)
-			out[i] = grid:nextHit(out[i - 1] + gap)
+			out[i] = Rhythm.nextHit(grid, out[i - 1] + gap)
 		end
 		return out
 	end
@@ -106,7 +116,7 @@ end
 -- A fake swing peaks on a beat or half beat, well before the first real blow
 function Rhythm.feint(grid, start, time, firstBlow)
 	if grid.nextHit then
-		local hit = grid:nextHit(start + time)
+		local hit = Rhythm.nextHit(grid, start + time)
 		if hit <= firstBlow - BLOW_GAP then
 			return hit
 		end
