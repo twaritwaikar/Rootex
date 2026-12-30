@@ -7,8 +7,8 @@ Every surface is built like the opening cinematic: torn pieces of printed paper 
 with drop shadows, pale torn rims, halftone, hatching, woodcut lines and iron.
 
 Normal maps are in tangent space with +x along +u and +y along +v (down the image).
-The specular map's rgb is the shine. Its alpha marks polish, which nothing reads now: puddles are placed
-by the basic pixel shader.
+The specular map's rgb is the shine. On floors its alpha marks where water can stand: 1 in the grooves
+between tiles and in cracks, falling off to 0 on their faces. The basic pixel shader decides how full they are.
 """
 import math
 import os
@@ -180,6 +180,33 @@ class Sheet:
         self.height = [0.0] * n
         self.shine = [shine] * n
         self.mirror = [0.0] * n
+        self.floor = False
+
+    def crack(self, count, length=70.0):
+        """Thin jagged breaks across tiles, which hold water like the grooves do."""
+        rng = self.rng
+        for _ in range(count):
+            x, y, a = rng.uniform(0, SIZE), rng.uniform(0, SIZE), rng.uniform(0, math.tau)
+            step = length / 6
+            for i in range(6):
+                a += rng.uniform(-0.8, 0.8)
+                end = (x + math.cos(a) * step, y + math.sin(a) * step)
+                self.line((x, y), end, 3.2 - 0.3 * i, INK, 0.0, 0.05)
+                x, y = end
+
+    def grooves(self, half):
+        """The water mask at half size, from whatever lies lower than the tile faces."""
+        low = [(x, y) for y in range(half) for x in range(half)
+               if min(self.height[2 * y * SIZE + 2 * x], self.height[(2 * y + 1) * SIZE + 2 * x + 1]) < 0.5]
+        near = [(dx, dy, 1.0 - math.hypot(dx, dy) / 5.0) for dy in range(-4, 5) for dx in range(-4, 5)
+                if math.hypot(dx, dy) < 5.0]
+        mask = [0.0] * (half * half)
+        for x, y in low:
+            for dx, dy, v in near:
+                i = (y + dy) % half * half + (x + dx) % half
+                if v > mask[i]:
+                    mask[i] = v
+        return mask
 
     def paint(self, points, color, height=None, shine=None, prints=(), alpha=1.0, mirror=None):
         for i, x, y in spans(points):
@@ -254,11 +281,12 @@ class Sheet:
                                   int((1 / length * 0.5 + 0.5) * 255)))
         half = SIZE // 2
         shine = bytearray()
+        water = self.grooves(half) if self.floor else None
         for y in range(half):
             for x in range(half):
                 i = 2 * y * SIZE + 2 * x
                 v = int(clamp(self.shine[i]) * 255)
-                shine += bytes((v, v, v, int(clamp(self.mirror[i]) * 255)))
+                shine += bytes((v, v, v, int(clamp(water[y * half + x] if water else self.mirror[i]) * 255)))
         os.makedirs(OUT, exist_ok=True)
         png(os.path.join(OUT, name + "_albedo.png"), SIZE, SIZE, 3, colors)
         png(os.path.join(OUT, name + "_normal.png"), SIZE, SIZE, 3, normals)
@@ -298,6 +326,8 @@ def flagstone(name):
     for _ in range(3):
         x, y = s.rng.uniform(0, SIZE), s.rng.uniform(0, SIZE)
         s.cut([(x, y), (x + 62, y + 8), (x + 54, y + 30), (x - 6, y + 24)], SAND, 1.6, (newsprint(CHARCOAL, 5),), BONE, 2)
+    s.crack(10)
+    s.floor = True
     s.save(name, 1.8)
 
 
@@ -375,6 +405,8 @@ def cracked(name):
         lambda q: halftone(SLATE, 7.0, 0.0, 0.25, (1 / 130.0, -1 / 200.0)),
     )
     slabs(s, 5, 5, (CARD, CHARCOAL, CHARCOAL, mix(CHARCOAL, WINE, 0.35)), 34, 3, prints, 2.0, mix(WINE, SAND, 0.45))
+    s.crack(14)
+    s.floor = True
     s.save(name, 2.2)
 
 
@@ -404,9 +436,7 @@ def planks(name):
                   False, 0.3)
             for px in (x + 14, x + SIZE / 2 - 14):
                 s.rivet(px, row * h + h / 2, 4)
-    for i in range(SIZE * SIZE):
-        if s.color[i] != INK:
-            s.mirror[i] = 0.35
+    s.floor = True
     s.save(name, 1.5)
 
 
@@ -429,6 +459,8 @@ def marble(name):
         for i in range(2):
             x, y = i * SIZE / 2 + 0.0, j * SIZE / 4
             s.paint(oval(x, y, 9, 9, 4), BONE, 1.3, 1.0, mirror=0.3)
+    s.crack(9)
+    s.floor = True
     s.save(name, 1.6, 0.06)
 
 

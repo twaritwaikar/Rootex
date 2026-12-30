@@ -7,6 +7,9 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 - `build.ps1` queued build; `run.ps1` run a private copy, screenshot its window, stop only that process
 - `slices.py` plays boot, stealth, combat and chapter slices and judges log, goals, frame time and audio,
   with `slice_driver.lua` as the in-game script
+- `lane_test.lua` (`texlua`) checks that the timing shard arrives at the moment of impact
+- `perf.py` plays free roam and a fight (`perf_driver.lua`) and reports frame times per system and GPU pass
+  against budgets, hitches and shaking, with a Chrome trace; `run.ps1 -Window x,y,w,h` sets the resolution
 - `movement_test.lua` checks walk, strafe, run, crouch and turns; look for `[move] RESULT PASS` in the log
 - `idle_test.lua` watches the legs of everyone standing, roaming and in a fight with each kind of enemy, for
   jitter; run it in each chapter's scene and look for `[idle] RESULT PASS`
@@ -17,6 +20,7 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 | --- | --- |
 | `RTX_TEST_SCRIPT` | Lua file whose `update(ms)` runs each frame; skips the cinematic and menu; leaves save and debug settings alone |
 | `RTX_CINEMATIC`, `RTX_MENU` | `1` keeps the cinematic or menu in a test run; `RTX_CINEMATIC=0` turns it off |
+| `RTX_PERF=<file>` | The engine writes each frame's CPU and GPU times and positions there |
 | `RTX_SEQUENCE` | Start at one `*.seq.json` |
 | `RTX_BAKE_PROBES=1` | Bake the light probes of every scene opened, into `<scene>.probes.json` |
 | `RTX_SAVE_FILE`, `RTX_DEBUG_SETTINGS` | Other files for save and debug panel settings |

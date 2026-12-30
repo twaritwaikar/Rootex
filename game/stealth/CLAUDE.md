@@ -19,6 +19,7 @@ changing anything. How the scripts connect is in "The game" section of the root 
 | `tools/gen_weapons.py` | `models/weapons/`, `materials/weapon_*` |
 | `tools/gen_opening_art.py` | `ui/opening/`, `ui/opening.rml` |
 | `ui/build.py` (colours from `ui/palette.lua`), `ui/gen_art.py` | `ui/battle.rml`, `ui/hud.rml`; `ui/img/` |
+| `ui/gen_combat_art.py` | `ui/img/` timing shards |
 | `fx/effekseer/gen_efk.py` | `fx/effekseer/` |
 | `tools/gen_audio.py`, `tools/gen_music.py` at the repo root | `audio/*.wav` |
 
@@ -38,6 +39,7 @@ changing anything. How the scripts connect is in "The game" section of the root 
 - Walking, sight and visibility are computed in `scripts/world.lua` from boxes, not by physics or by the
   renderer's shadows.
 - Keep in step: `VOICES` in `tools/audio_entities.py` with `VOLUME` in `battle/sfx.lua`.
+- A new character model needs its mesh height in `MODEL_HEIGHT` (`battle/view.lua`), for the battle camera.
 - `0.45` contact fraction in attack sequences and `scripts/anim.lua` go together.
 - Test scripts and the editor preview drive the game through `RaidDirector`, `RaidMenu` and `RaidOpening`
   (`injected`, `held`); keep those names working.

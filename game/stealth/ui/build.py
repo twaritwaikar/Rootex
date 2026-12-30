@@ -99,25 +99,26 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
 
         /* command menu */
         /* it bursts out of the fighter: battle/ui.lua places every piece on screen */
-        #menu { left: 0px; top: 0px; width: 0px; height: 0px; }
+        #menu, #apring { left: 0px; top: 0px; width: 0px; height: 0px; }
         .item { display: none; width: 480px; height: 70px; left: 0px; top: 0px; transform-origin: 0% 50%; }
         .link { display: none; left: 0px; top: 0px; width: 256px; height: 64px; transform-origin: 0% 50%; }
-        #mchain { left: 0px; top: 0px; width: 100px; height: 20px; overflow: hidden; transform-origin: 0% 50%; }
-        .orbit { display: none; left: 0px; top: 0px; width: 46px; height: 46px; }
+        #mchain { left: 0px; top: 0px; width: 192px; height: 40px; transform-origin: 0% 50%; }
+        .orbit, .halo { display: none; left: 0px; top: 0px; width: 46px; height: 46px; }
+        .halo { width: 100px; height: 100px; }
+        #mglint { display: none; left: 0px; top: 0px; width: 64px; height: 64px; }
         .label { left: 74px; top: 10px; font-size: 38px; }
         .cost { left: 340px; top: 20px; width: 100px; text-align: right; font-size: 22px; }
-        #desc { width: 500px; height: 92px; left: 0px; top: 0px; transform-origin: 0% 0%; }
-        #desctext { left: 34px; top: 16px; width: 440px; font-size: 20px; line-height: 26px; }
+        /* the chosen command's description, inside its own banner */
+        .idesc { display: none; left: 70px; top: 58px; width: 350px; font-size: 20px; line-height: 24px; color: @base@; }
         #marker { width: 80px; height: 80px; }
 
-        /* timing */
-        #timing { width: 600px; height: 600px; }
-        #tname { left: 0px; top: 396px; width: 600px; text-align: center; font-size: 76px; font-effect: outline(5px @shade@); }
-        #tkey { left: 230px; top: 260px; width: 140px; text-align: center; font-size: 60px; font-effect: outline(4px @shade@); }
-        #tnow { left: 0px; top: 40px; width: 600px; text-align: center; font-size: 68px; color: @amber@; font-effect: outline(5px @shade@); }
-        #tbar { left: 100px; top: 494px; width: 400px; height: 20px; background-color: @shade@; }
-        #twin { left: 0px; top: 0px; height: 20px; background-color: @amber@; }
-        #tneedle { left: 0px; top: -10px; width: 8px; height: 40px; background-color: @text@; }
+        /* timing: shards flying out of the enemy, placed on screen by battle/ui.lua */
+        #timing { width: 0px; height: 0px; }
+        .lane { left: 0px; top: 0px; }
+        #trail { width: 256px; height: 64px; transform-origin: 0% 50%; }
+        #tname { left: 0px; top: 0px; width: 600px; text-align: center; font-size: 76px; font-effect: outline(5px @shade@); }
+        #tkey { left: 0px; top: 0px; width: 140px; text-align: center; font-size: 60px; font-effect: outline(4px @shade@); }
+        #tnow { left: 0px; top: 0px; width: 600px; text-align: center; font-size: 68px; color: @amber@; font-effect: outline(5px @shade@); }
 
         /* floating numbers */
         .dmg { display: none; width: 360px; height: 150px; }
@@ -130,14 +131,14 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #turnmain { left: 60px; top: 14px; font-size: 68px; color: @text@; }
         #turnsub { left: 66px; top: 96px; font-size: 18px; color: @text@; font-effect: outline(2px @shade@); }
         .layer { left: 0px; width: 1600px; text-align: center; }
-        #s1, #s2, #s3 { top: 330px; font-size: 190px; }
+        #s1, #s2, #s3 { top: 405px; font-size: 95px; }
         #s1 { color: @steel@; }
         #s2 { color: @rose@; }
-        #s3 { color: @text@; font-effect: outline(8px @shade@); }
+        #s3 { color: @text@; font-effect: outline(4px @shade@); }
         #r1, #r2, #r3 { top: 250px; font-size: 230px; }
         #r1 { color: @steel@; }
         #r2 { color: @rose@; }
-        #r3 { color: @text@; font-effect: outline(9px @shade@); }
+        #r3 { color: @text@; font-effect: shadow(8px 8px @shade@); }
         #rmotif.caught { decorator: image(img/motif_bars.png); }
         #rsubbox { left: 330px; top: 566px; width: 940px; height: 74px; }
         #rsubbg { left: 0px; top: 0px; width: 940px; height: 74px; }
@@ -189,27 +190,48 @@ def battle():
     a('<div id="menu" class="group">')
     for i in range(1, 8):
         a(img("wedge", 0, 0, 256, 64, P["base"], cls="link", ident="lk%d" % i))
-    a('<div id="mchain"><img src="img/chain.png" style="left:0px;top:0px;width:420px;height:20px;image-color:%s;"/></div>' % P["sand"])
-    for i in range(1, 9):
-        a(img("diamond", 0, 0, 46, 46, P["sand"], cls="orbit", ident="o%d" % i))
+    a('<img id="mchain" src="img/chain_iron.png"/>')
+    a(img("glint", 0, 0, 64, 64, P["text"], ident="mglint"))
     for i in range(1, 8):
         a('<div class="item" id="m%d">' % i)
         a(img("shard", 10, 8, 480, 70, P["shade"], ident="m%dshadow" % i))
         a(img("shard", 0, 0, 480, 70, P["base"], ident="m%dbg" % i))
-        a(tex("shard", 0, 0, 480, 70))
+        a(img("shard_tex", 0, 0, 480, 70, P["text"], ident="m%dtex" % i))
         a(img("diamond", 28, 17, 34, 34, P["steel"], ident="m%dico" % i))
-        a('<div class="t big label" id="m%dlabel"></div><div class="t mono cost" id="m%dcost"></div></div>' % (i, i))
-    a('<div id="desc">%s%s<div id="desctext" class="head"></div></div>' % (
-        img("shard_l", 8, 6, 500, 90, P["steel"]), img("shard_l", 0, 0, 500, 90, cls="ink") + tex("shard_l", 0, 0, 500, 90)))
+        a('<div class="t big label" id="m%dlabel"></div><div class="t mono cost" id="m%dcost"></div>'
+          '<div class="head idesc" id="m%ddesc"></div></div>' % (i, i, i))
+    a('</div>')
+
+    a('<div id="apring" class="group">')
+    for i in range(1, 9):
+        a(img("dot", 0, 0, 46, 46, P["text"], cls="orbit", ident="od%d" % i))
+    for i in range(1, 9):
+        a(img("glow", 0, 0, 100, 100, P["sand"], cls="halo", ident="h%d" % i))
+    for i in range(1, 9):
+        a(img("diamond", 0, 0, 46, 46, P["sand"], cls="orbit", ident="o%d" % i))
     a('</div>')
 
     a('<div id="timing" class="group">')
-    a(img("burst", 40, 40, 520, 520, P["amber"] + "c0", ident="tburst"))
-    a(img("ring_fat", 172, 172, 256, 256, P["shade"] + "d0"))
-    a(img("ring", 156, 156, 288, 288, P["text"], ident="ttarget"))
-    a(img("ring_fat", 156, 156, 288, 288, P["text"], ident="tclose"))
-    a('<div class="t big" id="tkey"></div><div class="t big" id="tname"></div><div class="t big" id="tnow">NOW!</div>')
-    a('<div id="tbar"><div id="twin"></div><div id="tneedle"></div></div></div>')
+    a(img("wedge", 0, 0, 256, 64, P["shade"], cls="lane", ident="trail"))
+
+    def shard(name, size, layers):
+        for part, src, colour in layers:
+            a(img(src, 0, 0, size, size, colour, cls="lane", ident=name + part))
+
+    # hits still to come, waiting behind the enemy
+    for i in range(1, 5):
+        shard("tpip%d" % i, 60, [("", "fang", P["rose"])])
+    # marks along the flight, and where the window opens
+    for i in range(1, 4):
+        shard("tread%d" % i, 150, [("", "fang_gate", P["steel"])])
+    shard("twin", 150, [("", "fang_gate", P["sand"])])
+    a(img("burst", 0, 0, 300, 300, P["amber"] + "c0", cls="lane", ident="tburst"))
+    shard("tgate", 150, [("shadow", "fang", P["shade"] + "b0"), ("", "fang_gate", P["text"])])
+    # the shards themselves, the next one on top
+    for i in (3, 2, 1):
+        shard("tfang%d" % i, 150, [("edge", "fang", P["text"]), ("", "fang", P["rose"]), ("core", "fang_core", P["base"])])
+    a('<div class="t big lane" id="tkey"></div><div class="t big lane" id="tname"></div>'
+      '<div class="t big lane" id="tnow">NOW!</div></div>')
 
     for i in range(1, 13):
         a('<div class="dmg group" id="d%d">%s<div class="t big dnum" id="d%dnum"></div>'

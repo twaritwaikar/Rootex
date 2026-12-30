@@ -21,16 +21,26 @@ float4 main(float4 position : SV_POSITION, float2 uv : TEXCOORD) : SV_TARGET
 	float2 split = from * effects.y * 0.045f * (0.35f + distanceSquared * 2.5f);
 
 	float3 color = 0.0f;
-	const int samples = 8;
-	for (int i = 0; i < samples; i++)
+	// This covers every pixel of the screen for as long as there is a vignette, so the 24 samples of
+	// the blur and the colour split are only taken while either is on
+	[branch]
+	if (effects.y > 0.0f || effects.z > 0.0f)
 	{
-		float s = 1.0f - effects.z * 0.12f * (float)i / (samples - 1) * saturate(distanceSquared * 6.0f);
-		float2 at = extra.xy + from * s;
-		color.r += Source.SampleLevel(Sampler, at + split, 0).r;
-		color.g += Source.SampleLevel(Sampler, at, 0).g;
-		color.b += Source.SampleLevel(Sampler, at - split, 0).b;
+		const int samples = 8;
+		for (int i = 0; i < samples; i++)
+		{
+			float s = 1.0f - effects.z * 0.12f * (float)i / (samples - 1) * saturate(distanceSquared * 6.0f);
+			float2 at = extra.xy + from * s;
+			color.r += Source.SampleLevel(Sampler, at + split, 0).r;
+			color.g += Source.SampleLevel(Sampler, at, 0).g;
+			color.b += Source.SampleLevel(Sampler, at - split, 0).b;
+		}
+		color /= samples;
 	}
-	color /= samples;
+	else
+	{
+		color = Source.SampleLevel(Sampler, uv, 0).rgb;
+	}
 
 	float grey = dot(color, float3(0.299f, 0.587f, 0.114f));
 	// Draining colour also pushes contrast, for an inked look

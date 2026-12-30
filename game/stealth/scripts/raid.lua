@@ -241,7 +241,7 @@ function Raid:movePlayer(dt)
 	local ease = 1 - math.exp(-8 * dt)
 	player.roll = (player.roll or 0) + (roll - (player.roll or 0)) * ease
 	player.pitch = (player.pitch or 0) + (pitch - (player.pitch or 0)) * ease
-	self.sfx:footsteps(self.actors.PlayerModel.animatedModel:getStepCount(), length > 0 and not crouched, player.running)
+	self.sfx:footsteps(self.actors.PlayerModel.animatedModel:getStepCount(), length > 0, player.running, crouched)
 	self:placePlayer()
 end
 
@@ -272,11 +272,18 @@ function Raid:followCamera()
 	if hit then
 		distance = math.max(0.3, hit.distance - settings.wallMargin)
 	end
+	-- In at once, so that it never sits inside a wall, but out gently: a ray grazing a post hits and
+	-- misses on alternate frames, which made the picture jump
+	if self.reach and distance > self.reach then
+		distance = self.reach + (distance - self.reach) * (1 - math.exp(-5 * (self.cameraDt or 0)))
+	end
+	self.reach = distance
 	self:placeCamera(tx - ax * distance, ty - ay * distance, tz - az * distance, self.yaw, self.pitch)
 end
 
 function Raid:updatePlay(dt)
 	local player = self.player
+	self.cameraDt = dt
 	self:movePlayer(dt)
 	local crouched = player.crouched
 	player.height = crouched and Config.player.crouchChestHeight or Config.player.chestHeight
@@ -288,8 +295,22 @@ function Raid:updatePlay(dt)
 	local engaged, spotted = Wardens.update(self.wardens, player, dt)
 	self:lookAround()
 	self.barks:explore(Level.chapter, View.Data.chapters[Level.chapter].enemies, self.wardens, dt)
+	-- Stepping out of the dark, but not on every flicker along the edge of a lamp's light
+	if hidden then
+		self.darkFor = (self.darkFor or 0) + dt
+	else
+		if (self.darkFor or 0) > 0.6 then
+			self.sfx:play("exposed")
+		end
+		self.darkFor = 0
+	end
+	local chased = false
+	for _, warden in ipairs(self.wardens) do
+		chased = chased or warden.chasing
+	end
+	self.sfx:loop("chasing", chased)
 	if spotted then
-		self.sfx:play("alert")
+		self.sfx:play("detected")
 		self.fx:play("ambush", { x = spotted.x, y = 2.1, z = spotted.z })
 	end
 	if engaged then
@@ -342,6 +363,8 @@ end
 
 -- warden == nil: the chapter's boss
 function Raid:startBattle(warden, opening)
+	-- the chase is over: the fight has its own music
+	self.sfx:loop("chasing", false)
 	local actors, player = self.actors, self.player
 	local chapter = View.Data.chapters[Level.chapter]
 	local foe, enemy
