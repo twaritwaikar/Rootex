@@ -1,5 +1,5 @@
 {
- "ID": 900119,
+ "ID": 900121,
  "name": "opening",
  "importStyle": 0,
  "sceneFile": "game/stealth/scenes/opening.scene.json",
@@ -145,7 +145,7 @@
    "children": []
   },
   {
-   "ID": 900117,
+   "ID": 900119,
    "name": "Audio",
    "importStyle": 0,
    "sceneFile": "",
@@ -4232,6 +4232,96 @@
     },
     {
      "ID": 900092,
+     "name": "Sfx_hurt_tamsin_1",
+     "importStyle": 0,
+     "sceneFile": "",
+     "pause": true,
+     "settings": {
+      "camera": 1,
+      "listener": 1,
+      "inputSchemes": {},
+      "preloads": [],
+      "startScheme": ""
+     },
+     "entity": {
+      "components": {
+       "TransformComponent": {
+        "position": {
+         "x": 0,
+         "y": 0,
+         "z": 0
+        },
+        "rotation": {
+         "x": 0,
+         "y": 0,
+         "z": 0,
+         "w": 1
+        },
+        "scale": {
+         "x": 1,
+         "y": 1,
+         "z": 1
+        }
+       },
+       "ShortMusicComponent": {
+        "audio": "game/assets/sfx/hurt_tamsin_1.wav",
+        "volume": 0.85,
+        "isLooping": false,
+        "isAttenuated": false,
+        "playOnStart": false,
+        "bus": "SFX"
+       }
+      }
+     },
+     "children": []
+    },
+    {
+     "ID": 900093,
+     "name": "Sfx_hurt_tamsin_2",
+     "importStyle": 0,
+     "sceneFile": "",
+     "pause": true,
+     "settings": {
+      "camera": 1,
+      "listener": 1,
+      "inputSchemes": {},
+      "preloads": [],
+      "startScheme": ""
+     },
+     "entity": {
+      "components": {
+       "TransformComponent": {
+        "position": {
+         "x": 0,
+         "y": 0,
+         "z": 0
+        },
+        "rotation": {
+         "x": 0,
+         "y": 0,
+         "z": 0,
+         "w": 1
+        },
+        "scale": {
+         "x": 1,
+         "y": 1,
+         "z": 1
+        }
+       },
+       "ShortMusicComponent": {
+        "audio": "game/assets/sfx/hurt_tamsin_2.wav",
+        "volume": 0.85,
+        "isLooping": false,
+        "isAttenuated": false,
+        "playOnStart": false,
+        "bus": "SFX"
+       }
+      }
+     },
+     "children": []
+    },
+    {
+     "ID": 900094,
      "name": "Sfx_body_fall_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4276,7 +4366,7 @@
      "children": []
     },
     {
-     "ID": 900093,
+     "ID": 900095,
      "name": "Sfx_ambush_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4321,7 +4411,7 @@
      "children": []
     },
     {
-     "ID": 900094,
+     "ID": 900096,
      "name": "Sfx_alert_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4366,7 +4456,7 @@
      "children": []
     },
     {
-     "ID": 900095,
+     "ID": 900097,
      "name": "Sfx_alert_2",
      "importStyle": 0,
      "sceneFile": "",
@@ -4411,7 +4501,7 @@
      "children": []
     },
     {
-     "ID": 900096,
+     "ID": 900098,
      "name": "Sfx_detected_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4456,7 +4546,7 @@
      "children": []
     },
     {
-     "ID": 900097,
+     "ID": 900099,
      "name": "Sfx_chasing_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4501,7 +4591,7 @@
      "children": []
     },
     {
-     "ID": 900098,
+     "ID": 900100,
      "name": "Sfx_exposed_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4546,7 +4636,7 @@
      "children": []
     },
     {
-     "ID": 900099,
+     "ID": 900101,
      "name": "Sfx_caught_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4591,7 +4681,7 @@
      "children": []
     },
     {
-     "ID": 900100,
+     "ID": 900102,
      "name": "Sfx_footstep_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4636,7 +4726,7 @@
      "children": []
     },
     {
-     "ID": 900101,
+     "ID": 900103,
      "name": "Sfx_footstep_2",
      "importStyle": 0,
      "sceneFile": "",
@@ -4681,7 +4771,7 @@
      "children": []
     },
     {
-     "ID": 900102,
+     "ID": 900104,
      "name": "Sfx_footstep_3",
      "importStyle": 0,
      "sceneFile": "",
@@ -4726,7 +4816,7 @@
      "children": []
     },
     {
-     "ID": 900103,
+     "ID": 900105,
      "name": "Sfx_footstep_run_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4771,7 +4861,7 @@
      "children": []
     },
     {
-     "ID": 900104,
+     "ID": 900106,
      "name": "Sfx_footstep_run_2",
      "importStyle": 0,
      "sceneFile": "",
@@ -4816,7 +4906,7 @@
      "children": []
     },
     {
-     "ID": 900105,
+     "ID": 900107,
      "name": "Sfx_footstep_run_3",
      "importStyle": 0,
      "sceneFile": "",
@@ -4861,7 +4951,7 @@
      "children": []
     },
     {
-     "ID": 900106,
+     "ID": 900108,
      "name": "Sfx_footstep_crouch_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -4906,7 +4996,7 @@
      "children": []
     },
     {
-     "ID": 900107,
+     "ID": 900109,
      "name": "Sfx_footstep_crouch_2",
      "importStyle": 0,
      "sceneFile": "",
@@ -4951,7 +5041,7 @@
      "children": []
     },
     {
-     "ID": 900108,
+     "ID": 900110,
      "name": "Sfx_footstep_crouch_3",
      "importStyle": 0,
      "sceneFile": "",
@@ -4996,7 +5086,7 @@
      "children": []
     },
     {
-     "ID": 900109,
+     "ID": 900111,
      "name": "Sfx_sleep_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -5041,7 +5131,7 @@
      "children": []
     },
     {
-     "ID": 900110,
+     "ID": 900112,
      "name": "Sfx_sleep_2",
      "importStyle": 0,
      "sceneFile": "",
@@ -5086,7 +5176,7 @@
      "children": []
     },
     {
-     "ID": 900111,
+     "ID": 900113,
      "name": "Sfx_victory_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -5131,7 +5221,7 @@
      "children": []
     },
     {
-     "ID": 900112,
+     "ID": 900114,
      "name": "Sfx_defeat_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -5176,7 +5266,7 @@
      "children": []
     },
     {
-     "ID": 900113,
+     "ID": 900115,
      "name": "Music_explore",
      "importStyle": 0,
      "sceneFile": "",
@@ -5221,7 +5311,7 @@
      "children": []
     },
     {
-     "ID": 900114,
+     "ID": 900116,
      "name": "Music_battle",
      "importStyle": 0,
      "sceneFile": "",
@@ -5266,7 +5356,7 @@
      "children": []
     },
     {
-     "ID": 900115,
+     "ID": 900117,
      "name": "Music_boss",
      "importStyle": 0,
      "sceneFile": "",
@@ -5311,7 +5401,7 @@
      "children": []
     },
     {
-     "ID": 900116,
+     "ID": 900118,
      "name": "Music_victory",
      "importStyle": 0,
      "sceneFile": "",
@@ -5358,7 +5448,7 @@
    ]
   },
   {
-   "ID": 900118,
+   "ID": 900120,
    "name": "OpeningUI",
    "importStyle": 0,
    "sceneFile": "",
