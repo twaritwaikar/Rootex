@@ -39,7 +39,7 @@ float GetLampShadow(int lamp, float3 position, float3 normal)
         float3 projected = p.xyz / p.w;
         float2 uv = float2(0.5f * projected.x + 0.5f, -0.5f * projected.y + 0.5f);
         // Each lamp has a quarter of the texture
-        float2 tile = float2(slot % 2, slot / 2);
+        float2 tile = float2((uint)slot % 2, (uint)slot / 2);
         if (all(uv >= 0.0f) && all(uv <= 1.0f) && projected.z <= 1.0f)
         {
             float visibility = 0.0f;
