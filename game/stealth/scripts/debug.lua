@@ -34,6 +34,7 @@ local TOGGLES = {
 	{ "stylise", "Collage look (post process)", true },
 	{ "reflections", "Floor reflections", true },
 	{ "lampShadows", "Lamp shadows", true },
+	{ "ao", "Ambient occlusion", true },
 	{ "environment", "Environment lighting", true },
 	{ "spots", "Show combat spots", false },
 	{ "ik", "Foot IK, look-at, reach and lean", true },
@@ -154,6 +155,7 @@ function Debug:applyRender()
 	PostFx.stylise = self.values.stylise
 	PostFx.reflections = self.values.reflections
 	PostFx.lampShadows = self.values.lampShadows
+	PostFx.ao = self.values.ao
 	-- read by battle/view.lua
 	PostFx.breathe = self.values.breathe
 	RTX.SetEnvironmentLighting(self.values.environment)

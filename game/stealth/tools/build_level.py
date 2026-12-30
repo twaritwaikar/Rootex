@@ -683,16 +683,16 @@ def surface_material(surface):
 
 def post_processing(chapter):
     """Bloom on what is brighter than the lit stone (lamps, wards, stars), FXAA and the colour grade."""
-    details = {"is" + name: False for name in ("GodRays", "ASSAO", "Sepia", "Monochrome", "GaussianBlur", "ToneMap")}
+    details = {"is" + name: False for name in ("GodRays", "Sepia", "Monochrome", "GaussianBlur", "ToneMap")}
     details.update({
-        "isPostProcessing": True, "isBloom": True, "isFXAA": True,
+        "isPostProcessing": True, "isASSAO": True, "isBloom": True, "isFXAA": True,
         "gradeStyle": chapter, "gradeStylise": 1.0, "isPlanarReflections": True, "isLampShadows": True, "gradeCombat": 0.0, "gradeImpact": 0.0, "gradeGrain": 0.022,
         "bloomThreshold": 0.66, "bloomSize": 3.5, "bloomBrightness": 1.0, "bloomValue": 1.7, "bloomBase": 1.02,
         "bloomSaturation": 1.05, "bloomBaseSaturation": 1.0, "gaussianBlurMultiplier": 1.0,
         "toneMapExposure": 0.0, "toneMapOperator": 0, "toneMapTransferFunction": 0, "toneMapWhiteNits": 200.0,
-        "assaoRadius": 0.9, "assaoDetailShadowStrength": 0.5, "assaoBlurPassCount": 2, "assaoFadeOutFrom": 40.0,
-        "assaoFadeOutTo": 80.0, "assaoHorizonAngleThreshold": 0.06, "assaoQualityLevel": 2, "assaoShadowClamp": 0.98,
-        "assaoShadowMultiplier": 1.0, "assaoShadowPower": 1.5, "assaoSharpness": 0.98, "assaoAdaptiveQualityLimit": 0.45,
+        "assaoRadius": 0.8, "assaoDetailShadowStrength": 0.3, "assaoBlurPassCount": 2, "assaoFadeOutFrom": 40.0,
+        "assaoFadeOutTo": 80.0, "assaoHorizonAngleThreshold": 0.1, "assaoQualityLevel": 2, "assaoShadowClamp": 0.85,
+        "assaoShadowMultiplier": 1.35, "assaoShadowPower": 1.8, "assaoSharpness": 0.98, "assaoAdaptiveQualityLimit": 0.45,
         "customPostProcessing": {SHADERS + "/grade_pixel_shader.hlsl": True},
     })
     return details
