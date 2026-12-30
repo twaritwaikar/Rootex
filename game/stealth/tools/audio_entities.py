@@ -4,7 +4,9 @@ entities(ctx) returns a list of scene dicts. ctx.next_id() must return a unique 
 The WAVs come from tools/gen_audio.py. Played through game/stealth/battle/sfx.lua.
 Keep VOICES in step with the table of the same name there.
 """
+import array
 import os
+import wave
 
 AUDIO = "game/stealth/audio"
 
@@ -18,7 +20,7 @@ VOICES = {
     "blast_shadow": (2, 1, 0.9), "blast_blood": (4, 2, 0.9), "heal": (2, 1, 0.8), "eclipse": (1, 1, 1.0),
     "stone_slam": (2, 1, 1.0), "ward_blast": (3, 1, 0.9), "magic_bolt": (4, 1, 0.8), "beam_blast": (2, 1, 0.9),
     "starfall": (6, 3, 0.85), "hurt": (4, 4, 0.9), "hurt_apprentice": (2, 2, 0.85), "hurt_warden": (2, 2, 0.85),
-    "hurt_caster": (2, 2, 0.85), "hurt_ward": (2, 2, 0.9), "hurt_balthazar": (3, 3, 0.85), "hurt_ysolde": (3, 3, 0.85),
+    "hurt_caster": (2, 2, 0.85), "hurt_ward": (2, 2, 0.9), "hurt_balthazar": (3, 3, 0.85), "hurt_ysolde": (3, 3, 0.85), "hurt_tamsin": (2, 2, 0.85),
     "body_fall": (1, 1, 0.9), "ambush": (1, 1, 0.95), "alert": (2, 1, 0.8), "detected": (1, 1, 0.8),
     "chasing": (1, 1, 0.6), "exposed": (1, 1, 0.7), "caught": (1, 1, 0.9), "footstep": (3, 3, 0.55),
     "footstep_run": (3, 3, 0.55), "footstep_crouch": (3, 3, 0.55), "sleep": (2, 1, 0.8), "victory": (1, 1, 0.9),
@@ -33,7 +35,7 @@ FALLBACK = {
     "ward_blast": ("spell", 1), "magic_bolt": ("spell", 1), "beam_blast": ("spell", 1),
     "starfall": ("hit_heavy", 2), "hurt_apprentice": ("hurt", 1), "hurt_warden": ("hurt", 1),
     "hurt_caster": ("hurt", 1), "hurt_ward": ("hurt", 1), "hurt_balthazar": ("hurt", 1),
-    "hurt_ysolde": ("hurt", 1),
+    "hurt_ysolde": ("hurt", 1), "hurt_tamsin": ("hurt", 1),
     "body_fall": ("hit_heavy", 2), "detected": ("alert", 1), "chasing": (None, 0), "exposed": (None, 0),
     "footstep_run": ("footstep", 3), "footstep_crouch": ("footstep", 3),
     "swing": ("swing", 3), "hit_light": ("hit_light", 3), "dodge": ("dodge", 1), "hurt": ("hurt", 1),
@@ -80,6 +82,21 @@ def _sound_path(level_id, name, variant):
     return "%s/%s_%d.wav" % (AUDIO, stand_in, (variant - 1) % variants + 1)
 
 
+def _size(path):
+    """How big a cry is: its energy, so both how loud and how long (16-bit WAV)."""
+    with wave.open(os.path.join(ROOT, path), "rb") as clip:
+        samples = array.array("h", clip.readframes(clip.getnframes()))
+        return sum(s * s for s in samples) / (clip.getnchannels() * clip.getframerate())
+
+
+def _paths(level_id, name, variants):
+    """The WAV of each variant. Those of the cries are ordered soft to big: battle/sfx.lua picks by damage."""
+    paths = [_sound_path(level_id, name, i + 1) for i in range(variants)]
+    if name.startswith("hurt"):
+        paths.sort(key=_size)
+    return paths
+
+
 def _v3(x, y, z):
     return {"x": x, "y": y, "z": z}
 
@@ -112,8 +129,9 @@ def _sound(ctx, name, kind, path, volume, looping, bus):
 def entities(ctx):
     sounds = []
     for name, (voices, variants, volume) in VOICES.items():
+        paths = _paths(ctx.level["id"], name, variants)
         for i in range(voices):
-            path = _sound_path(ctx.level["id"], name, i % variants + 1)
+            path = paths[i % variants]
             if path:
                 sounds.append(_sound(ctx, "Sfx_%s_%d" % (name, i + 1), "ShortMusicComponent", path, volume,
                                      name in LOOPING, "SFX"))

@@ -65,6 +65,8 @@ three pitches, `perfect_1` and layered hits are two files mixed, and `parry_1` h
 | hurt_balthazar_3 | `death_pain_grunts.wav (part 13)` (grunts of male death and pain) |
 | detected_1 | `space2.mp3 (part 1)` (Space Impending Danger SFX) |
 | hurt_ysolde_1, hurt_ysolde_2, hurt_ysolde_3 | `anime_ah.wav`, `anime_uh.wav`, `anime_haa.wav` (Voice Clip Packs, Mature Female) |
+| hurt_tamsin_1 | `damaged3.wav`, Type 2 (Female RPG Voice Starter Pack) |
+| hurt_tamsin_2 | `gasp1.wav` (Voice Clip Packs, Mature Female) |
 | body_fall_1 | `bfh1_metal_falling_04.ogg` (75 CC0 breaking / falling / hit sfx) + `dropLeather.ogg` (50 RPG sound effects) |
 
 `parry_1` also uses `ding.3.ogg` (4 metal dings/rings) and `glass_002.ogg` (Interface Sounds).
