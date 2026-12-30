@@ -146,7 +146,6 @@ LampShadowMaps::LampShadowMaps()
 	dssDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
 	dssDesc.DepthFunc = D3D11_COMPARISON_LESS;
 	GFX_ERR_CHECK(device->CreateDepthStencilState(&dssDesc, &m_DepthStencilState));
-
 }
 
 void LampShadowMaps::begin(unsigned int slot)
