@@ -7,7 +7,8 @@ Every surface is built like the opening cinematic: torn pieces of printed paper 
 with drop shadows, pale torn rims, halftone, hatching, woodcut lines and iron.
 
 Normal maps are in tangent space with +x along +u and +y along +v (down the image).
-The specular map's rgb is the shine, its alpha is where water or polish mirrors the world.
+The specular map's rgb is the shine. Its alpha marks polish, which nothing reads now: puddles are placed
+by the basic pixel shader.
 """
 import math
 import os
@@ -265,18 +266,6 @@ class Sheet:
         print("surface", name)
 
 
-def puddles(sheet, count, rx, ry):
-    """Cut-out pools of glossy black ink, ringed in pale paper: where the floor mirrors the world."""
-    rng = sheet.rng
-    for _ in range(count):
-        x, y = rng.uniform(0, SIZE), rng.uniform(0, SIZE)
-        turn = rng.uniform(0, math.tau)
-        a, b = rng.uniform(*rx), rng.uniform(*ry)
-        shape = [(px + rng.uniform(-9, 9), py + rng.uniform(-9, 9)) for px, py in oval(x, y, a, b, 14, turn)]
-        sheet.paint(torn(grown(shape, 4), 2.0, rng), SAND, 0.9, 0.2, alpha=0.55, mirror=0.0)
-        sheet.paint(torn(shape, 2.0, rng), INK, 0.7, 0.9, mirror=1.0)
-
-
 def slabs(sheet, cols, rows, colors, jitter=16, gap=5, prints=(), border=2.5, rim=None):
     """A grid of irregular torn pieces."""
     rng = sheet.rng
@@ -296,7 +285,7 @@ def slabs(sheet, cols, rows, colors, jitter=16, gap=5, prints=(), border=2.5, ri
 
 
 def flagstone(name):
-    """The raid's courtyard: torn slabs of charcoal card, printed, with pools of ink."""
+    """The raid's courtyard: torn slabs of charcoal card, printed."""
     s = Sheet(3)
     prints = (
         lambda q: halftone(CARD, 10.0, 0.0, 0.45, (1 / 190.0, 1 / 230.0)),
@@ -309,7 +298,6 @@ def flagstone(name):
     for _ in range(3):
         x, y = s.rng.uniform(0, SIZE), s.rng.uniform(0, SIZE)
         s.cut([(x, y), (x + 62, y + 8), (x + 54, y + 30), (x - 6, y + 24)], SAND, 1.6, (newsprint(CHARCOAL, 5),), BONE, 2)
-    puddles(s, 5, (34, 78), (20, 44))
     s.save(name, 1.8)
 
 
@@ -387,7 +375,6 @@ def cracked(name):
         lambda q: halftone(SLATE, 7.0, 0.0, 0.25, (1 / 130.0, -1 / 200.0)),
     )
     slabs(s, 5, 5, (CARD, CHARCOAL, CHARCOAL, mix(CHARCOAL, WINE, 0.35)), 34, 3, prints, 2.0, mix(WINE, SAND, 0.45))
-    puddles(s, 5, (28, 66), (18, 38))
     s.save(name, 2.2)
 
 
