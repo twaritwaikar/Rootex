@@ -367,6 +367,17 @@ function effects.parry_spark(fx, pos, o)
 		streaks(pos, 24, 16 * k, c, { dir = { right[1] * side, 0.35, right[3] * side }, spread = 0.55,
 			length = 0.55 * k, width = 0.022, gravity = 13, drag = 3, life = 0.4 })
 	end
+	-- and a shower of finer sparks every way, with a few glints which wink out after the clash
+	streaks(pos, 36, 11 * k, PALETTE.white, { spread = 1, length = 0.2 * k, width = 0.012, gravity = 9, drag = 2,
+		life = 0.6 })
+	for i = 1, 7 do
+		local at = add3(pos, rand(-0.7, 0.7) * k, rand(-0.35, 0.7) * k, rand(-0.7, 0.7) * k)
+		local delay = rand(0.03, 0.3)
+		for _, angle in ipairs({ 0, TAU / 4 }) do
+			slice(at, angle, 0.26 * k, 0.018, i % 2 == 0 and c or PALETTE.white, 0.14,
+				{ bend = 0.001, sweep = 0.1, delay = delay })
+		end
+	end
 	slice(pos, rand(-0.15, 0.15), 2.6 * s, 0.07 * s, PALETTE.white, 0.16, { bend = 0.001, sweep = 0.1 })
 	shockwave(pos, 0.9 * k, PALETTE.white)
 	fx:screen("flash", 0.35, 0.08, { 1.0, 0.95, 0.8 })

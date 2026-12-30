@@ -19,6 +19,15 @@ local DESCRIPTIONS = {
 }
 -- Skills thrown from where the player stands
 local RANGED = { umbral_fang = true, snuff = true, blood_thorn = true }
+-- What a skill's blow sounds like, and each beat of an enemy's attack whether it lands or not
+local BLASTS = { umbral_fang = "blast_shadow", blood_thorn = "blast_blood" }
+local IMPACTS = {
+	ward_slam = "stone_slam", ward_pulse = "ward_blast", ward_nova = "ward_blast", starfall = "starfall",
+	quick_pair = "magic_bolt", late_pair = "magic_bolt", rhythm = "magic_bolt", hex_volley = "magic_bolt",
+	mind_shards = "magic_bolt", lamp_lance = "beam_blast", diamond_ray = "beam_blast",
+}
+-- Enemies whose cry has another name than their id. Without a sound of that name they take hits in silence
+local CRIES = { waking_ward = "hurt_ward", caster = "hurt_caster" }
 
 local APART = 3.6 -- metres between the fighters
 local REACH = 1.15 -- how close a melee blow lands
@@ -590,7 +599,10 @@ function Handlers.action(self, e)
 		end)
 	else
 		if e.finisher then
-			self.sfx:play("eclipse")
+			-- the blast lands with the blow (it peaks about half a second in)
+			self:after(lead - 0.45, function()
+				self.sfx:play("eclipse")
+			end)
 			self:effect("eclipse", foe, 1.6, { impactAt = lead })
 			self:effect("aura", hero, 0.2, { color = { 1.0, 0.15, 0.2 } })
 			self:after(lead - 0.8, function()
@@ -637,7 +649,14 @@ function Handlers.tell(self, e)
 		early = e.dodge.early, late = e.dodge.late }
 	local foe = self.foe
 	self:reach(foe, lead)
-	if self:beat("enemy_tell", { impact = lead, windEnd = math.max(lead - 0.12, 0.05),
+	local impact = IMPACTS[self.enemyAction.attack]
+	if impact then
+		self:after(lead, function()
+			self.sfx:play(impact)
+		end)
+	end
+	local swoosh = (self.enemyAction.heavy and not impact) and "enemy_heavy" or "swing"
+	if self:beat("enemy_tell", { impact = lead, swoosh = swoosh, windEnd = math.max(lead - 0.12, 0.05),
 		clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack" }) then
 		return
 	end
@@ -648,7 +667,7 @@ function Handlers.tell(self, e)
 	end)
 	local ox, oz = self:reachOffset(foe)
 	self:after(lead - 0.3, function()
-		self.sfx:play("swing")
+		self.sfx:play(swoosh)
 		local clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack"
 		if Anim.has(clip) then
 			Anim.once(foe.model, clip, 0.08, Anim.duration(foe.model, clip) * 0.45 / 0.3)
@@ -691,7 +710,7 @@ function Handlers.press(self, e)
 		if self:beat("press_attack", { good = e.result == "good" }) then
 			return
 		end
-		self.sfx:play(e.result == "good" and "perfect" or "ui_back")
+		self.sfx:play(e.result == "good" and "perfect" or "missed")
 	elseif e.kind == "dodge" then
 		-- the hop shows the press itself, good or not
 		self.dodgeSide = -(self.dodgeSide or 1)
@@ -781,12 +800,19 @@ function Handlers.damage(self, e)
 	local finisher = action and action.finisher and self.battle.action
 	local big = e.weak or e.perfect or e.broken or finisher
 	local kind = finisher and "crit" or (e.perfect and "perfect" or (e.weak and "weak") or (e.broken and "break"))
+	local blast = action and BLASTS[action.action]
+	local sound = big and "crit" or blast or (e.amount >= 30 and "hit_heavy" or "hit_light")
+	if blast and big then
+		self.sfx:play(blast)
+	end
+	local id = self.battle.enemies[e.target].id
+	self.sfx:play(CRIES[id] or ("hurt_" .. id))
 	if self:beat("damage_enemy", { big = big and true or false,
-		sound = big and "crit" or (e.amount >= 30 and "hit_heavy" or "hit_light"),
+		sound = sound,
 		hitfx = big and "crit_burst" or "impact", knock = big and 0.6 or 0.3, amount = e.amount, kind = kind or false }) then
 		return
 	end
-	self.sfx:play(big and "crit" or (e.amount >= 30 and "hit_heavy" or "hit_light"))
+	self.sfx:play(sound)
 	self:effect(big and "crit_burst" or "impact", foe, 1.15)
 	self:effect("slash", foe, 1.2, { dir = { x = self.fx_, y = 0, z = self.fz_ } })
 	self:recoil(foe, big and 0.6 or 0.3, big)
@@ -865,6 +891,7 @@ function Handlers.defeat(self)
 	if self:beat("defeat", {}) then
 		return
 	end
+	self.sfx:play("body_fall")
 	self.sfx:play("sleep")
 	self:knockDown(self.foe)
 	self:effect("sleep_z", self.foe, 0.9, { follow = function() return self:chest(self.foe, 0.7) end })
