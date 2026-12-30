@@ -216,4 +216,5 @@ ALUT reads WAV only, so convert MP3s with ffmpeg.
   `scripts/post.lua` drives it: stronger in fights, a jolt on each blow. `PostFx.toggle()`,
   `PostFx.setEnabled(false)` and `PostFx.impact(0.8)` work from Lua.
 - Ambient occlusion (ASSAO, settings in `post_processing` of `tools/build_level.py`) runs before bloom and the
-  grade, and grounds figures and props. Debug panel "Ambient occlusion", or `PostFx.setAmbientOcclusion(false)`.
+  grade, and grounds figures and props. Debug panel "Ambient occlusion", or `PostFx.setAmbientOcclusion(false)`;
+  turning "Fine occlusion" off about halves its cost.

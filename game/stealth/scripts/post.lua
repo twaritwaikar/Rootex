@@ -10,7 +10,7 @@ local Post = class("PostFx")
 
 -- The debug panel may have made the table first
 PostFx = PostFx or { enabled = true, jolt = 0 }
-for _, name in ipairs({ "stylise", "reflections", "lampShadows", "ao" }) do
+for _, name in ipairs({ "stylise", "reflections", "lampShadows", "ao", "aoFine" }) do
 	if PostFx[name] == nil then
 		PostFx[name] = true
 	end
@@ -100,6 +100,8 @@ function Post:update(entity, delta)
 		isPlanarReflections = PostFx.reflections,
 		isLampShadows = PostFx.lampShadows,
 		isASSAO = PostFx.ao,
+		-- ASSAO quality: 2 is high, 0 costs about half as much
+		assaoQualityLevel = PostFx.aoFine and 2 or 0,
 		gradeStylise = PostFx.stylise and 1 or 0,
 		gradeCombat = self.combat,
 		gradeImpact = PostFx.jolt,
