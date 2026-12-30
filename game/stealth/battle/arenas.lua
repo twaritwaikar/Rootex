@@ -31,7 +31,7 @@ return {
 		{ x = -10.5, z = -15.0, face = "w", room = 4.0 },
 	},
 	ch3_weak_island = {
-		boss = { x = 0.0, z = -13.0, face = "w", room = 2.8 },
+		boss = { x = 0.5, z = -14.5, face = "e", room = 3.0 },
 		{ x = 0.5, z = -6.0, face = "w", room = 4.5 },
 		{ x = -9.5, z = 7.5, face = "e", room = 4.8 },
 		{ x = 1.0, z = 4.0, face = "s", room = 6.4 },
@@ -41,7 +41,7 @@ return {
 		{ x = 11.5, z = 15.0, face = "e", room = 5.0 },
 	},
 	ch4_diamond = {
-		boss = { x = 0.0, z = -15.5, face = "w", room = 4.6 },
+		boss = { x = -1.0, z = -15.5, face = "w", room = 4.6 },
 		{ x = -1.5, z = 1.5, face = "e", room = 4.8 },
 		{ x = 12.5, z = 5.5, face = "n", room = 3.8 },
 		{ x = -13.5, z = 6.0, face = "w", room = 3.3 },

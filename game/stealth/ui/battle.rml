@@ -56,8 +56,8 @@
         #mglint { display: none; left: 0px; top: 0px; width: 64px; height: 64px; }
         .label { left: 74px; top: 10px; font-size: 50px; }
         .cost { left: 340px; top: 20px; width: 100px; text-align: right; font-size: 29px; }
-        #desc { width: 500px; height: 92px; left: 0px; top: 0px; transform-origin: 0% 0%; }
-        #desctext { left: 34px; top: 16px; width: 440px; font-size: 26px; line-height: 34px; }
+        /* the chosen command's description, inside its own banner */
+        .idesc { display: none; left: 70px; top: 58px; width: 350px; font-size: 26px; line-height: 32px; color: #0c0b0d; }
         #marker { width: 80px; height: 80px; }
 
         /* timing: shards flying out of the enemy, placed on screen by battle/ui.lua */
@@ -182,46 +182,45 @@
 <div class="item" id="m1">
 <img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m1shadow"/>
 <img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m1bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m1tex"/>
 <img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m1ico"/>
-<div class="t big label" id="m1label"></div><div class="t mono cost" id="m1cost"></div></div>
+<div class="t big label" id="m1label"></div><div class="t mono cost" id="m1cost"></div><div class="head idesc" id="m1desc"></div></div>
 <div class="item" id="m2">
 <img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m2shadow"/>
 <img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m2bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m2tex"/>
 <img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m2ico"/>
-<div class="t big label" id="m2label"></div><div class="t mono cost" id="m2cost"></div></div>
+<div class="t big label" id="m2label"></div><div class="t mono cost" id="m2cost"></div><div class="head idesc" id="m2desc"></div></div>
 <div class="item" id="m3">
 <img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m3shadow"/>
 <img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m3bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m3tex"/>
 <img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m3ico"/>
-<div class="t big label" id="m3label"></div><div class="t mono cost" id="m3cost"></div></div>
+<div class="t big label" id="m3label"></div><div class="t mono cost" id="m3cost"></div><div class="head idesc" id="m3desc"></div></div>
 <div class="item" id="m4">
 <img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m4shadow"/>
 <img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m4bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m4tex"/>
 <img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m4ico"/>
-<div class="t big label" id="m4label"></div><div class="t mono cost" id="m4cost"></div></div>
+<div class="t big label" id="m4label"></div><div class="t mono cost" id="m4cost"></div><div class="head idesc" id="m4desc"></div></div>
 <div class="item" id="m5">
 <img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m5shadow"/>
 <img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m5bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m5tex"/>
 <img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m5ico"/>
-<div class="t big label" id="m5label"></div><div class="t mono cost" id="m5cost"></div></div>
+<div class="t big label" id="m5label"></div><div class="t mono cost" id="m5cost"></div><div class="head idesc" id="m5desc"></div></div>
 <div class="item" id="m6">
 <img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m6shadow"/>
 <img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m6bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m6tex"/>
 <img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m6ico"/>
-<div class="t big label" id="m6label"></div><div class="t mono cost" id="m6cost"></div></div>
+<div class="t big label" id="m6label"></div><div class="t mono cost" id="m6cost"></div><div class="head idesc" id="m6desc"></div></div>
 <div class="item" id="m7">
 <img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m7shadow"/>
 <img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m7bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;"/>
+<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m7tex"/>
 <img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m7ico"/>
-<div class="t big label" id="m7label"></div><div class="t mono cost" id="m7cost"></div></div>
-<div id="desc"><img src="img/shard_l.png" style="left:8px;top:6px;width:500px;height:90px;image-color:#645a5c;"/><img src="img/shard_l.png" style="left:0px;top:0px;width:500px;height:90px;" class="ink"/><img src="img/shard_l_tex.png" style="left:0px;top:0px;width:500px;height:90px;image-color:#ece6da;"/><div id="desctext" class="head"></div></div>
+<div class="t big label" id="m7label"></div><div class="t mono cost" id="m7cost"></div><div class="head idesc" id="m7desc"></div></div>
 </div>
 <div id="apring" class="group">
 <img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#ece6da;" class="orbit" id="od1"/>

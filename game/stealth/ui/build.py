@@ -108,8 +108,8 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #mglint { display: none; left: 0px; top: 0px; width: 64px; height: 64px; }
         .label { left: 74px; top: 10px; font-size: 38px; }
         .cost { left: 340px; top: 20px; width: 100px; text-align: right; font-size: 22px; }
-        #desc { width: 500px; height: 92px; left: 0px; top: 0px; transform-origin: 0% 0%; }
-        #desctext { left: 34px; top: 16px; width: 440px; font-size: 20px; line-height: 26px; }
+        /* the chosen command's description, inside its own banner */
+        .idesc { display: none; left: 70px; top: 58px; width: 350px; font-size: 20px; line-height: 24px; color: @base@; }
         #marker { width: 80px; height: 80px; }
 
         /* timing: shards flying out of the enemy, placed on screen by battle/ui.lua */
@@ -196,11 +196,10 @@ def battle():
         a('<div class="item" id="m%d">' % i)
         a(img("shard", 10, 8, 480, 70, P["shade"], ident="m%dshadow" % i))
         a(img("shard", 0, 0, 480, 70, P["base"], ident="m%dbg" % i))
-        a(tex("shard", 0, 0, 480, 70))
+        a(img("shard_tex", 0, 0, 480, 70, P["text"], ident="m%dtex" % i))
         a(img("diamond", 28, 17, 34, 34, P["steel"], ident="m%dico" % i))
-        a('<div class="t big label" id="m%dlabel"></div><div class="t mono cost" id="m%dcost"></div></div>' % (i, i))
-    a('<div id="desc">%s%s<div id="desctext" class="head"></div></div>' % (
-        img("shard_l", 8, 6, 500, 90, P["steel"]), img("shard_l", 0, 0, 500, 90, cls="ink") + tex("shard_l", 0, 0, 500, 90)))
+        a('<div class="t big label" id="m%dlabel"></div><div class="t mono cost" id="m%dcost"></div>'
+          '<div class="head idesc" id="m%ddesc"></div></div>' % (i, i, i))
     a('</div>')
 
     a('<div id="apring" class="group">')

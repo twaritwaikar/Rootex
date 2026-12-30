@@ -2,6 +2,7 @@
 
 #include "application.h"
 #include "core/renderer/dxgi_debug_interface.h"
+#include "core/renderer/frame_profiler.h"
 #include "core/renderer/rendering_device.h"
 #include "systems/render_system.h"
 
@@ -378,13 +379,14 @@ void VfxSystem::flush(const Vector<Vertex>& vertices)
 
 void VfxSystem::update(float deltaMilliseconds)
 {
-	if (m_Primitives.empty())
-	{
-		return;
-	}
+	// On the first frame, not at the first effect: compiling the shaders then stalls the game
 	if (!m_IsReady)
 	{
 		initializeResources();
+	}
+	if (m_Primitives.empty())
+	{
+		return;
 	}
 
 	CameraComponent* camera = RenderSystem::GetSingleton()->getCamera();
@@ -463,6 +465,7 @@ void VfxSystem::drawScreen()
 	device->unbindSRVs();
 	device->setRTV(m_CacheRTV.Get());
 
+	FrameProfiler::Zone zone("VfxScreen", true);
 	VfxScreenCB cb;
 	cb.flash = m_Screen.flash;
 	cb.tint = m_Screen.tint;
