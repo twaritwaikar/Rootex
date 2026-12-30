@@ -11,6 +11,7 @@ local RhythmView = dofile(folder .. "rhythm_view.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
 local Stage = dofile(folder .. "stage.lua")
 local Entrance = dofile(folder .. "entrance.lua")
+local Victory = dofile(folder .. "victory.lua")
 
 local DESCRIPTIONS = {
 	strike = "Steel. Gains 1 AP.",
@@ -256,11 +257,12 @@ end
 
 -- opts: config, World, arenas (the level's name in arenas.lua), player, foe (fighter specs: name, root, model, yawOnRoot, x, z),
 -- enemy (id in data.lua), chapter, level, xp, opening, boss, stage (the level's boss stage), stageRoot (its entity),
--- camera (entity), light (entity),
+-- camera (entity), light (entity), guitar (entity),
 -- hud, ui, sfx, fx, start {x, y, z, yaw, pitch} of the camera
 function View.create(opts)
 	local self = setmetatable({
 		config = opts.config, World = opts.World, camera = opts.camera, light = opts.light,
+		guitar = opts.guitar,
 		hud = opts.hud, ui = opts.ui, sfx = opts.sfx, fx = opts.fx, boss = opts.boss,
 		timers = {}, tweens = {}, stage = 0, realClock = 0, hitStop = 0, slow = 1, slowLeft = 0,
 		trauma = 0, roll = 0, selected = 1, commandAge = 0, shotAge = 0, shotName = "wide",
@@ -1057,42 +1059,21 @@ function Handlers.defeat(self)
 	self.slow, self.slowLeft = 0.3, 0.9
 end
 
--- The camera circles the winner, starting from the most open direction
-function View:orbit(speed)
-	local best = -1
-	for i = 0, 7 do
-		local angle = i * math.pi / 4
-		local x, z = self.hero.x + self.hero.ox, self.hero.z + self.hero.oz
-		local cx = x + (self.fx_ * math.cos(angle) - self.fz_ * self.side * math.sin(angle)) * 4
-		local cz = z + (self.fz_ * math.cos(angle) + self.fx_ * self.side * math.sin(angle)) * 4
-		local hit = self.World.raycast(x, 1.15, z, cx, 1.15, cz)
-		-- ties go to the front of the winner
-		local room = (hit and hit.distance or 4) - (i % 7) * 0.01
-		if room > best then
-			best, self.heroAngle = room, angle
-		end
-	end
-	self:shot("hero", speed)
-end
-
 function Handlers.victory(self, e)
 	self.menuOpen = false
 	self.ui:menu(nil)
+	self.ui:timing(nil)
 	self.xpGained = e.xp
 	self.ending, self.endAge = "won", 0
-	if self:beat("victory", {}) then
-		return
-	end
-	self.sfx:music("victory")
-	self.sfx:play("victory")
-	self:after(0.9, function()
-		self.ui:result("victory")
-		self:orbit(5)
-		Anim.loop(self.hero.model, "breathe", 0.4)
-	end)
+	self.sfx:music("none")
 end
 
 function Handlers.level_up(self, e)
+	-- the last blow's level is told with the victory
+	if self.battle.phase == "won" then
+		self.levelUp = e.level
+		return
+	end
 	if self:beat("level_up", { text = "LEVEL " .. e.level }) then
 		return
 	end
@@ -1295,6 +1276,9 @@ function View:update(dt, input)
 	if self.entry then
 		return self:enter(dt, input)
 	end
+	if self.show then
+		return self:celebrate(dt, input)
+	end
 	local battle = self.battle
 	self.realClock = self.realClock + dt
 	self.commandAge = self.commandAge + dt
@@ -1381,25 +1365,72 @@ function View:update(dt, input)
 	self:updateCamera(dt)
 	self:updateHud()
 
-	if self.ending and not self.previewing then
+	if self.ending then
 		self.endAge = self.endAge + dt
-		local wait = self.ending == "won" and 4.5 or 3.5
-		local skip = self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))
 		-- and the last words are heard out
 		local heard = not (self.reading and self.reading() > 0)
-		if self.set then
-			-- the stage folds away first
-			if skip then
-				self.endAge = math.max(self.endAge, wait - 0.8)
-				skip = false
+		if self.ending == "won" then
+			-- their last line stays over the start of the scene
+			if self.endAge > 1.3 then
+				self.show = Victory.create(self)
 			end
-			if self.endAge > wait - 0.8 and heard then
-				self.set:leave()
+		elseif not self.previewing then
+			local skip = self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))
+			if self.set then
+				-- the stage folds away first
+				if skip then
+					self.endAge = math.max(self.endAge, 2.7)
+					skip = false
+				end
+				if self.endAge > 2.7 and heard then
+					self.set:leave()
+				end
+			end
+			if (self.endAge > 3.5 and heard) or skip then
+				self.result = self.ending
 			end
 		end
-		if (self.endAge > wait and heard) or skip then
+	end
+end
+
+-- The won fight's last scene (victory.lua) has the stage
+function View:celebrate(dt, input)
+	self.realClock, self.stage = self.realClock + dt, self.stage + dt
+	local done = self.show:update(dt, input)
+	self.fx:update(dt)
+	self:runTimers()
+	for _, f in ipairs({ self.hero, self.foe }) do
+		self:place(f)
+	end
+	if self.previewing then
+		if done then
+			self:endShow()
+			self.ending, self.previewWait = nil, 1.5
+		end
+		return
+	end
+	if done and not self.leaving then
+		self.leaving = 0
+	end
+	if self.leaving then
+		-- a boss's stage folds away first
+		self.leaving = self.leaving + dt
+		if self.set then
+			self.set:leave()
+		end
+		if (not self.set or self.leaving > 0.8) and not (self.reading and self.reading() > 0) then
 			self.result = self.ending
 		end
+	end
+	if self.set then
+		self.set:update(dt)
+	end
+end
+
+function View:endShow()
+	if self.show then
+		self.show:close()
+		self.show = nil
 	end
 end
 
@@ -1409,6 +1440,7 @@ function View:close()
 		self.entry:finish()
 		self.entry = nil
 	end
+	self:endShow()
 	self:stopSequences()
 	if self.rhythm then
 		self.rhythm:close()
@@ -1498,7 +1530,7 @@ end
 
 function View:updatePreview(dt)
 	self.menuOpen = false
-	if #self.sequences > 0 or #self.timers > 0 then
+	if #self.sequences > 0 or #self.timers > 0 or self.ending then
 		self.previewWait = 1.5
 		return
 	end

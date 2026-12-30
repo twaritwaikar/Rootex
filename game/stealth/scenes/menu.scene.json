@@ -1,5 +1,5 @@
 {
- "ID": 910134,
+ "ID": 910135,
  "name": "menu",
  "importStyle": 0,
  "sceneFile": "game/stealth/scenes/menu.scene.json",
@@ -190,7 +190,7 @@
    "children": []
   },
   {
-   "ID": 910128,
+   "ID": 910129,
    "name": "Audio",
    "importStyle": 0,
    "sceneFile": "",
@@ -5896,7 +5896,52 @@
      "children": []
     },
     {
-     "ID": 910129,
+     "ID": 910128,
+     "name": "Music_victory_boss",
+     "importStyle": 0,
+     "sceneFile": "",
+     "pause": true,
+     "settings": {
+      "camera": 1,
+      "listener": 1,
+      "inputSchemes": {},
+      "preloads": [],
+      "startScheme": ""
+     },
+     "entity": {
+      "components": {
+       "TransformComponent": {
+        "position": {
+         "x": 0,
+         "y": 0,
+         "z": 0
+        },
+        "rotation": {
+         "x": 0,
+         "y": 0,
+         "z": 0,
+         "w": 1
+        },
+        "scale": {
+         "x": 1,
+         "y": 1,
+         "z": 1
+        }
+       },
+       "MusicComponent": {
+        "audio": "game/assets/music/victory_2.wav",
+        "volume": 0.0,
+        "isLooping": false,
+        "isAttenuated": false,
+        "playOnStart": false,
+        "bus": "Music"
+       }
+      }
+     },
+     "children": []
+    },
+    {
+     "ID": 910130,
      "name": "Sfx_chain_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -5941,7 +5986,7 @@
      "children": []
     },
     {
-     "ID": 910130,
+     "ID": 910131,
      "name": "Sfx_chain_2",
      "importStyle": 0,
      "sceneFile": "",
@@ -5986,7 +6031,7 @@
      "children": []
     },
     {
-     "ID": 910131,
+     "ID": 910132,
      "name": "Sfx_iron_1",
      "importStyle": 0,
      "sceneFile": "",
@@ -6031,7 +6076,7 @@
      "children": []
     },
     {
-     "ID": 910132,
+     "ID": 910133,
      "name": "Sfx_iron_2",
      "importStyle": 0,
      "sceneFile": "",
@@ -6078,7 +6123,7 @@
    ]
   },
   {
-   "ID": 910133,
+   "ID": 910134,
    "name": "MenuUI",
    "importStyle": 0,
    "sceneFile": "",

@@ -743,6 +743,10 @@ void LuaInterpreter::registerTypes()
 			}
 			return (bone * self.getTransformComponent()->getAbsoluteTransform()).Translation();
 		};
+		animatedModelComponent["setPoseShift"] = &AnimatedModelComponent::setPoseShift;
+		animatedModelComponent["setPoseTurn"] = &AnimatedModelComponent::setPoseTurn;
+		animatedModelComponent["setPoseLimb"] = &AnimatedModelComponent::setPoseLimb;
+		animatedModelComponent["clearPose"] = &AnimatedModelComponent::clearPose;
 		animatedModelComponent["setFootIK"] = &AnimatedModelComponent::setFootIK;
 		animatedModelComponent["setLookTarget"] = &AnimatedModelComponent::setLookTarget;
 		animatedModelComponent["clearLookTarget"] = &AnimatedModelComponent::clearLookTarget;

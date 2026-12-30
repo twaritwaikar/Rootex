@@ -44,9 +44,11 @@ FALLBACK = {
 }
 # Footsteps are picked by the chapter's floor: planks, flagstone and marble are "tile", broken ground "ground"
 SURFACE = {"ch3_weak_island": "ground"}
-TRACKS = ("explore", "battle", "boss", "victory")
+TRACKS = ("explore", "battle", "boss", "victory", "victory_boss")
+# The jingles play once; a boss's is another take
+ONCE = ("victory", "victory_boss")
 # Licensed tracks, kept out of git (game/assets is ignored). Without one there is no such music; only the
-# victory loop is generated (tools/gen_music.py) and stands in.
+# victory jingle is generated (tools/gen_music.py) and stands in.
 LOCAL_MUSIC = "game/assets/music"
 # Downloaded samples (credits: game/stealth/audio/CREDITS.md) stay out of git too, and likewise
 # replace the synthesised WAV of the same name, which tools/gen_audio.py never writes there.
@@ -56,6 +58,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 
 def _music_path(level_id, name):
     wanted = [name]
+    if name == "victory_boss":
+        wanted = ["victory_2", "victory"]
     if name == "boss" and level_id.startswith("ch4"):
         wanted.insert(0, "boss_final")
     # The menu plays its own track in place of the exploration loop; each chapter may have its own too
@@ -68,7 +72,7 @@ def _music_path(level_id, name):
         path = "%s/%s.wav" % (LOCAL_MUSIC, candidate)
         if os.path.exists(os.path.join(ROOT, path)):
             return path
-    return "%s/music_victory.wav" % AUDIO if name == "victory" else None
+    return "%s/music_victory.wav" % AUDIO if name in ONCE else None
 
 
 def _sound_path(level_id, name, variant):
@@ -141,5 +145,5 @@ def entities(ctx):
     for name in TRACKS:
         path = _music_path(ctx.level["id"], name)
         if path:
-            sounds.append(_sound(ctx, "Music_" + name, "MusicComponent", path, 0.0, name != "victory", "Music"))
+            sounds.append(_sound(ctx, "Music_" + name, "MusicComponent", path, 0.0, name not in ONCE, "Music"))
     return [_scene(ctx, "Audio", {"TransformComponent": _transform()}, sounds)]
