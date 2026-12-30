@@ -16,6 +16,8 @@ public:
 	{
 		Input,
 		Update,
+		/// Poses are built from this frame's transforms, before attachments and rendering read them
+		Animation,
 		PostUpdate,
 		Render,
 		PostRender,

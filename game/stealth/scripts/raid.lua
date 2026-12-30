@@ -169,16 +169,20 @@ function Raid:restart()
 	end
 end
 
-function Raid:animatePlayer(name)
+-- covered: metres per second the player really moves, which walls and starting make less than the top speed
+function Raid:animatePlayer(name, covered)
 	-- Play the steps at the pace the player actually covers ground
 	local ground = (name == "run" and Config.player.runSpeed) or ((name == "walk" or name == "sneak") and Config.player.walkSpeed)
+	if ground and covered then
+		ground = math.max(ground * 0.45, math.min(ground, covered))
+	end
 	Anim.loop(self.actors.PlayerModel, name, 0.25, ground and ground / Config.stride[name] or 1)
 end
 
 function Raid:placePlayer()
 	local player = self.player
 	self.actors.Player.transform:setPosition(World.vec(player.x, 0, player.z))
-	self.actors.PlayerModel.transform:setRotation(player.yaw + Config.modelYawOffset, 0, 0)
+	self.actors.PlayerModel.transform:setRotation(player.yaw + Config.modelYawOffset, player.pitch or 0, player.roll or 0)
 end
 
 function Raid:movePlayer(dt)
@@ -194,11 +198,19 @@ function Raid:movePlayer(dt)
 	local crouched = self.crouch:update(dt, run)
 	player.crouched = crouched
 	player.running, player.walking = false, false
+	local oldX, oldZ, oldYaw, oldPace = player.x, player.z, player.yaw, player.pace or 0
+	local ik = self.actors.PlayerModel.animatedModel:isIKEnabled()
+	local speed = 0
 	if length > 0 then
 		player.running, player.walking = run, not run and not crouched
-		local speed = run and settings.runSpeed or (crouched and settings.crouchSpeed or settings.walkSpeed)
+		speed = run and settings.runSpeed or (crouched and settings.crouchSpeed or settings.walkSpeed)
 		dx, dz = dx / length, dz / length
-		local x, z = player.x + dx * speed * dt, player.z + dz * speed * dt
+	end
+	-- Starting takes a moment. Stopping is at once, so the player ends up where they let go; the
+	-- clips' cross-fade and planted feet carry the look of it
+	player.pace = ik and math.min(speed, oldPace + 30 * dt) or speed
+	if player.pace > 0 then
+		local x, z = player.x + dx * player.pace * dt, player.z + dz * player.pace * dt
 		for _, warden in ipairs(self.wardens) do
 			if not warden.asleep then
 				local wx, wz = x - warden.x, z - warden.z
@@ -210,17 +222,34 @@ function Raid:movePlayer(dt)
 			end
 		end
 		player.x, player.z = World.collide(x, z, settings.radius)
+	end
+	local mx, mz = player.x - oldX, player.z - oldZ
+	local covered = dt > 0 and math.sqrt(mx * mx + mz * mz) / dt or 0
+	if length > 0 then
 		-- Crouched, the player keeps facing where the camera looks and steps sideways or back
 		local facing = crouched and self.yaw or World.yawTo(dx, dz)
-		player.yaw = World.turnToward(player.yaw, facing, settings.turnSpeed * dt)
+		local off = math.abs((facing - player.yaw + math.pi) % (2 * math.pi) - math.pi)
+		-- Turns quickly at first and settles into the new heading
+		local turn = ik and math.min(settings.turnSpeed, off * 14 + 1) or settings.turnSpeed
+		player.yaw = World.turnToward(player.yaw, facing, turn * dt)
 		if crouched then
 			self.crouch:animate(self.actors.PlayerModel, ahead, side)
 		else
-			self:animatePlayer(run and "run" or "walk")
+			self:animatePlayer(run and "run" or "walk", covered)
 		end
 	else
 		self.crouch:animate(self.actors.PlayerModel, 0, 0)
 	end
+	-- Leans into turns and into speeding up or slowing down
+	local roll, pitch = 0, 0
+	if ik and dt > 0 and not crouched then
+		local turned = (player.yaw - oldYaw + math.pi) % (2 * math.pi) - math.pi
+		roll = World.clamp(turned / dt * covered * 0.006, -0.12, 0.12)
+		pitch = -World.clamp((player.pace - oldPace) / dt * 0.006, -0.08, 0.1)
+	end
+	local ease = 1 - math.exp(-8 * dt)
+	player.roll = (player.roll or 0) + (roll - (player.roll or 0)) * ease
+	player.pitch = (player.pitch or 0) + (pitch - (player.pitch or 0)) * ease
 	self.sfx:footsteps(dt, length > 0 and not crouched, player.running)
 	self:placePlayer()
 end
@@ -266,6 +295,7 @@ function Raid:updatePlay(dt)
 	self.hidden = hidden
 
 	local engaged, spotted = Wardens.update(self.wardens, player, dt)
+	self:lookAround()
 	self.barks:explore(Level.chapter, View.Data.chapters[Level.chapter].enemies, self.wardens, dt)
 	if spotted then
 		self.sfx:play("alert")
@@ -302,6 +332,23 @@ function Raid:updatePlay(dt)
 	end
 end
 
+-- The player's head follows the nearest warden who is up and about
+function Raid:lookAround()
+	local player, nearest, best = self.player, nil, 7
+	for _, warden in ipairs(self.wardens) do
+		local distance = math.sqrt((warden.x - player.x) ^ 2 + (warden.z - player.z) ^ 2)
+		if not warden.asleep and distance < best then
+			nearest, best = warden, distance
+		end
+	end
+	local model = self.actors.PlayerModel.animatedModel
+	if nearest then
+		model:setLookTarget(World.vec(nearest.x, 1.6, nearest.z))
+	else
+		model:clearLookTarget()
+	end
+end
+
 -- warden == nil: the chapter's boss
 function Raid:startBattle(warden, opening)
 	local actors, player = self.actors, self.player
@@ -324,6 +371,7 @@ function Raid:startBattle(warden, opening)
 		Wardens.setStage(self.wardens, false)
 	end
 	self.crouch.on, player.crouched = false, false
+	player.pace, player.roll, player.pitch = 0, 0, 0
 	self.fighting = warden
 	-- the fight is staged at a spot of its own; both go back to where it started
 	self.origin = { player.x, player.z, warden and warden.x, warden and warden.z }
@@ -365,6 +413,7 @@ function Raid:updateBattle(dt)
 	-- Back to where the fight started
 	local from = self.origin
 	self.player.x, self.player.z = from[1], from[2]
+	self.actors.PlayerModel.animatedModel:clearLookTarget()
 	if from[3] then
 		self.player.yaw = World.yawTo(from[3] - from[1], from[4] - from[2])
 	end

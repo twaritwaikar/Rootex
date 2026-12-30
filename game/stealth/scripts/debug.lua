@@ -33,6 +33,7 @@ local TOGGLES = {
 	{ "reflections", "Floor reflections", true },
 	{ "lampShadows", "Lamp shadows", true },
 	{ "spots", "Show combat spots", false },
+	{ "ik", "Foot IK, look-at, reach and lean", true },
 }
 local ACTIONS = {
 	{ "resume", "Resume" },
@@ -150,6 +151,10 @@ function Debug:applyRender()
 	PostFx.stylise = self.values.stylise
 	PostFx.reflections = self.values.reflections
 	PostFx.lampShadows = self.values.lampShadows
+	local actors = self.director.actors
+	if actors then
+		actors.PlayerModel.animatedModel:setIKEnabled(self.values.ik)
+	end
 end
 
 function Debug:applyDetection()

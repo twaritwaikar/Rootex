@@ -151,11 +151,26 @@ void AnimatedModelResourceFile::indexNodes(const SkeletonNode& node, int parent)
 {
 	// Same order as appendPose()
 	const int index = (int)m_NodeCount++;
-	m_NodeIndices.emplace(node.m_Name, index);
+	auto [first, isNew] = m_NodeIndices.emplace(node.m_Name, index);
+	if (!isNew)
+	{
+		m_DuplicateNodes.push_back({ index, (int)first->second });
+	}
 	m_ParentIndices.push_back(parent);
 	for (auto& child : node.m_Children)
 	{
 		indexNodes(*child, index);
+	}
+}
+
+void AnimatedModelResourceFile::copyPoseToDuplicates(Vector<BonePose>& pose) const
+{
+	for (auto& [duplicate, first] : m_DuplicateNodes)
+	{
+		if (duplicate < (int)pose.size())
+		{
+			pose[duplicate] = pose[first];
+		}
 	}
 }
 
@@ -736,6 +751,7 @@ void AnimatedModelResourceFile::reimport()
 	setNodeHierarchy(scene->mRootNode, m_RootNode);
 	m_NodeIndices.clear();
 	m_ParentIndices.clear();
+	m_DuplicateNodes.clear();
 	m_NodeCount = 0;
 	indexNodes(*m_RootNode, -1);
 

@@ -54,9 +54,49 @@ protected:
 	AnimationMode m_AnimationMode;
 	Vector<Matrix> m_FinalTransforms;
 
+	/// Set while a synced cross-fade keeps both clips at the same point of their cycle
+	bool m_IsFromSynced = false;
+
+	/// Procedural adjustments made on top of the clips, see applyProcedural()
+	struct FootPlant
+	{
+		Vector3 m_Lock;
+		float m_Weight = 0.0f;
+		bool m_IsLocked = false;
+	};
+	static bool s_IsIKEnabled;
+	Vector<BonePose> m_ProceduralPose;
+	bool m_IsFootIK = false;
+	float m_FloorHeight = 0.0f;
+	/// Height of the ankles above the model's origin in the bind pose, in world units
+	float m_AnkleHeight = -1.0f;
+	FootPlant m_Feet[2];
+	float m_PelvisDrop = 0.0f;
+	bool m_HasLookTarget = false;
+	Vector3 m_LookTarget;
+	float m_LookYaw = 0.0f;
+	float m_LookPitch = 0.0f;
+	Vector3 m_ReachTarget;
+	float m_ReachStopShort = 0.0f;
+	float m_ReachTime = 0.0f;
+	float m_ReachLead = 0.0f;
+	float m_ReachRelease = 0.0f;
+
 	const SkeletalAnimation* findAnimation(const String& name);
 	bool warnIfMissing(const String& name);
-	void updatePose();
+	void updatePose(float elapsedSeconds = 0.0f);
+	/// Keeps a looping clip which travels over the model's origin: its owner does the moving
+	void removeRootMotion(Vector<BonePose>& pose, const SkeletalAnimation& clip, float time) const;
+
+	Matrix getNodeWorld(int node, const Matrix& world) const;
+	/// Turns a node of the procedural pose by a world space rotation about its joint
+	void rotateNode(int node, const Matrix& rotation, const Matrix& world);
+	/// Bends and swings the chain so that `end` reaches `target`. `end` keeps its orientation.
+	void solveTwoBone(int upper, int middle, int end, const Vector3& target, const Matrix& world);
+	void applyFootIK(const Matrix& world, float elapsedSeconds);
+	void applyLookAt(const Matrix& world, float elapsedSeconds);
+	void applyReach(const Matrix& world);
+	void applyProcedural(float elapsedSeconds);
 
 public:
 	AnimatedModelComponent(Entity& owner, const JSON::json& data);
@@ -86,6 +126,21 @@ public:
 	void playOnce(const String& name, float transitionTime);
 	/// transition() which starts the new clip as far through its cycle as the old one was, for gaits
 	void transitionSynced(const String& name, float transitionTime);
+
+	/// Switches foot planting, look-at and reaching for all models. RTX_NO_IK turns them off as well.
+	static void SetIKEnabled(bool enabled) { s_IsIKEnabled = enabled; }
+	static bool IsIKEnabled();
+
+	/// Keeps planted feet still on a flat floor at `floorHeight`, lowering the hips if a leg can't reach
+	void setFootIK(bool enabled, float floorHeight);
+	/// Turns the spine and head towards a world space point, within what a neck can do
+	void setLookTarget(const Vector3& target);
+	void clearLookTarget() { m_HasLookTarget = false; }
+	/// Pulls the right hand towards `target`, stopping `stopShort` metres before it to leave room for a weapon.
+	/// The pull peaks after `lead` seconds and is gone `release` seconds later.
+	void reachFor(const Vector3& target, float stopShort, float lead, float release);
+	/// Whether the pose changes even when the clip has stopped advancing
+	bool isProcedural() const;
 
 	/// Model space transform of a skeleton node (without the "mixamorig:" prefix) in the current pose
 	bool getBoneTransform(const String& name, Matrix& transform);

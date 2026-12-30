@@ -21,7 +21,7 @@ most one component of each type and optionally a Lua script.
 ## Pitfalls
 
 - A system's `UpdateOrder` is when it runs in the frame; within one order, the one constructed first runs
-  first (see `rootex/app/application.cpp`). `AnimationSystem` uses `Editor`, which is after rendering,
-  so poses on screen and bone attachments lag the clip clock by a frame.
+  first (see `rootex/app/application.cpp`). `AnimationSystem` uses `Animation`: after scripts and transforms,
+  before bone attachments and rendering, so foot planting and weapons see this frame's pose.
 - `SceneLoader::loadScene` is deferred to the end of the frame; don't expect the new tree straight away.
 - The Lua state outlives scenes: globals set by scripts are still there in the next level.

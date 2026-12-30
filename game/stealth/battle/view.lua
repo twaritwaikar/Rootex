@@ -67,8 +67,31 @@ function View:place(f)
 		f.root.transform:setRotation(0, 0, 0)
 		f.model.transform:setRotation(f.yaw + offset, f.pitch + f.punch, 0)
 	end
+	self:lookAt(f)
 	local jitter = f.shudder * 0.07 * math.sin(self.realClock * 95)
 	f.model.transform:setPosition(vec(jitter, f.y, 0))
+end
+
+-- Fighters keep their eyes on each other
+function View:lookAt(f)
+	local other = f == self.hero and self.foe or self.hero
+	if not other then
+		return
+	end
+	if f.down or other.down then
+		f.model.animatedModel:clearLookTarget()
+	else
+		f.model.animatedModel:setLookTarget(vec(other.x + other.ox, 1.45 * other.scale, other.z + other.oz))
+	end
+end
+
+-- The striking hand goes for the other's chest, `lead` seconds from now
+function View:reach(f, lead)
+	local other = f == self.hero and self.foe or self.hero
+	self:after(math.max(0, lead - 0.3), function()
+		local chest = vec(other.x + other.ox, 1.2 * other.scale + other.y, other.z + other.oz)
+		f.model.animatedModel:reachFor(chest, 0.6, math.min(0.3, math.max(lead, 0.05)), 0.3)
+	end)
 end
 
 local function stance(f, fade)
@@ -534,6 +557,9 @@ function Handlers.action(self, e)
 	self.ui:menu(nil)
 	local lead = e.impactAt - self.battle.clock
 	self.actionInfo = e
+	if e.target ~= "player" and not RANGED[e.action] then
+		self:reach(self.hero, lead)
+	end
 	local beat = (e.target == "player" and "skill_veil") or (RANGED[e.action] and "skill_ranged")
 		or (e.finisher and "skill_eclipse") or (e.action == "ambush" and "skill_ambush") or "skill_strike"
 	if self:beat(beat, { name = e.name, camera = e.camera, impact = lead, ["end"] = e.duration,
@@ -610,6 +636,7 @@ function Handlers.tell(self, e)
 	self.rings[#self.rings + 1] = { kind = "dodge", impactAt = e.impactAt, start = self.battle.clock,
 		early = e.dodge.early, late = e.dodge.late }
 	local foe = self.foe
+	self:reach(foe, lead)
 	if self:beat("enemy_tell", { impact = lead, windEnd = math.max(lead - 0.12, 0.05),
 		clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack" }) then
 		return
@@ -727,6 +754,7 @@ function Handlers.counter(self, e)
 	self.ui:splash(e.splash, "counter")
 	self:shot(e.camera, 10)
 	self.sfx:play("perfect")
+	self:reach(self.hero, 0.55)
 	self:lunge(self.hero, 0.55)
 	self:after(1.0, function()
 		self:goHome(self.hero, 0.4)
@@ -1087,6 +1115,7 @@ function View:close()
 	self:stopSequences()
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
+		f.model.animatedModel:clearLookTarget()
 		f.model.transform:setPosition(vec(0, 0, 0))
 	end
 	self.light.pointLight:setDiffuseIntensity(0)

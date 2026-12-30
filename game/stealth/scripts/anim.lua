@@ -27,6 +27,35 @@ local GAIT = {
 	combatForward = true, combatBack = true, combatLeft = true, combatRight = true,
 }
 
+-- Clips during which the feet leave the floor or the body lies on it, so nothing is planted
+local NO_FOOT_IK = { fall = true, sleep = true, dodge = true, leapSlash = true, spartaKick = true, spinSlash = true, jump = true }
+local FLOOR = 0 -- every level is flat
+
+-- Seconds of cross-fade by what is left and what comes next, over the caller's own
+local function kind(clip)
+	if not clip then
+		return nil
+	end
+	if clip:sub(1, 5) == "once:" then
+		return "once"
+	end
+	clip = clip:gsub("^Armature|", "")
+	if clip == "walk" or clip == "sneak" or clip:find("^crouchWalk") or clip:find("^combat") then
+		return "walk"
+	elseif clip == "run" or clip == "sprint" then
+		return "run"
+	elseif clip == "sleep" then
+		return nil
+	end
+	return "idle"
+end
+local BLEND = {
+	idle = { idle = 0.35, walk = 0.22, run = 0.16 }, -- look around, start
+	walk = { idle = 0.3, walk = 0.25, run = 0.22 }, -- stop, change step, break into a run
+	run = { idle = 0.34, walk = 0.3 }, -- stop, slow down
+	once = { idle = 0.28, walk = 0.18, run = 0.14 }, -- return from an attack or a hit
+}
+
 function Anim.has(name)
 	return EMBEDDED[name] or Extras[name] or false
 end
@@ -85,15 +114,14 @@ function Anim.loop(entity, name, fade, speed)
 	if name == "run" and Extras[SPRINT] and entity:getName() == "PlayerModel" then
 		clip = SPRINT
 		speed = (speed or 1) * RUN_STRIDE / SPRINT_GROUND_SPEED
-		fade = math.min(fade or 0.25, 0.14) -- breaks into the run at once
 	end
 	local model = entity.animatedModel
 	local before = current[entity]
+	model:setFootIK(not NO_FOOT_IK[name], FLOOR)
 	if before ~= clip then
 		current[entity] = clip
-		if before == SPRINT then
-			fade = math.min(fade or 0.25, 0.18) -- and stops short
-		end
+		local from, to = kind(before), kind(clip)
+		fade = from and to and BLEND[from] and BLEND[from][to] or fade
 		if GAIT[clip] and GAIT[before] then
 			model:transitionSynced(clip, fade or 0.25)
 		else
@@ -113,6 +141,7 @@ function Anim.once(entity, name, fade, speed)
 	end
 	striking[entity] = found ~= nil or name == "attack" or nil
 	current[entity] = "once:" .. clip
+	entity.animatedModel:setFootIK(not (NO_FOOT_IK[name] or NO_FOOT_IK[clip]), FLOOR)
 	entity.animatedModel:playOnce(clip, fade or 0.15)
 	entity.animatedModel:setSpeedMultiplier(speed or 1)
 end
