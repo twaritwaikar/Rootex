@@ -127,4 +127,5 @@ three pitches, `perfect_1` and layered hits are two files mixed, and `parry_1` h
 
 `key_*_right.wav` (D) is synthesised. The A and S takes of `tools/gen_rhythm_sfx.py` lay synthesis over CC0
 recordings, to be credited here if installed: 50 RPG sound effects and Sci-fi sounds (Kenney), 80 CC0 RPG SFX
-and 100 CC0 SFX (rubberduck), RPG sound pack (artisticdude).
+and 100 CC0 SFX (rubberduck), RPG sound pack (artisticdude), Squish Sounds Effects (EZduzziteh,
+https://opengameart.org/content/squish-sounds-effects).

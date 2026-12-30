@@ -68,8 +68,13 @@ _DUCK = "oga-80-cc0-rpg-sfx/x_80-CC0-RPG-SFX_0/"
 _DUCK100 = "oga-100-cc0-sfx/x_100-CC0-SFX_0/"
 _SLIME = "oga-rpg-sound-pack/x_rpg_sound_pack/RPG Sound Pack/NPC/"
 _SCIFI = "oga-sci-fi-sounds/x_sci-fi_sounds/Audio/"
+_SQUISH = "squish_oga/"
 # All CC0 (downloads/sources.json)
 RECORDINGS = {
+    "squish1": _SQUISH + "squish_01_0.mp3", "squish2": _SQUISH + "squish_02.mp3",
+    "squish3": _SQUISH + "squish_03.mp3", "squish4": _SQUISH + "squish_04.mp3",
+    "squish5": _SQUISH + "squish_05.mp3", "squish6": _SQUISH + "squish_06.mp3",
+    "pop": _SQUISH + "squishpop.mp3", "squishsplat": _SQUISH + "squishsplat_impact.mp3",
     "knife": _KENNEY + "knifeSlice.ogg", "knife2": _KENNEY + "knifeSlice2.ogg", "chop": _KENNEY + "chop.ogg",
     "blade1": _DUCK + "blade_01.ogg",
     "gore1": _DUCK + "creature_slime_01.ogg", "gore2": _DUCK + "creature_slime_02.ogg",
@@ -232,76 +237,76 @@ SHAPES = {
 }
 
 
-def melon(out, key, note, shape):
-    """A fruit hit with a hammer: a watery burst, a shower of drops, a round boom."""
+def squash(out, key, note, shape):
+    """A fruit squashed flat: the splat of the impact, pulp after it, a round boom."""
     n, s = shape["length"], shape["speed"]
-    wet = splat(n, (("splash1", 0.004, s, 1.0), ("splash2", 0.05, s * 0.8, 0.7), ("slime9", 0.0, s, 0.8)))
-    mix(out, wet, 0.75)
-    mix(out, sing(wet, note + shape["lift"] + 12), 0.45 if key == "A" else 0.28)
-    mix(out, droplets(n, note + 12, 61, 34), 0.3)
-    mix(out, boom(n, note, 0.11 * shape["boom"], 2.6), 1.1 * shape["weight"])
-    mix(out, level(clip("plop", 0.06, s * 0.7)), 0.6)
+    wet = splat(n, (("squishsplat", 0.0, s * 0.85, 1.0), ("squish6", 0.035, s * 0.75, 0.9),
+                    ("splash1", 0.02, s, 0.45)))
+    mix(out, wet, 1.0)
+    mix(out, sing(wet, note + 12 if key == "S" else note + 24), 0.25)
+    mix(out, boom(n, note, 0.11 * shape["boom"], 2.6), 1.0 * shape["weight"])
     if key == "S":  # the small boom needs help to carry the note
         mix(out, osc(n, hz(note), 0.11, attack=0.004), 0.8)
 
 
 def gut(out, key, note, shape):
-    """A gut wrenched open: no blade, a groaning wet tear which carries the note, a late boom."""
+    """A gut wrenched open: two slow, deep squelches around a catch, the note groaning under them."""
     n, s = shape["length"], shape["speed"]
     body = note if key == "S" else note + 12
-    mix(out, groan(n, body, 62), 0.85)
-    wet = splat(n, (("gore1", 0.0, s * 0.62, 1.0), ("ooze", 0.0, s * 1.5, 0.8), ("slime8", 0.07, s * 0.7, 0.8)),
-                high=6000)
-    mix(out, wet, 0.6)
-    mix(out, sing(wet, body), 0.4)
-    mix(out, boom(n, note, 0.09 * shape["boom"], 2.0, 0.01), 1.1 * shape["weight"], 0.02)
+    wet = splat(n, (("squish4", 0.0, s * 0.62, 1.0), ("squish2", 0.13, s * 0.6, 1.0), ("ooze", 0.0, s * 1.4, 0.35),
+                    ("gore1", 0.1, s * 0.65, 0.5)), high=6500)
+    mix(out, wet, 1.0)
+    mix(out, groan(n, body, 62), 0.45)
+    mix(out, sing(wet, body), 0.3)
+    if key == "S":
+        mix(out, osc(n, hz(note), 0.12, attack=0.004), 0.6, 0.014)
+    mix(out, boom(n, note, 0.09 * shape["boom"], 2.0, 0.01), 0.95 * shape["weight"], 0.02)
 
 
-def bone(out, key, note, shape):
-    """Dry crack first: a snapping, fibrous crunch, then a short tight boom. The least wet."""
+def pop(out, key, note, shape):
+    """Skin bursting: a sharp pop and crack, a spray, a short tight boom. The snappiest."""
     n, s = shape["length"], shape["speed"]
-    crack = splat(0.09, (("bite2", 0.0, s * 0.9, 1.0), ("chop", 0.0, s, 0.9), ("bite", 0.022, s * 1.2, 0.8)),
-                  low=250, high=12000)
-    mix(out, crack, 1.0)
-    grit = splat(n, (("crunch", 0.0, s * 1.3, 1.0), ("gore2", 0.02, s, 0.6)), high=7000)
-    mix(out, grit, 0.55, 0.018)
-    mix(out, sing(grit, note + 12 + shape["lift"], 45), 0.5 if key == "A" else 0.28, 0.018)
-    mix(out, boom(n, note, 0.065 * shape["boom"], 5.0, 0.007), 1.0 * shape["weight"], 0.014)
+    mix(out, splat(0.1, (("pop", 0.0, s, 1.0), ("chop", 0.0, s, 0.55), ("bite2", 0.012, s, 0.45)), low=200,
+                   high=12000), 1.0)
+    spray = splat(n, (("squish3", 0.03, s * 1.15, 1.0), ("squish5", 0.08, s, 0.8), ("pop", 0.075, s * 0.75, 0.9)))
+    mix(out, spray, 0.9)
+    mix(out, sing(spray, note + 12 if key == "S" else note + 24, 45), 0.22)
+    mix(out, boom(n, note, 0.065 * shape["boom"], 5.0, 0.007), 0.95 * shape["weight"], 0.012)
     if key == "S":
         mix(out, osc(n, hz(note), 0.09, attack=0.004), 0.85, 0.014)
-    for k in (12, 19):  # the knock of it, on the note and its fifth
-        mix(out, osc(0.09, hz(note + k), 0.022), 0.45, 0.002)
 
 
 def cleaver(out, key, note, shape):
-    """Two blows in one: the hiss of a heavy blade, a breath, and the whole thing bursting."""
+    """Two blows in one: the hiss of a heavy blade, a breath, and the whole thing splitting open."""
     n, s = shape["length"], shape["speed"]
     gap = 0.045 if key == "A" else 0.032
     mix(out, biquad(level(clip("knife", gap + 0.04, s * 1.3, 0.02)), "high", 1500), 0.6)
     mix(out, biquad(noise(gap, 1.0, 64, attack=gap * 0.9), "high", 4000), 0.25)
-    wet = splat(n - gap, (("slime6", 0.0, s * 0.8, 1.0), ("splash2", 0.0, s, 0.8), ("gore1", 0.015, s, 0.7),
-                          ("blast", 0.0, s, 0.5)), low=60)
-    mix(out, wet, 0.8, gap)
-    mix(out, sing(wet, note + 12 + shape["lift"]), 0.35, gap)
-    mix(out, boom(n - gap, note, 0.13 * shape["boom"], 3.0, 0.008), 1.15 * shape["weight"], gap)
+    wet = splat(n - gap, (("squishsplat", 0.0, s * 0.7, 1.0), ("squish1", 0.015, s * 0.8, 0.9),
+                          ("squish4", 0.07, s * 0.9, 0.6), ("blast", 0.0, s, 0.35)), low=60)
+    mix(out, wet, 1.0, gap)
+    mix(out, sing(wet, note + 12 if key == "S" else note + 24), 0.22, gap)
+    mix(out, boom(n - gap, note, 0.13 * shape["boom"], 3.0, 0.008), 1.1 * shape["weight"], gap)
+    if key == "S":
+        mix(out, osc(n - gap, hz(note), 0.09, attack=0.004), 0.7, gap)
 
 
-def gloop(out, key, note, shape):
-    """A rubbery wet slap: flesh like jelly whose pitch bends up into the note and wobbles there."""
+def slap(out, key, note, shape):
+    """Wet flesh slapped down three times, over a pitch which bends up into the note."""
     n, s = shape["length"], shape["speed"]
     body = note + 12 if key == "A" else note
     bend = lambda t: hz(body) * (1 - 0.55 * math.exp(-t / 0.022)) * (1 + 0.035 * math.sin(TAU * 19 * t) * min(1, t / 0.1))
     jelly = osc(n, bend, n * 0.3, attack=0.003)
-    mix(jelly, osc(n, lambda t: bend(t) * 2.0, n * 0.15), 0.5)
-    mix(out, drive(jelly, 1.8), 0.8)
-    slap = splat(n, (("slime10", 0.0, s, 1.0), ("slime8", 0.025, s * 1.3, 0.8), ("plop", 0.0, s, 1.0)), high=5000)
-    mix(out, slap, 0.8)
-    mix(out, droplets(n, body + 12, 65, 12), 0.2)
+    mix(jelly, osc(n, lambda t: bend(t) * 2.0, n * 0.15), 0.4)
+    mix(out, drive(jelly, 1.8), 0.6)
+    wet = splat(n, (("squish5", 0.0, s * 0.9, 1.0), ("squish1", 0.09, s * 1.1, 0.95), ("squish3", 0.18, s * 1.25, 0.8),
+                    ("squishsplat", 0.0, s, 0.7)), high=7000)
+    mix(out, wet, 1.0)
     mix(out, boom(n, note, 0.075 * shape["boom"], 1.8), 0.65 * shape["weight"])
 
 
-TAKES = (("Melon burst", melon), ("Gut wrench", gut), ("Bone crunch", bone), ("Cleaver", cleaver),
-         ("Jelly slap", gloop))
+TAKES = (("Squash hit", squash), ("Gut wrench", gut), ("Pop burst", pop), ("Cleaver", cleaver),
+         ("Triple slap", slap))
 
 
 def zing(note):
@@ -320,17 +325,18 @@ def _fall(t, tau):
 
 
 ENVELOPES = {
-    "Melon burst": lambda t: _fall(t - 0.045, 0.1),
+    "Squash hit": lambda t: _fall(t - 0.06, 0.1),
     # two heaves: the tear, a catch, then it gives way
-    "Gut wrench": lambda t: (0.5 + 0.5 * min(1.0, t / 0.05)) * (1 - 0.85 * math.exp(-((t - 0.12) / 0.022) ** 2))
+    "Gut wrench": lambda t: (0.5 + 0.5 * min(1.0, t / 0.05)) * (1 - 0.8 * math.exp(-((t - 0.12) / 0.022) ** 2))
     * _fall(t - 0.23, 0.07),
-    # three snaps and gone
-    "Bone crunch": lambda t: max(_fall(t, 0.016), 0.85 * _fall(t - 0.034, 0.018) * (t > 0.034),
-                                 0.75 * _fall(t - 0.075, 0.05) * (t > 0.075)),
+    # the pop, then what flies out of it
+    "Pop burst": lambda t: max(_fall(t, 0.022), 0.8 * _fall(t - 0.075, 0.06) * (t > 0.075),
+                               0.6 * _fall(t - 0.034, 0.02) * (t > 0.034)),
     # the blade, a hole, the blow
     "Cleaver": lambda t: 0.55 * min(1.0, t / 0.02) if t < 0.052 else (0.06 if t < 0.072 else _fall(t - 0.1, 0.1)),
-    # bounces like jelly
-    "Jelly slap": lambda t: _fall(t - 0.02, 0.14) * (0.25 + 0.75 * abs(math.cos(TAU * 5.5 * t))),
+    # three slaps, each weaker
+    "Triple slap": lambda t: (1.0 if t < 0.075 else 0.85 if t < 0.165 else 0.7) * _fall(t - 0.02, 0.2)
+    * (1 - 0.75 * math.exp(-((t - 0.078) / 0.014) ** 2)) * (1 - 0.75 * math.exp(-((t - 0.168) / 0.014) ** 2)),
 }
 
 
@@ -511,7 +517,7 @@ def picker():
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sound picker: rhythm keys, round 2</title>
+<title>Sound picker: rhythm keys, round 3</title>
 <style>
 :root{--bg:#121114;--card:#1c1b20;--line:#34323b;--text:#e6e2da;--dim:#9a958c;--amber:#ffb02e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
@@ -525,9 +531,9 @@ footer{position:fixed;left:0;right:0;bottom:0;background:#0d0c0fee;border-top:1p
 footer .go{background:var(--amber);color:#121114;border:0;font-weight:700}
 #out{display:none;width:100%;height:70px;background:#0d0c0f;color:var(--text)}
 </style></head><body><main>
-<h1>Pick the key sounds, round 2</h1>
-<p>D is settled (your Blade zing) and already in the game. Pick A (kick) and S (snare) for each track: five very
-different takes, each one baked stroke with a boom, tuned to the track. <b>&#9654; on the track</b> plays 12 s of the
+<h1>Pick the key sounds, round 3</h1>
+<p>D is settled (your Blade zing) and already in the game. Pick A (kick) and S (snare) for each track: five new
+takes built on recorded squishes, each one baked stroke with a boom, tuned to the track. <b>&#9654; on the track</b> plays 12 s of the
 music with it on every hit of its drum, with your other picks and the zing; <b>&#9654; fast run</b> plays five in quick
 succession. You can also press A, S, D yourself. Choices are saved in this browser; end with <b>Copy my picks</b>.</p>
 <div id="list"></div></main>
@@ -536,7 +542,7 @@ succession. You can also press A, S, D yourself. Choices are saved in this brows
 <label>Keys <input type="range" id="keys" min="0" max="1" step="0.05" value="0.85"></label>
 <span id="count"></span><textarea id="out" readonly></textarea></footer>
 <script>
-const DATA=/*DATA*/, KEY="stealth-rhythm-key-picks-2";
+const DATA=/*DATA*/, KEY="stealth-rhythm-key-picks-3";
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const el=(t,p={},...c)=>{const n=Object.assign(document.createElement(t),p);n.append(...c);return n};
 let ctx=null,musicGain,keyGain,playing=[],current=DATA[0];
