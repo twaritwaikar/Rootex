@@ -11,7 +11,7 @@ three pitches, `perfect_1` and layered hits are two files mixed, and `parry_1` h
 
 | Installed (`game/assets/sfx/*.wav`) | Source file (pack) |
 |---|---|
-| ui_move_1 | `metalClick.ogg` (50 RPG sound effects) |
+| ui_move_1 | `keys_05.ogg` (100 CC0 metal and wood SFX) |
 | ui_select_1, dialogue_next_1 | `metalLatch.ogg` (50 RPG sound effects) |
 | menu_select_1 | `sword_unsheath.wav` (400 Sounds Pack) |
 | ui_back_1 | `click-negative-stereo.wav` (Click UI Menu SFX (yes/no/select)) |
@@ -63,6 +63,8 @@ three pitches, `perfect_1` and layered hits are two files mixed, and `parry_1` h
 | hurt_balthazar_1 | `death_pain_grunts.wav (part 5)` (grunts of male death and pain) |
 | hurt_balthazar_2 | `3grunt6.wav` (Male Grunt/Yelling sounds) |
 | hurt_balthazar_3 | `death_pain_grunts.wav (part 13)` (grunts of male death and pain) |
+| detected_1 | `space2.mp3 (part 1)` (Space Impending Danger SFX) |
+| hurt_ysolde_1, hurt_ysolde_2, hurt_ysolde_3 | `anime_ah.wav`, `anime_uh.wav`, `anime_haa.wav` (Voice Clip Packs, Mature Female) |
 | body_fall_1 | `bfh1_metal_falling_04.ogg` (75 CC0 breaking / falling / hit sfx) + `dropLeather.ogg` (50 RPG sound effects) |
 
 `parry_1` also uses `ding.3.ogg` (4 metal dings/rings) and `glass_002.ogg` (Interface Sounds).
@@ -113,3 +115,5 @@ three pitches, `perfect_1` and layered hits are two files mixed, and `parry_1` h
 | Sound Effects Pack: Combat | SpritePilot | https://spritepilot.com | CC0 1.0 |
 | Swish - bamboo stick weapon swhoshes | qubodup | https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes | CC0 1.0 |
 | Swishes Sound Pack | artisticdude | https://opengameart.org/content/swishes-sound-pack | CC0 1.0 |
+| Space Impending Danger SFX | aquinn | https://opengameart.org/content/space-impending-danger-sfx | CC0 1.0 |
+| Voice Clip Packs, Mature Female | cicifyre | https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs | CC0 1.0 |
