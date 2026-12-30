@@ -1,11 +1,11 @@
 {
-    "ID": 1031,
+    "ID": 1027,
     "name": "ch4_diamond",
     "importStyle": 0,
     "sceneFile": "game/stealth/scenes/ch4_diamond.scene.json",
     "pause": true,
     "settings": {
-        "camera": 998,
+        "camera": 994,
         "listener": 1,
         "inputSchemes": {
             "Raid": {
@@ -22427,7 +22427,7 @@
                     },
                     "children": [
                         {
-                            "ID": 1001,
+                            "ID": 997,
                             "name": "PlayerDagger1",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22512,7 +22512,7 @@
                             "children": []
                         },
                         {
-                            "ID": 1002,
+                            "ID": 998,
                             "name": "PlayerDagger2",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22600,7 +22600,7 @@
                             "children": []
                         },
                         {
-                            "ID": 1003,
+                            "ID": 999,
                             "name": "PlayerDagger3",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22687,7 +22687,7 @@
                             "children": []
                         },
                         {
-                            "ID": 1011,
+                            "ID": 1007,
                             "name": "PlayerBeltStrap",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22763,7 +22763,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 1004,
+                                    "ID": 1000,
                                     "name": "PlayerBeltStrap1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22820,7 +22820,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1005,
+                                    "ID": 1001,
                                     "name": "PlayerBeltStrap2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22877,7 +22877,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1006,
+                                    "ID": 1002,
                                     "name": "PlayerBeltStrap3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22934,7 +22934,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1007,
+                                    "ID": 1003,
                                     "name": "PlayerBeltStrap4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22991,7 +22991,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1008,
+                                    "ID": 1004,
                                     "name": "PlayerBeltStrap5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23048,7 +23048,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1009,
+                                    "ID": 1005,
                                     "name": "PlayerBeltStrap6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23105,7 +23105,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1010,
+                                    "ID": 1006,
                                     "name": "PlayerBeltStrap7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23164,7 +23164,7 @@
                             ]
                         },
                         {
-                            "ID": 1019,
+                            "ID": 1015,
                             "name": "PlayerWristTail",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -23240,7 +23240,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 1012,
+                                    "ID": 1008,
                                     "name": "PlayerWristTail1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23297,7 +23297,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1013,
+                                    "ID": 1009,
                                     "name": "PlayerWristTail2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23354,7 +23354,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1014,
+                                    "ID": 1010,
                                     "name": "PlayerWristTail3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23411,7 +23411,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1015,
+                                    "ID": 1011,
                                     "name": "PlayerWristTail4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23468,7 +23468,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1016,
+                                    "ID": 1012,
                                     "name": "PlayerWristTail5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23525,7 +23525,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1017,
+                                    "ID": 1013,
                                     "name": "PlayerWristTail6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23582,7 +23582,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 1018,
+                                    "ID": 1014,
                                     "name": "PlayerWristTail7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23801,7 +23801,7 @@
                     },
                     "children": [
                         {
-                            "ID": 1020,
+                            "ID": 1016,
                             "name": "Warden1Weapon_spear",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24089,7 +24089,7 @@
                     },
                     "children": [
                         {
-                            "ID": 1021,
+                            "ID": 1017,
                             "name": "Warden2Weapon_mace",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24378,7 +24378,7 @@
                     },
                     "children": [
                         {
-                            "ID": 1022,
+                            "ID": 1018,
                             "name": "Warden3Weapon_sword",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24665,7 +24665,7 @@
                     },
                     "children": [
                         {
-                            "ID": 1023,
+                            "ID": 1019,
                             "name": "Warden4Weapon_spear",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24953,7 +24953,7 @@
                     },
                     "children": [
                         {
-                            "ID": 1024,
+                            "ID": 1020,
                             "name": "Warden5Weapon_mace",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -25242,7 +25242,7 @@
                     },
                     "children": [
                         {
-                            "ID": 1025,
+                            "ID": 1021,
                             "name": "Warden6Weapon_sword",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -25748,7 +25748,7 @@
                     },
                     "children": [
                         {
-                            "ID": 1026,
+                            "ID": 1022,
                             "name": "BossWeapon_staff",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -41527,7 +41527,7 @@
             "children": []
         },
         {
-            "ID": 956,
+            "ID": 952,
             "name": "Audio",
             "importStyle": 0,
             "sceneFile": "",
@@ -46379,51 +46379,6 @@
                 },
                 {
                     "ID": 909,
-                    "name": "Sfx_exposed_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/exposed_1.wav",
-                                "volume": 0.7,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 910,
                     "name": "Sfx_caught_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -46468,7 +46423,7 @@
                     "children": []
                 },
                 {
-                    "ID": 911,
+                    "ID": 910,
                     "name": "Sfx_footstep_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -46513,7 +46468,7 @@
                     "children": []
                 },
                 {
-                    "ID": 912,
+                    "ID": 911,
                     "name": "Sfx_footstep_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -46558,7 +46513,7 @@
                     "children": []
                 },
                 {
-                    "ID": 913,
+                    "ID": 912,
                     "name": "Sfx_footstep_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -46603,7 +46558,7 @@
                     "children": []
                 },
                 {
-                    "ID": 914,
+                    "ID": 913,
                     "name": "Sfx_footstep_run_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -46648,7 +46603,7 @@
                     "children": []
                 },
                 {
-                    "ID": 915,
+                    "ID": 914,
                     "name": "Sfx_footstep_run_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -46693,7 +46648,7 @@
                     "children": []
                 },
                 {
-                    "ID": 916,
+                    "ID": 915,
                     "name": "Sfx_footstep_run_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -46738,142 +46693,7 @@
                     "children": []
                 },
                 {
-                    "ID": 917,
-                    "name": "Sfx_footstep_crouch_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/footstep_crouch_1.wav",
-                                "volume": 0.55,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 918,
-                    "name": "Sfx_footstep_crouch_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/footstep_crouch_2.wav",
-                                "volume": 0.55,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 919,
-                    "name": "Sfx_footstep_crouch_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/footstep_crouch_3.wav",
-                                "volume": 0.55,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 920,
+                    "ID": 916,
                     "name": "Sfx_sleep_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -46918,7 +46738,7 @@
                     "children": []
                 },
                 {
-                    "ID": 921,
+                    "ID": 917,
                     "name": "Sfx_sleep_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -46963,7 +46783,7 @@
                     "children": []
                 },
                 {
-                    "ID": 922,
+                    "ID": 918,
                     "name": "Sfx_victory_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47008,7 +46828,7 @@
                     "children": []
                 },
                 {
-                    "ID": 923,
+                    "ID": 919,
                     "name": "Sfx_defeat_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47053,7 +46873,7 @@
                     "children": []
                 },
                 {
-                    "ID": 924,
+                    "ID": 920,
                     "name": "Sfx_key_battle_left_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47098,7 +46918,7 @@
                     "children": []
                 },
                 {
-                    "ID": 925,
+                    "ID": 921,
                     "name": "Sfx_key_battle_left_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47143,7 +46963,7 @@
                     "children": []
                 },
                 {
-                    "ID": 926,
+                    "ID": 922,
                     "name": "Sfx_key_battle_left_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47188,7 +47008,7 @@
                     "children": []
                 },
                 {
-                    "ID": 927,
+                    "ID": 923,
                     "name": "Sfx_key_battle_down_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47233,7 +47053,7 @@
                     "children": []
                 },
                 {
-                    "ID": 928,
+                    "ID": 924,
                     "name": "Sfx_key_battle_down_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47278,7 +47098,7 @@
                     "children": []
                 },
                 {
-                    "ID": 929,
+                    "ID": 925,
                     "name": "Sfx_key_battle_down_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47323,7 +47143,7 @@
                     "children": []
                 },
                 {
-                    "ID": 930,
+                    "ID": 926,
                     "name": "Sfx_key_battle_right_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47368,7 +47188,7 @@
                     "children": []
                 },
                 {
-                    "ID": 931,
+                    "ID": 927,
                     "name": "Sfx_key_battle_right_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47413,7 +47233,7 @@
                     "children": []
                 },
                 {
-                    "ID": 932,
+                    "ID": 928,
                     "name": "Sfx_key_battle_right_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47458,7 +47278,7 @@
                     "children": []
                 },
                 {
-                    "ID": 933,
+                    "ID": 929,
                     "name": "Sfx_key_boss_left_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47503,7 +47323,7 @@
                     "children": []
                 },
                 {
-                    "ID": 934,
+                    "ID": 930,
                     "name": "Sfx_key_boss_left_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47548,7 +47368,7 @@
                     "children": []
                 },
                 {
-                    "ID": 935,
+                    "ID": 931,
                     "name": "Sfx_key_boss_left_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47593,7 +47413,7 @@
                     "children": []
                 },
                 {
-                    "ID": 936,
+                    "ID": 932,
                     "name": "Sfx_key_boss_down_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47638,7 +47458,7 @@
                     "children": []
                 },
                 {
-                    "ID": 937,
+                    "ID": 933,
                     "name": "Sfx_key_boss_down_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47683,7 +47503,7 @@
                     "children": []
                 },
                 {
-                    "ID": 938,
+                    "ID": 934,
                     "name": "Sfx_key_boss_down_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47728,7 +47548,7 @@
                     "children": []
                 },
                 {
-                    "ID": 939,
+                    "ID": 935,
                     "name": "Sfx_key_boss_right_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47773,7 +47593,7 @@
                     "children": []
                 },
                 {
-                    "ID": 940,
+                    "ID": 936,
                     "name": "Sfx_key_boss_right_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47818,7 +47638,7 @@
                     "children": []
                 },
                 {
-                    "ID": 941,
+                    "ID": 937,
                     "name": "Sfx_key_boss_right_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47863,7 +47683,7 @@
                     "children": []
                 },
                 {
-                    "ID": 942,
+                    "ID": 938,
                     "name": "Sfx_key_boss_final_left_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47908,7 +47728,7 @@
                     "children": []
                 },
                 {
-                    "ID": 943,
+                    "ID": 939,
                     "name": "Sfx_key_boss_final_left_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47953,7 +47773,7 @@
                     "children": []
                 },
                 {
-                    "ID": 944,
+                    "ID": 940,
                     "name": "Sfx_key_boss_final_left_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -47998,7 +47818,7 @@
                     "children": []
                 },
                 {
-                    "ID": 945,
+                    "ID": 941,
                     "name": "Sfx_key_boss_final_down_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48043,7 +47863,7 @@
                     "children": []
                 },
                 {
-                    "ID": 946,
+                    "ID": 942,
                     "name": "Sfx_key_boss_final_down_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48088,7 +47908,7 @@
                     "children": []
                 },
                 {
-                    "ID": 947,
+                    "ID": 943,
                     "name": "Sfx_key_boss_final_down_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48133,7 +47953,7 @@
                     "children": []
                 },
                 {
-                    "ID": 948,
+                    "ID": 944,
                     "name": "Sfx_key_boss_final_right_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48178,7 +47998,7 @@
                     "children": []
                 },
                 {
-                    "ID": 949,
+                    "ID": 945,
                     "name": "Sfx_key_boss_final_right_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48223,7 +48043,7 @@
                     "children": []
                 },
                 {
-                    "ID": 950,
+                    "ID": 946,
                     "name": "Sfx_key_boss_final_right_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48268,7 +48088,7 @@
                     "children": []
                 },
                 {
-                    "ID": 951,
+                    "ID": 947,
                     "name": "Music_explore",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48313,7 +48133,7 @@
                     "children": []
                 },
                 {
-                    "ID": 952,
+                    "ID": 948,
                     "name": "Music_battle",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48358,7 +48178,7 @@
                     "children": []
                 },
                 {
-                    "ID": 953,
+                    "ID": 949,
                     "name": "Music_boss",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48403,7 +48223,7 @@
                     "children": []
                 },
                 {
-                    "ID": 954,
+                    "ID": 950,
                     "name": "Music_victory",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48448,7 +48268,7 @@
                     "children": []
                 },
                 {
-                    "ID": 955,
+                    "ID": 951,
                     "name": "Music_victory_boss",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -48495,7 +48315,7 @@
             ]
         },
         {
-            "ID": 957,
+            "ID": 953,
             "name": "FxParticles",
             "importStyle": 0,
             "sceneFile": "",
@@ -48538,7 +48358,7 @@
             "children": []
         },
         {
-            "ID": 958,
+            "ID": 954,
             "name": "DebugUI",
             "importStyle": 0,
             "sceneFile": "",
@@ -48578,7 +48398,7 @@
             "children": []
         },
         {
-            "ID": 959,
+            "ID": 955,
             "name": "PostFx",
             "importStyle": 0,
             "sceneFile": "",
@@ -48619,7 +48439,7 @@
             "children": []
         },
         {
-            "ID": 960,
+            "ID": 956,
             "name": "LightProbe1",
             "importStyle": 0,
             "sceneFile": "",
@@ -48657,7 +48477,7 @@
             "children": []
         },
         {
-            "ID": 961,
+            "ID": 957,
             "name": "LightProbe2",
             "importStyle": 0,
             "sceneFile": "",
@@ -48695,7 +48515,7 @@
             "children": []
         },
         {
-            "ID": 962,
+            "ID": 958,
             "name": "LightProbe3",
             "importStyle": 0,
             "sceneFile": "",
@@ -48733,7 +48553,7 @@
             "children": []
         },
         {
-            "ID": 963,
+            "ID": 959,
             "name": "LightProbe4",
             "importStyle": 0,
             "sceneFile": "",
@@ -48771,7 +48591,7 @@
             "children": []
         },
         {
-            "ID": 964,
+            "ID": 960,
             "name": "LightProbe5",
             "importStyle": 0,
             "sceneFile": "",
@@ -48809,7 +48629,7 @@
             "children": []
         },
         {
-            "ID": 965,
+            "ID": 961,
             "name": "LightProbe6",
             "importStyle": 0,
             "sceneFile": "",
@@ -48847,7 +48667,7 @@
             "children": []
         },
         {
-            "ID": 966,
+            "ID": 962,
             "name": "LightProbe7",
             "importStyle": 0,
             "sceneFile": "",
@@ -48885,7 +48705,7 @@
             "children": []
         },
         {
-            "ID": 967,
+            "ID": 963,
             "name": "LightProbe8",
             "importStyle": 0,
             "sceneFile": "",
@@ -48923,7 +48743,7 @@
             "children": []
         },
         {
-            "ID": 968,
+            "ID": 964,
             "name": "LightProbe9",
             "importStyle": 0,
             "sceneFile": "",
@@ -48961,7 +48781,7 @@
             "children": []
         },
         {
-            "ID": 969,
+            "ID": 965,
             "name": "LightProbe10",
             "importStyle": 0,
             "sceneFile": "",
@@ -48999,7 +48819,7 @@
             "children": []
         },
         {
-            "ID": 970,
+            "ID": 966,
             "name": "LightProbe11",
             "importStyle": 0,
             "sceneFile": "",
@@ -49037,7 +48857,7 @@
             "children": []
         },
         {
-            "ID": 971,
+            "ID": 967,
             "name": "LightProbe12",
             "importStyle": 0,
             "sceneFile": "",
@@ -49075,7 +48895,7 @@
             "children": []
         },
         {
-            "ID": 972,
+            "ID": 968,
             "name": "LightProbe13",
             "importStyle": 0,
             "sceneFile": "",
@@ -49113,7 +48933,7 @@
             "children": []
         },
         {
-            "ID": 973,
+            "ID": 969,
             "name": "LightProbe14",
             "importStyle": 0,
             "sceneFile": "",
@@ -49151,7 +48971,7 @@
             "children": []
         },
         {
-            "ID": 974,
+            "ID": 970,
             "name": "LightProbe15",
             "importStyle": 0,
             "sceneFile": "",
@@ -49189,7 +49009,7 @@
             "children": []
         },
         {
-            "ID": 975,
+            "ID": 971,
             "name": "LightProbe16",
             "importStyle": 0,
             "sceneFile": "",
@@ -49227,7 +49047,7 @@
             "children": []
         },
         {
-            "ID": 976,
+            "ID": 972,
             "name": "LightProbe17",
             "importStyle": 0,
             "sceneFile": "",
@@ -49265,7 +49085,7 @@
             "children": []
         },
         {
-            "ID": 977,
+            "ID": 973,
             "name": "LightProbe18",
             "importStyle": 0,
             "sceneFile": "",
@@ -49303,7 +49123,7 @@
             "children": []
         },
         {
-            "ID": 978,
+            "ID": 974,
             "name": "LightProbe19",
             "importStyle": 0,
             "sceneFile": "",
@@ -49341,7 +49161,7 @@
             "children": []
         },
         {
-            "ID": 979,
+            "ID": 975,
             "name": "LightProbe20",
             "importStyle": 0,
             "sceneFile": "",
@@ -49379,7 +49199,7 @@
             "children": []
         },
         {
-            "ID": 980,
+            "ID": 976,
             "name": "LightProbe21",
             "importStyle": 0,
             "sceneFile": "",
@@ -49417,7 +49237,7 @@
             "children": []
         },
         {
-            "ID": 981,
+            "ID": 977,
             "name": "LightProbe22",
             "importStyle": 0,
             "sceneFile": "",
@@ -49455,7 +49275,7 @@
             "children": []
         },
         {
-            "ID": 982,
+            "ID": 978,
             "name": "LightProbe23",
             "importStyle": 0,
             "sceneFile": "",
@@ -49493,7 +49313,7 @@
             "children": []
         },
         {
-            "ID": 983,
+            "ID": 979,
             "name": "LightProbe24",
             "importStyle": 0,
             "sceneFile": "",
@@ -49531,7 +49351,7 @@
             "children": []
         },
         {
-            "ID": 984,
+            "ID": 980,
             "name": "LightProbe25",
             "importStyle": 0,
             "sceneFile": "",
@@ -49569,7 +49389,7 @@
             "children": []
         },
         {
-            "ID": 985,
+            "ID": 981,
             "name": "LightProbe26",
             "importStyle": 0,
             "sceneFile": "",
@@ -49607,7 +49427,7 @@
             "children": []
         },
         {
-            "ID": 986,
+            "ID": 982,
             "name": "LightProbe27",
             "importStyle": 0,
             "sceneFile": "",
@@ -49645,7 +49465,7 @@
             "children": []
         },
         {
-            "ID": 987,
+            "ID": 983,
             "name": "LightProbe28",
             "importStyle": 0,
             "sceneFile": "",
@@ -49683,7 +49503,7 @@
             "children": []
         },
         {
-            "ID": 988,
+            "ID": 984,
             "name": "LightProbe29",
             "importStyle": 0,
             "sceneFile": "",
@@ -49721,7 +49541,7 @@
             "children": []
         },
         {
-            "ID": 989,
+            "ID": 985,
             "name": "LightProbe30",
             "importStyle": 0,
             "sceneFile": "",
@@ -49759,7 +49579,7 @@
             "children": []
         },
         {
-            "ID": 990,
+            "ID": 986,
             "name": "LightProbe31",
             "importStyle": 0,
             "sceneFile": "",
@@ -49797,7 +49617,7 @@
             "children": []
         },
         {
-            "ID": 991,
+            "ID": 987,
             "name": "LightProbe32",
             "importStyle": 0,
             "sceneFile": "",
@@ -49835,7 +49655,7 @@
             "children": []
         },
         {
-            "ID": 992,
+            "ID": 988,
             "name": "LightProbe33",
             "importStyle": 0,
             "sceneFile": "",
@@ -49873,7 +49693,7 @@
             "children": []
         },
         {
-            "ID": 993,
+            "ID": 989,
             "name": "LightProbe34",
             "importStyle": 0,
             "sceneFile": "",
@@ -49911,7 +49731,7 @@
             "children": []
         },
         {
-            "ID": 994,
+            "ID": 990,
             "name": "LightProbe35",
             "importStyle": 0,
             "sceneFile": "",
@@ -49949,7 +49769,7 @@
             "children": []
         },
         {
-            "ID": 995,
+            "ID": 991,
             "name": "LightProbe36",
             "importStyle": 0,
             "sceneFile": "",
@@ -49987,7 +49807,7 @@
             "children": []
         },
         {
-            "ID": 996,
+            "ID": 992,
             "name": "LightProbe37",
             "importStyle": 0,
             "sceneFile": "",
@@ -50025,7 +49845,7 @@
             "children": []
         },
         {
-            "ID": 997,
+            "ID": 993,
             "name": "LightProbe38",
             "importStyle": 0,
             "sceneFile": "",
@@ -50063,7 +49883,7 @@
             "children": []
         },
         {
-            "ID": 998,
+            "ID": 994,
             "name": "Camera",
             "importStyle": 0,
             "sceneFile": "",
@@ -50158,7 +49978,7 @@
             "children": []
         },
         {
-            "ID": 1000,
+            "ID": 996,
             "name": "Guitar",
             "importStyle": 0,
             "sceneFile": "",
@@ -50225,7 +50045,7 @@
             "children": []
         },
         {
-            "ID": 1027,
+            "ID": 1023,
             "name": "Moonlight",
             "importStyle": 0,
             "sceneFile": "",
@@ -50280,7 +50100,7 @@
             "children": []
         },
         {
-            "ID": 1028,
+            "ID": 1024,
             "name": "Haze",
             "importStyle": 0,
             "sceneFile": "",
@@ -50327,7 +50147,7 @@
             "children": []
         },
         {
-            "ID": 1029,
+            "ID": 1025,
             "name": "NightSky",
             "importStyle": 0,
             "sceneFile": "",
@@ -50368,7 +50188,7 @@
             "children": []
         },
         {
-            "ID": 1030,
+            "ID": 1026,
             "name": "HUD",
             "importStyle": 0,
             "sceneFile": "",

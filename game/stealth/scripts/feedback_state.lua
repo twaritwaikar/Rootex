@@ -11,8 +11,7 @@ function FeedbackState()
 		local player = director.player
 		add("where", "chapter scene " .. tostring(director.name))
 		add("state", director.state)
-		add("player", string.format("x %.1f, z %.1f, yaw %.2f, visibility %.2f%s", player.x, player.z, player.yaw,
-			player.visibility, player.crouched and ", crouched" or ""))
+		add("player", string.format("x %.1f, z %.1f, yaw %.2f", player.x, player.z, player.yaw))
 		if RaidProgress then
 			add("level and xp", RaidProgress.level .. ", " .. RaidProgress.xp)
 		end

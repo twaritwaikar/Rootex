@@ -142,8 +142,8 @@ A chapter:
 - The root entity runs `scripts/raid.lua`, the director. Child entities with `scripts/actor.lua` register
   themselves in the global `RaidActors`; once all are there the director loads
   `scripts/levels/<scene name>.lua` and starts. States: intro, play, battle, cutscene, ending.
-- Exploring: the director moves the player and camera. `scripts/world.lua` does collision, rays and
-  visibility from the level's boxes and lamps; `wardens.lua` patrols, sight and hearing; `crouch.lua`,
+- Exploring: the director moves the player and camera. `scripts/world.lua` does collision, rays from
+  the level's boxes; `wardens.lua` patrols, sight and hearing; `posture.lua` (the half crouch),
   `sprint.lua`, `barks.lua`, `hud.lua` the rest.
 - Fighting: `battle/view.lua` stages a fight at a spot from `battle/arenas.lua`. `battle/rules.lua` (pure
   Lua, tuned by `data.lua`) takes time and button presses and returns events, which the view turns into

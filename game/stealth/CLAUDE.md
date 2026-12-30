@@ -41,7 +41,7 @@ changing anything. How the scripts connect is in "The game" section of the root 
 
 ## Pitfalls
 
-- Walking, sight and visibility are computed in `scripts/world.lua` from boxes, not by physics or by the
+- Walking and sight are computed in `scripts/world.lua` from boxes, not by physics or by the
   renderer's shadows.
 - Keep in step: `VOICES` in `tools/audio_entities.py` with `VOLUME` in `battle/sfx.lua`.
 - A new character model needs its mesh height in `MODEL_HEIGHT` (`battle/view.lua`), for the battle camera.

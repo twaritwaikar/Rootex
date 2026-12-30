@@ -93,5 +93,7 @@ puffs dust on each footfall. Camera bob or pull-back would belong in `raid.lua`'
 
 ## Hooked up and not
 
-Crouch is wired in `scripts/crouch.lua` (transitions and `crouchWalk*`). Not yet used: the `combat*` movement
+Exploring, the player is always in a half crouch: `scripts/posture.lua` sinks the hips (`setPoseShift`,
+feet stay where the clip has them) and leans the back. The full crouch states of `locomotion.lua` are
+only used for the fight stance. Not yet used: `crouchWalk*`, the `combat*` movement
 clips, and weapon upgrades (`dofile("game/stealth/scripts/gear.lua").setTier(1..3)`).

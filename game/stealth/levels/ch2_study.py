@@ -181,18 +181,7 @@ if __name__ == "__main__":
             low, high = max(low, t0), min(high, t1)
         return low <= high
 
-    TALL_BOXES = [w[:4] for w in LEVEL["walls"] if w[4] >= 3.0]
-
-    def lit(x, z):
-        """Lamp light only (no lanterns), with the game's fade and hidden threshold."""
-        total = 0.08
-        for lx, _, lz, reach, _ in LEVEL["lamps"]:
-            strength = max(0.0, min(1.0, (reach - math.hypot(x - lx, z - lz)) / (reach * 0.6)))
-            if strength and not any(crosses((lx, lz), (x, z), w) for w in TALL_BOXES):
-                total += strength
-        return total >= 0.3
-
-    def solve(extra=(), dark=False):
+    def solve(extra=()):
         """Grid search; returns the path length in metres, or None."""
         obstacles = boxes(extra)
         gx, gz, gr = LEVEL["goal"]
@@ -205,9 +194,6 @@ if __name__ == "__main__":
             for n in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
                 x, z = n[0] * STEP, n[1] * STEP
                 if n in seen or blocked(x, z, RADIUS, obstacles):
-                    continue
-                # "dark" allows lamp light only at the two places every route must end or start
-                if dark and lit(x, z) and abs(z - LEVEL["start"][1]) > 4 and math.hypot(x - gx, z - gz) > 4:
                     continue
                 seen[n] = seen[(i, j)] + 1
                 queue.append(n)
@@ -229,7 +215,6 @@ if __name__ == "__main__":
         "start to goal": solve(),
         "library only (workshop door shut)": solve([(7.75, 12.5, 1.3, 0.4), (0, 3.25, 0.4, 1.3)]),
         "workshop only (library door shut)": solve([(-7.75, 12.5, 1.3, 0.4), (0, 3.25, 0.4, 1.3)]),
-        "dark route (no lantern light)": solve(dark=True),
     }
     for name, length in routes.items():
         print("%s: %s" % (name, "%s m" % length if length else "NO PATH"))

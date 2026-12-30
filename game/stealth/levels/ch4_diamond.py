@@ -175,35 +175,7 @@ def _check(level):
                 return True
         return False
 
-    def occluded(a, b):
-        for x, z, hx, hz, h in solid:
-            lo, hi = 0.0, 1.0
-            for p, q, mn, mx in ((a[0], b[0], x - hx, x + hx), (a[1], b[1], 0, h), (a[2], b[2], z - hz, z + hz)):
-                d = q - p
-                if abs(d) < 1e-9:
-                    if not mn <= p <= mx:
-                        lo, hi = 1.0, 0.0
-                else:
-                    t1, t2 = sorted(((mn - p) / d, (mx - p) / d))
-                    lo, hi = max(lo, t1), min(hi, t2)
-            if lo <= hi:
-                return True
-        return False
-
-    cache = {}
-
-    def lit(x, z):
-        """Lamp light only, as world.lua computes it."""
-        if (x, z) not in cache:
-            total = 0.08
-            for lx, ly, lz, reach, _ in lamps:
-                strength = max(0, min(1, (reach - math.hypot(x - lx, z - lz)) / (reach * 0.6)))
-                if strength > 0 and not occluded((lx, ly, lz), (x, 1.1, z)):
-                    total += strength
-            cache[(x, z)] = total >= 0.3
-        return cache[(x, z)]
-
-    def reach(extra=(), dark=False):
+    def reach(extra=()):
         gx, gz, gr = level["goal"]
         start = tuple(int(round(v / cell)) for v in level["start"])
         seen, queue = {start}, [start]
@@ -216,8 +188,6 @@ def _check(level):
                 nx, nz = n[0] * cell, n[1] * cell
                 if n in seen or blocked(nx, nz, player_radius, extra):
                     continue
-                if dark and math.hypot(nx - gx, nz - gz) > 5.5 and lit(nx, nz):
-                    continue
                 seen.add(n)
                 queue.append(n)
         return False
@@ -226,7 +196,7 @@ def _check(level):
         return (x, z, 1.6, 0.6)
 
     south = {"west": plug(-13.5, 14), "middle": plug(0, 14), "east": plug(13.5, 14)}
-    results = {"start reaches goal": reach(), "a route stays out of lamp light": reach(dark=True)}
+    results = {"start reaches goal": reach()}
     for name in south:
         closed = [box for other, box in south.items() if other != name]
         results["reachable using only the %s south gate" % name] = reach(closed)
@@ -245,7 +215,6 @@ def _check(level):
                     break
     results["patrols clear of walls"] = not bad
     results["start is free"] = not blocked(*level["start"], 0.5)
-    results["start is dark"] = not lit(*level["start"])
 
     nodes = level["dialogue"]
     links = [c["next"] for node in nodes.values() for c in node.get("choices", [])]
