@@ -20,7 +20,7 @@ local VOLUME = {
 	["break"] = 1.0, parry = 0.9, dodge = 0.9, perfect = 0.8, missed = 0.8, spell = 0.85, snuff = 0.85,
 	blast_shadow = 0.9, blast_blood = 0.9, heal = 0.8, eclipse = 1.0, stone_slam = 1.0, ward_blast = 0.9,
 	magic_bolt = 0.8, beam_blast = 0.9, starfall = 0.85, hurt = 0.9, hurt_apprentice = 0.85, hurt_warden = 0.85,
-	hurt_caster = 0.85, hurt_ward = 0.9, hurt_balthazar = 0.85, body_fall = 0.9, ambush = 0.95, alert = 0.8,
+	hurt_caster = 0.85, hurt_ward = 0.9, hurt_balthazar = 0.85, hurt_ysolde = 0.85, body_fall = 0.9, ambush = 0.95, alert = 0.8,
 	detected = 0.8, chasing = 0.6, exposed = 0.7, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
 	footstep_crouch = 0.55, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
 }
