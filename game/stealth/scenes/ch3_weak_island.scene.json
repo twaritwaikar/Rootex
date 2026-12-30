@@ -19635,6 +19635,11 @@
                                             "y": 0.0,
                                             "z": 0.0
                                         },
+                                        "rotation": {
+                                            "x": 0.0,
+                                            "y": 0.0,
+                                            "z": 0.0
+                                        },
                                         "scale": {
                                             "x": 1.0,
                                             "y": 1.0,
@@ -19712,6 +19717,11 @@
                                         ],
                                         "position": {
                                             "x": -0.028,
+                                            "y": 0.0,
+                                            "z": 0.0
+                                        },
+                                        "rotation": {
+                                            "x": 0.0,
                                             "y": 0.0,
                                             "z": 0.0
                                         },
@@ -19795,6 +19805,11 @@
                                         ],
                                         "position": {
                                             "x": -0.028,
+                                            "y": 0.0,
+                                            "z": 0.0
+                                        },
+                                        "rotation": {
+                                            "x": 0.0,
                                             "y": 0.0,
                                             "z": 0.0
                                         },
@@ -20907,7 +20922,7 @@
                                         "boneName": "RightHand",
                                         "alignFrom": "RightHandIndex1",
                                         "alignTo": "RightHandThumb1",
-                                        "forwardTo": "RightHandIndex2",
+                                        "forwardTo": "RightHandIndex1",
                                         "originBones": [
                                             "RightHandIndex1",
                                             "RightHandThumb1",
@@ -20915,9 +20930,14 @@
                                             "RightHand"
                                         ],
                                         "position": {
-                                            "x": -0.028,
-                                            "y": 0.0,
-                                            "z": 0.0
+                                            "x": -0.041,
+                                            "y": -0.027,
+                                            "z": 0.041
+                                        },
+                                        "rotation": {
+                                            "x": 69.6,
+                                            "y": -33.6,
+                                            "z": -72.8
                                         },
                                         "scale": {
                                             "x": 1.0,
@@ -21197,6 +21217,11 @@
                                             "y": 0.0,
                                             "z": 0.0
                                         },
+                                        "rotation": {
+                                            "x": 0.0,
+                                            "y": 0.0,
+                                            "z": 0.0
+                                        },
                                         "scale": {
                                             "x": 1.0,
                                             "y": 1.0,
@@ -21464,7 +21489,7 @@
                                         "boneName": "RightHand",
                                         "alignFrom": "RightHandIndex1",
                                         "alignTo": "RightHandThumb1",
-                                        "forwardTo": "RightHandIndex2",
+                                        "forwardTo": "RightHandIndex1",
                                         "originBones": [
                                             "RightHandIndex1",
                                             "RightHandThumb1",
@@ -21472,9 +21497,14 @@
                                             "RightHand"
                                         ],
                                         "position": {
-                                            "x": -0.028,
-                                            "y": 0.0,
-                                            "z": 0.0
+                                            "x": -0.041,
+                                            "y": -0.027,
+                                            "z": 0.041
+                                        },
+                                        "rotation": {
+                                            "x": 69.6,
+                                            "y": -33.6,
+                                            "z": -72.8
                                         },
                                         "scale": {
                                             "x": 1.0,
@@ -21741,7 +21771,7 @@
                                         "boneName": "RightHand",
                                         "alignFrom": "RightHandIndex1",
                                         "alignTo": "RightHandThumb1",
-                                        "forwardTo": "RightHandIndex2",
+                                        "forwardTo": "RightHandIndex1",
                                         "originBones": [
                                             "RightHandIndex1",
                                             "RightHandThumb1",
@@ -21749,9 +21779,14 @@
                                             "RightHand"
                                         ],
                                         "position": {
-                                            "x": -0.028,
-                                            "y": 0.0,
-                                            "z": 0.0
+                                            "x": -0.041,
+                                            "y": -0.027,
+                                            "z": 0.041
+                                        },
+                                        "rotation": {
+                                            "x": 69.6,
+                                            "y": -33.6,
+                                            "z": -72.8
                                         },
                                         "scale": {
                                             "x": 1.0,
@@ -22242,6 +22277,11 @@
                                         ],
                                         "position": {
                                             "x": -0.028,
+                                            "y": 0.0,
+                                            "z": 0.0
+                                        },
+                                        "rotation": {
+                                            "x": 0.0,
                                             "y": 0.0,
                                             "z": 0.0
                                         },

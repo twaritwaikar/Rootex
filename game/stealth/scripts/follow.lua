@@ -107,16 +107,9 @@ function Follow.limit(view, ox, oz)
 	return within(view, ox, oz, room(view))
 end
 
--- A wall between the player and the offset point pulls it in at once; it goes out again gently
-function Follow:clear(World, x, y, z, ox, oz, dt)
-	local length = math.sqrt(ox * ox + oz * oz)
-	local open = 1
-	if length > 0.01 then
-		local hit = World.raycast(x, y, z, x + ox, y, z + oz)
-		if hit then
-			open = math.max(0, hit.distance - 0.2) / length
-		end
-	end
+-- A wall between the player and the offset point pulls it in at once; it goes out again gently.
+-- open: how much of the way to the offset point is free, 0 to 1
+function Follow:clear(open, ox, oz, dt)
 	if open > self.open then
 		open = self.open + (open - self.open) * (1 - math.exp(-5 * dt))
 	end
