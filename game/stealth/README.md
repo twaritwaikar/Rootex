@@ -65,6 +65,13 @@ drop as black fog (`ui/veil.rml`) climbs the picture, the stage assembles under 
 they land and look around, and the fight begins. Once a chapter's entrance has been seen, Enter or
 Space skips it.
 
+### Winning a fight
+
+`battle/victory.lua`: she turns her back on the fallen, calls a guitar out of the air and plays it with a
+dance, timed to the jingle (`victory.wav`; boss fights play `victory_2.wav` when it is there), ending on a
+held pose on its last hit, with the result and XP down the left of the picture. It moves on by itself a few
+seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.py`.
+
 ### Rhythm combat
 
 On by default; "Rhythm combat" in the debug panel (F1) switches back to the classic single-press timing from

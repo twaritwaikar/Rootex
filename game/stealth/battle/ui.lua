@@ -236,8 +236,9 @@ function Ui:show(visible)
 		self:timing(nil)
 		self.combatants, self.cards = {}, {}
 		self.playerData, self.turnData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil, nil
+		self.party = nil
 		self.hurt, self.flash, self.level = 0, 0, nil
-		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "dim", "flash", "hurtvig" }) do
+		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "victory", "dim", "flash", "hurtvig" }) do
 			self:display(id, false)
 		end
 		for i = 1, 12 do
@@ -925,6 +926,38 @@ function Ui:result(kind, subtitle)
 	self.flash = 0.8
 end
 
+-- Takes the fight's HUD away for the victory scene, with a flash in place of the opening wipe
+function Ui:clear()
+	self:show(false)
+	self:show(true)
+	self.wipe, self.smooth, self.flash = nil, nil, 1
+	for i = 1, 5 do
+		self:display("w" .. i, false)
+	end
+end
+
+-- The won fight's words, down the left of the picture so that she and the fallen stay clear (victory.lua)
+function Ui:celebrate(title, line, xp)
+	self:text("vtitle", title)
+	self:text("vline", line)
+	self:text("vxp", xp)
+	self.party = { age = 0 }
+end
+
+function Ui:updateCelebrate(dt)
+	local d = self.party
+	self:display("victory", d ~= nil)
+	if not d then
+		return
+	end
+	d.age = d.age + dt
+	local enter = backOut(d.age / 0.3)
+	self:style("vtitle", "transform", string.format("scale(%.3f) skewX(-10deg)", 1 + 1.2 * (1 - easeOut(d.age / 0.2))))
+	self:style("vlinebox", "transform", string.format("translateX(%.0fpx)", -700 * (1 - easeOut((d.age - 0.15) / 0.3))))
+	self:style("vxp", "transform", string.format("translateX(%.0fpx)", -700 * (1 - easeOut((d.age - 0.3) / 0.3))))
+	self:place("victory", 0.02, 0.06, 620, 320, 0, 0, -40 * (1 - enter), 0, -5)
+end
+
 function Ui:updateResult(dt)
 	local d = self.resultData
 	self:display("result", d ~= nil)
@@ -1038,6 +1071,7 @@ function Ui:update(dt)
 	self:updateTurn(dt)
 	self:updateSplash(dt)
 	self:updateResult(dt)
+	self:updateCelebrate(dt)
 	self:updateWipe(dt)
 
 	self.flash = math.max(0, self.flash - dt * 4)

@@ -333,6 +333,7 @@ void AnimatedModelComponent::updatePose(float elapsedSeconds)
 	m_StrideScale += (m_TargetStrideScale - m_StrideScale) * (1.0f - std::exp(-10.0f * elapsedSeconds));
 	applyOrientationWarp(elapsedSeconds);
 	applyProcedural(elapsedSeconds);
+	applyPose(getTransformComponent()->getAbsoluteTransform());
 	m_AnimatedModelResourceFile->copyPoseToDuplicates(m_ProceduralPose);
 	updateModels();
 
@@ -371,7 +372,8 @@ bool AnimatedModelComponent::isProcedural() const
 	const bool isReaching = m_ReachTime < m_ReachLead + m_ReachRelease;
 	const bool isLooking = m_HasLookTarget || std::abs(m_LookYaw) > 0.001f || std::abs(m_LookPitch) > 0.001f;
 	const bool isWarping = std::abs(m_Warp - m_TargetWarp) > 0.001f;
-	return isWarping || (IsIKEnabled() && (m_IsFootIK || isLooking || isReaching));
+	const bool isPosed = !m_PoseTurns.empty() || !m_PoseLimbs.empty() || m_PoseShift.LengthSquared() > 0.0f;
+	return isWarping || isPosed || (IsIKEnabled() && (m_IsFootIK || isLooking || isReaching));
 }
 
 void AnimatedModelComponent::updateModels(int from)
@@ -902,6 +904,160 @@ void AnimatedModelComponent::applyProcedural(float elapsedSeconds)
 		resetFeet();
 	}
 	applyReach(world);
+}
+
+void AnimatedModelComponent::setPoseLimb(const String& end, const Vector3& target, const Vector3& pole, const Vector3& along, const Vector3& thumb, float curl, float weight)
+{
+	m_PoseLimbs[end] = PoseLimb { target, pole, along, thumb, curl, weight };
+}
+
+void AnimatedModelComponent::clearPose()
+{
+	m_PoseShift = Vector3::Zero;
+	m_PoseTurns.clear();
+	m_PoseLimbs.clear();
+}
+
+void AnimatedModelComponent::orientHand(const String& hand, const Vector3& along, const Vector3& thumb, float curl, float weight)
+{
+	const int wrist = m_AnimatedModelResourceFile->getNodeIndex(hand);
+	const int middle = m_AnimatedModelResourceFile->getNodeIndex(hand + "Middle1");
+	const int index = m_AnimatedModelResourceFile->getNodeIndex(hand + "Index1");
+	const int ring = m_AnimatedModelResourceFile->getNodeIndex(hand + "Ring1");
+	if (wrist < 0 || middle < 0 || index < 0 || ring < 0)
+	{
+		return;
+	}
+
+	// An orthonormal frame of where the fingers and the thumb point
+	const auto frame = [](Vector3 forward, Vector3 side) {
+		forward.Normalize();
+		side -= forward * side.Dot(forward);
+		side.Normalize();
+		const Vector3 third = forward.Cross(side);
+		return Matrix(
+		    forward.x, forward.y, forward.z, 0.0f,
+		    side.x, side.y, side.z, 0.0f,
+		    third.x, third.y, third.z, 0.0f,
+		    0.0f, 0.0f, 0.0f, 1.0f);
+	};
+	if (along.LengthSquared() > 0.0f && thumb.LengthSquared() > 0.0f)
+	{
+		const Matrix from = frame(getJointPosition(middle) - getJointPosition(wrist), getJointPosition(index) - getJointPosition(ring));
+		const Matrix turn = from.Transpose() * frame(along, thumb);
+		rotateJoint(wrist, Matrix::CreateFromQuaternion(Quaternion::Slerp(Quaternion::Identity, Quaternion::CreateFromRotationMatrix(turn), weight)));
+	}
+	if (curl == 0.0f)
+	{
+		return;
+	}
+	// Across the knuckles, about which the fingers close
+	Vector3 axis = getJointPosition(index) - getJointPosition(ring);
+	axis.Normalize();
+	// The two hands mirror each other
+	const float way = hand == "LeftHand" ? -1.0f : 1.0f;
+	for (const char* finger : { "Index", "Middle", "Ring", "Pinky" })
+	{
+		for (int i = 1; i <= 3; i++)
+		{
+			const int joint = m_AnimatedModelResourceFile->getNodeIndex(hand + finger + std::to_string(i));
+			if (joint >= 0)
+			{
+				rotateJoint(joint, Matrix::CreateFromAxisAngle(axis, way * curl * weight));
+			}
+		}
+	}
+}
+
+void AnimatedModelComponent::applyPose(const Matrix& world)
+{
+	const int hips = m_AnimatedModelResourceFile->getNodeIndex("Hips");
+	if (hips < 0 || m_ProceduralPose.empty() || (m_PoseTurns.empty() && m_PoseLimbs.empty() && m_PoseShift.LengthSquared() == 0.0f))
+	{
+		return;
+	}
+	const Matrix toModel = world.Invert();
+	updateModels();
+
+	static const char* limbs[4][3] = { { "LeftUpLeg", "LeftLeg", "LeftFoot" }, { "RightUpLeg", "RightLeg", "RightFoot" }, { "LeftArm", "LeftForeArm", "LeftHand" }, { "RightArm", "RightForeArm", "RightHand" } };
+	int nodes[4][3];
+	for (int limb = 0; limb < 4; limb++)
+	{
+		for (int i = 0; i < 3; i++)
+		{
+			nodes[limb][i] = m_AnimatedModelResourceFile->getNodeIndex(limbs[limb][i]);
+			if (nodes[limb][i] < 0)
+			{
+				return;
+			}
+		}
+	}
+	// Where the clip has the ankles, which the hips' moving mustn't drag along
+	const Vector3 ankles[2] = { getJointPosition(nodes[0][2]), getJointPosition(nodes[1][2]) };
+
+	if (m_PoseShift.LengthSquared() > 0.0f)
+	{
+		Vector3 shift = Vector3::TransformNormal(m_PoseShift, toModel);
+		const int parent = m_AnimatedModelResourceFile->getParentIndex(hips);
+		if (parent >= 0)
+		{
+			shift = Vector3::TransformNormal(shift, ToMatrix(m_Models[parent]).Invert());
+		}
+		ozz::math::Transform transform = GetJoint(m_ProceduralPose, hips);
+		transform.translation = transform.translation + ozz::math::Float3(shift.x, shift.y, shift.z);
+		SetJoint(m_ProceduralPose, hips, transform);
+		updateModels(hips);
+	}
+	// Parents before children: the skeleton's order
+	Vector<Pair<int, Vector3>> turns;
+	for (auto& [name, radians] : m_PoseTurns)
+	{
+		const int node = m_AnimatedModelResourceFile->getNodeIndex(name);
+		if (node >= 0)
+		{
+			turns.push_back({ node, radians });
+		}
+	}
+	std::sort(turns.begin(), turns.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+	for (auto& [node, radians] : turns)
+	{
+		rotateJoint(node, Matrix::CreateFromYawPitchRoll(radians.y, radians.x, radians.z));
+	}
+
+	for (int limb = 0; limb < 4; limb++)
+	{
+		const auto found = m_PoseLimbs.find(limbs[limb][2]);
+		const bool isPlaced = found != m_PoseLimbs.end() && found->second.m_Weight > 0.0f;
+		if (limb < 2)
+		{
+			// Knees bend forwards, which is -Z for the characters
+			const Vector3 target = isPlaced ? Vector3::Lerp(ankles[limb], Vector3::Transform(found->second.m_Target, toModel), found->second.m_Weight) : ankles[limb];
+			const Vector3 pole = isPlaced ? Vector3::TransformNormal(found->second.m_Pole, toModel) : Vector3(0.0f, 0.0f, -1.0f);
+			solveTwoBone(nodes[limb][0], nodes[limb][1], nodes[limb][2], target, pole, 1.0f);
+		}
+		else if (isPlaced)
+		{
+			const PoseLimb& placed = found->second;
+			Vector3 pole = Vector3::TransformNormal(placed.m_Pole, toModel);
+			pole.Normalize();
+			// The elbow is turned to the pole and not only hinted at it: an arm hanging bent in the clip
+			// would otherwise stay on that side
+			const Vector3 target = Vector3::Transform(placed.m_Target, toModel);
+			solveTwoBone(nodes[limb][0], nodes[limb][1], nodes[limb][2], target, pole, placed.m_Weight);
+			const Vector3 shoulder = getJointPosition(nodes[limb][0]);
+			Vector3 axis = getJointPosition(nodes[limb][2]) - shoulder;
+			axis.Normalize();
+			Vector3 elbow = getJointPosition(nodes[limb][1]) - shoulder;
+			elbow -= axis * elbow.Dot(axis);
+			pole -= axis * pole.Dot(axis);
+			if (elbow.LengthSquared() > 0.0f && pole.LengthSquared() > 0.0f)
+			{
+				const float angle = std::atan2(elbow.Cross(pole).Dot(axis), elbow.Dot(pole));
+				rotateJoint(nodes[limb][0], Matrix::CreateFromAxisAngle(axis, angle * placed.m_Weight));
+			}
+			orientHand(limbs[limb][2], Vector3::TransformNormal(placed.m_Along, toModel), Vector3::TransformNormal(placed.m_Thumb, toModel), placed.m_Curl, placed.m_Weight);
+		}
+	}
 }
 
 bool AnimatedModelComponent::getBoneTransform(const String& name, Matrix& transform)
