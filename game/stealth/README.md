@@ -48,9 +48,13 @@ the enemy to sleep; losing restarts the level.
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
+Timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
+and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
+with you (debug panel "Combat camera breathing").
+
 ### Rhythm combat
 
-On by default; "Rhythm combat" in the debug panel (F1) switches back to the classic timing ring from
+On by default; "Rhythm combat" in the debug panel (F1) switches back to the classic single-press timing from
 the next fight (`RTX_RHYTHM=0` does it for a run). The fight runs on the music's time:
 
 - A chosen skill is a pattern of keys (W A S D, Space) which slide into the star at the end of the HP
