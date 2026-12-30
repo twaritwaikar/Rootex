@@ -3,6 +3,7 @@ local folder = "game/stealth/scripts/"
 local Config = dofile(folder .. "config.lua")
 local Hud = dofile(folder .. "hud.lua")
 local Anim = dofile(folder .. "anim.lua")
+local Locomotion = dofile(folder .. "locomotion.lua")
 local View = dofile("game/stealth/battle/view.lua")
 local Modules = dofile(folder .. "modules.lua")
 local Beats = dofile("game/stealth/battle/beats.lua")
@@ -67,7 +68,7 @@ function Raid:setup(entity)
 	-- Test scripts drive the game through this: director.injected[key] = true presses a key
 	RaidDirector = self
 	self.injected = {}
-	self:animatePlayer("breathe")
+	Locomotion.reset(actors.PlayerModel, "idle")
 	self.yaw, self.pitch = 0, Config.camera.startPitch
 	self.wardens = Wardens.create(actors)
 	self.hud = Hud.create(actors.HUD)
@@ -169,20 +170,6 @@ function Raid:restart()
 	end
 end
 
--- covered: metres per second the player really moves, which walls and starting make less than the top speed
-function Raid:animatePlayer(name, covered)
-	-- Play the steps at the pace the player actually covers ground
-	local ground = (name == "run" and Config.player.runSpeed) or ((name == "walk" or name == "sneak") and Config.player.walkSpeed)
-	if ground and covered then
-		ground = math.max(ground * 0.45, math.min(ground, covered))
-	end
-	local rate = ground and ground / Config.stride[name] or 1
-	if name == "walk" then
-		rate = rate * Config.player.walkClipRate
-	end
-	Anim.loop(self.actors.PlayerModel, name, 0.25, rate)
-end
-
 function Raid:placePlayer()
 	local player = self.player
 	self.actors.Player.transform:setPosition(World.vec(player.x, 0, player.z))
@@ -199,7 +186,7 @@ function Raid:movePlayer(dt)
 	local length = math.sqrt(dx * dx + dz * dz)
 
 	local run = length > 0 and (keys.RaidRun.down or keys.RaidRunRight.down)
-	local crouched = self.crouch:update(dt, run)
+	local crouched = self.crouch:update(run)
 	player.crouched = crouched
 	player.running, player.walking = false, false
 	local oldX, oldZ, oldYaw, oldPace = player.x, player.z, player.yaw, player.pace or 0
@@ -236,14 +223,14 @@ function Raid:movePlayer(dt)
 		-- Turns quickly at first and settles into the new heading
 		local turn = ik and math.min(settings.turnSpeed, off * 14 + 1) or settings.turnSpeed
 		player.yaw = World.turnToward(player.yaw, facing, turn * dt)
-		if crouched then
-			self.crouch:animate(self.actors.PlayerModel, ahead, side)
-		else
-			self:animatePlayer(run and "run" or "walk", covered)
-		end
-	else
-		self.crouch:animate(self.actors.PlayerModel, 0, 0)
 	end
+	-- the direction of travel as the body sees it
+	local bx, bz = World.forward(player.yaw)
+	Locomotion.update(self.actors.PlayerModel, dt, {
+		moving = length > 0, run = run, crouched = crouched, speed = covered, top = speed,
+		forward = dx * bx + dz * bz, right = dz * bx - dx * bz,
+		stride = not run and not crouched and settings.walkStride or 1,
+	})
 	-- Leans into turns and into speeding up or slowing down
 	local roll, pitch = 0, 0
 	if ik and dt > 0 and not crouched then
@@ -254,7 +241,7 @@ function Raid:movePlayer(dt)
 	local ease = 1 - math.exp(-8 * dt)
 	player.roll = (player.roll or 0) + (roll - (player.roll or 0)) * ease
 	player.pitch = (player.pitch or 0) + (pitch - (player.pitch or 0)) * ease
-	self.sfx:footsteps(dt, length > 0 and not crouched, player.running)
+	self.sfx:footsteps(self.actors.PlayerModel.animatedModel:getStepCount(), length > 0 and not crouched, player.running)
 	self:placePlayer()
 end
 
@@ -423,7 +410,7 @@ function Raid:updateBattle(dt)
 	end
 	self.yaw, self.pitch = self.player.yaw - 0.35, Config.camera.startPitch
 	self:placePlayer()
-	self:animatePlayer("breathe")
+	Locomotion.reset(self.actors.PlayerModel, "idle")
 
 	local warden = self.fighting
 	if warden then
@@ -465,7 +452,7 @@ function Raid:startCapture()
 	player.x, player.z = stage.player[1], stage.player[2]
 	player.yaw = World.yawTo(nx - player.x, nz - player.z)
 	self:placePlayer()
-	self:animatePlayer("breathe")
+	Locomotion.reset(self.actors.PlayerModel, "idle")
 	Wardens.hide(self.wardens)
 	self.actors.NpcModel.animatedModel:setVisible(true)
 	self.actors.KeyLight.pointLight:setDiffuseIntensity(8.0)

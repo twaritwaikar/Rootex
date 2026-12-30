@@ -2,23 +2,25 @@
 
 #include "common/common.h"
 
-struct TranslationKeyframe
+// Bullet and ozz both give __m128 operators. Bullet's stay and ozz's are switched off, with the two which
+// only ozz has put back. Include this header before any other ozz header.
+#include "LinearMath/btScalar.h"
+#define OZZ_DISABLE_SSE_NATIVE_OPERATORS
+inline __m128 operator-(const __m128 value)
 {
-	float m_Time;
-	Vector3 m_Translation;
-};
+	return _mm_sub_ps(_mm_setzero_ps(), value);
+}
+inline __m128 operator/(const __m128 a, const __m128 b)
+{
+	return _mm_div_ps(a, b);
+}
 
-struct RotationKeyframe
-{
-	float m_Time;
-	Quaternion m_Rotation;
-};
-
-struct ScalingKeyframe
-{
-	float m_Time;
-	Vector3 m_Scaling;
-};
+#include "ozz/animation/runtime/animation.h"
+#include "ozz/base/maths/simd_math.h"
+#include "ozz/base/maths/simd_quaternion.h"
+#include "ozz/base/maths/soa_transform.h"
+#include "ozz/base/maths/transform.h"
+#include "ozz/base/memory/unique_ptr.h"
 
 /// Local transform of a node, kept decomposed so that poses can be blended.
 struct BonePose
@@ -37,46 +39,31 @@ struct SkeletonNode
 	BonePose m_BindPose;
 };
 
-/// Stores the animation keyframes for a bone.
-class BoneAnimation
+/// A clip built for a model's skeleton
+struct AnimationClip
 {
-	Vector<TranslationKeyframe> m_Translation;
-	Vector<RotationKeyframe> m_Rotation;
-	Vector<ScalingKeyframe> m_Scaling;
+	ozz::unique_ptr<ozz::animation::Animation> m_Animation;
+	/// In seconds
+	float m_Duration = 0.0f;
+	/// Steady horizontal travel of the hips over the clip, in the space of the hips' parent
+	Vector3 m_Travel;
+	/// Share of the cycle at which the left foot is highest, to keep gaits in step with each other
+	float m_PhaseOffset = 0.0f;
+	/// Ground covered in one cycle, in model space: the way the body goes over a foot which is down
+	Vector3 m_Stride;
+	/// For the left and right foot, a bit for each 64th of the clip in which it is on the ground
+	uint64_t m_Contacts[2] = { 0, 0 };
 
-	float getEndTime() const;
-	float getStartTime() const;
+	bool isDown(int foot, float ratio) const { return (m_Contacts[foot] >> (std::clamp((int)(ratio * 64.0f), 0, 63))) & 1; }
 
-public:
-	BoneAnimation() = default;
-	BoneAnimation(const BoneAnimation&) = default;
-	~BoneAnimation() = default;
-
-	void addTranslationKeyframe(TranslationKeyframe& keyframe) { m_Translation.push_back(keyframe); }
-	void addRotationKeyframe(RotationKeyframe& keyframe) { m_Rotation.push_back(keyframe); }
-	void addScalingKeyframe(ScalingKeyframe& keyframe) { m_Scaling.push_back(keyframe); }
-
-	/// Lineary interpolates the two nearest keyframes to the current time.
-	BonePose sample(float time) const;
+	float getStartTime() const { return 0.0f; }
+	float getEndTime() const { return m_Duration; }
 };
 
-/// Represents a single animation of a model with its bone animation data.
-class SkeletalAnimation
-{
-	float m_Duration;
-	HashMap<String, BoneAnimation> m_BoneAnimations;
+/// One joint of a pose in ozz's structure of arrays form
+ozz::math::Transform GetJoint(const Vector<ozz::math::SoaTransform>& pose, int joint);
+void SetJoint(Vector<ozz::math::SoaTransform>& pose, int joint, const ozz::math::Transform& transform);
 
-public:
-	SkeletalAnimation() = default;
-	SkeletalAnimation(const SkeletalAnimation&) = default;
-	~SkeletalAnimation() = default;
-
-	/// Samples the node's BoneAnimation into `pose`. Leaves it untouched if the node is not animated.
-	void sample(const String& nodeName, float currentTime, BonePose& pose) const;
-
-	float getStartTime() const;
-	float getEndTime() const;
-
-	void setDuration(float time) { m_Duration = time; }
-	void addBoneAnimation(String boneName, BoneAnimation& boneAnimation) { m_BoneAnimations[boneName] = boneAnimation; }
-};
+/// ozz's matrices are column major with column vectors, which lays out in memory like Matrix
+Matrix ToMatrix(const ozz::math::Float4x4& matrix);
+ozz::math::SimdFloat4 ToSimd(const Vector3& vector);

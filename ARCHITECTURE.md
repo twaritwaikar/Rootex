@@ -102,10 +102,12 @@ Globals persist across scene loads.
 
 `AnimatedModelComponent` (`rootex/framework/components/visual/model/animated_model_component.*`) plays
 clips of a model (`core/resource_files/animated_model_resource_file.*`, loaded with Assimp) plus extra
-files, which are retargeted onto the rig. It cross-fades (`transition`, `transitionSynced` for gaits,
-`playOnce`) and exposes bone transforms. `BoneAttachmentComponent` hangs weapons on bones and
+files, which are retargeted onto the rig. Skeleton and clips are built into ozz-animation's at load
+(`core/animation/`), which measures each gait's stride and foot contacts. A pose is sampled, or blended from
+gaits kept in step, smoothed into by inertialization, then adjusted with ozz's IK jobs (orientation and
+stride warping, look-at, foot locking, reach). It exposes bone transforms. `BoneAttachmentComponent` hangs weapons on bones and
 `PhysicsChainComponent` hangs straps from Bullet bodies; both are updated by `AttachmentSystem`. The game picks clips in
-`game/stealth/scripts/anim.lua`; details and clip names are in `game/stealth/CHARACTERS.md`.
+`game/stealth/scripts/locomotion.lua` (moving) and `anim.lua` (one-off clips); details and clip names are in `game/stealth/CHARACTERS.md`.
 
 ## Audio
 

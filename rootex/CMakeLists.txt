@@ -86,6 +86,7 @@ target_link_libraries(Rootex PUBLIC
     ASSAO
     LPeg
     Meshoptimizer
+    Ozz
     Effekseer
     
     Shell32.lib

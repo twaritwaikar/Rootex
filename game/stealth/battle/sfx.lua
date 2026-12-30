@@ -5,7 +5,7 @@
 --   sfx:play(name, { volume = 0..2 })       -- overlaps with itself and with other sounds
 --   sfx:music("explore"|"battle"|"boss"|"victory"|"none")   -- cross-fades
 --   sfx:update(dt)                          -- every frame, real (unscaled) seconds
---   sfx:footsteps(dt, moving, running)      -- optional: paces "footstep" while exploring
+--   sfx:footsteps(steps, moving, running)   -- optional: "footstep" as the feet of the player's walk come down
 local Sfx = {}
 Sfx.__index = Sfx
 
@@ -31,7 +31,6 @@ local TRACKS = {
 	victory = { 0.45, 0.3 },
 }
 local FADE_OUT = 0.6
-local STEP_SECONDS = { walk = 0.5, run = 0.31 }
 
 function Sfx.create(rootEntity)
 	local self = setmetatable({ voices = {}, tracks = {}, current = "none", duck = 0, level = 1, step = 0 }, Sfx)
@@ -111,17 +110,12 @@ function Sfx:update(dt)
 	end
 end
 
-function Sfx:footsteps(dt, moving, running)
-	if not moving then
-		-- The first step comes shortly after setting off
-		self.step = 0.12
-		return
-	end
-	self.step = self.step - dt
-	if self.step <= 0 then
-		self.step = STEP_SECONDS[running and "run" or "walk"]
+-- steps: the model's getStepCount()
+function Sfx:footsteps(steps, moving, running)
+	if moving and self.steps and steps > self.steps then
 		self:play("footstep", { volume = running and 1.3 or 0.8 })
 	end
+	self.steps = steps
 end
 
 return Sfx

@@ -11,7 +11,15 @@
 #include "assimp/config.h"
 #include "assimp/postprocess.h"
 
+#include "ozz/animation/runtime/skeleton_utils.h"
+
 #include "meshoptimizer.h"
+
+#include "ozz/animation/offline/animation_builder.h"
+#include "ozz/animation/offline/raw_skeleton.h"
+#include "ozz/animation/offline/skeleton_builder.h"
+#include "ozz/animation/runtime/local_to_model_job.h"
+#include "ozz/animation/runtime/sampling_job.h"
 
 #include "Tracy/Tracy.hpp"
 
@@ -99,16 +107,6 @@ Vector<String> AnimatedModelResourceFile::getAnimationNames()
 	return animationNames;
 }
 
-float AnimatedModelResourceFile::getAnimationStartTime(const String& animationName) const
-{
-	return m_Animations.at(animationName).getStartTime();
-}
-
-float AnimatedModelResourceFile::getAnimationEndTime(const String& animationName) const
-{
-	return m_Animations.at(animationName).getEndTime();
-}
-
 void AnimatedModelResourceFile::setNodeHierarchy(aiNode* currentAiNode, Ptr<SkeletonNode>& currentNode)
 {
 	currentNode->m_Name = StripRigPrefix(currentAiNode->mName.C_Str());
@@ -124,32 +122,9 @@ void AnimatedModelResourceFile::setNodeHierarchy(aiNode* currentAiNode, Ptr<Skel
 	}
 }
 
-void AnimatedModelResourceFile::getPose(Vector<BonePose>& pose, const SkeletalAnimation& clip, float time) const
-{
-	ZoneScoped;
-
-	pose.clear();
-	if (m_RootNode)
-	{
-		appendPose(pose, *m_RootNode, clip, time);
-	}
-}
-
-void AnimatedModelResourceFile::appendPose(Vector<BonePose>& pose, const SkeletonNode& node, const SkeletalAnimation& clip, float time) const
-{
-	BonePose bonePose = node.m_BindPose;
-	clip.sample(node.m_Name, time, bonePose);
-	pose.push_back(bonePose);
-
-	for (auto& child : node.m_Children)
-	{
-		appendPose(pose, *child, clip, time);
-	}
-}
-
 void AnimatedModelResourceFile::indexNodes(const SkeletonNode& node, int parent)
 {
-	// Same order as appendPose()
+	// Depth first, as the joints of the ozz skeleton
 	const int index = (int)m_NodeCount++;
 	auto [first, isNew] = m_NodeIndices.emplace(node.m_Name, index);
 	if (!isNew)
@@ -163,14 +138,11 @@ void AnimatedModelResourceFile::indexNodes(const SkeletonNode& node, int parent)
 	}
 }
 
-void AnimatedModelResourceFile::copyPoseToDuplicates(Vector<BonePose>& pose) const
+void AnimatedModelResourceFile::copyPoseToDuplicates(Vector<ozz::math::SoaTransform>& pose) const
 {
 	for (auto& [duplicate, first] : m_DuplicateNodes)
 	{
-		if (duplicate < (int)pose.size())
-		{
-			pose[duplicate] = pose[first];
-		}
+		SetJoint(pose, duplicate, GetJoint(pose, first));
 	}
 }
 
@@ -191,26 +163,264 @@ int AnimatedModelResourceFile::getNodeIndex(const String& name) const
 	return node != m_NodeIndices.end() ? (int)node->second : -1;
 }
 
-void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, const Vector<BonePose>& pose, RootExclusion rootExclusion, Vector<Matrix>* nodeTransforms) const
+static void AppendJoint(const SkeletonNode& node, ozz::animation::offline::RawSkeleton::Joint& joint)
+{
+	const BonePose& pose = node.m_BindPose;
+	joint.name = node.m_Name.c_str();
+	joint.transform.translation = ozz::math::Float3(pose.m_Translation.x, pose.m_Translation.y, pose.m_Translation.z);
+	joint.transform.rotation = ozz::math::Quaternion(pose.m_Rotation.x, pose.m_Rotation.y, pose.m_Rotation.z, pose.m_Rotation.w);
+	joint.transform.scale = ozz::math::Float3(pose.m_Scaling.x, pose.m_Scaling.y, pose.m_Scaling.z);
+
+	joint.children.resize(node.m_Children.size());
+	for (size_t i = 0; i < node.m_Children.size(); i++)
+	{
+		AppendJoint(*node.m_Children[i], joint.children[i]);
+	}
+}
+
+void AnimatedModelResourceFile::buildSkeleton()
+{
+	ozz::animation::offline::RawSkeleton raw;
+	raw.roots.resize(1);
+	AppendJoint(*m_RootNode, raw.roots[0]);
+	m_Skeleton = ozz::animation::offline::SkeletonBuilder()(raw);
+	if (!m_Skeleton)
+	{
+		ERR("Skeleton could not be built: " + getPath().generic_string());
+		return;
+	}
+
+	Vector<ozz::math::Float4x4> models(m_Skeleton->num_joints());
+	ozz::animation::LocalToModelJob job;
+	job.skeleton = m_Skeleton.get();
+	job.input = m_Skeleton->joint_rest_poses();
+	job.output = ozz::make_span(models);
+	job.Run();
+	m_RestPositions.clear();
+	for (const ozz::math::Float4x4& model : models)
+	{
+		m_RestPositions.push_back(ToMatrix(model).Translation());
+	}
+
+	m_NodeBones.assign(m_Skeleton->num_joints(), -1);
+	for (int i = 0; i < m_Skeleton->num_joints(); i++)
+	{
+		auto bone = m_BoneMapping.find(m_Skeleton->joint_names()[i]);
+		if (bone != m_BoneMapping.end())
+		{
+			m_NodeBones[i] = bone->second;
+		}
+	}
+}
+
+/// ozz wants the keys of a track in order, one per time, within the clip
+template <class Keys>
+static void AddKey(Keys& keys, float time, float duration, const typename Keys::value_type::Value& value)
+{
+	time = std::clamp(time, 0.0f, duration);
+	if (keys.empty() || time > keys.back().time)
+	{
+		keys.push_back({ time, value });
+	}
+}
+
+Ref<AnimationClip> AnimatedModelResourceFile::buildClip(float duration, const ClipKeys& keys) const
+{
+	if (!m_Skeleton)
+	{
+		return nullptr;
+	}
+	duration = duration > 0.0f ? duration : 1.0f / 30.0f;
+
+	const int joints = m_Skeleton->num_joints();
+	ozz::animation::offline::RawAnimation raw;
+	raw.duration = duration;
+	raw.tracks.resize(joints);
+	for (int i = 0; i < joints; i++)
+	{
+		auto found = keys.find(m_Skeleton->joint_names()[i]);
+		ozz::animation::offline::RawAnimation::JointTrack& track = raw.tracks[i];
+		if (found != keys.end())
+		{
+			for (auto& key : found->second.translations)
+			{
+				AddKey(track.translations, key.time, duration, key.value);
+			}
+			for (auto& key : found->second.rotations)
+			{
+				AddKey(track.rotations, key.time, duration, key.value);
+			}
+			for (auto& key : found->second.scales)
+			{
+				AddKey(track.scales, key.time, duration, key.value);
+			}
+		}
+		else
+		{
+			const ozz::math::Transform rest = ozz::animation::GetJointLocalRestPose(*m_Skeleton, i);
+			track.translations.push_back({ 0.0f, rest.translation });
+			track.rotations.push_back({ 0.0f, rest.rotation });
+			track.scales.push_back({ 0.0f, rest.scale });
+		}
+	}
+
+	Ref<AnimationClip> clip = std::make_shared<AnimationClip>();
+	clip->m_Animation = ozz::animation::offline::AnimationBuilder()(raw);
+	if (!clip->m_Animation)
+	{
+		WARN("Animation could not be built for: " + getPath().generic_string());
+		return nullptr;
+	}
+	clip->m_Duration = duration;
+
+	// Sample the clip for how far it travels and where in it the left foot is highest
+	const int hips = getNodeIndex("Hips");
+	const int leftToe = getNodeIndex("LeftToeBase");
+	const int rightToe = getNodeIndex("RightToeBase");
+	ozz::animation::SamplingJob::Context context(joints);
+	Vector<ozz::math::SoaTransform> locals(m_Skeleton->num_soa_joints());
+	Vector<ozz::math::Float4x4> models(joints);
+	const auto sample = [&](float ratio) {
+		ozz::animation::SamplingJob sampling;
+		sampling.animation = clip->m_Animation.get();
+		sampling.context = &context;
+		sampling.ratio = ratio;
+		sampling.output = ozz::make_span(locals);
+		sampling.Run();
+		ozz::animation::LocalToModelJob job;
+		job.skeleton = m_Skeleton.get();
+		job.input = ozz::make_span(locals);
+		job.output = ozz::make_span(models);
+		job.Run();
+	};
+
+	if (hips >= 0)
+	{
+		sample(0.0f);
+		const ozz::math::Float3 first = GetJoint(locals, hips).translation;
+		const int parent = getParentIndex(hips);
+		const Matrix parentModel = parent >= 0 ? ToMatrix(models[parent]) : Matrix::Identity;
+		sample(1.0f);
+		const ozz::math::Float3 last = GetJoint(locals, hips).translation;
+		Vector3 travel = Vector3::TransformNormal(Vector3(last.x - first.x, last.y - first.y, last.z - first.z), parentModel);
+		travel.y = 0.0f;
+		clip->m_Travel = Vector3::TransformNormal(travel, parentModel.Invert());
+	}
+	const int leftKnee = getNodeIndex("LeftLeg");
+	const int leftHip = getNodeIndex("LeftUpLeg");
+	const int leftFoot = getNodeIndex("LeftFoot");
+	if (leftToe < 0 || rightToe < 0 || leftKnee < 0 || leftHip < 0 || leftFoot < 0)
+	{
+		return clip;
+	}
+
+	const int samples = 64;
+	const Vector3 travel = hips >= 0 ? Vector3::TransformNormal(clip->m_Travel, getParentIndex(hips) >= 0 ? ToMatrix(models[getParentIndex(hips)]) : Matrix::Identity) : Vector3::Zero;
+	Vector3 toes[2][samples];
+	for (int i = 0; i < samples; i++)
+	{
+		const float ratio = (float)i / samples;
+		sample(ratio);
+		toes[0][i] = ToMatrix(models[leftToe]).Translation() - travel * ratio;
+		toes[1][i] = ToMatrix(models[rightToe]).Translation() - travel * ratio;
+	}
+
+	// Gait clips are kept in step by the phase of the first harmonic of the left foot's height over the right's
+	float cosine = 0.0f;
+	float sine = 0.0f;
+	float floor = FLT_MAX;
+	for (int i = 0; i < samples; i++)
+	{
+		const float angle = DirectX::XM_2PI * i / samples;
+		cosine += (toes[0][i].y - toes[1][i].y) * std::cos(angle);
+		sine += (toes[0][i].y - toes[1][i].y) * std::sin(angle);
+		floor = std::min({ floor, toes[0][i].y, toes[1][i].y });
+	}
+	clip->m_PhaseOffset = std::atan2(sine, cosine) / DirectX::XM_2PI;
+
+	// A foot which is down is carried back under the body at the speed the clip walks at
+	const float legLength = Vector3::Distance(m_RestPositions[leftHip], m_RestPositions[leftKnee]) + Vector3::Distance(m_RestPositions[leftKnee], m_RestPositions[leftFoot]);
+	const float low = floor + 0.05f * legLength;
+	const auto groundMotion = [&](int foot, int i) {
+		Vector3 motion = (toes[foot][(i + samples - 1) % samples] - toes[foot][(i + 1) % samples]) * (samples / 2.0f);
+		motion.y = 0.0f;
+		return motion;
+	};
+	Vector3 stride;
+	int count = 0;
+	for (int i = 0; i < samples; i++)
+	{
+		const int foot = toes[0][i].y < toes[1][i].y ? 0 : 1;
+		if (toes[foot][i].y < low)
+		{
+			stride += groundMotion(foot, i);
+			count++;
+		}
+	}
+	clip->m_Stride = count ? stride / (float)count : Vector3::Zero;
+
+	const float tolerance = std::max(0.7f * clip->m_Stride.Length(), 0.2f * legLength);
+	for (int foot = 0; foot < 2; foot++)
+	{
+		uint64_t down = 0;
+		for (int i = 0; i < samples; i++)
+		{
+			if (toes[foot][i].y < low && (groundMotion(foot, i) - clip->m_Stride).Length() < tolerance)
+			{
+				down |= 1ull << i;
+			}
+		}
+		// Gaps of a sample or two are noise
+		const uint64_t before = (down << 1) | (down >> 63);
+		const uint64_t after = (down >> 1) | (down << 63);
+		const uint64_t twoAfter = (down >> 2) | (down << 62);
+		clip->m_Contacts[foot] = down | (before & after) | (before & twoAfter);
+	}
+	return clip;
+}
+
+void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, const Vector<ozz::math::Float4x4>& models, RootExclusion rootExclusion, Vector<Matrix>* nodeTransforms) const
 {
 	ZoneScoped;
 
 	transforms.assign(getBoneCount(), Matrix::Identity);
 	Matrix rootInverseTransform = Matrix::Identity;
-	if (m_RootNode && !pose.empty())
+	bool isRootFound = false;
+	for (size_t i = 0; i < models.size(); i++)
 	{
-		size_t nodeIndex = 0;
-		if (nodeTransforms)
+		if (m_NodeBones[i] < 0)
 		{
-			nodeTransforms->resize(pose.size());
+			continue;
 		}
-		computeModelTransforms(transforms, *m_RootNode, pose, nodeIndex, Matrix::Identity, rootExclusion, false, rootInverseTransform, nodeTransforms);
-		if (nodeTransforms)
+		const Matrix model = ToMatrix(models[i]);
+		if (!isRootFound)
 		{
-			for (Matrix& nodeTransform : *nodeTransforms)
+			switch (rootExclusion)
 			{
-				nodeTransform = nodeTransform * rootInverseTransform;
+			case RootExclusion::None:
+				rootInverseTransform = Matrix::Identity;
+				break;
+			case RootExclusion::Translation:
+				rootInverseTransform = Matrix::CreateTranslation(-model.Translation());
+				break;
+			case RootExclusion::All:
+				rootInverseTransform = model.Invert();
+				break;
+			default:
+				WARN("Unknown root exclusion setting found");
+				break;
 			}
+			isRootFound = true;
+		}
+		transforms[m_NodeBones[i]] = model;
+	}
+
+	if (nodeTransforms)
+	{
+		nodeTransforms->resize(models.size());
+		for (size_t i = 0; i < models.size(); i++)
+		{
+			(*nodeTransforms)[i] = ToMatrix(models[i]) * rootInverseTransform;
 		}
 	}
 
@@ -221,52 +431,7 @@ void AnimatedModelResourceFile::getFinalTransforms(Vector<Matrix>& transforms, c
 	}
 }
 
-void AnimatedModelResourceFile::computeModelTransforms(Vector<Matrix>& transforms, const SkeletonNode& node, const Vector<BonePose>& pose, size_t& nodeIndex, const Matrix& parentModelTransform, RootExclusion rootExclusion, bool isRootFound, Matrix& rootInverseTransform, Vector<Matrix>* nodeTransforms) const
-{
-	const size_t index = nodeIndex++;
-	const BonePose& bonePose = pose[index];
-	Matrix boneSpaceTransform = DirectX::XMMatrixAffineTransformation(bonePose.m_Scaling, Vector4::Zero, bonePose.m_Rotation, bonePose.m_Translation);
-	Matrix currentModelTransform = boneSpaceTransform * parentModelTransform;
-
-	if (nodeTransforms)
-	{
-		(*nodeTransforms)[index] = currentModelTransform;
-	}
-
-	auto bone = m_BoneMapping.find(node.m_Name);
-	if (bone != m_BoneMapping.end())
-	{
-		if (!isRootFound)
-		{
-			switch (rootExclusion)
-			{
-			case RootExclusion::None:
-				rootInverseTransform = Matrix::Identity;
-				break;
-			case RootExclusion::Translation:
-				rootInverseTransform = Matrix::CreateTranslation(-currentModelTransform.Translation());
-				break;
-			case RootExclusion::All:
-				rootInverseTransform = currentModelTransform.Invert();
-				break;
-			default:
-				WARN("Unknown root exclusion setting found");
-				break;
-			}
-
-			isRootFound = true;
-		}
-
-		transforms[bone->second] = currentModelTransform;
-	}
-
-	for (auto& child : node.m_Children)
-	{
-		computeModelTransforms(transforms, *child, pose, nodeIndex, currentModelTransform, rootExclusion, isRootFound, rootInverseTransform, nodeTransforms);
-	}
-}
-
-const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
+const AnimationClip* AnimatedModelResourceFile::getClip(const String& path)
 {
 	if (!m_RootNode)
 	{
@@ -278,7 +443,7 @@ const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
 	{
 		return cached->second.get();
 	}
-	Ref<SkeletalAnimation>& clip = m_ExternalClips[path];
+	Ref<AnimationClip>& clip = m_ExternalClips[path];
 
 	if (!OS::IsExists(path))
 	{
@@ -331,8 +496,7 @@ const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
 	bool hasHips = modelNodes.find("Hips") != modelNodes.end();
 	float ticksPerSecond = anim->mTicksPerSecond ? anim->mTicksPerSecond : 25.0f;
 
-	SkeletalAnimation animation;
-	animation.setDuration(anim->mDuration / ticksPerSecond);
+	ClipKeys keys;
 
 	Vector<SkeletonNode*> pending = { m_RootNode.get() };
 	HashMap<String, BonePose> bindPoses;
@@ -372,7 +536,7 @@ const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
 
 		bool isHips = name == "Hips";
 		const BonePose& bindPose = bindPoses[name];
-		BoneAnimation boneAnims;
+		ozz::animation::offline::RawAnimation::JointTrack& track = keys[name];
 
 		Matrix clipParent = clipNode->second.m_ParentGlobal;
 		Matrix modelParentInverse = modelNode->second.m_ParentGlobal.Invert();
@@ -387,11 +551,9 @@ const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
 		for (unsigned int k = 0; k < nodeAnim->mNumRotationKeys; k++)
 		{
 			const aiQuaternion& value = nodeAnim->mRotationKeys[k].mValue;
-			RotationKeyframe keyframe;
-			keyframe.m_Time = nodeAnim->mRotationKeys[k].mTime / ticksPerSecond;
-			keyframe.m_Rotation = Quaternion::CreateFromRotationMatrix(
+			const Quaternion rotation = Quaternion::CreateFromRotationMatrix(
 			    pre * Matrix::CreateFromQuaternion(Quaternion(value.x, value.y, value.z, value.w)) * post);
-			boneAnims.addRotationKeyframe(keyframe);
+			track.rotations.push_back({ (float)(nodeAnim->mRotationKeys[k].mTime / ticksPerSecond), ozz::math::Quaternion(rotation.x, rotation.y, rotation.z, rotation.w) });
 		}
 
 		// Only the hips move; other bones keep the model's own proportions
@@ -400,23 +562,17 @@ const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
 			for (unsigned int k = 0; k < nodeAnim->mNumPositionKeys; k++)
 			{
 				const aiVector3D& value = nodeAnim->mPositionKeys[k].mValue;
-				TranslationKeyframe keyframe;
-				keyframe.m_Time = nodeAnim->mPositionKeys[k].mTime / ticksPerSecond;
 				Vector3 world = Vector3::Transform(Vector3(value.x, value.y, value.z), clipParent) * unitRatio;
-				keyframe.m_Translation = Vector3::Transform(world, modelParentInverse);
-				boneAnims.addTranslationKeyframe(keyframe);
+				const Vector3 translation = Vector3::Transform(world, modelParentInverse);
+				track.translations.push_back({ (float)(nodeAnim->mPositionKeys[k].mTime / ticksPerSecond), ozz::math::Float3(translation.x, translation.y, translation.z) });
 			}
 		}
 		else
 		{
-			TranslationKeyframe keyframe { 0.0f, bindPose.m_Translation };
-			boneAnims.addTranslationKeyframe(keyframe);
+			track.translations.push_back({ 0.0f, ozz::math::Float3(bindPose.m_Translation.x, bindPose.m_Translation.y, bindPose.m_Translation.z) });
 		}
 
-		ScalingKeyframe scalingKeyframe { 0.0f, bindPose.m_Scaling };
-		boneAnims.addScalingKeyframe(scalingKeyframe);
-
-		animation.addBoneAnimation(name, boneAnims);
+		track.scales.push_back({ 0.0f, ozz::math::Float3(bindPose.m_Scaling.x, bindPose.m_Scaling.y, bindPose.m_Scaling.z) });
 	}
 
 	if (matchedChannels == 0)
@@ -425,7 +581,7 @@ const SkeletalAnimation* AnimatedModelResourceFile::getClip(const String& path)
 		return nullptr;
 	}
 
-	clip = std::make_shared<SkeletalAnimation>(animation);
+	clip = buildClip(anim->mDuration / ticksPerSecond, keys);
 	return clip.get();
 }
 
@@ -754,6 +910,7 @@ void AnimatedModelResourceFile::reimport()
 	m_DuplicateNodes.clear();
 	m_NodeCount = 0;
 	indexNodes(*m_RootNode, -1);
+	buildSkeleton();
 
 	// Whatever sits above the hips converts mesh space into model space
 	HashMap<String, RestNode> restNodes;
@@ -773,60 +930,33 @@ void AnimatedModelResourceFile::reimport()
 	{
 		const aiAnimation* anim = scene->mAnimations[i];
 
-		SkeletalAnimation animation;
+		const float ticksPerSecond = anim->mTicksPerSecond ? anim->mTicksPerSecond : 25.0f;
 
-		float durationInTicks = anim->mDuration;
-		float ticksPerSecond = anim->mTicksPerSecond ? anim->mTicksPerSecond : 25.0f;
-		float durationInSeconds = durationInTicks / ticksPerSecond;
-
-		animation.setDuration(durationInSeconds);
-
+		ClipKeys keys;
 		for (int j = 0; j < anim->mNumChannels; j++)
 		{
 			const aiNodeAnim* nodeAnim = anim->mChannels[j];
+			ozz::animation::offline::RawAnimation::JointTrack& track = keys[StripRigPrefix(nodeAnim->mNodeName.C_Str())];
 
-			BoneAnimation boneAnims;
 			for (int k = 0; k < nodeAnim->mNumPositionKeys; k++)
 			{
-				TranslationKeyframe keyframe;
-
-				keyframe.m_Time = nodeAnim->mPositionKeys[k].mTime / ticksPerSecond;
-
-				keyframe.m_Translation.x = nodeAnim->mPositionKeys[k].mValue.x;
-				keyframe.m_Translation.y = nodeAnim->mPositionKeys[k].mValue.y;
-				keyframe.m_Translation.z = nodeAnim->mPositionKeys[k].mValue.z;
-
-				boneAnims.addTranslationKeyframe(keyframe);
+				const aiVector3D& value = nodeAnim->mPositionKeys[k].mValue;
+				track.translations.push_back({ (float)(nodeAnim->mPositionKeys[k].mTime / ticksPerSecond), ozz::math::Float3(value.x, value.y, value.z) });
 			}
-
 			for (int k = 0; k < nodeAnim->mNumRotationKeys; k++)
 			{
-				RotationKeyframe keyframe;
-
-				keyframe.m_Time = nodeAnim->mRotationKeys[k].mTime / ticksPerSecond;
-
-				keyframe.m_Rotation.x = nodeAnim->mRotationKeys[k].mValue.x;
-				keyframe.m_Rotation.y = nodeAnim->mRotationKeys[k].mValue.y;
-				keyframe.m_Rotation.z = nodeAnim->mRotationKeys[k].mValue.z;
-				keyframe.m_Rotation.w = nodeAnim->mRotationKeys[k].mValue.w;
-
-				boneAnims.addRotationKeyframe(keyframe);
+				const aiQuaternion& value = nodeAnim->mRotationKeys[k].mValue;
+				track.rotations.push_back({ (float)(nodeAnim->mRotationKeys[k].mTime / ticksPerSecond), ozz::math::Quaternion(value.x, value.y, value.z, value.w) });
 			}
-
 			for (int k = 0; k < nodeAnim->mNumScalingKeys; k++)
 			{
-				ScalingKeyframe keyframe;
-
-				keyframe.m_Time = nodeAnim->mScalingKeys[k].mTime / ticksPerSecond;
-
-				keyframe.m_Scaling.x = nodeAnim->mScalingKeys[k].mValue.x;
-				keyframe.m_Scaling.y = nodeAnim->mScalingKeys[k].mValue.y;
-				keyframe.m_Scaling.z = nodeAnim->mScalingKeys[k].mValue.z;
-
-				boneAnims.addScalingKeyframe(keyframe);
+				const aiVector3D& value = nodeAnim->mScalingKeys[k].mValue;
+				track.scales.push_back({ (float)(nodeAnim->mScalingKeys[k].mTime / ticksPerSecond), ozz::math::Float3(value.x, value.y, value.z) });
 			}
-			animation.addBoneAnimation(StripRigPrefix(nodeAnim->mNodeName.C_Str()), boneAnims);
 		}
-		m_Animations[anim->mName.C_Str()] = animation;
+		if (Ref<AnimationClip> clip = buildClip(anim->mDuration / ticksPerSecond, keys))
+		{
+			m_Animations[anim->mName.C_Str()] = clip;
+		}
 	}
 }

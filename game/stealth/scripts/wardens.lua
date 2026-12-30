@@ -1,20 +1,22 @@
 -- Patrols, sight, hearing, suspicion and the shadow strike
 local Config, Level, World = ...
 local Anim = dofile("game/stealth/scripts/anim.lua")
+local Locomotion = dofile("game/stealth/scripts/locomotion.lua")
 local Settings = Config.warden
 
 local Wardens = {}
 
-local function animate(warden, name)
-	local speed = 1
-	if name == "walk" then
-		speed = math.max(0.5 * Settings.walkSpeed, warden.pace or Settings.walkSpeed) / Config.stride.walk
-	elseif name == "run" then
-		speed = math.max(0.5 * Settings.chaseSpeed, warden.pace or Settings.chaseSpeed) / Config.stride.run
-	else
+-- name: "walk", "run", or what to do standing ("breathe", "look"). turning: radians per second
+local function animate(warden, name, dt, turning)
+	local moving = name == "walk" or name == "run"
+	local top = name == "run" and Settings.chaseSpeed or Settings.walkSpeed
+	if not moving then
 		warden.pace = 0
 	end
-	Anim.loop(warden.model, name, 0.3, speed)
+	Locomotion.update(warden.model, dt, {
+		moving = moving, run = name == "run", speed = warden.pace or top, top = top,
+		idle = not moving and name or nil, turning = turning, stride = name == "run" and Settings.runStride or 1,
+	})
 end
 
 local function place(warden)
@@ -59,7 +61,7 @@ function Wardens.create(actors)
 			sleepFor = 0,
 		}
 		warden.model.transform:setRotation(Config.modelYawOffset, 0, 0)
-		animate(warden, "breathe")
+		Locomotion.reset(warden.model, "idle")
 		place(warden)
 		list[i] = warden
 	end
@@ -88,7 +90,7 @@ end
 local function patrol(warden, dt)
 	if warden.wait > 0 then
 		warden.wait = warden.wait - dt
-		animate(warden, warden.wait > 0.25 and "look" or "breathe")
+		animate(warden, warden.wait > 0.25 and "look" or "breathe", dt)
 		return
 	end
 	local target = warden.path[warden.goal]
@@ -102,7 +104,7 @@ local function patrol(warden, dt)
 	local off
 	warden.yaw, off = World.turnToward(warden.yaw, World.yawTo(dx, dz), Settings.turnSpeed * dt)
 	if off > 0.5 then
-		animate(warden, "breathe")
+		animate(warden, "breathe", dt, Settings.turnSpeed)
 		return
 	end
 	-- eases off before the waypoint
@@ -110,7 +112,7 @@ local function patrol(warden, dt)
 	local step = math.min(stride(warden, top, dt), distance)
 	warden.x = warden.x + dx / distance * step
 	warden.z = warden.z + dz / distance * step
-	animate(warden, "walk")
+	animate(warden, "walk", dt)
 end
 
 -- Runs after the player. Returns the warden once close enough to start the fight.
@@ -137,9 +139,9 @@ local function chase(warden, player, seen, dt)
 	if left > 0.3 then
 		local step = math.min(stride(warden, Settings.chaseSpeed, dt), left)
 		warden.x, warden.z = World.collide(warden.x + gx / left * step, warden.z + gz / left * step, Settings.radius)
-		animate(warden, "run")
+		animate(warden, "run", dt)
 	else
-		animate(warden, "look")
+		animate(warden, "look", dt)
 	end
 	return nil
 end
@@ -195,7 +197,9 @@ function Wardens.update(list, player, dt)
 				elseif warden.suspicion >= Settings.alertAt and warden.lastX then
 					warden.yaw = World.turnToward(warden.yaw,
 						World.yawTo(warden.lastX - warden.x, warden.lastZ - warden.z), Settings.turnSpeed * dt)
-					animate(warden, "breathe")
+					animate(warden, "breathe", dt,
+						World.angleFrom(warden.yaw, warden.lastX - warden.x, warden.lastZ - warden.z) > 0.2
+							and Settings.turnSpeed or 0)
 				else
 					patrol(warden, dt)
 				end

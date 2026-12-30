@@ -4,6 +4,7 @@ local folder = "game/stealth/battle/"
 local Rules = dofile(folder .. "rules.lua")
 local Data = dofile(folder .. "data.lua")
 local Anim = dofile("game/stealth/scripts/anim.lua")
+local Locomotion = dofile("game/stealth/scripts/locomotion.lua")
 local Beats = dofile(folder .. "beats.lua")
 local Arenas = dofile(folder .. "arenas.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
@@ -96,7 +97,7 @@ end
 
 local function stance(f, fade)
 	f.down = false
-	Anim.loop(f.model, f.isPlayer and "crouch" or "stance", fade or 0.3)
+	Locomotion.stance(f.model, f.isPlayer, fade)
 end
 
 -- Scheduling: tweens and timers run on stage time, which hit-stop and slow motion bend
@@ -465,7 +466,7 @@ function View:reachOffset(f)
 end
 
 function View:goHome(f, seconds)
-	Anim.loop(f.model, "walk", 0.15, -1.3)
+	Locomotion.advance(f.model, "walk", -1.3, 0.15)
 	self:slide(f, 0, 0, seconds or 0.45, "smooth")
 	self:hop(f, 0.25, seconds or 0.45)
 	self:after(seconds or 0.45, function()
@@ -480,7 +481,7 @@ function View:lunge(f, lead, windup)
 	local ox, oz = self:reachOffset(f)
 	local travel = math.min(0.32, lead)
 	self:after(lead - travel, function()
-		Anim.loop(f.model, "run", 0.08, 1.4)
+		Locomotion.advance(f.model, "run", 1.4, 0.08)
 		self:slide(f, ox, oz, travel, "into")
 	end)
 	-- the strike itself, timed so its middle is the impact
@@ -621,7 +622,7 @@ function Handlers.attack(self, e)
 	local foe = self.foe
 	local ox, oz = self:reachOffset(foe)
 	-- closes in during the first wind-up
-	Anim.loop(foe.model, "walk", 0.2, 1.6)
+	Locomotion.advance(foe.model, "walk", 1.6, 0.2)
 	self:slide(foe, ox * 0.75, oz * 0.75, 0.55, "smooth")
 	self:after(0.55, function()
 		stance(foe, 0.2)
