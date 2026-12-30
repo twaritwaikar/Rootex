@@ -619,6 +619,9 @@ function Raid:update(entity, delta)
 end
 
 function Raid:destroy(entity)
+	if RaidDirector == self then
+		RaidDirector = nil
+	end
 	if self.fx then
 		self.fx:clear()
 	end

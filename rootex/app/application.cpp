@@ -165,20 +165,31 @@ void Application::run()
 	{
 		m_FrameTimer.reset();
 
-		for (auto& systems : System::GetSystems())
+		const bool suspended = isSuspended();
+		if (suspended)
 		{
-			for (auto& system : systems)
+			m_SuspendedMs += m_FrameTimer.getLastFrameTime();
+		}
+		else
+		{
+			for (auto& systems : System::GetSystems())
 			{
-				if (system->isActive())
+				for (auto& system : systems)
 				{
-					system->update(m_DeltaMultiplier * m_FrameTimer.getLastFrameTime());
+					if (system->isActive())
+					{
+						system->update(m_DeltaMultiplier * m_FrameTimer.getLastFrameTime());
+					}
 				}
 			}
 		}
 
 		process(m_FrameTimer.getLastFrameTime());
 
-		EventManager::GetSingleton()->dispatchDeferred();
+		if (!suspended)
+		{
+			EventManager::GetSingleton()->dispatchDeferred();
+		}
 
 		m_Window->swapBuffers();
 		FrameMark;

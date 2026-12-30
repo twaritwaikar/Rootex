@@ -351,6 +351,9 @@ exports/
 !/rootex/vendor/OpenALSoft/bin/
 
 
+# Feedback given from inside the game
+/feedback/
+
 # Saved by the stealth game's debug panel
 /game/stealth/debug_settings.lua
 /game/stealth/save.lua
