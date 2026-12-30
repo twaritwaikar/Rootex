@@ -19,6 +19,8 @@ changing anything. How the scripts connect is in "The game" section of the root 
 | `tools/gen_weapons.py` | `models/weapons/`, `materials/weapon_*` |
 | `tools/gen_opening_art.py` | `ui/opening/`, `ui/opening.rml` |
 | `ui/build.py` (colours from `ui/palette.lua`), `ui/gen_art.py` | `ui/battle.rml`, `ui/hud.rml`; `ui/img/` |
+| `ui/gen_rhythm.py` | `ui/rhythm.rml`, `ui/img/rhythm_*.png` |
+| `tools/gen_beatmaps.py` (needs the local music for its entries) | `battle/beatmaps.lua` |
 | `ui/gen_combat_art.py` | `ui/img/` timing shards |
 | `fx/effekseer/gen_efk.py` | `fx/effekseer/` |
 | `tools/gen_audio.py`, `tools/gen_music.py` at the repo root | `audio/*.wav` |

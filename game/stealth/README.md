@@ -52,6 +52,32 @@ Timing is shown beside the enemy, to the right: a shard flies out of them toward
 and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
 with you (debug panel "Combat camera breathing").
 
+### Rhythm combat
+
+On by default; "Rhythm combat" in the debug panel (F1) switches back to the classic single-press timing from
+the next fight (`RTX_RHYTHM=0` does it for a run). The fight runs on the music's time:
+
+- A chosen skill is a pattern of keys (W A S D, Space) which slide into the star at the end of the HP
+  bar. Press each as it arrives: within 50 ms is perfect, 110 ms good. The blow does 60% of its
+  damage with every note missed, about 99% all good, 125% all perfect.
+- Enemy blows fall on beats and half beats; dodge and parry windows are the same as before.
+- Idle clips keep the beat, and the star turns a step on each one.
+
+| Skill | Keys, with the beat of each (the last note, or last two for Blood Thorn, land the blow) |
+| --- | --- |
+| Strike | A 0, Space 1 |
+| Shadow Strike | D 0, Space 1 |
+| Veil | S 0, S 1, W 2 |
+| Blood Thorn | A 0, D .5, A 1, D 2 |
+| Umbral Fang | W 0, A 1, S 1.5, D 2, Space 3 |
+| Snuff | D 0, W .5, A 1.5, S 2, Space 2.5 |
+| Eclipse | W 0, W 1, A 1.5, D 2, A 2.5, D 3, S 3.5, Space 4 |
+
+Patterns are in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
+slow screen or keyboard (the sound device's own delay is already counted). Beat times come from
+`battle/beatmaps.lua`: after changing a combat track, run `python game/stealth/tools/gen_beatmaps.py`
+(add `--clicks <dir>` for copies with clicks on the beats, to check by ear).
+
 ## Stealth
 
 Ward lamps and warden lanterns make you visible; walls block them. The lanterns and view cones are not

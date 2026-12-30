@@ -9,7 +9,8 @@
 --     opening = "ambush",          -- "ambush" | "spotted" | "normal" (default)
 --     level = 1, xp = 0,           -- carried between battles; hp optional (default full)
 --     rng = math.random,           -- function returning [0, 1)
---   })
+--     rhythm = { grid, latency },  -- rhythm combat (rhythm.lua): skills are key patterns on the
+--   })                             -- grid's beats and enemy blows fall on them
 --
 -- Calls
 --   battle:update(dt) -> events    advance the clock, return everything since the last call
@@ -18,6 +19,9 @@
 --   battle:pressDodge()            -> "good" | "miss" | "locked" | nil (nothing to defend)
 --   battle:pressParry()            same
 --   battle:pressAttack()           -> "good" | "miss" | nil (no ring open)
+--   In rhythm combat pressAttack(key, ahead) takes the key ("left" "up" "down" "right" "strike") and
+--   the seconds since the last update, and returns the note's grade; pressDodge and pressParry take
+--   ahead too. Events "notes" {notes = {{time, key}}} and "note" {index, grade, key} replace "ring".
 --   battle:options() -> { {id, name, cost, enabled, reason, target="enemy"|"self"}, ... }
 --   battle.phase    "intro"|"command"|"player"|"enemy"|"busy"|"won"|"lost"
 --   battle.clock, battle.player {hp, maxHp, ap, maxAp, level, xp, veiled}
@@ -58,6 +62,10 @@
 --   level_up     level, maxHp
 --   lost         camera
 
+-- next to this file, wherever the tests are run from
+local here = debug and debug.getinfo(1, "S").source:match("^@(.*[/\\])")
+local Rhythm = dofile((here or "game/stealth/battle/") .. "rhythm.lua")
+
 local Rules = {}
 local Battle = {}
 Battle.__index = Battle
@@ -91,6 +99,7 @@ function Rules.new(data, opts)
 	local self = setmetatable({
 		data = data,
 		T = T,
+		rhythm = opts.rhythm,
 		rng = opts.rng or math.random,
 		skills = opts.skills or chapter.skills,
 		clock = 0,
@@ -395,17 +404,43 @@ function Battle:act(id, target, free)
 	self:addAp(-s.cost)
 	local start = self.clock
 	local gap = s.gap or 0
-	local duration = s.windup + gap * (s.hits - 1) + s.recover
 	local action = { id = id, skill = s, target = target, rings = {} }
 	self.action = action
+	local impacts = {}
+	for hit = 1, s.hits do
+		impacts[hit] = start + s.windup + gap * (hit - 1)
+	end
+	if self.rhythm then
+		-- the first note leaves time to read the pattern
+		action.notes = Rhythm.notes(self.rhythm.grid, id, start, math.max(1.1, s.windup))
+		for hit = 1, s.hits do
+			impacts[hit] = action.notes[#action.notes - s.hits + hit].time
+		end
+	end
+	local duration = impacts[s.hits] - start + s.recover
 	self:emit("action", { who = "player", action = id, name = s.name, target = s.target == "self" and "player" or target,
-		element = s.element, camera = s.camera, duration = duration, impactAt = start + s.windup,
+		element = s.element, camera = s.camera, duration = duration, impactAt = impacts[1],
 		finisher = s.finisher or false })
 	local w = self.T.attack
+	if self.rhythm then
+		self:emit("notes", { notes = action.notes })
+		-- a note let pass is missed; before the blow it belongs to lands
+		for i, note in ipairs(action.notes) do
+			self:at(note.time + Rhythm.GOOD + self.rhythm.latency, function()
+				if not note.grade and not self:finished() then
+					note.grade = "miss"
+					self:emit("note", { index = i, grade = "miss", key = note.key })
+				end
+			end)
+		end
+		w = { early = Rhythm.GOOD, late = Rhythm.GOOD + self.rhythm.latency }
+	end
 	for hit = 1, s.hits do
-		local ring = { impactAt = start + s.windup + gap * (hit - 1) }
+		local ring = { impactAt = impacts[hit] }
 		action.rings[hit] = ring
-		self:emit("ring", { hit = hit, impactAt = ring.impactAt, early = w.early, late = w.late })
+		if not self.rhythm then
+			self:emit("ring", { hit = hit, impactAt = ring.impactAt, early = w.early, late = w.late })
+		end
 		ring.resolve = function()
 			if ring.done or self:finished() then
 				return
@@ -435,6 +470,11 @@ end
 function Battle:resolvePlayerHit(action, hit, perfect)
 	local s, p = action.skill, self.player
 	local bonus = perfect and self.T.perfectBonus or 1
+	if action.notes then
+		-- the notes since the blow before
+		local last = #action.notes - s.hits + hit
+		bonus, perfect = Rhythm.score(action.notes, hit == 1 and 1 or last, last)
+	end
 	local scale = 1 + (p.level - 1) * self.T.player.damagePerLevel
 	if s.heal then
 		local amount = math.min(p.maxHp - p.hp, round(s.heal * scale * bonus))
@@ -477,10 +517,38 @@ function Battle:resolvePlayerHit(action, hit, perfect)
 	end
 end
 
-function Battle:pressAttack()
+function Battle:pressNote(key, ahead)
+	local a = self.action
+	local time = self.clock + (ahead or 0) - self.rhythm.latency
+	local note = Rhythm.press(a.notes, key, time)
+	if not note then
+		return nil
+	end
+	for i, other in ipairs(a.notes) do
+		if other == note then
+			self:emit("note", { index = i, grade = note.grade, key = key })
+			local hit = i - (#a.notes - a.skill.hits)
+			if hit >= 1 then
+				self:emit("press", { kind = "attack", result = note.grade == "miss" and "miss" or "good" })
+				local ring = a.rings[hit]
+				if self.clock >= ring.impactAt then
+					ring.resolve()
+				else
+					self:at(ring.impactAt, ring.resolve)
+				end
+			end
+		end
+	end
+	return note.grade
+end
+
+function Battle:pressAttack(key, ahead)
 	local a = self.action
 	if self.phase ~= "player" or not a then
 		return nil
+	end
+	if a.notes then
+		return self:pressNote(key or "strike", ahead)
 	end
 	local w = self.T.attack
 	for _, ring in ipairs(a.rings) do
@@ -541,15 +609,29 @@ function Battle:enemyAttack(index)
 	self.attack = attack
 	self.phase = "enemy"
 	self.lockedUntil = 0
-	local duration = a.hits[#a.hits] + 0.6
+	local impacts, feints, latency = {}, {}, 0
+	for n, t in ipairs(a.hits) do
+		impacts[n] = start + t
+	end
+	for n, t in ipairs(a.feints or {}) do
+		feints[n] = start + t
+	end
+	if self.rhythm then
+		impacts = Rhythm.blows(self.rhythm.grid, start, a.hits)
+		for n, t in ipairs(a.feints or {}) do
+			feints[n] = Rhythm.feint(self.rhythm.grid, start, t, impacts[1])
+		end
+		latency = self.rhythm.latency
+	end
+	local duration = impacts[#impacts] - start + 0.6
 	self:emit("attack", { who = index, attack = id, name = a.name, hits = #a.hits, camera = "enemy_focus", duration = duration })
-	for _, f in ipairs(a.feints or {}) do
-		self:at(start + f - a.tell, function()
-			self:emit("feint", { who = index, at = start + f })
+	for _, f in ipairs(feints) do
+		self:at(f - a.tell, function()
+			self:emit("feint", { who = index, at = f })
 		end)
 	end
-	for n, t in ipairs(a.hits) do
-		local hit = { impactAt = start + t }
+	for n, impactAt in ipairs(impacts) do
+		local hit = { impactAt = impactAt }
 		attack.hits[n] = hit
 		self:at(hit.impactAt - a.tell, function()
 			self:emit("tell", { who = index, hit = n, hits = #a.hits, impactAt = hit.impactAt, dodge = dodge, parry = parry })
@@ -561,7 +643,7 @@ function Battle:enemyAttack(index)
 			hit.done = true
 			self:resolveEnemyHit(attack, n, hit, a)
 		end
-		self:at(hit.impactAt + dodge.late, hit.resolve)
+		self:at(hit.impactAt + dodge.late + latency, hit.resolve)
 	end
 	self:at(start + duration, function()
 		self:endAttack(attack)
@@ -616,9 +698,13 @@ function Battle:endAttack(attack)
 		return done()
 	end
 	self.phase = "busy"
+	local blow = self.clock + 0.6
+	if self.rhythm then
+		blow = self.rhythm.grid:timeOf(Rhythm.nextBeat(self.rhythm.grid, blow))
+	end
 	self:emit("counter", { who = "player", target = attack.who, camera = "low_angle", splash = "COUNTER",
-		slowmo = { scale = 0.25, seconds = 0.45 } })
-	self:after(0.6, function()
+		impactAt = blow, slowmo = { scale = 0.25, seconds = 0.45 } })
+	self:at(blow, function()
 		local e = self.enemies[attack.who]
 		local scale = 1 + (self.player.level - 1) * self.T.player.damagePerLevel
 		local broken = e.broken
@@ -632,7 +718,7 @@ function Battle:endAttack(attack)
 	end)
 end
 
-function Battle:defend(kind)
+function Battle:defend(kind, ahead)
 	local attack = self.attack
 	if self.phase ~= "enemy" or not attack then
 		return nil
@@ -644,10 +730,13 @@ function Battle:defend(kind)
 		local w = attack[kind]
 		for _, hit in ipairs(attack.hits) do
 			local d = self.clock - hit.impactAt
+			if self.rhythm then
+				d = d + (ahead or 0) - self.rhythm.latency
+			end
 			if not hit.done and not hit.defence and d >= -w.early and d <= w.late then
 				hit.defence = kind
 				result = "good"
-				if d >= 0 then
+				if self.clock >= hit.impactAt then
 					hit.resolve()
 				else
 					self:at(hit.impactAt, hit.resolve)
@@ -663,12 +752,12 @@ function Battle:defend(kind)
 	return result
 end
 
-function Battle:pressDodge()
-	return self:defend("dodge")
+function Battle:pressDodge(ahead)
+	return self:defend("dodge", ahead)
 end
 
-function Battle:pressParry()
-	return self:defend("parry")
+function Battle:pressParry(ahead)
+	return self:defend("parry", ahead)
 end
 
 return Rules
