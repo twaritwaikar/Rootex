@@ -2,10 +2,12 @@
 --
 --   local Sfx = dofile("game/stealth/battle/sfx.lua")
 --   local sfx = Sfx.create(rootEntity)      -- the level root's entity
---   sfx:play(name, { volume = 0..2 })       -- overlaps with itself and with other sounds
+--   sfx:play(name, { volume = 0..2 })       -- overlaps with itself and with other sounds; a sound with
+--                                           -- several variants picks one at random
+--   sfx:loop(name, on)                      -- starts or stops a looping sound ("chasing")
 --   sfx:music("explore"|"battle"|"boss"|"victory"|"none")   -- cross-fades
 --   sfx:update(dt)                          -- every frame, real (unscaled) seconds
---   sfx:footsteps(steps, moving, running)   -- optional: "footstep" as the feet of the player's walk come down
+--   sfx:footsteps(steps, moving, running, crouched) -- optional: a step as the feet of the player come down
 local Sfx = {}
 Sfx.__index = Sfx
 
@@ -13,10 +15,14 @@ local Settings = dofile("game/stealth/scripts/settings.lua")
 
 -- Volume of each sound. Keep in step with VOICES in tools/audio_entities.py.
 local VOLUME = {
-	ui_move = 0.8, ui_select = 0.8, ui_back = 0.8, dialogue_tick = 0.45, dialogue_next = 0.7, dialogue_speaker = 0.8, swing = 0.8, hit_light = 0.85, hit_heavy = 0.9,
-	crit = 0.95, ["break"] = 1.0, parry = 0.9, dodge = 0.9, perfect = 0.8, hurt = 0.9, spell = 0.85,
-	snuff = 0.85, heal = 0.8, eclipse = 1.0, ambush = 0.95, alert = 0.8, caught = 0.9, footstep = 0.55,
-	sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
+	ui_move = 0.8, ui_select = 0.8, ui_back = 0.8, menu_select = 0.8, dialogue_tick = 0.45, dialogue_next = 0.7,
+	dialogue_speaker = 0.8, swing = 0.8, enemy_heavy = 0.9, hit_light = 0.85, hit_heavy = 0.9, crit = 0.95,
+	["break"] = 1.0, parry = 0.9, dodge = 0.9, perfect = 0.8, missed = 0.8, spell = 0.85, snuff = 0.85,
+	blast_shadow = 0.9, blast_blood = 0.9, heal = 0.8, eclipse = 1.0, stone_slam = 1.0, ward_blast = 0.9,
+	magic_bolt = 0.8, beam_blast = 0.9, starfall = 0.85, hurt = 0.9, hurt_apprentice = 0.85, hurt_warden = 0.85,
+	hurt_caster = 0.85, hurt_ward = 0.9, hurt_balthazar = 0.85, body_fall = 0.9, ambush = 0.95, alert = 0.8,
+	detected = 0.8, chasing = 0.6, exposed = 0.7, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
+	footstep_crouch = 0.55, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
 }
 -- Seconds for which a big sound pushes the music down
 local DUCK = {
@@ -48,7 +54,7 @@ function Sfx.create(rootEntity)
 		local sound = child.name:match("^Sfx_(.-)_%d+$")
 		local track = child.name:match("^Music_(.+)$")
 		if sound then
-			self.voices[sound] = self.voices[sound] or { next = 1 }
+			self.voices[sound] = self.voices[sound] or {}
 			table.insert(self.voices[sound], child.entity.shortMusic)
 		elseif track and TRACKS[track] then
 			self.tracks[track] = { component = child.entity.music, volume = 0, playing = false }
@@ -62,9 +68,13 @@ function Sfx:play(name, opts)
 	if not voices then
 		return false
 	end
-	-- Round robin, which also walks through the variants of a sound
-	local voice = voices[voices.next]
-	voices.next = voices.next % #voices + 1
+	-- Any voice but the last one, so that variants come in no fixed order and none twice running
+	local index = #voices > 1 and math.random(#voices - 1) or 1
+	if voices.last and index >= voices.last then
+		index = index % #voices + 1
+	end
+	voices.last = index
+	local voice = voices[index]
 	voice:setVolume(VOLUME[name] * (opts and opts.volume or 1) * Settings.gain("sfx"))
 	-- Playing a source which is already playing restarts it
 	voice:play()
@@ -110,10 +120,31 @@ function Sfx:update(dt)
 	end
 end
 
+function Sfx:loop(name, on)
+	local voices = self.voices[name]
+	self.looping = self.looping or {}
+	if not voices or (self.looping[name] or false) == on then
+		return
+	end
+	self.looping[name] = on
+	if on then
+		voices[1]:setVolume(VOLUME[name] * Settings.gain("sfx"))
+		voices[1]:play()
+	else
+		voices[1]:stop()
+	end
+end
+
 -- steps: the model's getStepCount()
-function Sfx:footsteps(steps, moving, running)
+function Sfx:footsteps(steps, moving, running, crouched)
 	if moving and self.steps and steps > self.steps then
-		self:play("footstep", { volume = running and 1.3 or 0.8 })
+		if crouched then
+			self:play("footstep_crouch", { volume = 0.5 })
+		elseif running then
+			self:play("footstep_run", { volume = 1.3 })
+		else
+			self:play("footstep", { volume = 0.8 })
+		end
 	end
 	self.steps = steps
 end

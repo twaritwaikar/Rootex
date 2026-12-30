@@ -1,11 +1,11 @@
 {
-    "ID": 586,
+    "ID": 641,
     "name": "ch4_diamond",
     "importStyle": 0,
     "sceneFile": "game/stealth/scenes/ch4_diamond.scene.json",
     "pause": true,
     "settings": {
-        "camera": 554,
+        "camera": 609,
         "listener": 1,
         "inputSchemes": {
             "Raid": {
@@ -22427,7 +22427,7 @@
                     },
                     "children": [
                         {
-                            "ID": 556,
+                            "ID": 611,
                             "name": "PlayerDagger1",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22512,7 +22512,7 @@
                             "children": []
                         },
                         {
-                            "ID": 557,
+                            "ID": 612,
                             "name": "PlayerDagger2",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22600,7 +22600,7 @@
                             "children": []
                         },
                         {
-                            "ID": 558,
+                            "ID": 613,
                             "name": "PlayerDagger3",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22687,7 +22687,7 @@
                             "children": []
                         },
                         {
-                            "ID": 566,
+                            "ID": 621,
                             "name": "PlayerBeltStrap",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22763,7 +22763,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 559,
+                                    "ID": 614,
                                     "name": "PlayerBeltStrap1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22820,7 +22820,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 560,
+                                    "ID": 615,
                                     "name": "PlayerBeltStrap2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22877,7 +22877,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 561,
+                                    "ID": 616,
                                     "name": "PlayerBeltStrap3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22934,7 +22934,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 562,
+                                    "ID": 617,
                                     "name": "PlayerBeltStrap4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22991,7 +22991,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 563,
+                                    "ID": 618,
                                     "name": "PlayerBeltStrap5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23048,7 +23048,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 564,
+                                    "ID": 619,
                                     "name": "PlayerBeltStrap6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23105,7 +23105,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 565,
+                                    "ID": 620,
                                     "name": "PlayerBeltStrap7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23164,7 +23164,7 @@
                             ]
                         },
                         {
-                            "ID": 574,
+                            "ID": 629,
                             "name": "PlayerWristTail",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -23240,7 +23240,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 567,
+                                    "ID": 622,
                                     "name": "PlayerWristTail1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23297,7 +23297,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 568,
+                                    "ID": 623,
                                     "name": "PlayerWristTail2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23354,7 +23354,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 569,
+                                    "ID": 624,
                                     "name": "PlayerWristTail3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23411,7 +23411,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 570,
+                                    "ID": 625,
                                     "name": "PlayerWristTail4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23468,7 +23468,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 571,
+                                    "ID": 626,
                                     "name": "PlayerWristTail5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23525,7 +23525,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 572,
+                                    "ID": 627,
                                     "name": "PlayerWristTail6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23582,7 +23582,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 573,
+                                    "ID": 628,
                                     "name": "PlayerWristTail7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23801,7 +23801,7 @@
                     },
                     "children": [
                         {
-                            "ID": 575,
+                            "ID": 630,
                             "name": "Warden1Weapon_spear",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24089,7 +24089,7 @@
                     },
                     "children": [
                         {
-                            "ID": 576,
+                            "ID": 631,
                             "name": "Warden2Weapon_mace",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24378,7 +24378,7 @@
                     },
                     "children": [
                         {
-                            "ID": 577,
+                            "ID": 632,
                             "name": "Warden3Weapon_sword",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24665,7 +24665,7 @@
                     },
                     "children": [
                         {
-                            "ID": 578,
+                            "ID": 633,
                             "name": "Warden4Weapon_spear",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24953,7 +24953,7 @@
                     },
                     "children": [
                         {
-                            "ID": 579,
+                            "ID": 634,
                             "name": "Warden5Weapon_mace",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -25242,7 +25242,7 @@
                     },
                     "children": [
                         {
-                            "ID": 580,
+                            "ID": 635,
                             "name": "Warden6Weapon_sword",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -25748,7 +25748,7 @@
                     },
                     "children": [
                         {
-                            "ID": 581,
+                            "ID": 636,
                             "name": "BossWeapon_staff",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -25878,7 +25878,7 @@
             "children": []
         },
         {
-            "ID": 515,
+            "ID": 570,
             "name": "Audio",
             "importStyle": 0,
             "sceneFile": "",
@@ -26230,6 +26230,96 @@
                 },
                 {
                     "ID": 465,
+                    "name": "Sfx_menu_select_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/menu_select_1.wav",
+                                "volume": 0.8,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 466,
+                    "name": "Sfx_menu_select_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/menu_select_1.wav",
+                                "volume": 0.8,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 467,
                     "name": "Sfx_dialogue_tick_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26274,7 +26364,7 @@
                     "children": []
                 },
                 {
-                    "ID": 466,
+                    "ID": 468,
                     "name": "Sfx_dialogue_tick_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26319,7 +26409,7 @@
                     "children": []
                 },
                 {
-                    "ID": 467,
+                    "ID": 469,
                     "name": "Sfx_dialogue_tick_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26364,7 +26454,7 @@
                     "children": []
                 },
                 {
-                    "ID": 468,
+                    "ID": 470,
                     "name": "Sfx_dialogue_next_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26409,7 +26499,7 @@
                     "children": []
                 },
                 {
-                    "ID": 469,
+                    "ID": 471,
                     "name": "Sfx_dialogue_next_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26454,7 +26544,7 @@
                     "children": []
                 },
                 {
-                    "ID": 470,
+                    "ID": 472,
                     "name": "Sfx_dialogue_speaker_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26499,7 +26589,7 @@
                     "children": []
                 },
                 {
-                    "ID": 471,
+                    "ID": 473,
                     "name": "Sfx_dialogue_speaker_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26544,7 +26634,7 @@
                     "children": []
                 },
                 {
-                    "ID": 472,
+                    "ID": 474,
                     "name": "Sfx_swing_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26589,7 +26679,7 @@
                     "children": []
                 },
                 {
-                    "ID": 473,
+                    "ID": 475,
                     "name": "Sfx_swing_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26634,7 +26724,7 @@
                     "children": []
                 },
                 {
-                    "ID": 474,
+                    "ID": 476,
                     "name": "Sfx_swing_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26679,7 +26769,142 @@
                     "children": []
                 },
                 {
-                    "ID": 475,
+                    "ID": 477,
+                    "name": "Sfx_swing_4",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/swing_4.wav",
+                                "volume": 0.8,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 478,
+                    "name": "Sfx_enemy_heavy_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/enemy_heavy_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 479,
+                    "name": "Sfx_enemy_heavy_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/enemy_heavy_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 480,
                     "name": "Sfx_hit_light_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26724,7 +26949,7 @@
                     "children": []
                 },
                 {
-                    "ID": 476,
+                    "ID": 481,
                     "name": "Sfx_hit_light_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26769,7 +26994,7 @@
                     "children": []
                 },
                 {
-                    "ID": 477,
+                    "ID": 482,
                     "name": "Sfx_hit_light_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26814,7 +27039,52 @@
                     "children": []
                 },
                 {
-                    "ID": 478,
+                    "ID": 483,
+                    "name": "Sfx_hit_light_4",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hit_light_4.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 484,
                     "name": "Sfx_hit_heavy_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26859,7 +27129,7 @@
                     "children": []
                 },
                 {
-                    "ID": 479,
+                    "ID": 485,
                     "name": "Sfx_hit_heavy_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26892,7 +27162,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hit_heavy_2.wav",
+                                "audio": "game/assets/sfx/hit_heavy_1.wav",
                                 "volume": 0.9,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -26904,7 +27174,7 @@
                     "children": []
                 },
                 {
-                    "ID": 480,
+                    "ID": 486,
                     "name": "Sfx_crit_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26949,7 +27219,7 @@
                     "children": []
                 },
                 {
-                    "ID": 481,
+                    "ID": 487,
                     "name": "Sfx_crit_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -26994,7 +27264,7 @@
                     "children": []
                 },
                 {
-                    "ID": 482,
+                    "ID": 488,
                     "name": "Sfx_break_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27039,7 +27309,7 @@
                     "children": []
                 },
                 {
-                    "ID": 483,
+                    "ID": 489,
                     "name": "Sfx_break_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27084,7 +27354,7 @@
                     "children": []
                 },
                 {
-                    "ID": 484,
+                    "ID": 490,
                     "name": "Sfx_parry_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27129,7 +27399,7 @@
                     "children": []
                 },
                 {
-                    "ID": 485,
+                    "ID": 491,
                     "name": "Sfx_parry_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27174,7 +27444,7 @@
                     "children": []
                 },
                 {
-                    "ID": 486,
+                    "ID": 492,
                     "name": "Sfx_parry_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27219,7 +27489,7 @@
                     "children": []
                 },
                 {
-                    "ID": 487,
+                    "ID": 493,
                     "name": "Sfx_dodge_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27264,7 +27534,7 @@
                     "children": []
                 },
                 {
-                    "ID": 488,
+                    "ID": 494,
                     "name": "Sfx_dodge_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27297,7 +27567,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/dodge_1.wav",
+                                "audio": "game/assets/sfx/dodge_2.wav",
                                 "volume": 0.9,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -27309,7 +27579,52 @@
                     "children": []
                 },
                 {
-                    "ID": 489,
+                    "ID": 495,
+                    "name": "Sfx_dodge_3",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/dodge_3.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 496,
                     "name": "Sfx_perfect_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27354,7 +27669,7 @@
                     "children": []
                 },
                 {
-                    "ID": 490,
+                    "ID": 497,
                     "name": "Sfx_perfect_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27399,8 +27714,8 @@
                     "children": []
                 },
                 {
-                    "ID": 491,
-                    "name": "Sfx_hurt_1",
+                    "ID": 498,
+                    "name": "Sfx_missed_1",
                     "importStyle": 0,
                     "sceneFile": "",
                     "pause": true,
@@ -27432,8 +27747,8 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_1.wav",
-                                "volume": 0.9,
+                                "audio": "game/assets/sfx/missed_1.wav",
+                                "volume": 0.8,
                                 "isLooping": false,
                                 "isAttenuated": false,
                                 "playOnStart": false,
@@ -27444,8 +27759,8 @@
                     "children": []
                 },
                 {
-                    "ID": 492,
-                    "name": "Sfx_hurt_2",
+                    "ID": 499,
+                    "name": "Sfx_missed_2",
                     "importStyle": 0,
                     "sceneFile": "",
                     "pause": true,
@@ -27477,8 +27792,8 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_1.wav",
-                                "volume": 0.9,
+                                "audio": "game/assets/sfx/missed_1.wav",
+                                "volume": 0.8,
                                 "isLooping": false,
                                 "isAttenuated": false,
                                 "playOnStart": false,
@@ -27489,7 +27804,7 @@
                     "children": []
                 },
                 {
-                    "ID": 493,
+                    "ID": 500,
                     "name": "Sfx_spell_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27534,7 +27849,7 @@
                     "children": []
                 },
                 {
-                    "ID": 494,
+                    "ID": 501,
                     "name": "Sfx_spell_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27579,7 +27894,7 @@
                     "children": []
                 },
                 {
-                    "ID": 495,
+                    "ID": 502,
                     "name": "Sfx_snuff_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27624,7 +27939,7 @@
                     "children": []
                 },
                 {
-                    "ID": 496,
+                    "ID": 503,
                     "name": "Sfx_snuff_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27669,7 +27984,277 @@
                     "children": []
                 },
                 {
-                    "ID": 497,
+                    "ID": 504,
+                    "name": "Sfx_blast_shadow_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/blast_shadow_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 505,
+                    "name": "Sfx_blast_shadow_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/blast_shadow_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 506,
+                    "name": "Sfx_blast_blood_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/blast_blood_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 507,
+                    "name": "Sfx_blast_blood_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/blast_blood_2.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 508,
+                    "name": "Sfx_blast_blood_3",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/blast_blood_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 509,
+                    "name": "Sfx_blast_blood_4",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/blast_blood_2.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 510,
                     "name": "Sfx_heal_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27714,7 +28299,7 @@
                     "children": []
                 },
                 {
-                    "ID": 498,
+                    "ID": 511,
                     "name": "Sfx_heal_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27759,7 +28344,7 @@
                     "children": []
                 },
                 {
-                    "ID": 499,
+                    "ID": 512,
                     "name": "Sfx_eclipse_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27804,7 +28389,1492 @@
                     "children": []
                 },
                 {
-                    "ID": 500,
+                    "ID": 513,
+                    "name": "Sfx_stone_slam_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/stone_slam_1.wav",
+                                "volume": 1.0,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 514,
+                    "name": "Sfx_stone_slam_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/stone_slam_1.wav",
+                                "volume": 1.0,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 515,
+                    "name": "Sfx_ward_blast_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/ward_blast_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 516,
+                    "name": "Sfx_ward_blast_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/ward_blast_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 517,
+                    "name": "Sfx_ward_blast_3",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/ward_blast_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 518,
+                    "name": "Sfx_magic_bolt_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/magic_bolt_1.wav",
+                                "volume": 0.8,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 519,
+                    "name": "Sfx_magic_bolt_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/magic_bolt_1.wav",
+                                "volume": 0.8,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 520,
+                    "name": "Sfx_magic_bolt_3",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/magic_bolt_1.wav",
+                                "volume": 0.8,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 521,
+                    "name": "Sfx_magic_bolt_4",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/magic_bolt_1.wav",
+                                "volume": 0.8,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 522,
+                    "name": "Sfx_beam_blast_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/beam_blast_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 523,
+                    "name": "Sfx_beam_blast_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/beam_blast_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 524,
+                    "name": "Sfx_starfall_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/starfall_1.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 525,
+                    "name": "Sfx_starfall_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/starfall_2.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 526,
+                    "name": "Sfx_starfall_3",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/starfall_3.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 527,
+                    "name": "Sfx_starfall_4",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/starfall_1.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 528,
+                    "name": "Sfx_starfall_5",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/starfall_2.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 529,
+                    "name": "Sfx_starfall_6",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/starfall_3.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 530,
+                    "name": "Sfx_hurt_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 531,
+                    "name": "Sfx_hurt_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_2.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 532,
+                    "name": "Sfx_hurt_3",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_3.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 533,
+                    "name": "Sfx_hurt_4",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_4.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 534,
+                    "name": "Sfx_hurt_apprentice_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_apprentice_1.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 535,
+                    "name": "Sfx_hurt_apprentice_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_apprentice_2.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 536,
+                    "name": "Sfx_hurt_warden_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_warden_1.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 537,
+                    "name": "Sfx_hurt_warden_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_warden_2.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 538,
+                    "name": "Sfx_hurt_caster_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_caster_1.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 539,
+                    "name": "Sfx_hurt_caster_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_caster_2.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 540,
+                    "name": "Sfx_hurt_ward_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_ward_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 541,
+                    "name": "Sfx_hurt_ward_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_ward_2.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 542,
+                    "name": "Sfx_hurt_balthazar_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_balthazar_1.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 543,
+                    "name": "Sfx_hurt_balthazar_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_balthazar_2.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 544,
+                    "name": "Sfx_hurt_balthazar_3",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/hurt_balthazar_3.wav",
+                                "volume": 0.85,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 545,
+                    "name": "Sfx_body_fall_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/body_fall_1.wav",
+                                "volume": 0.9,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 546,
                     "name": "Sfx_ambush_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27849,7 +29919,7 @@
                     "children": []
                 },
                 {
-                    "ID": 501,
+                    "ID": 547,
                     "name": "Sfx_alert_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27894,7 +29964,7 @@
                     "children": []
                 },
                 {
-                    "ID": 502,
+                    "ID": 548,
                     "name": "Sfx_alert_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27939,7 +30009,142 @@
                     "children": []
                 },
                 {
-                    "ID": 503,
+                    "ID": 549,
+                    "name": "Sfx_detected_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/stealth/audio/alert_1.wav",
+                                "volume": 0.8,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 550,
+                    "name": "Sfx_chasing_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/chasing_1.wav",
+                                "volume": 0.6,
+                                "isLooping": true,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 551,
+                    "name": "Sfx_exposed_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/exposed_1.wav",
+                                "volume": 0.7,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 552,
                     "name": "Sfx_caught_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -27984,7 +30189,7 @@
                     "children": []
                 },
                 {
-                    "ID": 504,
+                    "ID": 553,
                     "name": "Sfx_footstep_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28017,7 +30222,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/footstep_1.wav",
+                                "audio": "game/assets/sfx/footstep_tile_1.wav",
                                 "volume": 0.55,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -28029,7 +30234,7 @@
                     "children": []
                 },
                 {
-                    "ID": 505,
+                    "ID": 554,
                     "name": "Sfx_footstep_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28062,7 +30267,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/footstep_2.wav",
+                                "audio": "game/assets/sfx/footstep_tile_2.wav",
                                 "volume": 0.55,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -28074,7 +30279,7 @@
                     "children": []
                 },
                 {
-                    "ID": 506,
+                    "ID": 555,
                     "name": "Sfx_footstep_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28107,7 +30312,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/footstep_3.wav",
+                                "audio": "game/assets/sfx/footstep_tile_3.wav",
                                 "volume": 0.55,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -28119,7 +30324,277 @@
                     "children": []
                 },
                 {
-                    "ID": 507,
+                    "ID": 556,
+                    "name": "Sfx_footstep_run_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/footstep_run_tile_1.wav",
+                                "volume": 0.55,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 557,
+                    "name": "Sfx_footstep_run_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/footstep_run_tile_2.wav",
+                                "volume": 0.55,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 558,
+                    "name": "Sfx_footstep_run_3",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/footstep_run_tile_3.wav",
+                                "volume": 0.55,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 559,
+                    "name": "Sfx_footstep_crouch_1",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/footstep_crouch_1.wav",
+                                "volume": 0.55,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 560,
+                    "name": "Sfx_footstep_crouch_2",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/footstep_crouch_2.wav",
+                                "volume": 0.55,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 561,
+                    "name": "Sfx_footstep_crouch_3",
+                    "importStyle": 0,
+                    "sceneFile": "",
+                    "pause": true,
+                    "settings": {
+                        "camera": 1,
+                        "listener": 1,
+                        "inputSchemes": {},
+                        "preloads": [],
+                        "startScheme": ""
+                    },
+                    "entity": {
+                        "components": {
+                            "TransformComponent": {
+                                "position": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                },
+                                "rotation": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0,
+                                    "w": 1
+                                },
+                                "scale": {
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                }
+                            },
+                            "ShortMusicComponent": {
+                                "audio": "game/assets/sfx/footstep_crouch_3.wav",
+                                "volume": 0.55,
+                                "isLooping": false,
+                                "isAttenuated": false,
+                                "playOnStart": false,
+                                "bus": "SFX"
+                            }
+                        }
+                    },
+                    "children": []
+                },
+                {
+                    "ID": 562,
                     "name": "Sfx_sleep_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28164,7 +30639,7 @@
                     "children": []
                 },
                 {
-                    "ID": 508,
+                    "ID": 563,
                     "name": "Sfx_sleep_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28209,7 +30684,7 @@
                     "children": []
                 },
                 {
-                    "ID": 509,
+                    "ID": 564,
                     "name": "Sfx_victory_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28254,7 +30729,7 @@
                     "children": []
                 },
                 {
-                    "ID": 510,
+                    "ID": 565,
                     "name": "Sfx_defeat_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28299,7 +30774,7 @@
                     "children": []
                 },
                 {
-                    "ID": 511,
+                    "ID": 566,
                     "name": "Music_explore",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28344,7 +30819,7 @@
                     "children": []
                 },
                 {
-                    "ID": 512,
+                    "ID": 567,
                     "name": "Music_battle",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28389,7 +30864,7 @@
                     "children": []
                 },
                 {
-                    "ID": 513,
+                    "ID": 568,
                     "name": "Music_boss",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28434,7 +30909,7 @@
                     "children": []
                 },
                 {
-                    "ID": 514,
+                    "ID": 569,
                     "name": "Music_victory",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -28481,7 +30956,7 @@
             ]
         },
         {
-            "ID": 516,
+            "ID": 571,
             "name": "FxParticles",
             "importStyle": 0,
             "sceneFile": "",
@@ -28524,7 +30999,7 @@
             "children": []
         },
         {
-            "ID": 517,
+            "ID": 572,
             "name": "DebugUI",
             "importStyle": 0,
             "sceneFile": "",
@@ -28564,7 +31039,7 @@
             "children": []
         },
         {
-            "ID": 518,
+            "ID": 573,
             "name": "PostFx",
             "importStyle": 0,
             "sceneFile": "",
@@ -28605,7 +31080,7 @@
             "children": []
         },
         {
-            "ID": 519,
+            "ID": 574,
             "name": "LightProbe1",
             "importStyle": 0,
             "sceneFile": "",
@@ -28643,7 +31118,7 @@
             "children": []
         },
         {
-            "ID": 520,
+            "ID": 575,
             "name": "LightProbe2",
             "importStyle": 0,
             "sceneFile": "",
@@ -28681,7 +31156,7 @@
             "children": []
         },
         {
-            "ID": 521,
+            "ID": 576,
             "name": "LightProbe3",
             "importStyle": 0,
             "sceneFile": "",
@@ -28719,7 +31194,7 @@
             "children": []
         },
         {
-            "ID": 522,
+            "ID": 577,
             "name": "LightProbe4",
             "importStyle": 0,
             "sceneFile": "",
@@ -28757,7 +31232,7 @@
             "children": []
         },
         {
-            "ID": 523,
+            "ID": 578,
             "name": "LightProbe5",
             "importStyle": 0,
             "sceneFile": "",
@@ -28795,7 +31270,7 @@
             "children": []
         },
         {
-            "ID": 524,
+            "ID": 579,
             "name": "LightProbe6",
             "importStyle": 0,
             "sceneFile": "",
@@ -28833,7 +31308,7 @@
             "children": []
         },
         {
-            "ID": 525,
+            "ID": 580,
             "name": "LightProbe7",
             "importStyle": 0,
             "sceneFile": "",
@@ -28871,7 +31346,7 @@
             "children": []
         },
         {
-            "ID": 526,
+            "ID": 581,
             "name": "LightProbe8",
             "importStyle": 0,
             "sceneFile": "",
@@ -28909,7 +31384,7 @@
             "children": []
         },
         {
-            "ID": 527,
+            "ID": 582,
             "name": "LightProbe9",
             "importStyle": 0,
             "sceneFile": "",
@@ -28947,7 +31422,7 @@
             "children": []
         },
         {
-            "ID": 528,
+            "ID": 583,
             "name": "LightProbe10",
             "importStyle": 0,
             "sceneFile": "",
@@ -28985,7 +31460,7 @@
             "children": []
         },
         {
-            "ID": 529,
+            "ID": 584,
             "name": "LightProbe11",
             "importStyle": 0,
             "sceneFile": "",
@@ -29023,7 +31498,7 @@
             "children": []
         },
         {
-            "ID": 530,
+            "ID": 585,
             "name": "LightProbe12",
             "importStyle": 0,
             "sceneFile": "",
@@ -29061,7 +31536,7 @@
             "children": []
         },
         {
-            "ID": 531,
+            "ID": 586,
             "name": "LightProbe13",
             "importStyle": 0,
             "sceneFile": "",
@@ -29099,7 +31574,7 @@
             "children": []
         },
         {
-            "ID": 532,
+            "ID": 587,
             "name": "LightProbe14",
             "importStyle": 0,
             "sceneFile": "",
@@ -29137,7 +31612,7 @@
             "children": []
         },
         {
-            "ID": 533,
+            "ID": 588,
             "name": "LightProbe15",
             "importStyle": 0,
             "sceneFile": "",
@@ -29175,7 +31650,7 @@
             "children": []
         },
         {
-            "ID": 534,
+            "ID": 589,
             "name": "LightProbe16",
             "importStyle": 0,
             "sceneFile": "",
@@ -29213,7 +31688,7 @@
             "children": []
         },
         {
-            "ID": 535,
+            "ID": 590,
             "name": "LightProbe17",
             "importStyle": 0,
             "sceneFile": "",
@@ -29251,7 +31726,7 @@
             "children": []
         },
         {
-            "ID": 536,
+            "ID": 591,
             "name": "LightProbe18",
             "importStyle": 0,
             "sceneFile": "",
@@ -29289,7 +31764,7 @@
             "children": []
         },
         {
-            "ID": 537,
+            "ID": 592,
             "name": "LightProbe19",
             "importStyle": 0,
             "sceneFile": "",
@@ -29327,7 +31802,7 @@
             "children": []
         },
         {
-            "ID": 538,
+            "ID": 593,
             "name": "LightProbe20",
             "importStyle": 0,
             "sceneFile": "",
@@ -29365,7 +31840,7 @@
             "children": []
         },
         {
-            "ID": 539,
+            "ID": 594,
             "name": "LightProbe21",
             "importStyle": 0,
             "sceneFile": "",
@@ -29403,7 +31878,7 @@
             "children": []
         },
         {
-            "ID": 540,
+            "ID": 595,
             "name": "LightProbe22",
             "importStyle": 0,
             "sceneFile": "",
@@ -29441,7 +31916,7 @@
             "children": []
         },
         {
-            "ID": 541,
+            "ID": 596,
             "name": "LightProbe23",
             "importStyle": 0,
             "sceneFile": "",
@@ -29479,7 +31954,7 @@
             "children": []
         },
         {
-            "ID": 542,
+            "ID": 597,
             "name": "LightProbe24",
             "importStyle": 0,
             "sceneFile": "",
@@ -29517,7 +31992,7 @@
             "children": []
         },
         {
-            "ID": 543,
+            "ID": 598,
             "name": "LightProbe25",
             "importStyle": 0,
             "sceneFile": "",
@@ -29555,7 +32030,7 @@
             "children": []
         },
         {
-            "ID": 544,
+            "ID": 599,
             "name": "LightProbe26",
             "importStyle": 0,
             "sceneFile": "",
@@ -29593,7 +32068,7 @@
             "children": []
         },
         {
-            "ID": 545,
+            "ID": 600,
             "name": "LightProbe27",
             "importStyle": 0,
             "sceneFile": "",
@@ -29631,7 +32106,7 @@
             "children": []
         },
         {
-            "ID": 546,
+            "ID": 601,
             "name": "LightProbe28",
             "importStyle": 0,
             "sceneFile": "",
@@ -29669,7 +32144,7 @@
             "children": []
         },
         {
-            "ID": 547,
+            "ID": 602,
             "name": "LightProbe29",
             "importStyle": 0,
             "sceneFile": "",
@@ -29707,7 +32182,7 @@
             "children": []
         },
         {
-            "ID": 548,
+            "ID": 603,
             "name": "LightProbe30",
             "importStyle": 0,
             "sceneFile": "",
@@ -29745,7 +32220,7 @@
             "children": []
         },
         {
-            "ID": 549,
+            "ID": 604,
             "name": "LightProbe31",
             "importStyle": 0,
             "sceneFile": "",
@@ -29783,7 +32258,7 @@
             "children": []
         },
         {
-            "ID": 550,
+            "ID": 605,
             "name": "LightProbe32",
             "importStyle": 0,
             "sceneFile": "",
@@ -29821,7 +32296,7 @@
             "children": []
         },
         {
-            "ID": 551,
+            "ID": 606,
             "name": "LightProbe33",
             "importStyle": 0,
             "sceneFile": "",
@@ -29859,7 +32334,7 @@
             "children": []
         },
         {
-            "ID": 552,
+            "ID": 607,
             "name": "LightProbe34",
             "importStyle": 0,
             "sceneFile": "",
@@ -29897,7 +32372,7 @@
             "children": []
         },
         {
-            "ID": 553,
+            "ID": 608,
             "name": "LightProbe35",
             "importStyle": 0,
             "sceneFile": "",
@@ -29935,7 +32410,7 @@
             "children": []
         },
         {
-            "ID": 554,
+            "ID": 609,
             "name": "Camera",
             "importStyle": 0,
             "sceneFile": "",
@@ -30030,7 +32505,7 @@
             "children": []
         },
         {
-            "ID": 582,
+            "ID": 637,
             "name": "Moonlight",
             "importStyle": 0,
             "sceneFile": "",
@@ -30085,7 +32560,7 @@
             "children": []
         },
         {
-            "ID": 583,
+            "ID": 638,
             "name": "Haze",
             "importStyle": 0,
             "sceneFile": "",
@@ -30132,7 +32607,7 @@
             "children": []
         },
         {
-            "ID": 584,
+            "ID": 639,
             "name": "NightSky",
             "importStyle": 0,
             "sceneFile": "",
@@ -30173,7 +32648,7 @@
             "children": []
         },
         {
-            "ID": 585,
+            "ID": 640,
             "name": "HUD",
             "importStyle": 0,
             "sceneFile": "",

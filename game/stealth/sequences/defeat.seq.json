@@ -2,6 +2,7 @@
   "version": 1,
   "markers": {},
   "clips": [
+    { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "body_fall" } },
     { "track": "audio", "type": "sfx", "at": 0, "params": { "name": "sleep" } },
     {
       "track": "foe",
