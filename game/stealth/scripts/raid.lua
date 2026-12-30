@@ -266,51 +266,14 @@ function Raid:followCamera()
 		self.pitch = World.clamp(self.pitch - delta.y * settings.sensitivity, settings.minPitch, settings.maxPitch)
 	end
 
-	local px, ty, pz = self.player.x, settings.targetHeight, self.player.z
-	local dt = self.cameraDt or 0
-	local ox, oz = self.chase:update(px, pz, dt)
-	local fx, fz = World.forward(self.yaw)
-	local flat = math.cos(self.pitch)
-	local ax, ay, az = fx * flat, math.sin(self.pitch), fz * flat
-	local longest = settings.distance
-	if ay > 0 then
-		-- Looking up: stay above the floor
-		longest = math.min(longest, (ty - 0.3) / ay)
+	if not self.rig then
+		local Rig = assert(loadfile(folder .. "camera_rig.lua"))(settings, self.chase)
+		self.rig = Rig.new(Rig.solids(self.root:getScene().children))
 	end
-	-- What the player's place on screen depends on
-	local view = {
-		fx = fx, fz = fz, pitch = self.pitch, distance = math.min(longest, self.reach or longest),
-		fov = self.actors.Camera.camera:getFoV(), restFov = self.restFov, shoulder = settings.shoulder or 0,
-		rise = (self.player.height or Config.player.chestHeight) - ty,
-	}
-	ox, oz = self.chase.soften(view, ox, oz)
-	ox, oz = self.chase:clear(World, px, ty, pz, ox, oz, dt)
-	local function room()
-		local tx, tz = px + ox, pz + oz
-		local hit = World.raycast(tx, ty, tz, tx - ax * longest, ty - ay * longest, tz - az * longest)
-		return hit and math.max(0.3, hit.distance - settings.wallMargin) or longest
-	end
-	local distance = room()
-	-- A camera pushed close by a wall leaves less room to drift. Trailing less moves the camera, which
-	-- may bring it closer again, so look again until the two agree
-	for _ = 1, 4 do
-		view.distance = math.min(view.distance, distance)
-		local lx, lz = self.chase.limit(view, ox, oz)
-		if lx == ox and lz == oz then
-			break
-		end
-		ox, oz = lx, lz
-		distance = room()
-	end
-	self.trailX, self.trailZ = ox, oz
-	local tx, tz = px + ox, pz + oz
-	-- In at once, so that it never sits inside a wall, but out gently: a ray grazing a post hits and
-	-- misses on alternate frames, which made the picture jump
-	if self.reach and distance > self.reach then
-		distance = self.reach + (distance - self.reach) * (1 - math.exp(-5 * (self.cameraDt or 0)))
-	end
-	self.reach = distance
-	self:placeCamera(tx - ax * distance, ty - ay * distance, tz - az * distance, self.yaw, self.pitch)
+	-- reach, the camera's distance, is kept on the director: fights reset it
+	local x, y, z, yaw, pitch = self.rig:place(self, self.chase, self.player, self.yaw, self.pitch,
+		self.actors.Camera.camera:getFoV(), self.restFov, self.cameraDt or 0)
+	self:placeCamera(x, y, z, yaw, pitch)
 end
 
 function Raid:updatePlay(dt)
