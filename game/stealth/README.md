@@ -135,11 +135,13 @@ finds them, and the generated loops otherwise. ALUT reads WAV only, so convert M
 - `tools/gen_textures.py` makes the tiling albedo, normal and specular maps in `textures/surfaces/`
   (about half a minute, standard library only). `tools/build_level.py` picks a set per chapter
   (`THEMES`) and writes the materials. It runs the generator only if the folder is missing.
-- Basic materials take `tiling` (repeats per metre, mapped from world space), `wetness` (how many puddles a
-  floor has) and `rim` (faint outline light for characters).
-- Puddles are scattered by `basic_pixel_shader.hlsl` from the world position, only on floors at height 0
-  whose material has `wetness` above 0. Only they mirror the sky, the lamps and (debug panel "Floor
-  reflections") the world; the rest of the floor is dry and matte.
+- Basic materials take `tiling` (repeats per metre, mapped from world space), `wetness` (how much water
+  a floor holds) and `rim` (faint outline light for characters).
+- Murky water stands in the grooves between tiles and in cracks, only on floors at height 0 whose material
+  has `wetness` above 0. `gen_textures.py` marks where water can stand in the alpha of a floor's specular
+  map (`Sheet.floor`); `basic_pixel_shader.hlsl` decides from the world position which stretches are full.
+  Only water mirrors the sky, the lamps and (debug panel "Floor reflections") a blurred, silted image of the
+  world; the rest of the floor is dry and matte.
 - `shaders/night_sky_pixel_shader.hlsl` draws the sky; `textures/night.dds` is only for reflections.
 - `shaders/grade_pixel_shader.hlsl` is the grade per chapter, vignette, grain and colour split.
   `scripts/post.lua` drives it: stronger in fights, a jolt on each blow. `PostFx.toggle()`,

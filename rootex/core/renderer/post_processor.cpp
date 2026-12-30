@@ -9,6 +9,8 @@
 #include "index_buffer.h"
 #include "shader.h"
 
+#include "frame_profiler.h"
+
 #include "Tracy.hpp"
 
 class ASSAOPostProcess : public PostProcess
@@ -720,6 +722,7 @@ void PostProcessor::draw(CameraComponent* camera)
 		ID3D11ShaderResourceView* source = RenderingDevice::GetSingleton()->getOffScreenSRV().Get();
 		for (auto& postProcess : m_PostProcesses)
 		{
+			FrameProfiler::Zone zone(typeid(*postProcess).name() + sizeof("class"), true);
 			postProcess->draw(camera, source);
 		}
 
