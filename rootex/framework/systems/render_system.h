@@ -60,6 +60,7 @@ class RenderSystem : public System
 	RenderSystem();
 	RenderSystem(RenderSystem&) = delete;
 
+	void recordPositions();
 	void renderPassRender(float deltaMilliseconds, RenderPass renderPass);
 	void renderShadowPass(float deltaMilliseconds, const DirectionalShadow& shadow);
 	void setShadowPSBinds(const Optional<DirectionalShadow>& shadow);
@@ -67,7 +68,7 @@ class RenderSystem : public System
 	/// Fills the lamp shadow maps and the mirrored image, and hands both to the pixel shaders
 	void renderWorldFx(float deltaMilliseconds, float fogStart, float fogEnd);
 	void updateFrustumPlanes();
-	bool isOutsideFrustum(TransformComponent* transform) const;
+	bool isOutsideFrustum(TransformComponent* transform, bool inFloorMirror = false) const;
 
 	/// Captures every light probe of the scene and hands the result to EnvironmentLighting
 	void bakeLightProbes();

@@ -1,4 +1,5 @@
 #include "render_system.h"
+#include "core/renderer/frame_profiler.h"
 
 #include "core/resource_loader.h"
 #include "components/visual/effect/fog_component.h"
@@ -255,6 +256,7 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 
 	if (details.isLampShadows)
 	{
+		FrameProfiler::Zone zone("LampShadows", true);
 		// The lamps nearest to a point a few steps ahead of the camera, where the player stands
 		const Matrix cameraWorld = m_Camera->getViewMatrix().Invert();
 		const Vector3 focus = cameraWorld.Translation() + cameraWorld.Forward() * 5.0f;
@@ -302,6 +304,7 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 
 	if (details.isPlanarReflections)
 	{
+		FrameProfiler::Zone zone("Reflection", true);
 		const int width = Application::GetSingleton()->getWindow()->getWidth();
 		const int height = Application::GetSingleton()->getWindow()->getHeight();
 		m_Reflection->begin(width, height);
@@ -315,7 +318,7 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 		ID3D11ShaderResourceView* lampMaps = details.isLampShadows ? m_LampShadows->getSRV() : nullptr;
 		context->PSSetShaderResources(LAMP_SHADOW_TEXTURE_PS_CPP, 1, &lampMaps);
 
-		auto draw = [&](auto& components) {
+		auto draw = [&](auto& components, bool cull) {
 			for (auto& mc : components)
 			{
 				if (!(mc.getRenderPass() & (unsigned int)RenderPass::Basic) || !mc.isVisible())
@@ -328,13 +331,18 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 				{
 					continue;
 				}
+				// Animated bounds do not follow the pose, so only scenery is culled
+				if (cull && m_IsFrustumCullingEnabled && isOutsideFrustum(mc.getTransformComponent(), true))
+				{
+					continue;
+				}
 				mc.preRender(deltaMilliseconds);
 				mc.render(Vector3::Distance(mc.getTransformComponent()->getAbsolutePosition(), m_Camera->getAbsolutePosition()));
 				mc.postRender();
 			}
 		};
-		draw(ECSFactory::GetAllModelComponent());
-		draw(ECSFactory::GetAllAnimatedModelComponent());
+		draw(ECSFactory::GetAllModelComponent(), true);
+		draw(ECSFactory::GetAllAnimatedModelComponent(), false);
 
 		RenderingDevice::GetSingleton()->setOffScreenRTVDSV();
 		RenderingDevice::GetSingleton()->setViewport(&viewport);
@@ -346,6 +354,7 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 		worldFx.inverseHeight = 1.0f / std::max(height, 1);
 		worldFx.reflection = 1.0f;
 		ID3D11ShaderResourceView* image = m_Reflection->getSRV();
+		context->GenerateMips(image);
 		context->PSSetShaderResources(REFLECTION_TEXTURE_PS_CPP, 1, &image);
 	}
 
@@ -592,10 +601,12 @@ void RenderSystem::updateFrustumPlanes()
 	m_FrustumPlanes[5] = w - z;
 }
 
-bool RenderSystem::isOutsideFrustum(TransformComponent* transform) const
+bool RenderSystem::isOutsideFrustum(TransformComponent* transform, bool inFloorMirror) const
 {
 	const BoundingBox box = transform->getWorldSpaceBounds();
-	const Vector3 center = box.Center;
+	Vector3 center = box.Center;
+	// A box shows in the floor mirror when its image below the floor is in view
+	center.y = inFloorMirror ? -center.y : center.y;
 	const Vector3 extents = box.Extents;
 
 	// Unusable bounds count as visible
@@ -614,6 +625,21 @@ bool RenderSystem::isOutsideFrustum(TransformComponent* transform) const
 		}
 	}
 	return false;
+}
+
+/// Where the camera and the figures on screen are, for finding shaking in the frame log
+void RenderSystem::recordPositions()
+{
+	const Matrix camera = m_Camera->getViewMatrix().Invert();
+	FrameProfiler::value("camera", camera.Translation());
+	FrameProfiler::value("look", camera.Forward());
+	for (auto& mc : ECSFactory::GetAllAnimatedModelComponent())
+	{
+		if (mc.isVisible())
+		{
+			FrameProfiler::value(mc.getOwner().getFullName().c_str(), mc.getTransformComponent()->getAbsolutePosition());
+		}
+	}
 }
 
 void RenderSystem::update(float deltaMilliseconds)
@@ -657,10 +683,15 @@ void RenderSystem::update(float deltaMilliseconds)
 		ZoneNamedN(shadowPass, "Shadow Pass", true);
 		if (shadow)
 		{
+			FrameProfiler::Zone zone("Shadow", true);
 			renderShadowPass(deltaMilliseconds, *shadow);
 		}
 	}
 	updateFrustumPlanes();
+	if (FrameProfiler::isOn())
+	{
+		recordPositions();
+	}
 	m_DrawnModelCount = 0;
 	m_CulledModelCount = 0;
 	{
@@ -691,6 +722,7 @@ void RenderSystem::update(float deltaMilliseconds)
 		}
 		{
 			ZoneNamedN(basicRenderPass, "Basic Render Pass", true);
+			FrameProfiler::Zone zone("Basic", true);
 			renderPassRender(deltaMilliseconds, RenderPass::Basic);
 		}
 		{
@@ -736,6 +768,7 @@ void RenderSystem::update(float deltaMilliseconds)
 	}
 	{
 		ZoneNamedN(alphaRenderPass, "Alpha Render Pass", true);
+		FrameProfiler::Zone zone("Alpha", true);
 		renderPassRender(deltaMilliseconds, RenderPass::Alpha);
 	}
 	m_ShadowMap->unbindFromPS();

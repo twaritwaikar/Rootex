@@ -529,6 +529,25 @@ function View:goHome(f, seconds)
 end
 
 -- Runs in so that the blow lands after `lead` seconds
+-- The hero's voice as she attacks: every grunt goes through here. "impact" is the seconds from now to the
+-- blow. Dodging and parrying are silent
+local COUNTER_THROW = 0.2 -- seconds into the counter at which her blow is thrown
+function View:grunt(move, impact)
+	local name, at = "attack_light", impact - 0.4 -- a blade blow, with its swing
+	if move == "eclipse" then
+		name, at = "attack_heavy", impact - 0.8 -- at the leap
+	elseif move == "counter" then
+		name, at = "attack_heavy", COUNTER_THROW
+	elseif move == "veil" then
+		name, at = "spell_cast", 0
+	elseif RANGED[move] then
+		name, at = "spell_cast", impact - 0.35 -- just before the bolt leaves her
+	end
+	self:after(math.max(0, at), function()
+		self.sfx:play(name)
+	end)
+end
+
 function View:lunge(f, lead, windup)
 	local ox, oz = self:reachOffset(f)
 	local travel = math.min(0.32, lead)
@@ -610,6 +629,7 @@ function Handlers.action(self, e)
 	self.ui:menu(nil)
 	local lead = e.impactAt - self.battle.clock
 	self.actionInfo = e
+	self:grunt(e.action, lead)
 	if e.target ~= "player" and not RANGED[e.action] then
 		self:reach(self.hero, lead)
 	end
@@ -811,6 +831,7 @@ function Handlers.parry(self, e)
 end
 
 function Handlers.counter(self, e)
+	self:grunt("counter", 0.55)
 	if self:beat("counter", { splash = e.splash, camera = e.camera, impact = 0.55 }) then
 		return
 	end
