@@ -8,6 +8,8 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 - `slices.py` plays boot, stealth, combat and chapter slices and judges log, goals, frame time and audio,
   with `slice_driver.lua` as the in-game script
 - `movement_test.lua` checks walk, strafe, run, crouch and turns; look for `[move] RESULT PASS` in the log
+- `idle_test.lua` watches the legs of everyone standing, roaming and in a fight with each kind of enemy, for
+  jitter; run it in each chapter's scene and look for `[idle] RESULT PASS`
 
 ## Environment variables
 
