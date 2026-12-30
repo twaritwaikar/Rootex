@@ -21,6 +21,15 @@
         {
             "at": 0,
             "params": {
+                "name": "spell"
+            },
+            "track": "audio",
+            "type": "sfx"
+        },
+        {
+            "at": "impact",
+            "offset": -0.45,
+            "params": {
                 "name": "eclipse"
             },
             "track": "audio",
