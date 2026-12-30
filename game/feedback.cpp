@@ -221,7 +221,9 @@ void Feedback::wrap(ImGuiInputTextCallbackData* data)
 			space = -1;
 			continue;
 		}
-		const int next = i + (c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4);
+		const int next = i + (c < 0x80 ? 1 : c < 0xE0 ? 2
+		                         : c < 0xF0           ? 3
+		                                              : 4);
 		if (c != ' ' && i > line && ImGui::CalcTextSize(data->Buf + line, data->Buf + next).x > m_WrapWidth)
 		{
 			const int at = space >= line ? space + 1 : i;
