@@ -722,6 +722,12 @@ void LuaInterpreter::registerTypes()
 			}
 			return (bone * self.getTransformComponent()->getAbsoluteTransform()).Translation();
 		};
+		animatedModelComponent["setFootIK"] = &AnimatedModelComponent::setFootIK;
+		animatedModelComponent["setLookTarget"] = &AnimatedModelComponent::setLookTarget;
+		animatedModelComponent["clearLookTarget"] = &AnimatedModelComponent::clearLookTarget;
+		animatedModelComponent["reachFor"] = &AnimatedModelComponent::reachFor;
+		animatedModelComponent["setIKEnabled"] = [](AnimatedModelComponent&, bool enabled) { AnimatedModelComponent::SetIKEnabled(enabled); };
+		animatedModelComponent["isIKEnabled"] = [](AnimatedModelComponent&) { return AnimatedModelComponent::IsIKEnabled(); };
 		animatedModelComponent["hasEnded"] = &AnimatedModelComponent::hasEnded;
 		animatedModelComponent["isTransitioning"] = &AnimatedModelComponent::isTransitioning;
 		animatedModelComponent["getAnimationDuration"] = &AnimatedModelComponent::getAnimationDuration;

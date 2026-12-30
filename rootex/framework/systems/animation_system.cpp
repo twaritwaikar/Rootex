@@ -10,7 +10,7 @@ AnimationSystem* AnimationSystem::GetSingleton()
 }
 
 AnimationSystem::AnimationSystem()
-    : System("AnimationSystem", UpdateOrder::Editor, true)
+    : System("AnimationSystem", UpdateOrder::Animation, true)
 {
 }
 
@@ -20,7 +20,7 @@ void AnimationSystem::update(float deltaMilliseconds)
 	{
 		if (!(amc.getOwner().getScene()->getIsScenePaused() && m_IsSystemPaused))
 		{
-			if (amc.isPlaying() && (!amc.hasEnded() || amc.isTransitioning()))
+			if (amc.isPlaying() && (!amc.hasEnded() || amc.isTransitioning() || amc.isProcedural()))
 			{
 				amc.update(deltaMilliseconds);
 			}

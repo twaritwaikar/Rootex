@@ -29,6 +29,8 @@ private:
 	/// Node name to its place in a pose
 	HashMap<String, size_t> m_NodeIndices;
 	Vector<int> m_ParentIndices;
+	/// Nodes named like an earlier one, each with the index of that first one
+	Vector<Pair<int, int>> m_DuplicateNodes;
 	/// Model space rotation of each node in the pose the mesh was skinned in
 	HashMap<String, Quaternion> m_BindRotations;
 	size_t m_NodeCount = 0;
@@ -72,6 +74,8 @@ public:
 	void getFinalTransforms(Vector<Matrix>& transforms, const Vector<BonePose>& pose, RootExclusion rootExclusion, Vector<Matrix>* nodeTransforms = nullptr) const;
 	/// Index into `nodeTransforms`, or -1 if there is no such node
 	int getNodeIndex(const String& name) const;
+	/// Some files repeat the skeleton, e.g. once per mesh, and skin to any of the copies. This gives every node the pose of the first of its name, which is the one getNodeIndex() finds.
+	void copyPoseToDuplicates(Vector<BonePose>& pose) const;
 	bool getBindRotation(const String& name, Quaternion& rotation) const;
 	/// -1 for the root
 	int getParentIndex(int node) const { return m_ParentIndices[node]; }

@@ -52,6 +52,15 @@ Weapons sit on the `RightHand` bone (the one the clips swing); the meshes are dr
 - `transition(clip, seconds)`: cross-fade; the clip being left keeps playing while it fades.
 - `transitionSynced(clip, seconds)`: the same, entering the new clip at the same point of its cycle.
 - `getBonePosition(node)`: world position of a skeleton node (`"Hips"`, `"RightHand"`), or nil.
+- `setFootIK(bool, floorHeight)`: planted feet stay put on a flat floor and the hips sink when a leg can't
+  reach. `anim.lua` turns it off for clips which leave the floor.
+- `setLookTarget(point)` / `clearLookTarget()`: spine and head turn towards it.
+- `reachFor(point, stopShort, lead, release)`: pulls the right hand towards a point for one blow.
+- `setIKEnabled(bool)` / `isIKEnabled()`: all of the above and the leaning, for every model. The debug
+  panel has the switch; `RTX_NO_IK=1` forces it off.
+
+Looping clips which travel are played in place (the hips' steady horizontal motion is removed), since
+the game does the moving. `Sprint.fbx` is such a clip.
 
 `BoneAttachmentComponent` (`entity.attachment`): `setShown(bool)`, `isShown()`, `setBone(name)`,
 `setOffset(position, rotationDegrees)`. The entity must be a child of the animated model's entity.

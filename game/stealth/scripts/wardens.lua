@@ -8,9 +8,11 @@ local Wardens = {}
 local function animate(warden, name)
 	local speed = 1
 	if name == "walk" then
-		speed = Settings.walkSpeed / Config.stride.walk
+		speed = math.max(0.5 * Settings.walkSpeed, warden.pace or Settings.walkSpeed) / Config.stride.walk
 	elseif name == "run" then
-		speed = Settings.chaseSpeed / Config.stride.run
+		speed = math.max(0.5 * Settings.chaseSpeed, warden.pace or Settings.chaseSpeed) / Config.stride.run
+	else
+		warden.pace = 0
 	end
 	Anim.loop(warden.model, name, 0.3, speed)
 end
@@ -18,6 +20,23 @@ end
 local function place(warden)
 	warden.entity.transform:setPosition(World.vec(warden.x, 0, warden.z))
 	warden.entity.transform:setRotation(warden.yaw, 0, 0)
+end
+
+-- Speeds up towards the gait's speed, and returns how far that takes the warden this frame
+local function stride(warden, top, dt)
+	warden.pace = math.min(top, (warden.pace or 0) + top * 4 * dt)
+	return warden.pace * dt
+end
+
+-- Leans into turns. `turned` is the change of yaw this frame
+local function lean(warden, turned, dt)
+	local roll = 0
+	if warden.model.animatedModel:isIKEnabled() and dt > 0 then
+		turned = (turned + math.pi) % (2 * math.pi) - math.pi
+		roll = World.clamp(turned / dt * (warden.pace or 0) * 0.012, -0.09, 0.09)
+	end
+	warden.roll = (warden.roll or 0) + (roll - (warden.roll or 0)) * (1 - math.exp(-6 * dt))
+	warden.model.transform:setRotation(Config.modelYawOffset, 0, warden.roll)
 end
 
 function Wardens.create(actors)
@@ -86,7 +105,9 @@ local function patrol(warden, dt)
 		animate(warden, "breathe")
 		return
 	end
-	local step = math.min(Settings.walkSpeed * dt, distance)
+	-- eases off before the waypoint
+	local top = math.min(Settings.walkSpeed, distance * 2.5 + 0.25)
+	local step = math.min(stride(warden, top, dt), distance)
 	warden.x = warden.x + dx / distance * step
 	warden.z = warden.z + dz / distance * step
 	animate(warden, "walk")
@@ -114,7 +135,7 @@ local function chase(warden, player, seen, dt)
 	local left = math.sqrt(gx * gx + gz * gz)
 	warden.yaw = World.turnToward(warden.yaw, World.yawTo(gx, gz), Settings.turnSpeed * 2 * dt)
 	if left > 0.3 then
-		local step = math.min(Settings.chaseSpeed * dt, left)
+		local step = math.min(stride(warden, Settings.chaseSpeed, dt), left)
 		warden.x, warden.z = World.collide(warden.x + gx / left * step, warden.z + gz / left * step, Settings.radius)
 		animate(warden, "run")
 	else
@@ -145,6 +166,7 @@ function Wardens.update(list, player, dt)
 			local away = math.sqrt(dx * dx + dz * dz)
 			local heard = player.running and away < Settings.hearRadius
 			local stepped = player.walking and away < Settings.stepRadius
+			local oldYaw = warden.yaw
 			if warden.chasing then
 				engaged = chase(warden, player, seen or heard, dt) or engaged
 			else
@@ -179,6 +201,12 @@ function Wardens.update(list, player, dt)
 				end
 			end
 			place(warden)
+			lean(warden, warden.yaw - oldYaw, dt)
+			if warden.chasing or warden.suspicion >= Settings.alertAt then
+				warden.model.animatedModel:setLookTarget(World.vec(player.x, player.height or 1.1, player.z))
+			else
+				warden.model.animatedModel:clearLookTarget()
+			end
 		end
 	end
 	return engaged, spotted
@@ -207,6 +235,9 @@ function Wardens.putToSleep(warden)
 	warden.chasing = false
 	warden.suspicion = 0
 	warden.sleepFor = 0
+	warden.model.animatedModel:clearLookTarget()
+	warden.model.animatedModel:setFootIK(false, 0)
+	warden.model.transform:setRotation(Config.modelYawOffset, 0, 0)
 	if Anim.has("fall") then
 		Anim.once(warden.model, "fall", 0.15, 1.5)
 	else
