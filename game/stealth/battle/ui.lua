@@ -361,7 +361,7 @@ end
 
 -- Command menu -------------------------------------------------------------
 
--- Rhythm combat: 1 on a beat, falling to 0; the chosen command swells with it
+-- Rhythm combat: 1 on a beat, falling to 0; the chosen command's diamond and banner bob with it
 function Ui:beat(pulse)
 	self.pulse = pulse
 end
@@ -419,7 +419,8 @@ function Ui:updateMenu()
 	local s, W, H = self.scale, self.width, self.height
 	local ax, ay, b = self:anchor()
 	local k = s * (count > 5 and 0.8 or 0.9)
-	local step = 76 * k
+	-- rows apart enough for the chosen banner, which is drawn larger, to keep clear of its neighbours
+	local step = 98 * k
 	local mid = (count + 1) / 2
 	-- The chosen banner grows to hold its description, and the rows under it make room
 	local dt = m.last and clamp(t - m.last, 0, 0.05) or 0
@@ -460,7 +461,7 @@ function Ui:updateMenu()
 			above = above + extra[i] * k * 1.14
 			-- out of the chest
 			local px, py = lerp(ax, x, intro), lerp(ay, y, intro)
-			local scale = k * (chosen and (1 + 0.14 * pick + 0.07 * (self.pulse or 0)) or 0.95) * lerp(0.2, 1, intro)
+			local scale = k * (chosen and (1 + 0.14 * pick) or 0.95) * lerp(0.2, 1, intro)
 			local lean = d * 7
 			self:text(id .. "label", (item.label or ""):upper())
 			local cost = item.cost or 0
@@ -474,6 +475,12 @@ function Ui:updateMenu()
 			self:style(id .. "bg", "height", tall)
 			self:style(id .. "tex", "height", tall)
 			self:style(id .. "shadow", "height", tall)
+			-- on the beat the diamond and the chosen banner bob; the words stay put
+			local bob = chosen and (self.pulse or 0) or 0
+			local lift = string.format("translateY(%.1fpx)", -8 * bob)
+			self:style(id .. "bg", "transform", lift)
+			self:style(id .. "tex", "transform", lift)
+			self:style(id .. "ico", "transform", string.format("translateY(%.1fpx) scale(%.3f)", -8 * bob, 1 + 0.35 * bob))
 			self:display(id .. "desc", extra[i] > 0.5)
 			self:style(id .. "desc", "opacity", string.format("%.2f", m.open[i]))
 			local base = self.chapter.base

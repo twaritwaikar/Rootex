@@ -88,6 +88,7 @@ void Feedback::initialize()
 	const char* font = "game/stealth/ui/fonts/Teko-SemiBold.ttf";
 	m_Font = io.Fonts->AddFontFromFileTTF(font, 30.0f * m_Scale);
 	m_TitleFont = io.Fonts->AddFontFromFileTTF(font, 50.0f * m_Scale);
+	m_TextFont = io.Fonts->AddFontFromFileTTF(font, 18.0f * m_Scale);
 
 	auto loadTexture = [](const char* path) {
 		std::ifstream file(path, std::ios::binary);
@@ -101,7 +102,11 @@ void Feedback::initialize()
 	hook["open"] = [this]() { requestOpen(); };
 	hook["isOpen"] = [this]() { return isOpen(); };
 	hook["crop"] = [this](int x, int y, int width, int height) { m_Crop = { x, y, x + width, y + height }; };
-	hook["text"] = [this](const String& text) { strncpy_s(m_Text, text.c_str(), _TRUNCATE); };
+	hook["text"] = [this](const String& text) {
+		strncpy_s(m_Text, text.c_str(), _TRUNCATE);
+		m_SoftBreaks.clear();
+		m_Wrapped = m_Text;
+	};
 	hook["save"] = [this]() {
 		if (!m_IsOpen)
 		{
@@ -152,6 +157,109 @@ bool Feedback::capture()
 	return SUCCEEDED(rendering->getDevice()->CreateShaderResourceView(m_Frame.Get(), nullptr, m_FrameView.ReleaseAndGetAddressOf()));
 }
 
+void Feedback::wrap(ImGuiInputTextCallbackData* data)
+{
+	const String typed(data->Buf, data->BufTextLen);
+
+	// Where the soft breaks are now, going by what stayed the same at either end
+	const int oldLength = (int)m_Wrapped.size();
+	const int newLength = (int)typed.size();
+	const int shortest = std::min(oldLength, newLength);
+	int start = 0;
+	while (start < shortest && m_Wrapped[start] == typed[start])
+	{
+		start++;
+	}
+	int end = 0;
+	while (end < shortest - start && m_Wrapped[oldLength - 1 - end] == typed[newLength - 1 - end])
+	{
+		end++;
+	}
+	Vector<int> breaks;
+	for (int at : m_SoftBreaks)
+	{
+		if (at < start)
+		{
+			breaks.push_back(at);
+		}
+		else if (at >= oldLength - end)
+		{
+			breaks.push_back(at + newLength - oldLength);
+		}
+		// Backspace or Delete over a soft break alone means the character beside it
+		else if (newLength == oldLength - 1)
+		{
+			const int target = ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_Delete)) ? data->CursorPos : data->CursorPos - 1;
+			if (target >= 0 && target < data->BufTextLen)
+			{
+				data->DeleteChars(target, 1);
+				for (int& earlier : breaks)
+				{
+					earlier -= earlier > target;
+				}
+			}
+		}
+	}
+	for (int i = (int)breaks.size() - 1; i >= 0; i--)
+	{
+		if (breaks[i] < data->BufTextLen && data->Buf[breaks[i]] == '\n')
+		{
+			data->DeleteChars(breaks[i], 1);
+		}
+	}
+
+	// Greedy wrap: break after the last space which fits, or inside a word too long for a line
+	m_SoftBreaks.clear();
+	int line = 0;
+	int space = -1;
+	for (int i = 0; i < data->BufTextLen;)
+	{
+		const unsigned char c = data->Buf[i];
+		if (c == '\n')
+		{
+			line = ++i;
+			space = -1;
+			continue;
+		}
+		const int next = i + (c < 0x80 ? 1 : c < 0xE0 ? 2
+		                         : c < 0xF0           ? 3
+		                                              : 4);
+		if (c != ' ' && i > line && ImGui::CalcTextSize(data->Buf + line, data->Buf + next).x > m_WrapWidth)
+		{
+			const int at = space >= line ? space + 1 : i;
+			data->InsertChars(at, "\n");
+			// Full buffer
+			if (data->Buf[at] != '\n')
+			{
+				break;
+			}
+			m_SoftBreaks.push_back(at);
+			line = i = at + 1;
+			space = -1;
+			continue;
+		}
+		if (c == ' ')
+		{
+			space = i;
+		}
+		i = next;
+	}
+	m_Wrapped.assign(data->Buf, data->BufTextLen);
+}
+
+String Feedback::note() const
+{
+	String text = m_Text;
+	for (int i = (int)m_SoftBreaks.size() - 1; i >= 0; i--)
+	{
+		if (m_SoftBreaks[i] < (int)text.size() && text[m_SoftBreaks[i]] == '\n')
+		{
+			text.erase(m_SoftBreaks[i], 1);
+		}
+	}
+	return text;
+}
+
 void Feedback::update()
 {
 	if (m_IsOpen)
@@ -193,6 +301,8 @@ void Feedback::update()
 	m_Count++;
 	m_Crop = {};
 	m_Text[0] = 0;
+	m_SoftBreaks.clear();
+	m_Wrapped.clear();
 	m_WasMouseCaptureRequested = Window::IsMouseCaptureRequested();
 	Window::SetMouseCaptured(false);
 	PauseAudio(true);
@@ -303,7 +413,17 @@ void Feedback::draw()
 			ImGui::SetKeyboardFocusHere();
 		}
 		ImGui::PushID(m_Count);
-		ImGui::InputTextMultiline("##text", m_Text, sizeof(m_Text), ImVec2(-1, 170 * s));
+		ImGui::PushFont(m_TextFont);
+		const ImVec2 box(ImGui::GetContentRegionAvail().x, 170 * s);
+		const ImGuiStyle& style = ImGui::GetStyle();
+		// Room for the scrollbar and the cursor
+		m_WrapWidth = box.x - 2 * style.FramePadding.x - style.ScrollbarSize - 4 * s;
+		auto wrapText = [](ImGuiInputTextCallbackData* data) {
+			((Feedback*)data->UserData)->wrap(data);
+			return 0;
+		};
+		ImGui::InputTextMultiline("##text", m_Text, sizeof(m_Text), box, ImGuiInputTextFlags_CallbackAlways, wrapText, this);
+		ImGui::PopFont();
 		ImGui::PopID();
 
 		isSaving = ImGui::Button("Save  (Ctrl+Enter)");
@@ -387,7 +507,7 @@ String Feedback::save()
 
 	std::ofstream file(folder + "/feedback.md", std::ios::binary);
 	file << "# Feedback " << stamp << "\n\n"
-	     << m_Text << "\n\n"
+	     << note() << "\n\n"
 	     << "![screenshot](screenshot.png)\n\n"
 	     << "## Game\n\n"
 	     << m_State
