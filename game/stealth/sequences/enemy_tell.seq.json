@@ -79,6 +79,7 @@
                 ],
                 "height": 1.2,
                 "name": "slash",
+                "aside": true,
                 "role": "hero"
             },
             "track": "vfx",

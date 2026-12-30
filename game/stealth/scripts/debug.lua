@@ -29,6 +29,7 @@ local TOGGLES = {
 	{ "godMode", "HP and AP stay full", false },
 	{ "effects", "Particles and screen effects", true },
 	{ "shake", "Camera shake", true },
+	{ "breathe", "Combat camera breathing", true },
 	{ "stylise", "Collage look (post process)", true },
 	{ "reflections", "Floor reflections", true },
 	{ "lampShadows", "Lamp shadows", true },
@@ -152,6 +153,8 @@ function Debug:applyRender()
 	PostFx.stylise = self.values.stylise
 	PostFx.reflections = self.values.reflections
 	PostFx.lampShadows = self.values.lampShadows
+	-- read by battle/view.lua
+	PostFx.breathe = self.values.breathe
 	RTX.SetEnvironmentLighting(self.values.environment)
 	local actors = self.director.actors
 	if actors then

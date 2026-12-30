@@ -7,6 +7,7 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 - `build.ps1` queued build; `run.ps1` run a private copy, screenshot its window, stop only that process
 - `slices.py` plays boot, stealth, combat and chapter slices and judges log, goals, frame time and audio,
   with `slice_driver.lua` as the in-game script
+- `lane_test.lua` (`texlua`) checks that the timing shard arrives at the moment of impact
 - `movement_test.lua` checks walk, strafe, run, crouch and turns; look for `[move] RESULT PASS` in the log
 
 ## Environment variables

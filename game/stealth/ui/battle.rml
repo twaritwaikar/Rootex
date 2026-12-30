@@ -58,14 +58,17 @@
         #desctext { left: 34px; top: 16px; width: 440px; font-size: 26px; line-height: 34px; }
         #marker { width: 80px; height: 80px; }
 
-        /* timing */
-        #timing { width: 600px; height: 600px; }
-        #tname { left: 0px; top: 396px; width: 600px; text-align: center; font-size: 100px; font-effect: outline(5px #030304); }
-        #tkey { left: 230px; top: 260px; width: 140px; text-align: center; font-size: 79px; font-effect: outline(4px #030304); }
-        #tnow { left: 0px; top: 40px; width: 600px; text-align: center; font-size: 90px; color: #ffb02e; font-effect: outline(5px #030304); }
-        #tbar { left: 100px; top: 494px; width: 400px; height: 20px; background-color: #030304; }
-        #twin { left: 0px; top: 0px; height: 20px; background-color: #ffb02e; }
-        #tneedle { left: 0px; top: -10px; width: 8px; height: 40px; background-color: #ece6da; }
+        /* her hand: rises from the bottom left while an enemy attacks and makes a fist as she parries */
+        #hand { width: 340px; height: 640px; }
+        .fist { display: none; }
+
+        /* timing: shards flying out of the enemy, placed on screen by battle/ui.lua */
+        #timing { width: 0px; height: 0px; }
+        .lane { left: 0px; top: 0px; }
+        #trail { width: 256px; height: 64px; transform-origin: 0% 50%; }
+        #tname { left: 0px; top: 0px; width: 600px; text-align: center; font-size: 100px; font-effect: outline(5px #030304); }
+        #tkey { left: 0px; top: 0px; width: 140px; text-align: center; font-size: 79px; font-effect: outline(4px #030304); }
+        #tnow { left: 0px; top: 0px; width: 600px; text-align: center; font-size: 90px; color: #ffb02e; font-effect: outline(5px #030304); }
 
         /* floating numbers */
         .dmg { display: none; width: 360px; height: 150px; }
@@ -110,6 +113,29 @@
 </head>
 <body id="battle-ui">
 <img id="vig" src="img/vignette.png"/><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>
+<div id="hand" class="group">
+<img src="img/burst.png" style="left:-40px;top:90px;width:420px;height:420px;image-color:#ffb02e;" class="fist" id="fistburst"/>
+<img src="img/hand_spikes.png" style="left:0px;top:0px;width:340px;height:400px;image-color:#ffb02e;" class="fist" id="handspikes"/>
+<img src="img/arm.png" style="left:0px;top:380px;width:340px;height:260px;"/>
+<img src="img/hand_00.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist0"/>
+<img src="img/hand_01.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist1"/>
+<img src="img/hand_02.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist2"/>
+<img src="img/hand_03.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist3"/>
+<img src="img/hand_04.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist4"/>
+<img src="img/hand_05.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist5"/>
+<img src="img/hand_06.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist6"/>
+<img src="img/hand_07.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist7"/>
+<img src="img/hand_08.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist8"/>
+<img src="img/hand_09.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist9"/>
+<img src="img/hand_10.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist10"/>
+<img src="img/hand_11.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist11"/>
+<img src="img/hand_12.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist12"/>
+<img src="img/hand_13.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist13"/>
+<img src="img/hand_14.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist14"/>
+<img src="img/hand_15.png" style="left:0px;top:0px;width:340px;height:400px;" class="fist" id="fist15"/>
+<img src="img/hand_cracks.png" style="left:0px;top:0px;width:340px;height:400px;image-color:#ffb02e;" class="fist" id="handcracks"/>
+<img src="img/hand_flash.png" style="left:0px;top:0px;width:340px;height:400px;image-color:#ece6da;" class="fist" id="fistflash"/>
+</div>
 <div id="enemies" class="group">
 <div class="card" id="e1">
 <img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#645a5c;" id="e1back"/>
@@ -230,12 +256,28 @@
 <div id="desc"><img src="img/shard_l.png" style="left:8px;top:6px;width:500px;height:90px;image-color:#645a5c;"/><img src="img/shard_l.png" style="left:0px;top:0px;width:500px;height:90px;" class="ink"/><img src="img/shard_l_tex.png" style="left:0px;top:0px;width:500px;height:90px;image-color:#ece6da;"/><div id="desctext" class="head"></div></div>
 </div>
 <div id="timing" class="group">
-<img src="img/burst.png" style="left:40px;top:40px;width:520px;height:520px;image-color:#ffb02ec0;" id="tburst"/>
-<img src="img/ring_fat.png" style="left:172px;top:172px;width:256px;height:256px;image-color:#030304d0;"/>
-<img src="img/ring.png" style="left:156px;top:156px;width:288px;height:288px;image-color:#ece6da;" id="ttarget"/>
-<img src="img/ring_fat.png" style="left:156px;top:156px;width:288px;height:288px;image-color:#ece6da;" id="tclose"/>
-<div class="t big" id="tkey"></div><div class="t big" id="tname"></div><div class="t big" id="tnow">NOW!</div>
-<div id="tbar"><div id="twin"></div><div id="tneedle"></div></div></div>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#030304;" class="lane" id="trail"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:60px;height:60px;image-color:#ff4d6d;" class="lane" id="tpip1"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:60px;height:60px;image-color:#ff4d6d;" class="lane" id="tpip2"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:60px;height:60px;image-color:#ff4d6d;" class="lane" id="tpip3"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:60px;height:60px;image-color:#ff4d6d;" class="lane" id="tpip4"/>
+<img src="img/fang_gate.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#645a5c;" class="lane" id="tread1"/>
+<img src="img/fang_gate.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#645a5c;" class="lane" id="tread2"/>
+<img src="img/fang_gate.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#645a5c;" class="lane" id="tread3"/>
+<img src="img/fang_gate.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#c9a97a;" class="lane" id="twin"/>
+<img src="img/burst.png" style="left:0px;top:0px;width:300px;height:300px;image-color:#ffb02ec0;" class="lane" id="tburst"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#030304b0;" class="lane" id="tgateshadow"/>
+<img src="img/fang_gate.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#ece6da;" class="lane" id="tgate"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#ece6da;" class="lane" id="tfang3edge"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#ff4d6d;" class="lane" id="tfang3"/>
+<img src="img/fang_core.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#0c0b0d;" class="lane" id="tfang3core"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#ece6da;" class="lane" id="tfang2edge"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#ff4d6d;" class="lane" id="tfang2"/>
+<img src="img/fang_core.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#0c0b0d;" class="lane" id="tfang2core"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#ece6da;" class="lane" id="tfang1edge"/>
+<img src="img/fang.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#ff4d6d;" class="lane" id="tfang1"/>
+<img src="img/fang_core.png" style="left:0px;top:0px;width:150px;height:150px;image-color:#0c0b0d;" class="lane" id="tfang1core"/>
+<div class="t big lane" id="tkey"></div><div class="t big lane" id="tname"></div><div class="t big lane" id="tnow">NOW!</div></div>
 <div class="dmg group" id="d1"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d1bg"/><div class="t big dnum" id="d1num"></div><div class="t big dtag" id="d1tag"></div></div>
 <div class="dmg group" id="d2"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d2bg"/><div class="t big dnum" id="d2num"></div><div class="t big dtag" id="d2tag"></div></div>
 <div class="dmg group" id="d3"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d3bg"/><div class="t big dnum" id="d3num"></div><div class="t big dtag" id="d3tag"></div></div>
