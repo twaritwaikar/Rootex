@@ -143,6 +143,11 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #rsubbox { left: 330px; top: 566px; width: 940px; height: 74px; }
         #rsubbg { left: 0px; top: 0px; width: 940px; height: 74px; }
         #rsub { left: 0px; top: 16px; width: 940px; text-align: center; font-size: 36px; color: @text@; }
+        #victory { display: none; width: 620px; height: 320px; }
+        #vtitle { left: 30px; top: 0px; font-size: 128px; color: @text@; font-effect: shadow(7px 7px @rose@); }
+        #vlinebox { left: 0px; top: 158px; width: 540px; height: 60px; }
+        #vline { left: 36px; top: 14px; font-size: 26px; color: @text@; }
+        #vxp { left: 40px; top: 228px; font-size: 62px; color: @amber@; font-effect: outline(4px @shade@); }
 """
 
 
@@ -265,6 +270,11 @@ def battle():
     a('<div class="t big layer" id="r1"></div><div class="t big layer" id="r2"></div><div class="t big layer" id="r3"></div>')
     a('<div id="rsubbox">%s<div class="t head" id="rsub"></div></div></div>' % (
         img("shard_l", 0, 0, 940, 74, cls="ink", ident="rsubbg") + tex("shard_l", 0, 0, 940, 74)))
+
+    a('<div id="victory" class="group"><div class="t big" id="vtitle"></div>')
+    a('<div id="vlinebox">%s<div class="t mono" id="vline"></div></div>' % (
+        img("shard_l", 0, 0, 540, 60, cls="ink") + tex("shard_l", 0, 0, 540, 60)))
+    a('<div class="t big" id="vxp"></div></div>')
 
     for i, c in enumerate(("base", "rose", "base", "steel", "base"), 1):
         a('<img id="w%d" src="img/band.png" style="display:none;left:0px;top:0px;image-color:%s;"/>' % (i, P[c]))

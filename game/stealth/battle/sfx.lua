@@ -6,7 +6,7 @@
 --                                           -- several variants picks one at random
 --   sfx:hurt(name, amount, maxHp)           -- a cry as big as the damage is to whoever took it
 --   sfx:loop(name, on)                      -- starts or stops a looping sound ("chasing")
---   sfx:music("explore"|"battle"|"boss"|"victory"|"none")   -- cross-fades
+--   sfx:music("explore"|"battle"|"boss"|"victory"|"victory_boss"|"none")   -- cross-fades
 --   sfx:update(dt)                          -- every frame, real (unscaled) seconds
 --   sfx:track()                             -- the MusicComponent playing, or nil
 --   sfx:footsteps(steps, moving, running, crouched) -- optional: a step as the feet of the player come down
@@ -36,7 +36,9 @@ local TRACKS = {
 	explore = { 0.75, 1.2 },
 	battle = { 0.45, 0.05 },
 	boss = { 0.45, 0.05 },
-	victory = { 0.45, 0.3 },
+	-- the jingles come in at once: the victory sequence is timed to them
+	victory = { 0.6, 0.05 },
+	victory_boss = { 0.6, 0.05 },
 }
 local FADE_OUT = 0.6
 -- A cry grows with the share of the victim's health which the blow took: from CHIP or less (quietest,

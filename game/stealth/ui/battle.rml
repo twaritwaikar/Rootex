@@ -91,6 +91,11 @@
         #rsubbox { left: 330px; top: 566px; width: 940px; height: 74px; }
         #rsubbg { left: 0px; top: 0px; width: 940px; height: 74px; }
         #rsub { left: 0px; top: 16px; width: 940px; text-align: center; font-size: 48px; color: #ece6da; }
+        #victory { display: none; width: 620px; height: 320px; }
+        #vtitle { left: 30px; top: 0px; font-size: 169px; color: #ece6da; font-effect: shadow(7px 7px #ff4d6d); }
+        #vlinebox { left: 0px; top: 158px; width: 540px; height: 60px; }
+        #vline { left: 36px; top: 14px; font-size: 34px; color: #ece6da; }
+        #vxp { left: 40px; top: 228px; font-size: 82px; color: #ffb02e; font-effect: outline(4px #030304); }
         body.raid .ink { image-color: #0c0b0df2; }
         body.raid .solid { background-color: #0c0b0df4; }
         body.raid .track, body.raid .bar, body.raid .choice { background-color: #262226; }
@@ -306,6 +311,9 @@
 <img src="img/hazard.png" style="left:-100px;top:196px;width:1800px;height:26px;image-color:#ffb02e;" id="rhaz"/>
 <div class="t big layer" id="r1"></div><div class="t big layer" id="r2"></div><div class="t big layer" id="r3"></div>
 <div id="rsubbox"><img src="img/shard_l.png" style="left:0px;top:0px;width:940px;height:74px;" class="ink" id="rsubbg"/><img src="img/shard_l_tex.png" style="left:0px;top:0px;width:940px;height:74px;image-color:#ece6da;"/><div class="t head" id="rsub"></div></div></div>
+<div id="victory" class="group"><div class="t big" id="vtitle"></div>
+<div id="vlinebox"><img src="img/shard_l.png" style="left:0px;top:0px;width:540px;height:60px;" class="ink"/><img src="img/shard_l_tex.png" style="left:0px;top:0px;width:540px;height:60px;image-color:#ece6da;"/><div class="t mono" id="vline"></div></div>
+<div class="t big" id="vxp"></div></div>
 <img id="w1" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#0c0b0d;"/>
 <img id="w2" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#ff4d6d;"/>
 <img id="w3" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#0c0b0d;"/>

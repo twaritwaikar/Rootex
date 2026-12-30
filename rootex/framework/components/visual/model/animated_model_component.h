@@ -125,6 +125,28 @@ protected:
 	float m_ReachLead = 0.0f;
 	float m_ReachRelease = 0.0f;
 
+	/// A hand or foot placed by a script, see setPoseLimb()
+	struct PoseLimb
+	{
+		Vector3 m_Target;
+		/// The way the elbow or knee bends
+		Vector3 m_Pole;
+		/// Where the fingers point and where the thumb points; zero keeps the hand as the clip has it
+		Vector3 m_Along;
+		Vector3 m_Thumb;
+		/// Radians the fingers are bent
+		float m_Curl = 0.0f;
+		float m_Weight = 0.0f;
+	};
+
+	/// Choreography laid over the clips by a script
+	Vector3 m_PoseShift;
+	HashMap<String, Vector3> m_PoseTurns;
+	HashMap<String, PoseLimb> m_PoseLimbs;
+
+	void applyPose(const Matrix& world);
+	void orientHand(const String& hand, const Vector3& along, const Vector3& thumb, float curl, float weight);
+
 	const AnimationClip* findAnimation(const String& name);
 	bool warnIfMissing(const String& name);
 	/// Cross-fades from the pose on screen into whatever plays next
@@ -214,6 +236,17 @@ public:
 	void reachFor(const Vector3& target, float stopShort, float lead, float release);
 	/// Whether the pose changes even when the clip has stopped advancing
 	bool isProcedural() const;
+
+	/// Moves the hips by a world space offset; the feet stay where the clip has them
+	void setPoseShift(const Vector3& shift) { m_PoseShift = shift; }
+	/// Turns a joint on top of the clip: radians about the character's right, up and back axes
+	void setPoseTurn(const String& bone, const Vector3& radians) { m_PoseTurns[bone] = radians; }
+	/// Holds "LeftHand", "RightHand", "LeftFoot" or "RightFoot" at a world space point, the elbow or knee
+	/// towards `pole`. A hand also turns its fingers along `along` and its thumb towards `thumb` (world
+	/// directions, zero to leave them) and bends the fingers by `curl` radians a joint.
+	void setPoseLimb(const String& end, const Vector3& target, const Vector3& pole, const Vector3& along, const Vector3& thumb, float curl, float weight);
+	/// Drops all of the above
+	void clearPose();
 
 	/// Model space transform of a skeleton node (without the "mixamorig:" prefix) in the current pose
 	bool getBoneTransform(const String& name, Matrix& transform);
