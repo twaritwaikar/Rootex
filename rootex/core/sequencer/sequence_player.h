@@ -44,7 +44,7 @@ protected:
 	virtual void updateClip(int index, const Sequence::Clip& clip, float t, float raw) = 0;
 	virtual void finishClip(int index, const Sequence::Clip& clip) = 0;
 	/// No more functions will be called after this
-	virtual void onDone() {}
+	virtual void onDone() { }
 
 public:
 	SequencePlayer() = default;

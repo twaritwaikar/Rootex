@@ -76,8 +76,7 @@ Its child entities are the segments (unit cubes).
 0.18 s. `scripts/sprint.lua` (run by `actor.lua` on PlayerModel) widens the view while sprinting and
 puffs dust on each footfall. Camera bob or pull-back would belong in `raid.lua`'s follow camera.
 
-## Hooking it up (not done)
+## Hooked up and not
 
-Crouch and combat movement: `Anim.once(PlayerModel, "standToCrouch")` on entering stealth, then
-`Anim.loop` the `crouchWalk*` or `combat*` clip for the direction of movement. Weapon upgrades:
-`dofile("game/stealth/scripts/gear.lua").setTier(1..3)`.
+Crouch is wired in `scripts/crouch.lua` (transitions and `crouchWalk*`). Not yet used: the `combat*` movement
+clips, and weapon upgrades (`dofile("game/stealth/scripts/gear.lua").setTier(1..3)`).

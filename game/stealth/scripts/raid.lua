@@ -137,7 +137,8 @@ end
 
 function Raid:readKeys()
 	for name, key in pairs(self.keys) do
-		local down = RTX.Input.IsPressed(name)
+		-- test scripts hold keys down through director.held[key] = true
+		local down = RTX.Input.IsPressed(name) or (self.held and self.held[name]) or false
 		key.pressed = (down and not key.down) or self.injected[name] or false
 		key.down = down
 	end

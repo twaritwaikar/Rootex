@@ -117,8 +117,9 @@ and `game/assets/materials/player/Akai_MAT.anim.rmat`.
 - Everyone, wizard included, is the same model with a different tint. Walls and props are cubes.
 - Extra character clips are picked up by file name from `game/assets/models/player/animations/`
   when `build_level.py` runs (`scripts/clips.lua`).
-- Lamp light has no shadows, so the floor behind a pillar can look lit while you count as hidden.
-- Walking is blocked by boxes in Lua (`level.lua`), not by the physics engine.
+- Only the four lamps nearest the player cast shadows, and visibility is computed apart from the renderer,
+  so the light you see and the light you count as standing in can differ.
+- Walking is blocked by boxes in Lua (`scripts/world.lua`), not by the physics engine.
 
 ## Music
 

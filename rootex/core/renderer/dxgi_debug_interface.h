@@ -24,13 +24,13 @@ public:
 };
 
 /// Used to get DIrectX errors/warnings from its debug interface
-#define GFX_ERR_CHECK(hr)                                                                \
-	do                                                                                   \
-	{                                                                                    \
-		DxgiDebugInterface::GetSingleton()->set();                                       \
-		const HRESULT gfxResult = (hr);                                                  \
-		if (FAILED(gfxResult))                                                           \
-		{                                                                                \
+#define GFX_ERR_CHECK(hr)                                                                   \
+	do                                                                                      \
+	{                                                                                       \
+		DxgiDebugInterface::GetSingleton()->set();                                          \
+		const HRESULT gfxResult = (hr);                                                     \
+		if (FAILED(gfxResult))                                                              \
+		{                                                                                   \
 			DxgiDebugInterface::GetSingleton()->getMessages(gfxResult, __FILE__, __func__); \
-		}                                                                                \
+		}                                                                                   \
 	} while (0)

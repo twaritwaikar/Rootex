@@ -1,0 +1,44 @@
+# Stealth game (`game/stealth/`)
+
+Read `README.md` (controls, systems, files) and, for characters, weapons and clips, `CHARACTERS.md` before
+changing anything. How the scripts connect is in "The game" section of the root `ARCHITECTURE.md`.
+
+## Where things are
+
+- `levels/chN_*.py` chapter source; `scripts/` exploring, menu, opening, player and wardens;
+  `battle/` rules (`rules.lua`, `data.lua`, no engine calls) and their staging (`view.lua`, `ui.lua`);
+  `sequences/` timelines; `fx/` effects; `ui/` RML; `shaders/` sky and grade; `tools/` generators
+
+## Generated files (don't edit by hand)
+
+| Generator | Writes |
+| --- | --- |
+| `tools/build_level.py` (runs the `*_entities.py` and `cutouts.py`) | `scenes/` of the chapters, `scripts/levels/`, `scripts/clips.lua`, `materials/` (most), `textures/`, `models/cutouts/` |
+| `tools/build_menu.py`, `tools/build_opening.py` (after `build_level.py`) | `scenes/menu.scene.json`, `scenes/opening.scene.json` |
+| `tools/gen_textures.py` | `textures/surfaces/` |
+| `tools/gen_weapons.py` | `models/weapons/`, `materials/weapon_*` |
+| `tools/gen_opening_art.py` | `ui/opening/`, `ui/opening.rml` |
+| `ui/build.py` (colours from `ui/palette.lua`), `ui/gen_art.py` | `ui/battle.rml`, `ui/hud.rml`; `ui/img/` |
+| `fx/effekseer/gen_efk.py` | `fx/effekseer/` |
+| `tools/gen_audio.py`, `tools/gen_music.py` at the repo root | `audio/*.wav` |
+
+- Files in `sequences/` are tuned by hand or in the editor; don't regenerate them.
+- Run `build_level.py` after changing a level, a model, weapon or clip. Scene IDs, key bindings and
+  post processing settings all come from it.
+
+## Assets
+
+- Scene builders use a local track or sample under `game/assets/` when present and fall back to the committed
+  audio, so output differs between machines. Check the diff of regenerated scenes before committing.
+- Without the local models the game can't show its characters ("Needed locally" in `README.md`).
+- Credits for downloaded samples: `audio/CREDITS.md`.
+
+## Pitfalls
+
+- Walking, sight and visibility are computed in `scripts/world.lua` from boxes, not by physics or by the
+  renderer's shadows.
+- Keep in step: `VOICES` in `tools/audio_entities.py` with `VOLUME` in `battle/sfx.lua`.
+- `0.45` contact fraction in attack sequences and `scripts/anim.lua` go together.
+- Test scripts and the editor preview drive the game through `RaidDirector`, `RaidMenu` and `RaidOpening`
+  (`injected`, `held`); keep those names working.
+- Battle rules have headless tests: `texlua battle/test_rules.lua` (or `lua`).
