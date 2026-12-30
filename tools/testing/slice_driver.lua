@@ -96,12 +96,8 @@ local function raid(d, dt)
 		if not w.asleep and not seen.battle then
 			local fx, fz = -math.sin(w.yaw), -math.cos(w.yaw)
 			d.player.x, d.player.z, d.player.yaw = w.x - fx * 1.2, w.z - fz * 1.2, w.yaw
-			if d.hidden then
-				press(d, "RaidStrike")
-				once("strike")
-			else
-				d:startBattle(w, "spotted")
-			end
+			press(d, "RaidStrike")
+			once("strike")
 			stepAt = t
 		elseif SLICE == "chapter" and goal then
 			for _, other in ipairs(d.wardens) do other.asleep = true end

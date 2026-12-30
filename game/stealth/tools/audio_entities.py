@@ -23,8 +23,8 @@ VOICES = {
     "hurt_caster": (2, 2, 0.85), "hurt_ward": (2, 2, 0.9), "hurt_balthazar": (3, 3, 0.85), "hurt_ysolde": (3, 3, 0.85), "hurt_tamsin": (2, 2, 0.85),
     "body_fall": (1, 1, 0.9), "attack_light": (3, 3, 0.8), "attack_heavy": (3, 3, 0.9), "spell_cast": (3, 3, 0.75),
     "ambush": (1, 1, 0.95), "alert": (2, 1, 0.8), "detected": (1, 1, 0.8),
-    "chasing": (1, 1, 0.6), "exposed": (1, 1, 0.7), "caught": (1, 1, 0.9), "footstep": (3, 3, 0.55),
-    "footstep_run": (3, 3, 0.55), "footstep_crouch": (3, 3, 0.55), "sleep": (2, 1, 0.8), "victory": (1, 1, 0.9),
+    "chasing": (1, 1, 0.6), "caught": (1, 1, 0.9), "footstep": (3, 3, 0.55),
+    "footstep_run": (3, 3, 0.55), "sleep": (2, 1, 0.8), "victory": (1, 1, 0.9),
     "defeat": (1, 1, 0.9),
 }
 LOOPING = ("chasing",)
@@ -42,8 +42,8 @@ FALLBACK = {
     "hurt_caster": ("hurt", 1), "hurt_ward": ("hurt", 1), "hurt_balthazar": ("hurt", 1),
     "hurt_ysolde": ("hurt", 1), "hurt_tamsin": ("hurt", 1),
     "body_fall": ("hit_heavy", 2), "attack_light": (None, 0), "attack_heavy": (None, 0),
-    "spell_cast": (None, 0), "detected": ("alert", 1), "chasing": (None, 0), "exposed": (None, 0),
-    "footstep_run": ("footstep", 3), "footstep_crouch": ("footstep", 3),
+    "spell_cast": (None, 0), "detected": ("alert", 1), "chasing": (None, 0),
+    "footstep_run": ("footstep", 3),
     "swing": ("swing", 3), "hit_light": ("hit_light", 3), "dodge": ("dodge", 1), "hurt": ("hurt", 1),
 }
 # Footsteps are picked by the chapter's floor: planks, flagstone and marble are "tile", broken ground "ground"

@@ -282,17 +282,12 @@ HUD = """<rml>
         /* the only idle motion: the two things waiting for the player */
         @keyframes breathe { from { opacity: 1; } to { opacity: 0.7; } }
 
-        #topleft { position: absolute; left: 0px; top: 14px; width: 400px; height: 190px; }
-        #backmag { left: -20px; top: 12px; width: 390px; height: 168px; image-color: @steel@; transform: rotate(-3.5deg); }
-        #backink, #backtex { left: -10px; top: 6px; width: 380px; height: 164px; transform: rotate(-3deg); }
-        #backtex { image-color: @text@; }
-        #meters { position: absolute; left: 32px; top: 14px; width: 300px; }
-        #status { font-family: @font@; font-size: 46px; font-effect: outline(2px @shade@); line-height: 40px; }
-        #alertlabel, #vislabel { font-family: @font@; font-size: 16px; line-height: 16px; color: @dim@; }
-        .bar { width: 290px; height: 12px; margin: 2px 0px 7px 0px; background-color: @raise@; }
-        #visfill, #alertfill { display: block; height: 12px; width: 0%; }
-        #visfill { background-color: @sand@; }
-        #alertfill { background-color: @rose@; }
+
+        /* the cut into and out of a fight's hub (scripts/shutter.lua) */
+        #shutA, #shutB { display: none; position: absolute; left: 0px; width: 100%; height: 0%;
+            background-color: @shade@; }
+        #shutA { top: 0px; border-bottom-width: 6px; border-bottom-color: @sand@; }
+        #shutB { bottom: 0px; border-top-width: 6px; border-top-color: @sand@; }
 
         #objective {
             position: absolute; right: 30px; top: 34px; max-width: 580px;
@@ -396,20 +391,8 @@ HUD = """<rml>
 </head>
 
 <body id="raid-hud">
-    <div id="topleft">
-        <img id="backmag" src="img/jag.png"/>
-        <img id="backink" class="ink" src="img/shard_l.png"/>
-        <img id="backtex" src="img/shard_l_tex.png"/>
-        <div id="meters">
-            <div id="status">Hidden</div>
-            <div id="vislabel">// VISIBILITY</div>
-            <div class="bar"><div id="visfill"></div></div>
-            <div id="alertlabel">// ALERT</div>
-            <div class="bar"><div id="alertfill"></div></div>
-        </div>
-    </div>
     <div id="objective" class="solid"></div>
-    <div id="hint" class="solid">WASD move - Shift run - Mouse look - E shadow strike - Esc mouse - R restart</div>
+    <div id="hint" class="solid">WASD move - Shift run - Mouse look - E surprise attack - Esc mouse - R restart</div>
     <div id="prompt"></div>
     <img id="portrait-bark"/>
     <div id="bark" class="solid">
@@ -455,6 +438,8 @@ HUD = """<rml>
         <p id="ending_text">The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
         <p class="continue">Press Enter to play again from the first chapter</p>
     </div>
+    <div id="shutA"></div>
+    <div id="shutB"></div>
 </body>
 </rml>
 """
