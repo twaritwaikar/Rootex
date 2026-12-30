@@ -917,6 +917,8 @@ function Handlers.counter(self, e)
 	-- in rhythm combat the rules say which beat it lands on
 	local blow = self.rhythm and e.impactAt and e.impactAt - self.battle.clock or 0.55
 	self:grunt("counter", blow)
+	-- she is already swinging: no line being read may hold back what the blow does
+	self.blowAt = e.impactAt
 	if self:beat("counter", { splash = e.splash, camera = e.camera, impact = blow }) then
 		return
 	end
@@ -1285,7 +1287,7 @@ function View:update(dt, input)
 
 	-- Between turns the rules wait for an enemy's line to be read; the stage plays on
 	local stalled = not self.previewing and not self.ending and self.reading and self.reading() > 0
-		and (battle.phase == "intro" or battle.phase == "busy")
+		and (battle.phase == "intro" or battle.phase == "busy") and not (self.blowAt and battle.clock < self.blowAt)
 	-- Rhythm combat runs on the music's time, not the frame's
 	local rhythm = not self.previewing and self.rhythm
 	local beats = rhythm and rhythm:advance(battle, stalled)

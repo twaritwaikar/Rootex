@@ -22,6 +22,14 @@ class Window
 	static void ReleaseMouse();
 	static void AccumulateRawMouseInput(LPARAM lParam);
 
+	/// Keys and mouse buttons which went down here and have not come up yet. Keys keep the lParam of the press
+	static inline HashMap<WPARAM, LPARAM> s_HeldKeys;
+	static inline bool s_HeldButtons[3] = {};
+
+	static void TrackHeldInput(UINT msg, WPARAM wParam, LPARAM lParam);
+	/// Releases whatever is held, as the releases go to another window once focus is lost
+	static void ReleaseHeldInput(HWND window);
+
 protected:
 	int m_Width;
 	int m_Height;
