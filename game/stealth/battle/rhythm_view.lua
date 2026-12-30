@@ -1,5 +1,5 @@
 -- Rhythm combat on stage: runs the battle's clock from the music, passes the keys to the rules, keeps
--- the fighters' idle clips in step with the beat and draws the star and the key lane. view.lua calls
+-- the fighters' idle clips in step with the beat and draws the star and the strings. view.lua calls
 -- this.
 local folder = "game/stealth/battle/"
 local Rhythm = dofile(folder .. "rhythm.lua")
@@ -14,9 +14,13 @@ View.__index = View
 -- is run this much ahead of the music
 local LEAD = 0.008
 local KEYS = {
-	{ "left", "RaidLeft" }, { "up", "RaidForward", "RaidUp" }, { "down", "RaidBack", "RaidDown" },
-	{ "right", "RaidRight" }, { "strike", "RaidSpace", "RaidConfirm" },
+	{ "up", "RaidForward", "RaidUp" }, { "left", "RaidLeft" }, { "down", "RaidBack", "RaidDown" },
+	{ "right", "RaidRight" },
 }
+-- How long after a frame is drawn it is seen: the frames queued for the screen (three, when the graphics
+-- card is what takes the time) and the compositor's. The notes are drawn that far ahead of the music, so
+-- that the eye sees one in its socket as it is due. Seconds
+local QUEUED, COMPOSED, MOST = 3, 0.01, 0.12
 -- Clips which travel keep their own pace, or the feet would slide
 local GAITS = { "walk", "run", "sprint", "sneak" }
 
@@ -30,7 +34,7 @@ function View.create(opts)
 	local latency = (tonumber(os.getenv("RTX_RHYTHM_LATENCY")) or settings.latency or 0) / 1000
 	local self = setmetatable({
 		sfx = opts.sfx, clock = BeatClock.create(Maps), ui = RhythmUi.create(), offset = 0, position = 0,
-		ahead = 0, notes = {}, gradeAge = 9,
+		ahead = 0, notes = {}, gradeAge = 9, bursts = {}, frame = 1 / 60, leadFixed = settings.lead and settings.lead / 1000,
 	}, View)
 	local clock = self.clock
 	self.rules = {
@@ -51,6 +55,13 @@ end
 function View:advance(battle, stalled)
 	local clock = self.clock
 	local passed = clock:tick(self.sfx:track())
+	-- the length of a frame, smoothed; a stall is no frame
+	local now = os.clock()
+	if self.now and now - self.now < 0.1 then
+		self.frame = self.frame + (now - self.now - self.frame) * 0.05
+	end
+	self.now = now
+	self.real = passed < 0.1 and passed or 0.1
 	self.gradeAge = self.gradeAge + passed
 	self.position = clock.position + LEAD
 	-- after a pause or a stall, whole beats are let go: what was scheduled stays on the beat
@@ -67,22 +78,20 @@ function View:advance(battle, stalled)
 	return step
 end
 
+-- The rules take a key for the player's move as for a defence; phase says which it is
 function View:input(battle, input)
-	if battle.phase == "player" then
-		for _, key in ipairs(KEYS) do
-			if input(key[2]) or (key[3] and input(key[3])) then
-				local grade = battle:pressAttack(key[1], self.ahead)
-				-- a note which was hit sounds its drum
-				if grade == "perfect" or grade == "good" then
-					self.sfx:key(key[1])
-				end
+	if battle.phase ~= "player" and battle.phase ~= "enemy" then
+		return
+	end
+	for _, key in ipairs(KEYS) do
+		if input(key[2]) or (key[3] and input(key[3])) then
+			-- the star goes to the string, note or no note
+			self.pressed = key[1]
+			local grade = battle:press(key[1], self.ahead)
+			-- a note which was hit sounds its drum
+			if grade == "perfect" or grade == "good" then
+				self.sfx:key(key[1])
 			end
-		end
-	elseif battle.phase == "enemy" then
-		if input("RaidDodge") or input("RaidSpace") then
-			battle:pressDodge(self.ahead)
-		elseif input("RaidStrike") or input("RaidParry") then
-			battle:pressParry(self.ahead)
 		end
 	end
 end
@@ -92,21 +101,55 @@ function View:event(e)
 		self.notes = {}
 		local blows = self.blows or 1
 		for i, note in ipairs(e.notes) do
-			self.notes[i] = { time = note.time, key = note.key, band = note.band, blow = i > #e.notes - blows }
+			self.notes[i] = { time = note.time, key = note.key, sight = note.sight, enemy = e.enemy,
+				blow = not e.enemy and i > #e.notes - blows }
 		end
+		self.defending = e.enemy
 	elseif e.type == "action" then
 		self.blows = e.action == "blood_thorn" and 2 or 1
 		self.notes = {}
 	elseif e.type == "note" then
-		if self.notes[e.index] then
-			self.notes[e.index].done = true
+		local note = self.notes[e.index]
+		if note then
+			note.done = true
+			if e.grade ~= "miss" then
+				-- the newest first; rhythm_ui.lua shows as many as it has room for
+				table.insert(self.bursts, 1, { key = note.key, grade = e.grade, age = 0 })
+				self.bursts[7] = nil
+			end
 		end
 		self.grade, self.gradeAge = e.grade, 0
-	elseif e.type == "tell" then
-		self.notes[#self.notes + 1] = { time = e.impactAt, key = "defend", blow = true, enemy = true }
 	elseif e.type == "turn" or e.type == "victory" or e.type == "lost" then
 		self.notes = {}
 	end
+end
+
+-- The bob of a beat, over the time t counted in beats: up to 1 on the beat (more on the bar's first), a little
+-- below nought as it settles, and lower still just before the next, as a head is drawn back. It stands still at
+-- each of these and eases between them, so its speed never jumps.
+local BOB = { { 0, 1 }, { 0.38, -0.12 }, { 0.56, 0 }, { 0.76, -0.16 }, { 1, 1 } }
+
+local function ease(u)
+	u = clamp(u, 0, 1)
+	return u * u * u * (u * (u * 6 - 15) + 10)
+end
+
+function View.bob(clock, t)
+	local first = math.floor(t)
+	local into = t - first
+	local value = 1
+	for i = 2, #BOB do
+		local a, b = BOB[i - 1], BOB[i]
+		if into <= b[1] then
+			value = a[2] + (b[2] - a[2]) * ease((into - a[1]) / (b[1] - a[1]))
+			break
+		end
+	end
+	local function strength(n)
+		return clock:inBar(n) == 0 and 1 or 0.7
+	end
+	local from, to = strength(first), strength(first + 1)
+	return value * (from + (to - from) * ease((into - 0.25) / 0.5))
 end
 
 -- After the stage has moved: idle clips on the beat, the HUD
@@ -115,12 +158,13 @@ function View:update(view, frozen)
 	local position = clock.position
 	local beat = clock:beatAt(position)
 	local period = clock:period(position)
-	local into = beat - math.floor(beat)
-	local pulse = (1 - into) ^ 3 * (clock:inBar(math.floor(beat)) == 0 and 1 or 0.65)
-	view.ui:beat(pulse)
+	-- drawn ahead like the notes, to be seen on the beat
+	local lead = self.leadFixed or math.min(MOST, QUEUED * self.frame + COMPOSED)
+	local bob = View.bob(clock, clock:beatAt(position + lead))
+	view.ui:beat(math.max(0, bob))
 
 	for _, f in ipairs({ view.hero, view.foe }) do
-		f.beat = 0
+		local idle = false
 		local model = f.model.animatedModel
 		local playing = RaidAnimState and RaidAnimState.current[f.model]
 		if not f.down and playing and playing ~= "blend" and playing:sub(1, 5) ~= "once:" then
@@ -139,36 +183,42 @@ function View:update(view, frozen)
 				if not frozen then
 					model:setSpeedMultiplier(rate + clamp(off * 3, -0.4 * rate, 0.4 * rate))
 				end
-				-- a nod on the beat, as the clips have no accent of their own
-				f.beat = -0.03 * pulse
+				idle = true
 			end
 		end
+		-- a nod on the beat, as the clips have no accent of their own; eased in and out between clips
+		f.beatWeight = (f.beatWeight or 0)
+			+ ((idle and 1 or 0) - (f.beatWeight or 0)) * (1 - math.exp(-self.real * 8))
+		f.beat = -0.028 * f.beatWeight * bob
 	end
 
 	local notes = {}
-	for i = #self.notes, 1, -1 do
-		local note = self.notes[i]
+	for _, note in ipairs(self.notes) do
 		local away = note.time - battle.clock
-		if note.done or away < -(Rhythm.GOOD + 0.02) then
-			-- kept in place: the rules count them by index
-			if note.enemy then
-				table.remove(self.notes, i)
-			end
-		else
-			table.insert(notes, 1, { away = away, key = note.key, band = note.band, blow = note.blow,
-				enemy = note.enemy })
+		if not note.done and away >= -(Rhythm.GOOD + 0.02) then
+			notes[#notes + 1] = { away = away, key = note.key, sight = note.sight, blow = note.blow,
+				enemy = note.enemy }
 		end
 	end
 	local ticks = {}
 	for i = 1, 6 do
 		ticks[i] = clock:timeOf(math.floor(beat) + i) - position
 	end
-	if view.ending then
+	for _, burst in ipairs(self.bursts) do
+		burst.age = burst.age + self.real
+	end
+	if view.ending or view.show then
 		self.ui:hide()
 	else
-		self.ui:draw({ beat = beat, period = period, notes = notes, ticks = ticks, grade = self.grade,
-			gradeAge = self.gradeAge })
+		-- where the star rests: past the end of the player's health bar (battle/ui.lua's scale and place)
+		local size = rmlui.contexts["default"].dimensions
+		local u = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 1.6)
+		self.ui:draw({ beat = beat, period = period, dt = self.real, notes = notes, ticks = ticks,
+			lead = lead,
+			rest = { x = 590 * u, y = size.y - 134 * u }, pressed = self.pressed, grade = self.grade,
+			gradeAge = self.gradeAge, defending = self.defending, bursts = self.bursts })
 	end
+	self.pressed = nil
 end
 
 function View:close()

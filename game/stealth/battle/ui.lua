@@ -4,7 +4,6 @@
 --   Ui:show(bool)                     also gives the exploration HUD the class "battle" (hint moves up)
 --   Ui:setCombatants(list)            {id, name, hp, maxHp, ap, maxAp, brk, maxBrk, isPlayer}
 --   Ui:menu(items, selected)          items {label, cost, enabled, desc}; Ui:menu(nil) closes
---   Ui:timing(kind, progress, windowStart, windowEnd, lane)   "dodge"|"parry"; Ui:timing(nil)
 --   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
 --                                     kind "weak"|"perfect"|"crit"|"heal"|"hurt"|"break"|nil
 --   Ui:splash(text, kind)             kind "ambush"|"spotted"|"break"|"parry"|"perfect"|"onemore"|...
@@ -13,7 +12,6 @@
 --                                     confirm should finish it first and advance only afterwards
 --
 -- Pass Ui:update the real frame time, so the UI keeps moving through hit-stop and slow motion.
--- The key caps of the timing prompt are Ui.keys.
 local Ui = {}
 Ui.__index = Ui
 
@@ -23,7 +21,6 @@ end
 
 local Typewriter = dofile("game/stealth/ui/typewriter.lua")
 local Portraits = dofile("game/stealth/ui/portraits.lua")
-local Lane = dofile("game/stealth/battle/lane.lua")
 
 local DESIGN_W, DESIGN_H = 1600, 900
 -- All colours live in ui/palette.lua
@@ -79,7 +76,6 @@ end
 function Ui.create(rootEntity)
 	local self = setmetatable({
 		document = findDocument(rootEntity),
-		keys = { dodge = "Q", parry = "E" },
 		cache = {},
 		elements = {},
 		visible = false,
@@ -192,7 +188,6 @@ function Ui:prewarm()
 	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, ap = 1, maxAp = 2, isPlayer = true },
 		{ id = 1, name = "Foe", hp = 1, maxHp = 1, brk = 1, maxBrk = 1, isPlayer = false } })
 	self:menu({ { label = "Strike", cost = 1, enabled = true, desc = "Steel" } }, 1)
-	self:timing("dodge", 0.5, 0.4, 0.6)
 	self:damage(1, 0.5, 0.5, "weak")
 	self:turn("Your turn")
 	self:splash("Ambush", "ambush")
@@ -235,7 +230,6 @@ function Ui:show(visible)
 		end
 	else
 		self:menu(nil)
-		self:timing(nil)
 		self.combatants, self.cards = {}, {}
 		self.playerData, self.turnData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil, nil
 		self.party = nil
@@ -252,6 +246,9 @@ function Ui:show(visible)
 		self.numbers = {}
 	end
 end
+
+-- action points: held, just gained or about to be spent, and not held (ui/build.py has the same blues)
+local AP_BLUE, AP_NEW, AP_EMPTY = "#4fb0ff", "#dff4ff", "#3c5a78"
 
 -- Combatants ---------------------------------------------------------------
 
@@ -317,7 +314,7 @@ function Ui:updateCombatants(dt)
 			if lit and p.apFrom and i > p.apFrom then
 				pop = math.max(0, 1 - (t - p.apAt) / 0.5)
 			end
-			self:style(id, "image-color", lit and (pop > 0 and P.amber or P.sand) or self.chapter.raise)
+			self:style(id, "image-color", lit and (pop > 0 and AP_NEW or AP_BLUE) or AP_EMPTY)
 			self:style(id, "transform", string.format("scale(%.3f)",
 				1 + pop * 0.8 + (lit and 0 or -0.2)))
 		end
@@ -467,7 +464,8 @@ function Ui:updateMenu()
 			local lean = d * 7
 			self:text(id .. "label", (item.label or ""):upper())
 			local cost = item.cost or 0
-			self:text(id .. "cost", cost > 0 and (cost .. " AP") or "FREE")
+			self:text(id .. "cost", cost > 0 and tostring(cost) or "FREE")
+			self:display(id .. "ap", cost > 0)
 			self:style(id, "opacity", (enabled or chosen) and "1" or "0.6")
 			self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg) scale(%.3f)",
 				px, py - 35 + extra[i] * (scale - 1) / 2, lean, scale))
@@ -492,6 +490,7 @@ function Ui:updateMenu()
 			self:style(id .. "ico", "image-color", chosen and base or (enabled and P.steel or P.dim))
 			self:style(id .. "label", "color", chosen and base or (enabled and P.text or P.dim))
 			self:style(id .. "cost", "color", chosen and base or (enabled and P.sand or P.dim))
+			self:style(id .. "ap", "image-color", chosen and base or (enabled and AP_BLUE or AP_EMPTY))
 			-- the sliver which ties the command to the body; the chosen one hangs on the chain instead
 			local fromX, fromY = ax + b * 0.1, ay + b * 0.25 + d * b * 0.3
 			if chosen then
@@ -570,7 +569,7 @@ function Ui:updateAp()
 		local where = lerp(from, i, landed * landed)
 		self:display(dot, slot and (not lit or landed < 1) and true or false)
 		if slot then
-			put(dot, i, 23, 0.28)
+			put(dot, i, 23, 0.5)
 		end
 		local burning = not lit and burnt > 0 and i <= burnt and burnAge < BURN
 		self:display(id, lit or burning)
@@ -581,142 +580,18 @@ function Ui:updateAp()
 			if lit and p.apFrom and i > p.apFrom then
 				pop = math.max(0, 1 - gainAge / 0.5)
 			end
-			local size = spent and 0.95 or 0.75
-			local color = (spent or pop > 0) and P.amber or P.sand
+			local size = spent and 1.15 or 0.9
+			local color = (spent or pop > 0) and AP_NEW or AP_BLUE
 			local glow = spent and "d0" or "90"
 			if burning then
 				local u = burnAge / BURN
-				size, color, glow = 0.95 * (1 - u * 0.7), P.amber, "ff"
+				size, color, glow = 1.15 * (1 - u * 0.7), AP_NEW, "ff"
 			end
 			put(id, where, 23, size + pop * 0.8)
 			put(halo, where, 50, spent and 1.0 or burning and 1.0 + burnAge * 3 or size)
 			self:style(id, "image-color", color)
 			self:style(halo, "image-color", color .. glow)
 		end
-	end
-end
-
--- Timing prompt ------------------------------------------------------------
-
-local TIMING = {
-	dodge = { name = "DODGE", color = P.amber, shard = P.sand },
-	parry = { name = "PARRY", color = P.rose, shard = P.rose },
-}
--- Where the shard flies without a fight around it (prewarm)
-local NO_LANE = { ax = 0.6, ay = 0.4, bx = 0.45, by = 0.5, impact = 0.72, others = {}, waiting = 1 }
-
--- progress and the window are fractions of the ring's time; lane says where on screen it flies:
--- {ax, ay (enemy), bx, by (gate) as screen fractions, impact (progress at the blow),
---  others = {u of later hits already on their way}, waiting = hits not yet thrown}
-function Ui:timing(kind, progress, windowStart, windowEnd, lane)
-	if not kind then
-		self.timingData = nil
-		self:display("timing", false)
-		return
-	end
-	local d = self.timingData
-	if not d or d.kind ~= kind or progress < d.progress - 0.05 then
-		d = { kind = kind, since = self.time }
-		self.timingData = d
-	end
-	d.progress, d.from, d.to, d.lane = progress, windowStart, windowEnd, lane or NO_LANE
-	self:drawTiming()
-end
-
--- Centres an element of the lane, `size` design pixels square, on a screen point
-function Ui:mark(id, size, x, y, scale, angle)
-	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg) scale(%.4f)",
-		x - size / 2, y - size / 2, angle or 0, scale * self.scale))
-end
-
-function Ui:drawTiming()
-	local d = self.timingData
-	self:display("timing", d ~= nil)
-	if not d then
-		return
-	end
-	local style = TIMING[d.kind] or TIMING.dodge
-	local lane = d.lane
-	local t, s = self.time, self.scale
-	self:style("timing", "transform", "none")
-	local ax, ay = lane.ax * self.width, lane.ay * self.height
-	local bx, by = lane.bx * self.width, lane.by * self.height
-	local angle = math.deg(math.atan(by - ay, bx - ax))
-	local function at(u)
-		local w, size = Lane.depth(u)
-		return lerp(ax, bx, w), lerp(ay, by, w), size
-	end
-
-	local u = d.progress / lane.impact
-	local from, to = d.from / lane.impact, d.to / lane.impact
-	local inside = u >= from and u <= to
-	local late = u > to
-	local color = inside and P.amber or (late and P.dim or style.color)
-	d.u, d.inside = u, inside
-
-	self:strip("trail", ax, ay, bx, by, 256, 64, 1)
-	self:style("trail", "image-color", (inside and P.amber or P.shade) .. "b0")
-	for i = 1, 3 do
-		local x, y, size = at(i * 0.25)
-		self:mark("tread" .. i, 150, x, y, size * 0.55, angle)
-	end
-	-- the window opens here and closes just past the gate
-	local wx, wy, wsize = at(from)
-	self:mark("twin", 150, wx, wy, wsize, angle)
-	self:style("twin", "image-color", inside and P.amber or P.sand)
-
-	local pop = inside and 1.12 or 1
-	self:mark("tgate", 150, bx, by, pop * 1.08, angle)
-	self:mark("tgateshadow", 150, bx + 6 * s, by + 8 * s, pop * 1.08, angle)
-	self:style("tgate", "image-color", inside and P.amber or P.text)
-	self:display("tburst", inside)
-	if inside then
-		self:mark("tburst", 300, bx, by, 1, math.floor(t * 20) * 37 % 360)
-	end
-
-	for i = 1, 3 do
-		local v = i == 1 and u or lane.others[i - 1]
-		local id = "tfang" .. i
-		local shown = v ~= nil
-		self:display(id, shown)
-		self:display(id .. "edge", shown)
-		self:display(id .. "core", shown)
-		if shown then
-			local x, y, size = at(v)
-			local past = i == 1 and late
-			self:mark(id .. "edge", 150, x, y, size * 1.13, angle)
-			self:mark(id, 150, x, y, size, angle)
-			self:mark(id .. "core", 150, x, y, size, angle)
-			self:style(id, "image-color", i == 1 and inside and P.amber or (past and P.dim or style.shard))
-			local fade = past and "0.35" or (i > 1 and "0.7" or "1")
-			for _, part in ipairs({ id, id .. "edge", id .. "core" }) do
-				self:style(part, "opacity", fade)
-			end
-		end
-	end
-	-- the rest of a chain, waiting in a row under the gate
-	for i = 1, 4 do
-		local id = "tpip" .. i
-		self:display(id, i <= lane.waiting)
-		if i <= lane.waiting then
-			self:mark(id, 60, bx + (i - (lane.waiting + 1) / 2) * 36 * s, by + 146 * s, 0.8, angle)
-		end
-	end
-
-	self:text("tname", style.name)
-	self:text("tkey", self.keys[d.kind] or "")
-	self:style("tname", "color", color)
-	self:style("tkey", "color", inside and P.amber or P.text)
-	self:display("tnow", inside)
-	local appear = 0.8 + 0.2 * backOut((t - d.since) / 0.2)
-	local function write(id, w, h, x, y, scale, turn)
-		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg) scale(%.3f)",
-			x - w / 2, y - h / 2, turn or 0, scale * s))
-	end
-	write("tname", 600, 100, bx, by + 100 * s, 0.6 * appear, -4)
-	write("tkey", 140, 80, bx, by - 4 * s, 0.55 * appear)
-	if inside then
-		write("tnow", 600, 90, bx, by - 128 * s, 0.7 + 0.04 * math.sin(t * 20), -6)
 	end
 end
 
@@ -776,6 +651,11 @@ end
 -- #s1..#s3 are set this much smaller in ui/build.py than they look: at their full size the glyphs
 -- took a long stall to rasterise, and the group is drawn at half its design size or less anyway
 local SPLASH_TEXT = 2
+-- The calls which burst out of the enemy, small, where it stands (self.callAt, set by battle/view.lua:
+-- screen fractions, and size by the distance). The others keep their places at the edges
+local BURSTS = { ambush = true, spotted = true, ["break"] = true, onemore = true, counter = true,
+	phase = true, perfect = true, weak = true, stun = true }
+local BURST, SHARDS = 0.2, 8
 
 local SPLASH = {
 	ambush = { band = P.rose, seconds = 1.5, big = true },
@@ -807,23 +687,33 @@ function Ui:splash(text, kind)
 		key = text:lower():gsub("[^a-z]", "")
 	end
 	local style = SPLASH[key] or { band = P.rose, seconds = 1.2, big = true }
-	self.splashData = { age = 0, style = style, length = #text }
+	local burst = BURSTS[key] or (not SPLASH[key] and style.big) or false
+	self.splashData = { age = 0, style = style, length = #text, burst = burst }
 	for i = 1, 3 do
 		self:text("s" .. i, text)
 	end
 	self:style("sband2", "image-color", style.band)
 	self:style("s3", "color", style.ink or P.text)
 	self:display("sburst", false)
-	self:display("stex", style.big or false)
-	self:display("sslash", style.big or false)
-	self:display("sband1", style.big or style.ribbon or false)
-	self:display("sband2", style.big or style.ribbon or false)
-	self:display("sg1", not style.ribbon)
-	self:display("sg2", not style.ribbon)
+	local banded = not burst and (style.big or style.ribbon) or false
+	self:display("stex", not burst and style.big or false)
+	self:display("sslash", not burst and style.big or false)
+	self:display("sband1", banded)
+	self:display("sband2", banded)
+	self:display("sg1", not burst and not style.ribbon)
+	self:display("sg2", not burst and not style.ribbon)
+	self:display("sburst", burst)
+	for i = 1, SHARDS do
+		self:display("sc" .. i, burst)
+		if burst then
+			self:style("sc" .. i, "image-color", i % 2 == 0 and style.band or P.text)
+		end
+	end
 	if key == "level" then
 		self.level = text
 	end
-	self.flash = math.max(self.flash, style.flash or 0)
+	-- a burst is the enemy's: the picture does not flash with it
+	self.flash = math.max(self.flash, not burst and style.flash or 0)
 end
 
 function Ui:updateSplash(dt)
@@ -858,9 +748,21 @@ function Ui:updateSplash(dt)
 	self:style("sg1", "transform", string.format("translateX(%.0fpx) scale(%.2f)", glitch == 1 and noise(tick + 5) * 200 or 0, glitch))
 	self:style("sg2", "transform", string.format("translateX(%.0fpx) scale(%.2f)", glitch == 1 and noise(tick + 9) * 200 or 0, glitch))
 	self:style("splash", "opacity", string.format("%.2f", 1 - leave))
-	-- clear of the fighters in the middle: big calls along the top, move names at the left edge,
-	-- DODGE, PARRY and the like at the right
-	if style.big then
+	-- shards thrown out of the body, the words after them
+	if d.burst then
+		for i = 1, SHARDS do
+			local angle = i / SHARDS * 2 * math.pi + noise(i * 7)
+			local far = 180 + (420 + 260 * noise(i * 3)) * easeOut(age / 0.35) + 120 * leave
+			self:style("sc" .. i, "transform", string.format(
+				"translateX(%.0fpx) translateY(%.0fpx) rotate(%.1fdeg) scale(%.3f)", math.cos(angle) * far,
+				math.sin(angle) * far * 0.55, math.deg(angle), (1 - leave) * (0.7 + 0.5 * noise(i * 5))))
+		end
+		local at = self.callAt or { x = 0.74, y = 0.3, k = 1 }
+		local out = backOut(age / 0.2)
+		self:place("splash", at.x, at.y + 0.05 * (1 - out), 1600, 900, 0.5, 0.5, 0, 0, -6,
+			BURST * at.k * (0.35 + 0.65 * out))
+	-- move names at the left edge, DODGE and the like at the right
+	elseif style.big then
 		self:place("splash", 0.5, 0.17, 1600, 900, 0.5, 0.5, 0, 0, -3, 0.5)
 	elseif style.ribbon then
 		self:place("splash", 0.14, 0.15, 1600, 900, 0.5, 0.5, 0, 0, -4, 0.28)
@@ -911,7 +813,6 @@ function Ui:result(kind, subtitle)
 	end
 	local won = tostring(kind):lower():find("vic") or tostring(kind):lower():find("won")
 	self:menu(nil)
-	self:timing(nil)
 	self.turnData, self.splashData = nil, nil
 	self.resultData = { age = 0 }
 	for i = 1, 3 do
@@ -1068,7 +969,6 @@ function Ui:update(dt)
 	self:updateCombatants(dt)
 	self:updateMenu()
 	self:updateAp()
-	self:drawTiming()
 	self:updateNumbers(dt)
 	self:updateTurn(dt)
 	self:updateSplash(dt)
