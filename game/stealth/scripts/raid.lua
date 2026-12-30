@@ -85,6 +85,8 @@ function Raid:setup(entity)
 		self.keys[name] = { down = RTX.Input.IsPressed(name), pressed = false }
 	end
 	self.crouch = assert(loadfile(folder .. "crouch.lua"))(Config, self)
+	self.follow = assert(loadfile(folder .. "follow.lua"))(Config.camera).new()
+	self.restFov = self.actors.Camera.camera:getFoV()
 	self.wantMouse = true
 	RTX.SetMouseCaptured(true)
 
@@ -264,19 +266,44 @@ function Raid:followCamera()
 		self.pitch = World.clamp(self.pitch - delta.y * settings.sensitivity, settings.minPitch, settings.maxPitch)
 	end
 
-	local tx, ty, tz = self.player.x, settings.targetHeight, self.player.z
+	local px, ty, pz = self.player.x, settings.targetHeight, self.player.z
+	local dt = self.cameraDt or 0
+	local ox, oz = self.follow:update(px, pz, dt)
 	local fx, fz = World.forward(self.yaw)
 	local flat = math.cos(self.pitch)
 	local ax, ay, az = fx * flat, math.sin(self.pitch), fz * flat
-	local distance = settings.distance
+	local longest = settings.distance
 	if ay > 0 then
 		-- Looking up: stay above the floor
-		distance = math.min(distance, (ty - 0.3) / ay)
+		longest = math.min(longest, (ty - 0.3) / ay)
 	end
-	local hit = World.raycast(tx, ty, tz, tx - ax * distance, ty - ay * distance, tz - az * distance)
-	if hit then
-		distance = math.max(0.3, hit.distance - settings.wallMargin)
+	-- What the player's place on screen depends on
+	local view = {
+		fx = fx, fz = fz, pitch = self.pitch, distance = math.min(longest, self.reach or longest),
+		fov = self.actors.Camera.camera:getFoV(), restFov = self.restFov, shoulder = settings.shoulder or 0,
+		rise = (self.player.height or Config.player.chestHeight) - ty,
+	}
+	ox, oz = self.follow.soften(view, ox, oz)
+	ox, oz = self.follow:clear(World, px, ty, pz, ox, oz, dt)
+	local function room()
+		local tx, tz = px + ox, pz + oz
+		local hit = World.raycast(tx, ty, tz, tx - ax * longest, ty - ay * longest, tz - az * longest)
+		return hit and math.max(0.3, hit.distance - settings.wallMargin) or longest
 	end
+	local distance = room()
+	-- A camera pushed close by a wall leaves less room to drift. Trailing less moves the camera, which
+	-- may bring it closer again, so look again until the two agree
+	for _ = 1, 4 do
+		view.distance = math.min(view.distance, distance)
+		local lx, lz = self.follow.limit(view, ox, oz)
+		if lx == ox and lz == oz then
+			break
+		end
+		ox, oz = lx, lz
+		distance = room()
+	end
+	self.trailX, self.trailZ = ox, oz
+	local tx, tz = px + ox, pz + oz
 	-- In at once, so that it never sits inside a wall, but out gently: a ray grazing a post hits and
 	-- misses on alternate frames, which made the picture jump
 	if self.reach and distance > self.reach then
@@ -392,6 +419,9 @@ function Raid:startBattle(warden, opening)
 	self.crouch.on, player.crouched = false, false
 	player.pace, player.roll, player.pitch = 0, 0, 0
 	self.fighting = warden
+	-- a fight ends on a camera looking straight at the player again
+	self.follow:reset()
+	self.reach = nil
 	-- the fight is staged at a spot of its own; both go back to where it started
 	self.origin = { player.x, player.z, warden and warden.x, warden and warden.z }
 	self.battleView = View.create({
