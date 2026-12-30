@@ -33,5 +33,5 @@ enum class ComponentIDs : unsigned int
 	ParticleEffectComponent,
 	PlayerController,
 	BoneAttachmentComponent,
-	VerletChainComponent
+	PhysicsChainComponent
 };

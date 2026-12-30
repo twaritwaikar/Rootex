@@ -22719,7 +22719,7 @@
                                             "z": 1
                                         }
                                     },
-                                    "VerletChainComponent": {
+                                    "PhysicsChainComponent": {
                                         "boneName": "Hips",
                                         "anchor": {
                                             "x": 0.12,
@@ -22730,14 +22730,8 @@
                                         "width": 0.055,
                                         "tipWidth": 0.04,
                                         "thickness": 0.012,
-                                        "stiffness": 0.015,
-                                        "damping": 0.08,
+                                        "damping": 0.99,
                                         "follow": 0.9,
-                                        "restDirection": {
-                                            "x": 0,
-                                            "y": -1,
-                                            "z": 0
-                                        },
                                         "side": {
                                             "x": 1,
                                             "y": 0,
@@ -23202,7 +23196,7 @@
                                             "z": 1
                                         }
                                     },
-                                    "VerletChainComponent": {
+                                    "PhysicsChainComponent": {
                                         "boneName": "LeftHand",
                                         "anchor": {
                                             "x": 0.02,
@@ -23213,8 +23207,7 @@
                                         "width": 0.028,
                                         "tipWidth": 0.012,
                                         "thickness": 0.006,
-                                        "stiffness": 0.0,
-                                        "damping": 0.08,
+                                        "damping": 0.99,
                                         "follow": 0.9,
                                         "colliders": [
                                             {

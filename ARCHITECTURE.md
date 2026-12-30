@@ -100,7 +100,7 @@ Globals persist across scene loads.
 clips of a model (`core/resource_files/animated_model_resource_file.*`, loaded with Assimp) plus extra
 files, which are retargeted onto the rig. It cross-fades (`transition`, `transitionSynced` for gaits,
 `playOnce`) and exposes bone transforms. `BoneAttachmentComponent` hangs weapons on bones and
-`VerletChainComponent` swings straps; both are updated by `AttachmentSystem`. The game picks clips in
+`PhysicsChainComponent` hangs straps from Bullet bodies; both are updated by `AttachmentSystem`. The game picks clips in
 `game/stealth/scripts/anim.lua`; details and clip names are in `game/stealth/CHARACTERS.md`.
 
 ## Audio
