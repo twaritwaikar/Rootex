@@ -25,7 +25,8 @@ OTHER ENGINE ASSETS
 
 LIBRARIES
   Assimp, Bullet, DirectXTK, Dear ImGui, ImGuizmo, ImGuiColorTextEdit, RmlUi, Lua, sol2,
-  LPeg, Middleclass, Flux, Narrator, debugger.lua, nlohmann JSON, FreeType, Gainput, Rlottie,
+  LPeg, Middleclass, Flux, Narrator (by Roman Silin, with classic and lume by rxi; MIT),
+  debugger.lua, nlohmann JSON, FreeType, Gainput, Rlottie,
   Effekseer, meshoptimizer, ozz-animation, ASSAO, FXAA, Tracy.
   Their licences are in the licenses folder. Portions of this software are copyright
   The FreeType Project (https://freetype.org). All rights reserved.

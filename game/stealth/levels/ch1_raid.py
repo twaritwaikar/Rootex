@@ -44,6 +44,7 @@ LEVEL = {
     "door": (0, -19.95),
     "wardstone": (1.8, -19.3),
     "cutscene": {"npc": (0, -18.7), "player": (0, -16.6), "camera": (3.6, -15.0)},
+    # Spoken only if story/raid.ink can't be used: edit the conversation there
     "dialogue": {
         "start": {"speaker": "Ysolde", "line": "Quietly done! Did you think a ward stone never wakes?", "next": "defiance"},
         "defiance": {"speaker": "You", "line": "I can't move. Let go of me, wizard!", "next": "question"},

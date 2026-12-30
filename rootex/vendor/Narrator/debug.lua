@@ -9,16 +9,16 @@ local bot = require('bot')
 -- Loading
 -- local book = require('stories.debug')
 -- local book = narrator.parseBook('Hello world!', { '=== one === \n text 1', '=== two === \n text 2' })
-local book = narrator.parseFile('stories.debug', { save = false })
+local book = narrator.parse_file('stories.debug', { save = false })
 
-local story = narrator.initStory(book)
+local story = narrator.init_story(book)
 local answers = { }
 
 -- Choice instructor for a bot
 local function instructor(choices, step)
   local answer = answers[step]
   if answer == nil then
-    math.randomseed(os.clock() * 1000)
+    math.randomseed(os.time() * 10000000)
     answer = math.random(1, #choices)
   end
   return answer
