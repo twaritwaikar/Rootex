@@ -1,18 +1,19 @@
 """The sounds of the rhythm keys: A (kick), S (snare), D (cymbals), tuned to each combat track.
 
-D is settled: the "Blade zing". A and S have five takes each, very different from one another: something
-thick bursting or being cut through, wet, with a boom under it, all sounding one note of the track, baked
-into one file. Their splatter comes from CC0 recordings under game/assets/downloads (RECORDINGS; credits in
+A and S are settled ("Pop burst" and "Squash hit" on every track). D has five takes: short, soft-edged wet cuts
+with little above 5 kHz and no ring, each in three slight variants which the game plays in turn, for D notes are
+many. A and S are something thick bursting with a boom under it. All sound one note of the track, baked into one
+file. The splatter comes from CC0 recordings under game/assets/downloads (RECORDINGS; credits in
 audio/CREDITS.md); the boom, the pitched bodies and the droplets are synthesised. Standard library only,
 plus ffmpeg.
 
     python game/stealth/tools/gen_rhythm_sfx.py
         writes the takes and a picker page to game/assets/sfx_candidates/ (rhythm_keys.html; not in git),
         and reports each take's dominant pitch and its loudness over the music
-    python game/stealth/tools/gen_rhythm_sfx.py --install "battle=2,3 boss=1,4 boss_final=5,-"
-        writes game/stealth/audio/key_<track>_<key>.wav, which the game plays on a hit note: the picked
-        takes (A,S per track; "-" or a track left out keeps what is there) and the settled D of every
-        track. With no picks ("") only D. Then run build_level.py, which gives the levels their voices.
+    python game/stealth/tools/gen_rhythm_sfx.py --install "battle=2 boss=4 boss_final=1"
+        writes game/stealth/audio/key_<track>_<key>.wav, which the game plays on a hit note: the settled A and S
+        and the D take picked per track (with its variants, key_<track>_right_2.wav and _3.wav). A track left out
+        gets D_INSTALLED. Then run build_level.py, which gives the levels their voices.
 """
 import array
 import base64
@@ -68,8 +69,13 @@ _DUCK = "oga-80-cc0-rpg-sfx/x_80-CC0-RPG-SFX_0/"
 _DUCK100 = "oga-100-cc0-sfx/x_100-CC0-SFX_0/"
 _SLIME = "oga-rpg-sound-pack/x_rpg_sound_pack/RPG Sound Pack/NPC/"
 _SCIFI = "oga-sci-fi-sounds/x_sci-fi_sounds/Audio/"
+_SQUISH = "squish_oga/"
 # All CC0 (downloads/sources.json)
 RECORDINGS = {
+    "squish1": _SQUISH + "squish_01_0.mp3", "squish2": _SQUISH + "squish_02.mp3",
+    "squish3": _SQUISH + "squish_03.mp3", "squish4": _SQUISH + "squish_04.mp3",
+    "squish5": _SQUISH + "squish_05.mp3", "squish6": _SQUISH + "squish_06.mp3",
+    "pop": _SQUISH + "squishpop.mp3", "squishsplat": _SQUISH + "squishsplat_impact.mp3",
     "knife": _KENNEY + "knifeSlice.ogg", "knife2": _KENNEY + "knifeSlice2.ogg", "chop": _KENNEY + "chop.ogg",
     "blade1": _DUCK + "blade_01.ogg",
     "gore1": _DUCK + "creature_slime_01.ogg", "gore2": _DUCK + "creature_slime_02.ogg",
@@ -232,85 +238,163 @@ SHAPES = {
 }
 
 
-def melon(out, key, note, shape):
-    """A fruit hit with a hammer: a watery burst, a shower of drops, a round boom."""
+def squash(out, key, note, shape):
+    """A fruit squashed flat: the splat of the impact, pulp after it, a round boom."""
     n, s = shape["length"], shape["speed"]
-    wet = splat(n, (("splash1", 0.004, s, 1.0), ("splash2", 0.05, s * 0.8, 0.7), ("slime9", 0.0, s, 0.8)))
-    mix(out, wet, 0.75)
-    mix(out, sing(wet, note + shape["lift"] + 12), 0.45 if key == "A" else 0.28)
-    mix(out, droplets(n, note + 12, 61, 34), 0.3)
-    mix(out, boom(n, note, 0.11 * shape["boom"], 2.6), 1.1 * shape["weight"])
-    mix(out, level(clip("plop", 0.06, s * 0.7)), 0.6)
+    wet = splat(n, (("squishsplat", 0.0, s * 0.85, 1.0), ("squish6", 0.035, s * 0.75, 0.9),
+                    ("splash1", 0.02, s, 0.45)))
+    mix(out, wet, 1.0)
+    mix(out, sing(wet, note + 12 if key == "S" else note + 24), 0.25)
+    mix(out, boom(n, note, 0.11 * shape["boom"], 2.6), 1.0 * shape["weight"])
     if key == "S":  # the small boom needs help to carry the note
         mix(out, osc(n, hz(note), 0.11, attack=0.004), 0.8)
 
 
 def gut(out, key, note, shape):
-    """A gut wrenched open: no blade, a groaning wet tear which carries the note, a late boom."""
+    """A gut wrenched open: two slow, deep squelches around a catch, the note groaning under them."""
     n, s = shape["length"], shape["speed"]
     body = note if key == "S" else note + 12
-    mix(out, groan(n, body, 62), 0.85)
-    wet = splat(n, (("gore1", 0.0, s * 0.62, 1.0), ("ooze", 0.0, s * 1.5, 0.8), ("slime8", 0.07, s * 0.7, 0.8)),
-                high=6000)
-    mix(out, wet, 0.6)
-    mix(out, sing(wet, body), 0.4)
-    mix(out, boom(n, note, 0.09 * shape["boom"], 2.0, 0.01), 1.1 * shape["weight"], 0.02)
+    wet = splat(n, (("squish4", 0.0, s * 0.62, 1.0), ("squish2", 0.13, s * 0.6, 1.0), ("ooze", 0.0, s * 1.4, 0.35),
+                    ("gore1", 0.1, s * 0.65, 0.5)), high=6500)
+    mix(out, wet, 1.0)
+    mix(out, groan(n, body, 62), 0.45)
+    mix(out, sing(wet, body), 0.3)
+    if key == "S":
+        mix(out, osc(n, hz(note), 0.12, attack=0.004), 0.6, 0.014)
+    mix(out, boom(n, note, 0.09 * shape["boom"], 2.0, 0.01), 0.95 * shape["weight"], 0.02)
 
 
-def bone(out, key, note, shape):
-    """Dry crack first: a snapping, fibrous crunch, then a short tight boom. The least wet."""
+def pop(out, key, note, shape):
+    """Skin bursting: a sharp pop and crack, a spray, a short tight boom. The snappiest."""
     n, s = shape["length"], shape["speed"]
-    crack = splat(0.09, (("bite2", 0.0, s * 0.9, 1.0), ("chop", 0.0, s, 0.9), ("bite", 0.022, s * 1.2, 0.8)),
-                  low=250, high=12000)
-    mix(out, crack, 1.0)
-    grit = splat(n, (("crunch", 0.0, s * 1.3, 1.0), ("gore2", 0.02, s, 0.6)), high=7000)
-    mix(out, grit, 0.55, 0.018)
-    mix(out, sing(grit, note + 12 + shape["lift"], 45), 0.5 if key == "A" else 0.28, 0.018)
-    mix(out, boom(n, note, 0.065 * shape["boom"], 5.0, 0.007), 1.0 * shape["weight"], 0.014)
+    mix(out, splat(0.1, (("pop", 0.0, s, 1.0), ("chop", 0.0, s, 0.55), ("bite2", 0.012, s, 0.45)), low=200,
+                   high=12000), 1.0)
+    spray = splat(n, (("squish3", 0.03, s * 1.15, 1.0), ("squish5", 0.08, s, 0.8), ("pop", 0.075, s * 0.75, 0.9)))
+    mix(out, spray, 0.9)
+    mix(out, sing(spray, note + 12 if key == "S" else note + 24, 45), 0.22)
+    mix(out, boom(n, note, 0.065 * shape["boom"], 5.0, 0.007), 0.95 * shape["weight"], 0.012)
     if key == "S":
         mix(out, osc(n, hz(note), 0.09, attack=0.004), 0.85, 0.014)
-    for k in (12, 19):  # the knock of it, on the note and its fifth
-        mix(out, osc(0.09, hz(note + k), 0.022), 0.45, 0.002)
 
 
 def cleaver(out, key, note, shape):
-    """Two blows in one: the hiss of a heavy blade, a breath, and the whole thing bursting."""
+    """Two blows in one: the hiss of a heavy blade, a breath, and the whole thing splitting open."""
     n, s = shape["length"], shape["speed"]
     gap = 0.045 if key == "A" else 0.032
     mix(out, biquad(level(clip("knife", gap + 0.04, s * 1.3, 0.02)), "high", 1500), 0.6)
     mix(out, biquad(noise(gap, 1.0, 64, attack=gap * 0.9), "high", 4000), 0.25)
-    wet = splat(n - gap, (("slime6", 0.0, s * 0.8, 1.0), ("splash2", 0.0, s, 0.8), ("gore1", 0.015, s, 0.7),
-                          ("blast", 0.0, s, 0.5)), low=60)
-    mix(out, wet, 0.8, gap)
-    mix(out, sing(wet, note + 12 + shape["lift"]), 0.35, gap)
-    mix(out, boom(n - gap, note, 0.13 * shape["boom"], 3.0, 0.008), 1.15 * shape["weight"], gap)
+    wet = splat(n - gap, (("squishsplat", 0.0, s * 0.7, 1.0), ("squish1", 0.015, s * 0.8, 0.9),
+                          ("squish4", 0.07, s * 0.9, 0.6), ("blast", 0.0, s, 0.35)), low=60)
+    mix(out, wet, 1.0, gap)
+    mix(out, sing(wet, note + 12 if key == "S" else note + 24), 0.22, gap)
+    mix(out, boom(n - gap, note, 0.13 * shape["boom"], 3.0, 0.008), 1.1 * shape["weight"], gap)
+    if key == "S":
+        mix(out, osc(n - gap, hz(note), 0.09, attack=0.004), 0.7, gap)
 
 
-def gloop(out, key, note, shape):
-    """A rubbery wet slap: flesh like jelly whose pitch bends up into the note and wobbles there."""
+def slap(out, key, note, shape):
+    """Wet flesh slapped down three times, over a pitch which bends up into the note."""
     n, s = shape["length"], shape["speed"]
     body = note + 12 if key == "A" else note
     bend = lambda t: hz(body) * (1 - 0.55 * math.exp(-t / 0.022)) * (1 + 0.035 * math.sin(TAU * 19 * t) * min(1, t / 0.1))
     jelly = osc(n, bend, n * 0.3, attack=0.003)
-    mix(jelly, osc(n, lambda t: bend(t) * 2.0, n * 0.15), 0.5)
-    mix(out, drive(jelly, 1.8), 0.8)
-    slap = splat(n, (("slime10", 0.0, s, 1.0), ("slime8", 0.025, s * 1.3, 0.8), ("plop", 0.0, s, 1.0)), high=5000)
-    mix(out, slap, 0.8)
-    mix(out, droplets(n, body + 12, 65, 12), 0.2)
+    mix(jelly, osc(n, lambda t: bend(t) * 2.0, n * 0.15), 0.4)
+    mix(out, drive(jelly, 1.8), 0.6)
+    wet = splat(n, (("squish5", 0.0, s * 0.9, 1.0), ("squish1", 0.09, s * 1.1, 0.95), ("squish3", 0.18, s * 1.25, 0.8),
+                    ("squishsplat", 0.0, s, 0.7)), high=7000)
+    mix(out, wet, 1.0)
     mix(out, boom(n, note, 0.075 * shape["boom"], 1.8), 0.65 * shape["weight"])
 
 
-TAKES = (("Melon burst", melon), ("Gut wrench", gut), ("Bone crunch", bone), ("Cleaver", cleaver),
-         ("Jelly slap", gloop))
+TAKES = (("Squash hit", squash), ("Gut wrench", gut), ("Pop burst", pop), ("Cleaver", cleaver),
+         ("Triple slap", slap))
 
 
-def zing(note):
-    """The settled D, "Blade zing", exactly as picked."""
-    f, out = hz(note), silence(0.45)
-    mix(out, biquad(noise(0.22, 0.06, 35, attack=0.004), "band", 6000, 1.4), 1.6)
-    mix(out, osc(0.3, drop(f * 2, 0.8, 0.03), 0.09), 0.45)
-    mix(out, osc(0.3, drop(f * 3, 0.8, 0.03), 0.07), 0.3)
-    return drive(out, 1.5)
+# The takes of D -------------------------------------------------------------
+
+VARIANTS = 3  # of each take of D, played in turn (tools/audio_entities.py)
+
+
+def soft(x, top=4200, low=350):
+    """The bite taken off: 24 dB per octave above `top`."""
+    return biquad(biquad(biquad(x, "low", top), "low", top), "high", low)
+
+
+def pluck(seconds, note, decay, slide=1.25, settle=0.008):
+    """The note of a cut: a round tone which falls onto it, with a little of its octave. No ring."""
+    f = hz(note)
+    out = osc(seconds, drop(f, slide, settle), decay, attack=0.004)
+    mix(out, osc(seconds, drop(f * 2, slide, settle), decay * 0.5, attack=0.004), 0.12)
+    return out
+
+
+def wet_part(seconds, name, speed, top=4200, late=0.0):
+    out = silence(seconds)
+    mix(out, level(clip(name, seconds - late, speed, 0.05)), 1.0, late)
+    return level(soft(out, top))
+
+
+# Each take: (name, length, make(out, note, speed, delay, seed)). speed, delay and seed are what differ between
+# the variants; the note does not
+def soft_snip(out, note, speed, delay, seed):
+    n = len(out) / SR
+    mix(out, wet_part(n, "squish5", 1.5 * speed, late=delay), 0.55)
+    mix(out, pluck(n, note, 0.04), 0.7)
+
+
+def wet_slit(out, note, speed, delay, seed):
+    """A short draw of the edge, then the flesh parting."""
+    n = len(out) / SR
+    draw = soft(noise(0.07, 0.03, seed, attack=0.025), 3800, 1200)
+    mix(out, level(draw), 0.22)
+    mix(out, wet_part(n, "squish3", 1.25 * speed, late=0.02 + delay), 0.55)
+    mix(out, pluck(n - 0.02, note, 0.05, 1.5, 0.014), 0.7, 0.02)
+
+
+def juicy_nick(out, note, speed, delay, seed):
+    n = len(out) / SR
+    mix(out, wet_part(n, "pop", 1.15 * speed, 3600), 0.5)
+    mix(out, wet_part(n, "squish2", 1.6 * speed, late=0.018 + delay), 0.4)
+    mix(out, pluck(n, note, 0.035, 0.8), 0.75)
+    mix(out, pluck(n, note - 12, 0.03), 0.3)
+
+
+def melon_sliver(out, note, speed, delay, seed):
+    """Deeper: the rind, with the octave below under the note."""
+    n = len(out) / SR
+    mix(out, wet_part(n, "squish6", 1.3 * speed, 3200, delay), 0.6)
+    mix(out, wet_part(n, "knife2", 1.0 * speed, 3000), 0.2)
+    mix(out, pluck(n, note - 12, 0.05, 1.4), 0.55)
+    mix(out, pluck(n, note, 0.045), 0.5)
+
+
+def dew_cut(out, note, speed, delay, seed):
+    """The lightest: a small squelch and two drops."""
+    n = len(out) / SR
+    mix(out, wet_part(n, "squish1", 1.7 * speed, 4000, delay), 0.35)
+    mix(out, pluck(n, note, 0.042, 0.75, 0.006), 0.7)
+    mix(out, pluck(0.08, note + 7, 0.014, 0.75), 0.2, 0.035 + delay)
+    mix(out, pluck(0.07, note + 12, 0.012, 0.75), 0.08, 0.065 + delay * 2)
+    mix(out, soft(droplets(n, note - 12, seed, 5), 3500), 0.09)
+
+
+CUTS = (("Soft snip", 0.17, soft_snip), ("Wet slit", 0.22, wet_slit), ("Juicy nick", 0.18, juicy_nick),
+        ("Melon sliver", 0.22, melon_sliver), ("Dew cut", 0.17, dew_cut))
+# speed of the recordings, delay of the second sound (s), seed
+VARY = ((1.0, 0.0, 11), (0.93, 0.005, 23), (1.08, 0.003, 37))
+CUT_LOUDNESS, CUT_PEAK = 0.12, 0.6  # RMS of the first 150 ms; the zing had 0.14 and up to 0.92
+
+
+def cut(note, n, variant):
+    name, seconds, make = CUTS[n - 1]
+    speed, delay, seed = VARY[variant]
+    out = silence(seconds)
+    make(out, note, speed, delay, seed)
+    x = drive(level(out), 1.1)
+    head = x[:int(0.15 * SR)]
+    gain = min(CUT_LOUDNESS / rms(head), CUT_PEAK / max(map(abs, x)))
+    rise, fade = int(0.004 * SR), int(0.04 * SR)
+    return name, [v * gain * min(1.0, i / rise, (len(x) - i) / fade) for i, v in enumerate(x)]
 
 
 # The shape of each take in time (seconds), laid over it after the saturation, which would otherwise press all
@@ -320,17 +404,18 @@ def _fall(t, tau):
 
 
 ENVELOPES = {
-    "Melon burst": lambda t: _fall(t - 0.045, 0.1),
+    "Squash hit": lambda t: _fall(t - 0.06, 0.1),
     # two heaves: the tear, a catch, then it gives way
-    "Gut wrench": lambda t: (0.5 + 0.5 * min(1.0, t / 0.05)) * (1 - 0.85 * math.exp(-((t - 0.12) / 0.022) ** 2))
+    "Gut wrench": lambda t: (0.5 + 0.5 * min(1.0, t / 0.05)) * (1 - 0.8 * math.exp(-((t - 0.12) / 0.022) ** 2))
     * _fall(t - 0.23, 0.07),
-    # three snaps and gone
-    "Bone crunch": lambda t: max(_fall(t, 0.016), 0.85 * _fall(t - 0.034, 0.018) * (t > 0.034),
-                                 0.75 * _fall(t - 0.075, 0.05) * (t > 0.075)),
+    # the pop, then what flies out of it
+    "Pop burst": lambda t: max(_fall(t, 0.022), 0.8 * _fall(t - 0.075, 0.06) * (t > 0.075),
+                               0.6 * _fall(t - 0.034, 0.02) * (t > 0.034)),
     # the blade, a hole, the blow
     "Cleaver": lambda t: 0.55 * min(1.0, t / 0.02) if t < 0.052 else (0.06 if t < 0.072 else _fall(t - 0.1, 0.1)),
-    # bounces like jelly
-    "Jelly slap": lambda t: _fall(t - 0.02, 0.14) * (0.25 + 0.75 * abs(math.cos(TAU * 5.5 * t))),
+    # three slaps, each weaker
+    "Triple slap": lambda t: (1.0 if t < 0.075 else 0.85 if t < 0.165 else 0.7) * _fall(t - 0.02, 0.2)
+    * (1 - 0.75 * math.exp(-((t - 0.078) / 0.014) ** 2)) * (1 - 0.75 * math.exp(-((t - 0.168) / 0.014) ** 2)),
 }
 
 
@@ -338,19 +423,15 @@ ENVELOPES = {
 # music: key volume x peak + music volume stays below full scale
 LOUDNESS = {"A": 0.21, "S": 0.18}
 PEAK = 0.64
-SETTLED = 5  # the number the zing had among the takes of D
+SETTLED = {"A": 3, "S": 1}  # the takes picked: Pop burst, Squash hit
+D_INSTALLED = 4  # the take of D which the game has until one is picked
 
 
-def take(track, key, n=SETTLED):
-    """(name of the take, its samples)."""
+def take(track, key, n, variant=0):
+    """(name of the take, its samples). Only D has variants."""
     note = target(track, key)
     if key == "D":
-        x = zing(note)
-        head = x[:int(0.15 * SR)]
-        rms_ = math.sqrt(sum(v * v for v in head) / len(head))
-        gain = min(0.14 / rms_, 0.92 / max(abs(v) for v in x))
-        fade = int(0.03 * SR)
-        return "Blade zing", [v * gain * min(1.0, (len(x) - i) / fade) for i, v in enumerate(x)]
+        return cut(note, n, variant)
     name, make = TAKES[n - 1]
     shape = SHAPES[key]
     out = silence(shape["length"])
@@ -432,8 +513,14 @@ def against_music(music, hits, takes):
         low = array.array("h", w.readframes(w.getnframes()))
     song = [low[min(i // 2, len(low) - 1)] / 32768 * MUSIC_VOLUME for i in range(len(low) * 2)]
     over, bus = [], list(song)
+    played = 0
     for at, band in hits:
         x = takes["ASD"[band - 1]]
+        if band == 3:  # D: its variants in turn
+            x = x[played % len(x)]
+            played += 1
+        else:
+            x = x[0]
         start = int(at * SR)
         under = song[start:start + int(0.15 * SR)]
         over.append(20 * math.log10(rms(x[:len(under)]) * KEY_VOLUME / max(rms(under), 1e-4)))
@@ -487,31 +574,35 @@ def picker():
         made = {}
         for key, _, band, drum in KEYS:
             takes = []
-            for n in (SETTLED,) if key == "D" else range(1, 6):
-                name, x = take(track, key, n)
-                made[(key, n)] = x
-                f, note, cents = pitch_report(x, target(track, key))
-                print("%-11s %s%d %-15s %7.1f Hz %5s %7s %+6.0f" % (
-                    track, key, n, name, f, note, note_name(target(track, key)), cents))
-                wav = wav_bytes(x)
-                save(os.path.join(OUT, "rhythm_keys", track, "%s_%d.wav" % (key, n)), wav)
-                takes.append({"n": n, "name": name, "data": uri(wav)})
-            entry["keys"].append({"key": key, "band": band, "drum": drum, "settled": key == "D",
+            for n in range(1, 6) if key == "D" else (SETTLED[key],):
+                data_uris = []
+                for v in range(VARIANTS if key == "D" else 1):
+                    name, x = take(track, key, n, v)
+                    made.setdefault((key, n), []).append(x)
+                    f, note, cents = pitch_report(x, target(track, key))
+                    print("%-11s %s%d.%d %-13s %7.1f Hz %5s %7s %+6.0f" % (
+                        track, key, n, v + 1, name, f, note, note_name(target(track, key)), cents))
+                    wav = wav_bytes(x)
+                    stem = "%s_%d%s.wav" % (key, n, "_v%d" % (v + 1) if key == "D" else "")
+                    save(os.path.join(OUT, "rhythm_keys", track, stem), wav)
+                    data_uris.append(uri(wav))
+                takes.append({"n": n, "name": name, "data": data_uris})
+            entry["keys"].append({"key": key, "band": band, "drum": drum, "settled": key != "D",
                                   "note": note_name(target(track, key)), "takes": takes})
         data.append(entry)
         for n in range(1, 6):
-            takes = {"A": made[("A", n)], "S": made[("S", n)], "D": made[("D", SETTLED)]}
+            takes = {"A": made[("A", SETTLED["A"])], "S": made[("S", SETTLED["S"])], "D": made[("D", n)]}
             over, peak = against_music(music, hits, takes)
-            print("%s, takes #%d with the zing on the snippet (%.0f s, %d hits): %+.1f dB over the music, "
+            print("%s, D #%d with A and S on the snippet (%.0f s, %d hits): %+.1f dB over the music, "
                   "peak of the mix %.2f" % (track, n, start, len(hits), over, peak))
-    page = PAGE.replace("/*DATA*/", json.dumps(data))
+    page = PAGE.replace("/*DATA*/", json.dumps(data)).replace("/*INSTALLED*/", str(D_INSTALLED))
     save(os.path.join(OUT, "rhythm_keys.html"), page.encode("utf-8"))
     print(os.path.join(OUT, "rhythm_keys.html"))
 
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sound picker: rhythm keys, round 2</title>
+<title>Sound picker: rhythm keys, round 4</title>
 <style>
 :root{--bg:#121114;--card:#1c1b20;--line:#34323b;--text:#e6e2da;--dim:#9a958c;--amber:#ffb02e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
@@ -525,18 +616,18 @@ footer{position:fixed;left:0;right:0;bottom:0;background:#0d0c0fee;border-top:1p
 footer .go{background:var(--amber);color:#121114;border:0;font-weight:700}
 #out{display:none;width:100%;height:70px;background:#0d0c0f;color:var(--text)}
 </style></head><body><main>
-<h1>Pick the key sounds, round 2</h1>
-<p>D is settled (your Blade zing) and already in the game. Pick A (kick) and S (snare) for each track: five very
-different takes, each one baked stroke with a boom, tuned to the track. <b>&#9654; on the track</b> plays 12 s of the
-music with it on every hit of its drum, with your other picks and the zing; <b>&#9654; fast run</b> plays five in quick
-succession. You can also press A, S, D yourself. Choices are saved in this browser; end with <b>Copy my picks</b>.</p>
+<h1>Pick the D sound, round 4</h1>
+<p>A (Pop burst) and S (Squash hit) are settled. Pick D (cymbals) for each track: five soft, wet cuts to replace the
+blade zing, each in three slight variants played in turn. The game has #/*INSTALLED*/ until you pick. <b>&#9654; on the
+track</b> plays 12 s of the music with A, S and D on their drums; <b>&#9654; fast run</b> plays five in quick succession.
+You can also press A, S, D yourself. Choices are saved in this browser; end with <b>Copy my picks</b>.</p>
 <div id="list"></div></main>
 <footer><button class="go" id="copy">Copy my picks</button><button id="stop">Stop</button>
 <label>Music <input type="range" id="music" min="0" max="1" step="0.05" value="0.45"></label>
 <label>Keys <input type="range" id="keys" min="0" max="1" step="0.05" value="0.85"></label>
 <span id="count"></span><textarea id="out" readonly></textarea></footer>
 <script>
-const DATA=/*DATA*/, KEY="stealth-rhythm-key-picks-2";
+const DATA=/*DATA*/, KEY="stealth-rhythm-key-picks-4", INSTALLED=/*INSTALLED*/;
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const el=(t,p={},...c)=>{const n=Object.assign(document.createElement(t),p);n.append(...c);return n};
 let ctx=null,musicGain,keyGain,playing=[],current=DATA[0];
@@ -550,14 +641,17 @@ async function play(uri,gain,when){const b=await load(uri),s=ctx.createBufferSou
   s.start(when);playing.push(s)}
 function stopAll(){for(const s of playing)try{s.stop()}catch(e){}playing=[]}
 const picked=(track,key)=>key.settled?key.takes[0].n:st[track.id+" "+key.key];
-const sound=(key,n)=>key.takes.find(t=>t.n===n).data;
+const heard=(track,key)=>picked(track,key)||INSTALLED;
+const sounds=(key,n)=>key.takes.find(t=>t.n===n).data;
+let turn=0;
+const next=list=>list[turn++%list.length];
 async function onTrack(track,key,n){stopAll();current=track;audio();
-  const sounds=track.keys.map(k=>{const pick=k===key?n:picked(track,k);return pick?sound(k,pick):null});
-  await Promise.all([track.music,...sounds.filter(Boolean)].map(load));stopAll();
+  const use=track.keys.map(k=>sounds(k,k===key?n:heard(track,k)));
+  await Promise.all([track.music,...use.flat()].map(load));stopAll();turn=0;
   const t=ctx.currentTime+0.1;play(track.music,musicGain,t);
-  for(const [at,band] of track.hits){const i=track.keys.findIndex(k=>k.band===band);if(sounds[i])play(sounds[i],keyGain,t+at)}}
-async function run(track,data){stopAll();current=track;audio();await load(data);const t=ctx.currentTime+0.05;
-  for(let i=0;i<5;i++)play(data,keyGain,t+i*0.3)}
+  for(const [at,band] of track.hits){const i=track.keys.findIndex(k=>k.band===band);play(next(use[i]),keyGain,t+at)}}
+async function run(track,data){stopAll();current=track;audio();await Promise.all(data.map(load));turn=0;
+  const t=ctx.currentTime+0.05;for(let i=0;i<5;i++)play(next(data),keyGain,t+i*0.3)}
 function refresh(){let done=0,all=0;for(const t of DATA)for(const k of t.keys){if(k.settled)continue;all++;const p=picked(t,k);if(p)done++;
   const box=document.getElementById(t.id+k.key);box.classList.toggle("done",!!p);
   for(const i of box.querySelectorAll("input"))i.checked=+i.value===p}
@@ -575,7 +669,7 @@ for(const track of DATA){
       else{const radio=el("input",{type:"radio",name:track.id+key.key,value:take.n});
         radio.onchange=()=>{st[track.id+" "+key.key]=take.n;save()};
         row.append(el("label",{},radio," #"+take.n+" "+take.name))}
-      row.append(el("button",{onclick:()=>{current=track;audio();play(take.data,keyGain,0)}},"\\u25B6 alone"),
+      row.append(el("button",{onclick:()=>{current=track;audio();play(next(take.data),keyGain,0)}},"\\u25B6 alone"),
         el("button",{onclick:()=>onTrack(track,key,take.n)},"\\u25B6 on the track"),
         el("button",{onclick:()=>run(track,take.data)},"\\u25B6 fast run"));
       if(!key.settled)row.append(el("button",{onclick:()=>{for(const t of DATA)st[t.id+" "+key.key]=take.n;save()}},"use #"+take.n+" for every track"));
@@ -583,9 +677,9 @@ for(const track of DATA){
     list.append(box)}
 }
 document.addEventListener("keydown",e=>{const k=current.keys.find(k=>k.key===e.key.toUpperCase());
-  if(k&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&picked(current,k)){audio();play(sound(k,picked(current,k)),keyGain,0)}});
+  if(k&&!e.repeat&&!e.ctrlKey&&!e.metaKey){audio();play(next(sounds(k,heard(current,k))),keyGain,0)}});
 music.oninput=keys.oninput=volumes;stop.onclick=stopAll;
-copy.onclick=async()=>{const t="Rhythm key picks (A,S): "+DATA.map(tr=>tr.id+"="+tr.keys.filter(k=>!k.settled).map(k=>picked(tr,k)||"-").join(",")).join(" ");
+copy.onclick=async()=>{const t="Rhythm key picks (D): "+DATA.map(tr=>tr.id+"="+tr.keys.filter(k=>!k.settled).map(k=>picked(tr,k)||"-").join(",")).join(" ");
   out.value=t;out.style.display="block";out.select();
   let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{ok=document.execCommand("copy")}catch(_){}}
   copy.textContent=ok?"Copied":"Select the text and copy";setTimeout(()=>copy.textContent="Copy my picks",2000)};
@@ -597,12 +691,13 @@ refresh();
 def install(picks):
     chosen = dict(part.split("=") for part in picks.split())
     for track in TRACKS:
-        numbers = chosen.pop(track, "").split(",")
-        wanted = [(key, name, int(n)) for (key, name, _, _), n in zip(KEYS, numbers) if n not in ("", "-")]
-        for key, name, n in [w for w in wanted if w[0] != "D"] + [("D", "right", SETTLED)]:
-            path = os.path.join(AUDIO, "key_%s_%s.wav" % (track, name))
-            save(path, wav_bytes(take(track, key, n)[1]))
-            print(path)
+        number = chosen.pop(track, "")
+        d = D_INSTALLED if number in ("", "-") else int(number)
+        for key, name, _, _ in KEYS:
+            for v in range(VARIANTS if key == "D" else 1):
+                path = os.path.join(AUDIO, "key_%s_%s%s.wav" % (track, name, "_%d" % (v + 1) if v else ""))
+                save(path, wav_bytes(take(track, key, d if key == "D" else SETTLED[key], v)[1]))
+                print(path)
     if chosen:
         sys.exit("unknown track: " + ", ".join(chosen))
     print("Now run game/stealth/tools/build_level.py, so that the levels get the voices.")
