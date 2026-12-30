@@ -1,11 +1,11 @@
 {
-    "ID": 551,
+    "ID": 586,
     "name": "ch4_diamond",
     "importStyle": 0,
     "sceneFile": "game/stealth/scenes/ch4_diamond.scene.json",
     "pause": true,
     "settings": {
-        "camera": 519,
+        "camera": 554,
         "listener": 1,
         "inputSchemes": {
             "Raid": {
@@ -22427,7 +22427,7 @@
                     },
                     "children": [
                         {
-                            "ID": 521,
+                            "ID": 556,
                             "name": "PlayerDagger1",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22512,7 +22512,7 @@
                             "children": []
                         },
                         {
-                            "ID": 522,
+                            "ID": 557,
                             "name": "PlayerDagger2",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22600,7 +22600,7 @@
                             "children": []
                         },
                         {
-                            "ID": 523,
+                            "ID": 558,
                             "name": "PlayerDagger3",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22687,7 +22687,7 @@
                             "children": []
                         },
                         {
-                            "ID": 531,
+                            "ID": 566,
                             "name": "PlayerBeltStrap",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22763,7 +22763,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 524,
+                                    "ID": 559,
                                     "name": "PlayerBeltStrap1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22820,7 +22820,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 525,
+                                    "ID": 560,
                                     "name": "PlayerBeltStrap2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22877,7 +22877,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 526,
+                                    "ID": 561,
                                     "name": "PlayerBeltStrap3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22934,7 +22934,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 527,
+                                    "ID": 562,
                                     "name": "PlayerBeltStrap4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22991,7 +22991,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 528,
+                                    "ID": 563,
                                     "name": "PlayerBeltStrap5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23048,7 +23048,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 529,
+                                    "ID": 564,
                                     "name": "PlayerBeltStrap6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23105,7 +23105,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 530,
+                                    "ID": 565,
                                     "name": "PlayerBeltStrap7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23164,7 +23164,7 @@
                             ]
                         },
                         {
-                            "ID": 539,
+                            "ID": 574,
                             "name": "PlayerWristTail",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -23240,7 +23240,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 532,
+                                    "ID": 567,
                                     "name": "PlayerWristTail1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23297,7 +23297,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 533,
+                                    "ID": 568,
                                     "name": "PlayerWristTail2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23354,7 +23354,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 534,
+                                    "ID": 569,
                                     "name": "PlayerWristTail3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23411,7 +23411,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 535,
+                                    "ID": 570,
                                     "name": "PlayerWristTail4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23468,7 +23468,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 536,
+                                    "ID": 571,
                                     "name": "PlayerWristTail5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23525,7 +23525,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 537,
+                                    "ID": 572,
                                     "name": "PlayerWristTail6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23582,7 +23582,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 538,
+                                    "ID": 573,
                                     "name": "PlayerWristTail7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -23801,7 +23801,7 @@
                     },
                     "children": [
                         {
-                            "ID": 540,
+                            "ID": 575,
                             "name": "Warden1Weapon_spear",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24089,7 +24089,7 @@
                     },
                     "children": [
                         {
-                            "ID": 541,
+                            "ID": 576,
                             "name": "Warden2Weapon_mace",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24378,7 +24378,7 @@
                     },
                     "children": [
                         {
-                            "ID": 542,
+                            "ID": 577,
                             "name": "Warden3Weapon_sword",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24665,7 +24665,7 @@
                     },
                     "children": [
                         {
-                            "ID": 543,
+                            "ID": 578,
                             "name": "Warden4Weapon_spear",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -24953,7 +24953,7 @@
                     },
                     "children": [
                         {
-                            "ID": 544,
+                            "ID": 579,
                             "name": "Warden5Weapon_mace",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -25242,7 +25242,7 @@
                     },
                     "children": [
                         {
-                            "ID": 545,
+                            "ID": 580,
                             "name": "Warden6Weapon_sword",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -25748,7 +25748,7 @@
                     },
                     "children": [
                         {
-                            "ID": 546,
+                            "ID": 581,
                             "name": "BossWeapon_staff",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -28606,6 +28606,1336 @@
         },
         {
             "ID": 519,
+            "name": "LightProbe1",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -15.2,
+                            "y": 1.5,
+                            "z": -21.43
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 520,
+            "name": "LightProbe2",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -15.2,
+                            "y": 1.5,
+                            "z": -14.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 521,
+            "name": "LightProbe3",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -15.2,
+                            "y": 1.5,
+                            "z": -7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 522,
+            "name": "LightProbe4",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -15.2,
+                            "y": 1.5,
+                            "z": 0.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 523,
+            "name": "LightProbe5",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -15.2,
+                            "y": 1.5,
+                            "z": 7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 524,
+            "name": "LightProbe6",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -14.2,
+                            "y": 1.5,
+                            "z": 14.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 525,
+            "name": "LightProbe7",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -15.2,
+                            "y": 1.5,
+                            "z": 21.43
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 526,
+            "name": "LightProbe8",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -7.6,
+                            "y": 1.5,
+                            "z": -21.43
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 527,
+            "name": "LightProbe9",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -7.6,
+                            "y": 1.5,
+                            "z": -14.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 528,
+            "name": "LightProbe10",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -6.6,
+                            "y": 1.5,
+                            "z": -7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 529,
+            "name": "LightProbe11",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -6.6,
+                            "y": 1.5,
+                            "z": 0.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 530,
+            "name": "LightProbe12",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -6.6,
+                            "y": 1.5,
+                            "z": 7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 531,
+            "name": "LightProbe13",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -7.6,
+                            "y": 1.5,
+                            "z": 15.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 532,
+            "name": "LightProbe14",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": -7.6,
+                            "y": 1.5,
+                            "z": 21.43
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 533,
+            "name": "LightProbe15",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 1.5,
+                            "y": 1.5,
+                            "z": -19.93
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 534,
+            "name": "LightProbe16",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0.0,
+                            "y": 1.5,
+                            "z": -14.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 535,
+            "name": "LightProbe17",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0.0,
+                            "y": 1.5,
+                            "z": -7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 536,
+            "name": "LightProbe18",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0.0,
+                            "y": 1.5,
+                            "z": 0.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 537,
+            "name": "LightProbe19",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0.0,
+                            "y": 1.5,
+                            "z": 7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 538,
+            "name": "LightProbe20",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0.0,
+                            "y": 1.5,
+                            "z": 14.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 539,
+            "name": "LightProbe21",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 0.0,
+                            "y": 1.5,
+                            "z": 21.43
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 540,
+            "name": "LightProbe22",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 7.6,
+                            "y": 1.5,
+                            "z": -21.43
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 541,
+            "name": "LightProbe23",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 7.6,
+                            "y": 1.5,
+                            "z": -14.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 542,
+            "name": "LightProbe24",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 6.6,
+                            "y": 1.5,
+                            "z": -7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 543,
+            "name": "LightProbe25",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 6.6,
+                            "y": 1.5,
+                            "z": 0.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 544,
+            "name": "LightProbe26",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 6.6,
+                            "y": 1.5,
+                            "z": 7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 545,
+            "name": "LightProbe27",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 7.6,
+                            "y": 1.5,
+                            "z": 15.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 546,
+            "name": "LightProbe28",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 7.6,
+                            "y": 1.5,
+                            "z": 21.43
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 547,
+            "name": "LightProbe29",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 15.2,
+                            "y": 1.5,
+                            "z": -21.43
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 548,
+            "name": "LightProbe30",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 15.2,
+                            "y": 1.5,
+                            "z": -14.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 549,
+            "name": "LightProbe31",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 15.2,
+                            "y": 1.5,
+                            "z": -7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 550,
+            "name": "LightProbe32",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 14.2,
+                            "y": 1.5,
+                            "z": 0.0
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 551,
+            "name": "LightProbe33",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 15.2,
+                            "y": 1.5,
+                            "z": 7.14
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 552,
+            "name": "LightProbe34",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 14.2,
+                            "y": 1.5,
+                            "z": 14.29
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 553,
+            "name": "LightProbe35",
+            "importStyle": 0,
+            "sceneFile": "",
+            "pause": true,
+            "settings": {
+                "camera": 1,
+                "listener": 1,
+                "inputSchemes": {},
+                "preloads": [],
+                "startScheme": ""
+            },
+            "entity": {
+                "components": {
+                    "TransformComponent": {
+                        "position": {
+                            "x": 15.2,
+                            "y": 1.5,
+                            "z": 21.43
+                        },
+                        "rotation": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": -0.0,
+                            "w": 1.0
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        }
+                    },
+                    "LightProbeComponent": {}
+                }
+            },
+            "children": []
+        },
+        {
+            "ID": 554,
             "name": "Camera",
             "importStyle": 0,
             "sceneFile": "",
@@ -28700,7 +30030,7 @@
             "children": []
         },
         {
-            "ID": 547,
+            "ID": 582,
             "name": "Moonlight",
             "importStyle": 0,
             "sceneFile": "",
@@ -28755,7 +30085,7 @@
             "children": []
         },
         {
-            "ID": 548,
+            "ID": 583,
             "name": "Haze",
             "importStyle": 0,
             "sceneFile": "",
@@ -28802,7 +30132,7 @@
             "children": []
         },
         {
-            "ID": 549,
+            "ID": 584,
             "name": "NightSky",
             "importStyle": 0,
             "sceneFile": "",
@@ -28843,7 +30173,7 @@
             "children": []
         },
         {
-            "ID": 550,
+            "ID": 585,
             "name": "HUD",
             "importStyle": 0,
             "sceneFile": "",

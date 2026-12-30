@@ -16,6 +16,7 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 | `RTX_TEST_SCRIPT` | Lua file whose `update(ms)` runs each frame; skips the cinematic and menu; leaves save and debug settings alone |
 | `RTX_CINEMATIC`, `RTX_MENU` | `1` keeps the cinematic or menu in a test run; `RTX_CINEMATIC=0` turns it off |
 | `RTX_SEQUENCE` | Start at one `*.seq.json` |
+| `RTX_BAKE_PROBES=1` | Bake the light probes of every scene opened, into `<scene>.probes.json` |
 | `RTX_SAVE_FILE`, `RTX_DEBUG_SETTINGS` | Other files for save and debug panel settings |
 | `RTX_NO_SAVE=1` | Don't write back the `*.app.json` settings (window size) |
 | `RTX_NO_FOCUS`, `RTX_WINDOW`, `RTX_DPI_AWARE` | Window placement (set by `run.ps1`) |

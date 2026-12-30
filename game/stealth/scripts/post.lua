@@ -52,6 +52,8 @@ function Post:begin(entity)
 	self.combat = 0
 	self.health = nil
 	PostFx.jolt = 0
+	-- A little above the flat ambient the probes replace, so that figures read in these dim levels
+	RTX.SetEnvironmentStrength(1.5)
 end
 
 local function health(battle)

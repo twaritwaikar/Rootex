@@ -78,7 +78,21 @@ cbuffer CBuf : register(PER_MODEL_PS_HLSL)
 {
 	int staticPointLightAffectingCount = 0;
     int staticPointsLightsAffecting[MAX_STATIC_POINT_LIGHTS_AFFECTING_1_OBJECT];
+    // Surrounding light baked in probes, blended for this object (systems/environment_lighting.h).
+    // environment[0].a is how much of the flat ambient light it replaces, 0 without probes
+    float4 environment[9];
 };
+
+// Light arriving from the surroundings at a surface facing n (irradiance / pi)
+float3 GetEnvironmentLight(float3 n)
+{
+    float3 light = environment[0].rgb
+        + environment[1].rgb * n.y + environment[2].rgb * n.z + environment[3].rgb * n.x
+        + environment[4].rgb * (n.x * n.y) + environment[5].rgb * (n.y * n.z)
+        + environment[6].rgb * (3.0f * n.z * n.z - 1.0f) + environment[7].rgb * (n.x * n.z)
+        + environment[8].rgb * (n.x * n.x - n.y * n.y);
+    return max(light, 0.0f);
+}
 
 float4 main(PixelInputType input) : SV_TARGET
 {
@@ -170,7 +184,11 @@ float4 main(PixelInputType input) : SV_TARGET
     }
 
     float shadow = GetDirectionalShadow(input.worldPosition.xyz, geometricNormal, normalize(directionalLightInfo.direction));
-    finalColor += saturate(GetColorFromDirectionalLight(directionalLightInfo, toEye, input.normal, materialColor, specularColor, specPow, specIntensity, material.isLit, shadow));
+    DirectionalLightInfo keyLight = directionalLightInfo;
+    float environmentShare = environment[0].a;
+    keyLight.ambientColor.rgb *= 1.0f - environmentShare;
+    finalColor.rgb += GetEnvironmentLight(input.normal) * environmentShare * materialColor.rgb * material.isLit;
+    finalColor += saturate(GetColorFromDirectionalLight(keyLight, toEye, input.normal, materialColor, specularColor, specPow, specIntensity, material.isLit, shadow));
     
     for (i = 0; i < spotLightCount; i++)
     {
@@ -229,7 +247,15 @@ float4 main(PixelInputType input) : SV_TARGET
         finalColor.rgb += materialColor.rgb * 0.05f;
         // The rim separates dark outlines from the night. It stops short of the bloom threshold, or every
         // figure it touches glows like a lantern
-        float3 rimmed = finalColor.rgb + material.rimColor.rgb * material.rimColor.a * edge * fromAbove;
+        float3 rimLight = material.rimColor.rgb * material.rimColor.a;
+        if (environmentShare > 0.0f)
+        {
+            // Takes the hue of whatever light there is behind the figure
+            float3 behind = GetEnvironmentLight(-toEye);
+            float brightness = dot(behind, float3(0.299f, 0.587f, 0.114f));
+            rimLight *= lerp(float3(1.0f, 1.0f, 1.0f), min(behind / max(brightness, 0.001f), 1.5f), 0.5f);
+        }
+        float3 rimmed = finalColor.rgb + rimLight * edge * fromAbove;
         finalColor.rgb = max(finalColor.rgb, min(rimmed, 0.45f));
     }
     finalColor.rgb = (lerp(fogColor, finalColor, input.fogFactor)).rgb;

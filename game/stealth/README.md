@@ -64,6 +64,10 @@ the distance. Very close in front counts as seen even in the dark.
   don't hand-edit those. Key bindings live in the scenes it generates.
 - `scripts/raid.lua` (flow, player, camera), `wardens.lua`, `world.lua` (collision, sight, light),
   `ui/hud.rml`.
+- `scenes/*.probes.json`: baked environment light. `build_level.py` places the probes (a grid, or a
+  level's own `"probes"` list); bake again after changing a level's layout, lamps or surfaces, by running
+  each chapter's scene with `RTX_BAKE_PROBES=1` or with "Bake Light Probes" in the editor, then commit
+  the files. The debug panel's "Environment lighting" switches them off to compare.
 
 A chapter may have up to 16 lamps and 8 wardens (the renderer's light limits).
 

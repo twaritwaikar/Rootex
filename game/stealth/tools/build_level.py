@@ -78,6 +78,7 @@ for _path in sorted(glob.glob(os.path.join(ROOT, ANIMATIONS, "combat", "*.fbx"))
 # The engine's limits (register_locations_pixel_shader.h)
 MAX_LAMPS = 16
 MAX_WARDENS = 8
+PROBE_SPACING = 8.0  # metres between light probes, at most
 
 # The sky's horizon, which distant scenery fades into (shaders/night_sky_pixel_shader.hlsl)
 HORIZON = (0.085, 0.040, 0.075)
@@ -274,6 +275,28 @@ def reachable(level):
     return False
 
 
+def probe_points(level):
+    """Where the environment light is captured (LightProbeComponent): a grid a few steps apart over the
+    floor, at chest height and clear of walls and props. A level may list its own "probes" instead."""
+    if "probes" in level:
+        return level["probes"]
+    boxes = obstacles(level)
+    half_x = max(abs(x) + hx for x, _, hx, _, _ in level["walls"])
+    half_z = max(abs(z) + hz for _, z, _, hz, _ in level["walls"])
+    across, along = math.ceil(2 * half_x / PROBE_SPACING), math.ceil(2 * half_z / PROBE_SPACING)
+    points = []
+    for i in range(across):
+        for j in range(along):
+            x = -half_x + (i + 0.5) * 2 * half_x / across
+            z = -half_z + (j + 0.5) * 2 * half_z / along
+            # Nudged out of whatever stands on the spot
+            for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1.5, 1.5), (-1.5, -1.5)):
+                if not blocked(boxes, x + dx, z + dz, 0.6):
+                    points.append((round(x + dx, 2), 1.5, round(z + dz, 2)))
+                    break
+    return points
+
+
 def check_level(level):
     boxes = obstacles(level)
     name = level["id"]
@@ -433,6 +456,11 @@ def build_scene(level):
     children.append(actor("Boss", (npc_x, 0, npc_z), yaw_to(player_x - npc_x, player_z - npc_z), [boss_model]))
 
     children.extend(module_entities(level))
+    for i, point in enumerate(probe_points(level)):
+        children.append(scene("LightProbe%d" % (i + 1), {
+            "TransformComponent": transform(point),
+            "LightProbeComponent": {},
+        }))
 
     camera_id = Ids.take()
     camera = actor("Camera", (0, 3.0, 22), 0.0, extra={

@@ -23,6 +23,7 @@
 #include "components/visual/model/sprite_component.h"
 #include "components/visual/light/point_light_component.h"
 #include "components/visual/light/static_point_light_component.h"
+#include "components/visual/light/light_probe_component.h"
 #include "components/visual/effect/sky_component.h"
 #include "components/visual/light/spot_light_component.h"
 #include "components/visual/ui/text_ui_component.h"
@@ -140,6 +141,7 @@ void ECSFactory::Initialize()
 	ASSIGN_COMPONENT_SET(SpotLightComponent);
 	ASSIGN_COMPONENT_SET(DirectionalLightComponent);
 	ASSIGN_COMPONENT_SET(StaticPointLightComponent);
+	ASSIGN_COMPONENT_SET(LightProbeComponent);
 
 	ASSIGN_COMPONENT_SET(TextUIComponent);
 	ASSIGN_COMPONENT_SET(UIComponent);

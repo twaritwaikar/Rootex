@@ -84,6 +84,10 @@ Scene colour goes to an off screen target. `PostProcessSystem` runs the camera's
 `VfxSystem`'s full screen pass; UI is drawn after. Shaders are in `rootex/core/renderer/shaders/`
 (`basic_pixel_shader.hlsl` does lighting, shadows and reflection) and are compiled at run time.
 
+Ambient light comes from baked probes (`LightProbeComponent`, `systems/environment_lighting.*`):
+`RenderSystem::bakeLightProbes` captures them into `<scene>.probes.json`, and `RenderableComponent` blends
+the nearby ones into each object's constant buffer (`docs/engine/rendering.rst`).
+
 Effects: `ParticleSystem` plays Effekseer files; `VfxSystem` draws short lived primitives spawned from Lua
 (`RTX.VFX`), advanced by script time so hit-stop works.
 

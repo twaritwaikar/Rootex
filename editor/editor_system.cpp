@@ -12,6 +12,7 @@
 #include "framework/systems/ui_system.h"
 #include "framework/systems/physics_system.h"
 #include "editor_application.h"
+#include "framework/systems/environment_lighting.h"
 #include "main/window.h"
 
 #include "gui/scene_dock.h"
@@ -457,6 +458,17 @@ void EditorSystem::drawDefaultUI(float deltaMilliseconds)
 			if (ImGui::BeginMenu("Scene"))
 			{
 				ImGui::Checkbox("Autosave", &m_Autosave);
+
+				EnvironmentLighting* environment = EnvironmentLighting::GetSingleton();
+				if (ImGui::MenuItem("Bake Light Probes"))
+				{
+					environment->requestBake();
+				}
+				bool isEnvironmentLit = environment->isEnabled();
+				if (ImGui::Checkbox("Environment lighting", &isEnvironmentLit))
+				{
+					environment->setEnabled(isEnvironmentLit);
+				}
 
 				if (SceneLoader::GetSingleton()->getCurrentScene())
 				{
