@@ -41,6 +41,9 @@ UNITS = {"castle_guard": 0.0107, "paladin": 0.0125, "nightshade": 0.0112, "vampi
          "warrok": 0.0085}
 # Characters rigged without a little finger grip between the thumb and the first finger
 NO_PINKY = ("castle_guard",)
+# Their thumb joint lies along the hand rather than across it, so the weapon's frame is turned and moved from
+# there into the fist: (position in metres, rotation in degrees), measured on the right hand
+NO_PINKY_GRIP = ((-0.041, -0.027, 0.041), (69.6, -33.6, -72.8))
 
 
 def clip(name):
@@ -68,7 +71,9 @@ class Builder:
         """
         hand = side + "Hand"
         inward = -0.028 if side == "Right" else 0.028
-        start, end, towards = ("Pinky1", "Index1", "Middle1") if fingers else ("Index1", "Thumb1", "Index2")
+        # every bone named here sits still in the hand, so the weapon doesn't swim as the fingers curl
+        start, end, towards = ("Pinky1", "Index1", "Middle1") if fingers else ("Index1", "Thumb1", "Index1")
+        position, rotation = ((inward, 0.0, 0.0), (0.0, 0.0, 0.0)) if fingers else NO_PINKY_GRIP
         components = self.mesh(weapon, {
             "TransformComponent": self.ctx.transform(),
             "BoneAttachmentComponent": {
@@ -77,7 +82,8 @@ class Builder:
                 "alignTo": hand + end,
                 "forwardTo": hand + towards,
                 "originBones": [hand + start, hand + end, hand + ("Middle1" if fingers else "Index1"), hand],
-                "position": self.ctx.v3(inward, 0.0, 0.0),
+                "position": self.ctx.v3(*position),
+                "rotation": self.ctx.v3(*rotation),
                 "scale": self.ctx.v3(1.0, 1.0, 1.0),
                 "isShown": shown,
             },
