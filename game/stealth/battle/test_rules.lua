@@ -495,4 +495,40 @@ test("rhythm: parry on the beat, with latency", function()
 	untilEvent(b, function(e) return e.type == "parry" end)
 end)
 
+test("rhythm: with the music's hits, notes and blows fall on them", function()
+	local BeatClock = dofile(folder .. "beatclock.lua")
+	local maps = dofile(folder .. "beatmaps.lua")
+	for path, map in pairs(maps) do
+		local clock = BeatClock.create(maps)
+		clock.map = map
+		local grid = {
+			beatAt = function(_, t) return clock:beatAt(t) end,
+			timeOf = function(_, b) return clock:timeOf(b) end,
+			nextHit = function(_, t) return clock:nextHit(t) end,
+		}
+		local isHit = {}
+		for _, t in ipairs(map.hits) do
+			isHit[math.floor(t * 1000 + 0.5)] = true
+		end
+		local function onHit(t)
+			return isHit[math.floor(t % map.duration * 1000 + 0.5)]
+		end
+		-- also across the loop's end
+		for _, start in ipairs({ 0, 20.3, map.duration - 1.2 }) do
+			local notes = Rhythm.notes(grid, "eclipse", start, 1.1)
+			assert(notes[1].time >= start + 1.1 - 1e-3, path)
+			for i, note in ipairs(notes) do
+				assert(onHit(note.time), path)
+				assert(i == 1 or note.time - notes[i - 1].time >= 0.3 - 1e-6, path)
+			end
+			for _, a in pairs(Data.attacks) do
+				local blows = Rhythm.blows(grid, start, a.hits)
+				for i, t in ipairs(blows) do
+					assert(onHit(t) and (i == 1 or t > blows[i - 1]), path)
+				end
+			end
+		end
+	end
+end)
+
 print(passed .. " tests passed")

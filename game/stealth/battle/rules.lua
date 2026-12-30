@@ -700,7 +700,7 @@ function Battle:endAttack(attack)
 	self.phase = "busy"
 	local blow = self.clock + 0.6
 	if self.rhythm then
-		blow = self.rhythm.grid:timeOf(Rhythm.nextBeat(self.rhythm.grid, blow))
+		blow = Rhythm.nextHit(self.rhythm.grid, blow)
 	end
 	self:emit("counter", { who = "player", target = attack.who, camera = "low_angle", splash = "COUNTER",
 		impactAt = blow, slowmo = { scale = 0.25, seconds = 0.45 } })
