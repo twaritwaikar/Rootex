@@ -102,8 +102,10 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #menu { left: 0px; top: 0px; width: 0px; height: 0px; }
         .item { display: none; width: 480px; height: 70px; left: 0px; top: 0px; transform-origin: 0% 50%; }
         .link { display: none; left: 0px; top: 0px; width: 256px; height: 64px; transform-origin: 0% 50%; }
-        #mchain { left: 0px; top: 0px; width: 100px; height: 20px; overflow: hidden; transform-origin: 0% 50%; }
-        .orbit { display: none; left: 0px; top: 0px; width: 46px; height: 46px; }
+        #mchain { left: 0px; top: 0px; width: 192px; height: 40px; transform-origin: 0% 50%; }
+        .orbit, .halo { display: none; left: 0px; top: 0px; width: 46px; height: 46px; }
+        .halo { width: 100px; height: 100px; }
+        #mglint { display: none; left: 0px; top: 0px; width: 64px; height: 64px; }
         .label { left: 74px; top: 10px; font-size: 38px; }
         .cost { left: 340px; top: 20px; width: 100px; text-align: right; font-size: 22px; }
         #desc { width: 500px; height: 92px; left: 0px; top: 0px; transform-origin: 0% 0%; }
@@ -189,7 +191,10 @@ def battle():
     a('<div id="menu" class="group">')
     for i in range(1, 8):
         a(img("wedge", 0, 0, 256, 64, P["base"], cls="link", ident="lk%d" % i))
-    a('<div id="mchain"><img src="img/chain.png" style="left:0px;top:0px;width:420px;height:20px;image-color:%s;"/></div>' % P["sand"])
+    a('<img id="mchain" src="img/chain_iron.png"/>')
+    a(img("glint", 0, 0, 64, 64, P["text"], ident="mglint"))
+    for i in range(1, 9):
+        a(img("glow", 0, 0, 100, 100, P["sand"], cls="halo", ident="h%d" % i))
     for i in range(1, 9):
         a(img("diamond", 0, 0, 46, 46, P["sand"], cls="orbit", ident="o%d" % i))
     for i in range(1, 8):

@@ -145,6 +145,13 @@ function Ui:text(id, value)
 	end
 end
 
+function Ui:source(id, value)
+	if self.cache[id .. ".src"] ~= value then
+		self.cache[id .. ".src"] = value
+		self:element(id):SetAttribute("src", value)
+	end
+end
+
 function Ui:display(id, visible)
 	self:style(id, "display", visible and "block" or "none")
 end
@@ -325,7 +332,7 @@ function Ui:updateCombatants(dt)
 	local cards = not self.resultData and self.cards[1] ~= nil
 	self:display("enemies", cards)
 	if cards then
-		self:place("enemies", 1, 0, 560, 420, 1, 0, -12, 14, 0)
+		self:place("enemies", 1, 0, 560, 420, 1, 0, -12, 14, 0, 0.7)
 	end
 	for i = 1, 3 do
 		local e = self.cards[i]
@@ -400,7 +407,8 @@ function Ui:strip(id, x1, y1, x2, y2, length, height, grown)
 		x1, y1 - height / 2, math.deg(math.atan(dy, dx)), d / length, self.scale))
 end
 
--- The commands burst out of the fighter and fan around the body, below the face
+-- The commands burst out of the fighter and fan around the body, below the face. Only the chosen one
+-- is large; the others are there but 30% smaller.
 function Ui:updateMenu()
 	local m = self.menuData
 	self:display("menu", m ~= nil)
@@ -411,27 +419,33 @@ function Ui:updateMenu()
 	local count = math.min(#m.items, 7)
 	local s, W, H = self.scale, self.width, self.height
 	local ax, ay, b = self:anchor()
-	local k = s * (count > 5 and 0.8 or 0.9)
-	local step = 76 * k
+	local big = s * 0.86
+	local small = big * 0.7
+	local rowSmall, rowBig = 70 * small + 9 * s, 70 * big + 9 * s
 	local mid = (count + 1) / 2
-	local top = math.min(ay + b * 0.8 - (mid - 1) * step, H - (count - 1) * step - 140 * s)
+	local height = (count - 1) * rowSmall + rowBig
+	local top = math.min(ay + b * 0.8 - height / 2, H - height - 130 * s)
 	local pick = backOut((t - m.picked) / 0.22)
+	local y = top
+	local sx, sy, ex, ey, grown
 	for i = 1, 7 do
 		local id, link = "m" .. i, "lk" .. i
 		local item = m.items[i]
+		local chosen = i == m.selected
 		self:display(id, i <= count)
-		self:display(link, i <= count)
+		self:display(link, i <= count and not chosen)
 		if i <= count then
-			local chosen = i == m.selected
 			local enabled = item.enabled ~= false
 			local intro = backOut((t - m.since - (i - 1) * 0.04) / 0.3)
 			local d = count > 1 and (i - mid) / (mid - 1) or 0
-			local x = ax + b * (1.0 + 0.9 * (1 - d * d)) + (chosen and 30 * s * pick or 0)
-			x = math.min(x, W - 500 * k)
-			local y = top + (i - 1) * step
+			-- right of the middle, where the enemy stands, and bowed around the fighter
+			local x = math.max(ax + b * 1.0, 0.56 * W) + b * 0.7 * (1 - d * d) + (chosen and 30 * s * pick or 0)
+			x = math.min(x, W - 500 * big)
+			local row = chosen and rowBig or rowSmall
 			-- out of the chest
-			local px, py = lerp(ax, x, intro), lerp(ay, y, intro)
-			local scale = k * (chosen and (1 + 0.14 * pick) or 0.95) * lerp(0.2, 1, intro)
+			local px, py = lerp(ax, x, intro), lerp(ay, y + row / 2, intro)
+			y = y + row
+			local scale = (chosen and lerp(small, big, pick) or small) * lerp(0.2, 1, intro)
 			local lean = d * 7
 			self:text(id .. "label", (item.label or ""):upper())
 			local cost = item.cost or 0
@@ -446,42 +460,66 @@ function Ui:updateMenu()
 			self:style(id .. "ico", "image-color", chosen and base or (enabled and P.steel or P.dim))
 			self:style(id .. "label", "color", chosen and base or (enabled and P.text or P.dim))
 			self:style(id .. "cost", "color", chosen and base or (enabled and P.sand or P.dim))
-			-- the sliver which ties the command to the body
-			local sx, sy = ax + b * 0.25, ay + b * 0.25 + d * b * 0.3
-			self:strip(link, sx, sy, px + 30 * k, py, 256, 64, intro)
-			self:style(link, "image-color", chosen and P.rose or self.chapter.base)
+			-- the sliver which ties the command to the body; the chosen one hangs on the chain
+			local fromX, fromY = ax + b * 0.1, ay + b * 0.25 + d * b * 0.3
 			if chosen then
-				self:strip("mchain", sx, sy, px + 24 * k, py, 420, 20, intro)
-				self:style("mchain", "width", "420px")
+				sx, sy, ex, ey, grown = fromX, fromY, px + 24 * scale, py, intro
+			else
+				self:strip(link, fromX, fromY, px + 30 * scale, py, 256, 64, intro)
+				self:style(link, "image-color", self.chapter.base)
 			end
 		end
 	end
+	self:display("mchain", sx ~= nil)
+	local glint = 0
+	if sx then
+		self:strip("mchain", sx, sy, ex, ey, 192, 40, grown)
+		-- light runs up the iron when the choice moves, then once in a while
+		local age = (t - m.picked) % 3.2
+		if age < 0.5 then
+			local u = age / 0.5
+			glint = math.sin(u * math.pi)
+			local at = 0.2 + 0.75 * u
+			self:style("mglint", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
+				lerp(sx, ex, at) - 32, lerp(sy, ey, at) - 32 - 4 * s, s * glint))
+		end
+	end
+	self:display("mglint", glint > 0)
 
-	-- action points circle the other shoulder; what the chosen command costs is lit
+	-- action points circle the other shoulder, the first slot lowest. They are used up from the bottom:
+	-- the held ones are the upper slots, and what the chosen command costs is the lowest of them.
 	local p = self.playerData
 	local item = m.items[m.selected]
 	local cost = item and item.cost or 0
 	local grow = backOut((t - m.since) / 0.35)
 	for i = 1, 8 do
-		local id = "o" .. i
+		local id, halo = "o" .. i, "h" .. i
 		local shown = p and i <= p.maxAp
+		local lit = shown and i > p.maxAp - p.ap
+		local spent = lit and i <= p.maxAp - p.ap + cost
 		self:display(id, shown and true or false)
+		self:display(halo, lit and true or false)
 		if shown then
 			local a = math.rad(135 + (i - 1) * 14)
 			local r = b * 1.3 * grow
-			local lit = i <= p.ap
-			local spent = lit and i > p.ap - cost
+			local x, y = ax + math.cos(a) * r, ay + math.sin(a) * r
+			self:source(id, lit and "img/diamond.png" or "img/dot.png")
 			self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
-				ax + math.cos(a) * r - 23, ay + math.sin(a) * r - 23, s * (spent and 1.0 or lit and 0.75 or 0.55)))
-			self:style(id, "image-color", spent and P.amber or lit and P.sand or P.steel)
+				x - 23, y - 23, s * (spent and 0.95 or lit and 0.75 or 0.28)))
+			self:style(id, "image-color", spent and P.amber or lit and P.sand or P.text)
+			if lit then
+				self:style(halo, "image-color", (spent and P.amber or P.sand) .. (spent and "d0" or "90"))
+				self:style(halo, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
+					x - 50, y - 50, s * (spent and 1.0 or 0.75)))
+			end
 		end
 	end
 	local desc = item and item.desc or ""
 	self:display("desc", desc ~= "")
 	self:text("desctext", desc)
-	local dx = math.min(ax + b * 1.0, W - 520 * k)
+	local dx = math.min(math.max(ax + b * 1.0, 0.56 * W), W - 520 * s * 0.7)
 	self:style("desc", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(1.5deg) scale(%.3f)",
-		dx, top + (count - 1) * step + 48 * s + 200 * (1 - easeOut((t - m.since) / 0.35)), k))
+		dx, top + height + 24 * s + 200 * (1 - easeOut((t - m.since) / 0.35)), s * 0.7))
 end
 
 -- Timing prompt ------------------------------------------------------------

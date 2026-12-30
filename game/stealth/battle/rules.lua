@@ -336,14 +336,6 @@ function Battle:options()
 		local reason
 		if s.cost > self.player.ap then
 			reason = "Not enough AP"
-		elseif s.finisher then
-			local any = false
-			for _, e in ipairs(self.enemies) do
-				any = any or (e.broken and e.hp > 0)
-			end
-			if not any then
-				reason = "No enemy is Broken"
-			end
 		end
 		list[#list + 1] = { id = id, name = s.name, cost = s.cost, target = s.target,
 			enabled = reason == nil, reason = reason }
@@ -351,7 +343,13 @@ function Battle:options()
 	for _, id in ipairs(self.skills) do
 		add(id)
 	end
-	add("eclipse")
+	-- the finisher is only offered while there is somebody to finish
+	for _, e in ipairs(self.enemies) do
+		if e.broken and e.hp > 0 then
+			add("eclipse")
+			break
+		end
+	end
 	return list
 end
 

@@ -218,7 +218,7 @@ local function pickArena(World, list, x, z, boss)
 		end
 	end
 	local fx, fz = FACES[spot.face][1], FACES[spot.face][2]
-	return { cx = spot.x, cz = spot.z, fx = fx, fz = fz, side = spot.side, yaw = World.yawTo(fx, fz), room = spot.room }
+	return { cx = spot.x, cz = spot.z, fx = fx, fz = fz, yaw = World.yawTo(fx, fz), room = spot.room }
 end
 
 -- Setup ---------------------------------------------------------------------
@@ -242,7 +242,6 @@ function View.create(opts)
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
 		(opts.player.z + opts.foe.z) / 2, opts.boss)
 	self.arena = arena
-	self.side = arena.side
 	self.fx_, self.fz_ = arena.fx, arena.fz
 	local half = APART / 2
 	self.hero = fighter(opts.player, arena.cx - arena.fx * half, arena.cz - arena.fz * half, arena.yaw)
@@ -255,7 +254,7 @@ function View.create(opts)
 	end
 
 	-- A warm key light from the camera's side
-	local rx, rz = -arena.fz * arena.side, arena.fx * arena.side
+	local rx, rz = -arena.fz, arena.fx
 	self.light.transform:setPosition(vec(arena.cx + rx * 2.2, 2.9, arena.cz + rz * 2.2))
 	self.light.pointLight:setDiffuseIntensity(5.5)
 
@@ -279,7 +278,7 @@ end
 function View:framing(name)
 	local pos, look = self:shotFraming(name)
 	local arena = self.arena
-	local rx, rz = -self.fz_ * arena.side, self.fx_ * arena.side
+	local rx, rz = -self.fz_, self.fx_
 	local over = (pos[1] - arena.cx) * rx + (pos[3] - arena.cz) * rz - (arena.room - 0.3)
 	if over > 0 then
 		pos[1], pos[3] = pos[1] - rx * over, pos[3] - rz * over
@@ -967,6 +966,8 @@ function View:input(input)
 	local battle = self.battle
 	if battle.phase == "command" and self.menuOpen then
 		local options = battle:options()
+		-- the list shrinks when Eclipse goes
+		self.selected = math.min(self.selected, #options)
 		local move = (input("RaidBack") or input("RaidDown")) and 1 or ((input("RaidForward") or input("RaidUp")) and -1 or 0)
 		if move ~= 0 then
 			self.selected = (self.selected - 1 + move) % #options + 1
@@ -1007,7 +1008,7 @@ function View:input(input)
 end
 
 local CONTROLS = {
-	command = "W / S choose  -  ENTER or SPACE confirm  -  1-6 quick pick",
+	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
 	player = "SPACE as the ring closes: PERFECT hit",
 	enemy = "Q or SPACE dodge  -  E parry (tighter; parry every hit to COUNTER)",
 	won = "ENTER continue",
@@ -1032,6 +1033,7 @@ function View:updateHud()
 			items[i] = { label = option.name, cost = option.cost, enabled = option.enabled,
 				desc = option.reason or DESCRIPTIONS[option.id] }
 		end
+		self.selected = math.min(self.selected, #items)
 		ui:menu(items, self.selected)
 	end
 
