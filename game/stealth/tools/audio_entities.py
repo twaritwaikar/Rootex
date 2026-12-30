@@ -139,5 +139,5 @@ def entities(ctx):
                                      name in LOOPING, "SFX"))
     for name in TRACKS:
         sounds.append(_sound(ctx, "Music_" + name, "MusicComponent",
-                             _music_path(ctx.level["id"], name), 0.0, True, "Music"))
+                             _music_path(ctx.level["id"], name), 0.0, name != "victory", "Music"))
     return [_scene(ctx, "Audio", {"TransformComponent": _transform()}, sounds)]
