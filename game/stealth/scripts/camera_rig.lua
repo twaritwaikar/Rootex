@@ -14,7 +14,7 @@ local CLEAR = 0.16 -- kept between the camera and a wall; the near plane reaches
 local MOST_TURN = 0.35 -- radians the view may turn to make up for the shoulder
 local CLOSE = 1.2 -- metres: nearer than this the camera rises over the player's head
 local RISE = 0.6 -- metres up for each metre nearer than that
-local MOST_TILT = 0.8 -- radians it may then look further down
+local MOST_TILT = 0.45 -- radians it may then look further down
 local ASPECT = 16 / 9 -- the camera's aspect ratio in every scene
 
 local function clamp(value, low, high)
