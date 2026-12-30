@@ -98,11 +98,14 @@ function Add-Asset($path) {
 	if (-not (Test-Path -LiteralPath (Join-Path $root $path) -PathType Leaf)) { $script:missing += $path; return }
 	Copy-ToStage $path
 	if ($path -match '\.(json|lua|rmat|rml|rcss)$') { $texts.Enqueue((Join-Path $stage $path)) }
-	# A model names its textures itself, relative to its folder
+	# A model names its textures itself, relative to its folder, and the engine reads its materials from
+	# game/assets/materials/<model>/
 	if ($path -match '\.(fbx|obj|gltf|glb|dae)$') {
-		$textures = ($path -replace '/[^/]+$', '') + "/textures"
-		if (Test-Path -LiteralPath (Join-Path $root $textures)) {
-			Get-ChildItem -LiteralPath (Join-Path $root $textures) -File | ForEach-Object { Add-Asset "$textures/$($_.Name)" }
+		$stem = [IO.Path]::GetFileNameWithoutExtension($path)
+		foreach ($folder in (($path -replace '/[^/]+$', '') + "/textures"), "game/assets/materials/$stem") {
+			if (Test-Path -LiteralPath (Join-Path $root $folder)) {
+				Get-ChildItem -LiteralPath (Join-Path $root $folder) -File | ForEach-Object { Add-Asset "$folder/$($_.Name)" }
+			}
 		}
 	}
 }
