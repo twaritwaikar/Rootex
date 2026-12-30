@@ -56,7 +56,8 @@ PixelInputType main(VertexInputType input)
     float3 pos = mul(input.position, transform).xyz;
     output.screenPosition = mul(float4(pos, 1.0f), mul(M, mul(V, P)));
     
-    float3 nor = normalize(mul(input.normal, transform).xyz);
+    // A direction, so w = 0: the float3 attribute arrives with w = 1, which would add the bone's translation
+    float3 nor = normalize(mul(float4(input.normal.xyz, 0.0f), transform).xyz);
     
     output.normal = normalize(mul((float3) nor, (float3x3) MInverseTranspose));
 	
