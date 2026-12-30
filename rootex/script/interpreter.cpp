@@ -44,7 +44,7 @@
 #include "components/visual/model/model_component.h"
 #include "components/visual/model/animated_model_component.h"
 #include "components/visual/model/bone_attachment_component.h"
-#include "components/visual/model/verlet_chain_component.h"
+#include "components/visual/model/physics_chain_component.h"
 #include "components/physics/collision_component.h"
 #include "components/physics/rigid_body_component.h"
 #include "components/physics/box_collider_component.h"
@@ -615,7 +615,7 @@ void LuaInterpreter::registerTypes()
 		    "model", sol::property(&Entity::getComponent<ModelComponent>),
 		    "animatedModel", sol::property(&Entity::getComponent<AnimatedModelComponent>),
 		    "attachment", sol::property(&Entity::getComponent<BoneAttachmentComponent>),
-		    "chain", sol::property(&Entity::getComponent<VerletChainComponent>),
+		    "chain", sol::property(&Entity::getComponent<PhysicsChainComponent>),
 		    "particleEffect", sol::property(&Entity::getComponent<ParticleEffectComponent>),
 		    "cpuParticles", sol::property(&Entity::getComponent<CPUParticlesComponent>),
 		    "textUI", sol::property(&Entity::getComponent<TextUIComponent>),
@@ -745,13 +745,14 @@ void LuaInterpreter::registerTypes()
 		attachment["setShown"] = &BoneAttachmentComponent::setShown;
 		attachment["isShown"] = &BoneAttachmentComponent::isShown;
 
-		sol::usertype<VerletChainComponent> chain = rootex.new_usertype<VerletChainComponent>(
-		    "VerletChainComponent",
+		sol::usertype<PhysicsChainComponent> chain = rootex.new_usertype<PhysicsChainComponent>(
+		    "PhysicsChainComponent",
 		    sol::base_classes, sol::bases<Component>());
-		chain["reset"] = &VerletChainComponent::reset;
-		chain["impulse"] = &VerletChainComponent::impulse;
-		chain["setShown"] = &VerletChainComponent::setShown;
-		chain["getTip"] = &VerletChainComponent::getTip;
+		chain["reset"] = &PhysicsChainComponent::reset;
+		chain["impulse"] = &PhysicsChainComponent::impulse;
+		chain["setShown"] = &PhysicsChainComponent::setShown;
+		chain["getRoot"] = &PhysicsChainComponent::getRoot;
+		chain["getTip"] = &PhysicsChainComponent::getTip;
 	}
 	{
 		sol::usertype<ParticleEffectComponent> particleEffectComponent = rootex.new_usertype<ParticleEffectComponent>(

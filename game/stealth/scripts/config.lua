@@ -2,6 +2,8 @@
 return {
 	player = {
 		walkSpeed = 2.2,
+		-- Slows the walk's steps without slowing the player, so the feet slide
+		walkClipRate = 0.4,
 		runSpeed = 5.4,
 		radius = 0.35,
 		turnSpeed = 12.0, -- radians per second

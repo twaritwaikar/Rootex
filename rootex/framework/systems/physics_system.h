@@ -70,6 +70,9 @@ public:
 	void addCollisionObject(btCollisionObject* body, int group, int mask);
 	void removeCollisionObject(btCollisionObject* collisionObject);
 
+	/// Everything in the world, for simulations which mirror what is near them
+	const btCollisionObjectArray& getCollisionObjects() const { return m_DynamicsWorld->getCollisionObjectArray(); }
+
 	const PhysicsMaterialData& getMaterialData(PhysicsMaterial material);
 	const char* getMaterialNames();
 

@@ -87,7 +87,7 @@ class Builder:
         segments = [self.ctx.scene("%s%d" % (name, i + 1),
                                    self.mesh(segment, {"TransformComponent": self.ctx.transform()}, False))
                     for i in range(count)]
-        return self.ctx.scene(name, {"TransformComponent": self.ctx.transform(), "VerletChainComponent": data},
+        return self.ctx.scene(name, {"TransformComponent": self.ctx.transform(), "PhysicsChainComponent": data},
                               segments, script=SCRIPTS + "/actor.lua")
 
     def player_gear(self):
@@ -97,11 +97,11 @@ class Builder:
         return [self.held("PlayerDagger%d" % tier, "dagger%d" % tier, shown=tier == 1) for tier in (1, 2, 3)] + [
             self.chain("PlayerBeltStrap", "strap", 7, {
                 "boneName": "Hips", "anchor": self.ctx.v3(0.12, 0.04, -0.13), "segmentLength": 0.065,
-                "width": 0.055, "tipWidth": 0.04, "thickness": 0.012, "stiffness": 0.015, "damping": 0.04,
-                "restDirection": self.ctx.v3(0, -1, 0), "side": self.ctx.v3(1, 0, 0), "colliders": legs}),
+                "width": 0.055, "tipWidth": 0.04, "thickness": 0.012, "damping": 0.99, "follow": 0.9,
+                "side": self.ctx.v3(1, 0, 0), "colliders": legs}),
             self.chain("PlayerWristTail", "ribbon", 7, {
                 "boneName": "LeftHand", "anchor": self.ctx.v3(0.02, 0.03, 0.02), "segmentLength": 0.05,
-                "width": 0.028, "tipWidth": 0.012, "thickness": 0.006, "stiffness": 0.0, "damping": 0.02,
+                "width": 0.028, "tipWidth": 0.012, "thickness": 0.006, "damping": 0.99, "follow": 0.9,
                 "colliders": legs + [{"from": "LeftForeArm", "to": "LeftHand", "radius": 0.04}]}),
         ]
 

@@ -65,8 +65,8 @@ the game does the moving. `Sprint.fbx` is such a clip.
 `BoneAttachmentComponent` (`entity.attachment`): `setShown(bool)`, `isShown()`, `setBone(name)`,
 `setOffset(position, rotationDegrees)`. The entity must be a child of the animated model's entity.
 
-`VerletChainComponent` (`entity.chain`): `impulse(velocity)`, `reset()`, `setShown(bool)`, `getTip()`.
-Its child entities are the segments (unit cubes).
+`PhysicsChainComponent` (`entity.chain`): `impulse(velocity)`, `reset()`, `setShown(bool)`, `getRoot()`, `getTip()`.
+Its child entities are the segments (unit cubes). It is a string of Bullet bodies in a world of its own: the player and raycasts don't see it.
 
 `entity.camera`: `getFoV()`, `setFoV(radians)`.
 

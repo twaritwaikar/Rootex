@@ -176,7 +176,11 @@ function Raid:animatePlayer(name, covered)
 	if ground and covered then
 		ground = math.max(ground * 0.45, math.min(ground, covered))
 	end
-	Anim.loop(self.actors.PlayerModel, name, 0.25, ground and ground / Config.stride[name] or 1)
+	local rate = ground and ground / Config.stride[name] or 1
+	if name == "walk" then
+		rate = rate * Config.player.walkClipRate
+	end
+	Anim.loop(self.actors.PlayerModel, name, 0.25, rate)
 end
 
 function Raid:placePlayer()
