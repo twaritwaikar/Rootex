@@ -1,0 +1,30 @@
+# Test tooling (`tools/testing/`)
+
+Usage is in `README.md`; which checks to run for a change is in `.claude/skills/test-game/SKILL.md`.
+
+## Key files
+
+- `build.ps1` queued build; `run.ps1` run a private copy, screenshot its window, stop only that process
+- `slices.py` plays boot, stealth, combat and chapter slices and judges log, goals, frame time and audio,
+  with `slice_driver.lua` as the in-game script
+- `movement_test.lua` checks walk, strafe, run, crouch and turns; look for `[move] RESULT PASS` in the log
+
+## Environment variables
+
+| Variable | Effect |
+| --- | --- |
+| `RTX_TEST_SCRIPT` | Lua file whose `update(ms)` runs each frame; skips the cinematic and menu; leaves save and debug settings alone |
+| `RTX_CINEMATIC`, `RTX_MENU` | `1` keeps the cinematic or menu in a test run; `RTX_CINEMATIC=0` turns it off |
+| `RTX_SEQUENCE` | Start at one `*.seq.json` |
+| `RTX_SAVE_FILE`, `RTX_DEBUG_SETTINGS` | Other files for save and debug panel settings |
+| `RTX_NO_SAVE=1` | Don't write back the `*.app.json` settings (window size) |
+| `RTX_NO_FOCUS`, `RTX_WINDOW`, `RTX_DPI_AWARE` | Window placement (set by `run.ps1`) |
+| `ALSOFT_DRIVERS` | `run.ps1` defaults it to `null` (silent) |
+
+## Rules
+
+- Keep runs muted unless the test is about sound.
+- `run.ps1` without `-TestScript` uses the player's `save.lua` and debug settings (`RTX_NO_SAVE` doesn't
+  cover them); pass a script or set `RTX_SAVE_FILE` and `RTX_DEBUG_SETTINGS`.
+- Don't send desktop input to drive the game; use a test script. Don't stop game processes you didn't start.
+- A new worktree has no `game/assets/`, so runs there lack the models and local audio.
