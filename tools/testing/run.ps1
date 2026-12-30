@@ -5,7 +5,8 @@ param(
 	[string]$TestScript = "",
 	[int]$Seconds = 0,
 	[string[]]$Shots = @(),
-	[switch]$Full
+	[switch]$Full,
+	[string]$Window = ""
 )
 # Runs a private copy of Game.exe, screenshots its own window and then kills only that process.
 $ErrorActionPreference = "Stop"
@@ -73,6 +74,12 @@ $env:RTX_DPI_AWARE = "1"
 if ($Full) {
 	$env:RTX_WINDOW = "{0},{1},{2},{3}" -f $area.X, $area.Y, $area.Width, $area.Height
 	$env:RTX_DPI_AWARE = $null
+}
+
+# -Window "x,y,w,h" in real pixels, for measuring at a given resolution
+if ($Window) {
+	$env:RTX_WINDOW = $Window
+	$env:RTX_DPI_AWARE = "1"
 }
 
 function Resolve-InRepo($path) {

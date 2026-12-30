@@ -6,7 +6,9 @@ Services that don't depend on particular components. The systems in `framework/s
 
 - `resource_loader.*`, `resource_file.*`, `resource_files/`: one cached class per asset type
 - `renderer/`: `rendering_device.*` (all D3D11 access), `renderer.*`, `shader.*`, `shadow_map.*`
-  (directional map, lamp maps, floor reflection), `post_processor.*`, `shaders/`
+  (directional map, lamp maps, floor reflection), `post_processor.*`, `shaders/`,
+  `frame_profiler.*` (per frame CPU and GPU times with `RTX_PERF=<file>`; add a `FrameProfiler::Zone` to
+  time a new pass; `tools/testing/perf.py` reports and exports it)
 - `animation/`, `audio/` (OpenAL), `input/` (gainput), `physics/` (Bullet glue), `ui/` (RmlUi backend)
 - `sequencer/`: `sequence.*` (file data), `sequence_player.*` (clock), `lua_sequencer.cpp` (bindings).
   Format and timing rules: `docs/engine/sequencer.rst`; keep it in step with the code
