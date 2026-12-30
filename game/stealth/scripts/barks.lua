@@ -5,13 +5,22 @@ local Data = dofile("game/stealth/battle/data.lua")
 
 local CHARS_PER_SECOND = 42 -- as ui/typewriter.lua rolls it out
 
--- Seconds a fight waits for a line: the time to say it, then to read it, longer the longer it is
+-- Seconds a line wants to be up: the time to say it, then to read it, longer the longer it is
 local function readTime(line)
 	return #line / CHARS_PER_SECOND + 1.3 + #line * 0.05
 end
 
 -- and the plate stays a little after that
 local LINGER = 1.2
+-- A fight waits far less: the plate stays up while it goes on. It hears the line out as the words roll
+-- out, and at the bookends (the first line and the last) a second longer
+local function holdTime(line, moment)
+	local said = #line / CHARS_PER_SECOND
+	if moment == "opening" or moment == "defeat" then
+		return math.min(said + 1.0, 3.0)
+	end
+	return math.min(said + 0.2, 1.2)
+end
 local AGAIN = 4.0 -- seconds before the same warden speaks again, unless it has just seen you
 local LOW = 0.35
 
@@ -43,7 +52,7 @@ end
 -- Seconds still wanted for the line which is up or about to be
 function Barks:reading()
 	local queued = self.queued
-	return queued and queued.wait + readTime(queued.line) or math.max(0, self.hold)
+	return queued and queued.wait + holdTime(queued.line, queued.moment) or math.max(0, self.hold)
 end
 
 function Barks:update(dt)
@@ -53,8 +62,8 @@ function Barks:update(dt)
 		queued.wait = queued.wait - dt
 		if queued.wait <= 0 then
 			self.queued = nil
-			self.hold = readTime(queued.line)
-			self.left = self.hold + LINGER
+			self.hold = holdTime(queued.line, queued.moment)
+			self.left = readTime(queued.line) + LINGER
 			self.hud:text("barkname", queued.name)
 			-- emptied first, so that a line said twice rolls out twice
 			self.hud.cache.barkline = nil

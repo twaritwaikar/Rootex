@@ -36,7 +36,7 @@ local function hook(sfx)
 end
 
 -- The input of each key a note may ask for
-local KEYS = { left = "RaidLeft", up = "RaidForward", down = "RaidBack", right = "RaidRight", strike = "RaidSpace" }
+local KEYS = { left = "RaidLeft", up = "RaidForward", down = "RaidBack", right = "RaidRight" }
 
 local function press(owner, name)
 	owner.injected[name] = true
@@ -64,10 +64,11 @@ local function fight(d, dt)
 			end
 		end
 	elseif b.phase == "enemy" and b.attack then
-		for i, h in ipairs(b.attack.hits) do
-			if not h.done and not h.defence and not pressed[h] and b.clock >= h.impactAt - 0.05 then
-				pressed[h] = true
-				press(d, i == 1 and "RaidDodge" or "RaidParry")
+		for i, n in ipairs(b.attack.notes) do
+			-- some dodged and some parried
+			if not n.grade and not pressed[n] and b.clock >= n.time - (i == 1 and 0.08 or 0.01) then
+				pressed[n] = true
+				press(d, KEYS[n.key])
 			end
 		end
 	end

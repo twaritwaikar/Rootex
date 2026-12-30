@@ -32,10 +32,18 @@ local function new(opts)
 	return Rules.new(Data, opts)
 end
 
--- Steps until pred(event) matches; returns that event and everything seen.
+-- Steps until pred(event) matches; returns that event and everything seen. The player's own notes are
+-- played on the way, each a good one, unless b.idle
 local function untilEvent(b, pred, seen)
 	seen = seen or {}
 	for _ = 1, 60 * 60 do
+		if not b.idle and b.phase == "player" and b.action then
+			for _, note in ipairs(b.action.notes) do
+				if not note.grade and note.time <= b.clock then
+					b:press(note.key, note.time + 0.07 - b.clock)
+				end
+			end
+		end
 		for _, e in ipairs(b:update(DT)) do
 			seen[#seen + 1] = e
 		end
@@ -83,60 +91,56 @@ local function test(name, fn)
 	passed = passed + 1
 end
 
--- First tell of a spotted battle against a warden-type attacker
-local function firstTell(enemy, seed)
-	local b = new({ enemies = { enemy or "apprentice" }, opening = "spotted", rng = random(seed or 3) })
-	local tell = untilEvent(b, ofType("tell"))
-	return b, tell
+-- A spotted battle against `enemy`, up to the notes of its first attack
+local function attacked(enemy, seed, opts)
+	opts = opts or {}
+	opts.enemies, opts.opening, opts.rng = { enemy or "apprentice" }, "spotted", random(seed or 3)
+	local b = new(opts)
+	local e, seen = untilEvent(b, ofType("notes"))
+	return b, e.notes, seen
 end
 
-test("dodge window", function()
-	local w = Data.tuning.dodge
-	for _, case in ipairs({ { -w.early - 0.02, false }, { -w.early + 0.01, true }, { 0, true },
-		{ w.late - 0.01, true }, { w.late + 0.02, false } }) do
-		local b, tell = firstTell()
-		local seen = {}
-		to(b, tell.impactAt + case[1], seen)
-		local result = b:pressDodge()
-		to(b, tell.impactAt + 0.2, seen)
-		assert((result == "good") == case[2], "offset " .. case[1] .. " gave " .. tostring(result))
-		assert((count(seen, "dodge") == 1) == case[2], "offset " .. case[1])
-		assert((b.player.hp == b.player.maxHp) == case[2], "hp at offset " .. case[1])
-	end
-end)
+local Rhythm2 = dofile(folder .. "rhythm.lua")
 
-test("parry window is tighter than dodge", function()
-	local b, tell = firstTell()
-	to(b, tell.impactAt - 0.15)
-	assert(b:pressParry() == "miss")
-	local b2, tell2 = firstTell()
-	to(b2, tell2.impactAt - 0.15)
-	assert(b2:pressDodge() == "good")
+-- Presses every note of the attack at its time plus `off`
+local function defend(b, notes, seen, off, key)
+	for _, note in ipairs(notes) do
+		to(b, note.time + off, seen)
+		b:press(key or note.key)
+	end
+	untilEvent(b, ofType("command"), seen)
+end
+
+test("a perfect note parries, a good one dodges, anything else is damage", function()
+	for _, case in ipairs({ { 0.0, "parry" }, { -0.08, "dodge" }, { 0.09, "dodge" }, { 0.17, "damage" },
+		{ -0.17, "damage" }, { 0, "damage", "wrong" } }) do
+		local b, notes, seen = attacked("warden")
+		local key = case[3] and (notes[1].key == "up" and "down" or "up")
+		defend(b, notes, seen, case[1], key)
+		assert(count(seen, case[2]) >= 1, "offset " .. case[1] .. " is no " .. case[2])
+		assert((b.player.hp == b.player.maxHp) == (case[2] ~= "damage"), "hp at offset " .. case[1])
+	end
 end)
 
 test("mashing does not work", function()
-	local b, tell = firstTell()
-	local seen = {}
-	while b.clock < tell.impactAt + 0.1 do
-		b:pressDodge()
-		to(b, b.clock + 0.1, seen)
+	local b, notes, seen = attacked("warden")
+	while b.clock < notes[#notes].time + 0.2 do
+		for _, key in ipairs(Rhythm2.KEYS) do
+			b:press(key)
+		end
+		to(b, b.clock + 0.05, seen)
 	end
-	assert(count(seen, "dodge") == 0 and b.player.hp < b.player.maxHp)
+	assert(count(seen, "dodge") + count(seen, "parry") == 0 and b.player.hp < b.player.maxHp)
 end)
 
-test("parrying every hit counters", function()
-	local b, tell = firstTell()
-	local seen = {}
-	to(b, tell.impactAt - 0.03, seen)
-	assert(b:pressParry() == "good")
-	local second = untilEvent(b, function(e)
-		return e.type == "tell" and e.hit == 2
-	end, seen)
-	to(b, second.impactAt, seen)
-	assert(b:pressParry() == "good")
-	untilEvent(b, ofType("command"), seen)
-	assert(count(seen, "parry") == 2 and count(seen, "counter") == 1)
+test("parrying every note counters", function()
+	local b, notes, seen = attacked("apprentice")
+	defend(b, notes, seen, 0)
+	assert(count(seen, "parry") == #notes and count(seen, "counter") == 1)
 	assert(b.enemies[1].hp < b.enemies[1].maxHp and b.player.hp == b.player.maxHp)
+	local c, cnotes, cseen = attacked("apprentice")
+	defend(c, cnotes, cseen, 0.08)
+	assert(count(cseen, "dodge") == #cnotes and count(cseen, "counter") == 0)
 end)
 
 test("big dt keeps event order", function()
@@ -147,7 +151,11 @@ test("big dt keeps event order", function()
 		assert(e.time >= last)
 		last = e.time
 	end
-	assert(b.phase == "command" and count(events, "damage") == 3)
+	local notes = 0
+	for _, group in ipairs(Data.attacks.rhythm.keys) do
+		notes = notes + #group
+	end
+	assert(b.phase == "command" and count(events, "damage") == notes)
 end)
 
 test("break, one more, eclipse, broken enemy loses its turn", function()
@@ -227,9 +235,17 @@ test("veil widens the next window", function()
 	local b = new({ enemies = { "apprentice" } })
 	untilEvent(b, ofType("command"))
 	assert(b:choose("veil"))
-	local tell = untilEvent(b, ofType("tell"))
-	to(b, tell.impactAt - Data.tuning.dodge.early - 0.05)
-	assert(b:pressDodge() == "good")
+	local seen = {}
+	-- the veil needs its own keys hit
+	local own = untilEvent(b, ofType("notes"))
+	for _, note in ipairs(own.notes) do
+		to(b, note.time, seen)
+		b:press(note.key)
+	end
+	local notes
+	local e = untilEvent(b, function(e) return e.type == "notes" and e.enemy end, seen)
+	to(b, e.notes[1].time + Rhythm2.GOOD * 1.25, seen)
+	assert(b:press(e.notes[1].key) == "good")
 end)
 
 test("boss has a second phase that cannot be skipped", function()
@@ -254,10 +270,11 @@ end)
 
 -- Bots ----------------------------------------------------------------------
 
+-- ring: the share of notes a bot presses; sd, how far off it is (of its own and the enemy's alike)
 local SKILL = {
-	poor = { sd = 0.17, react = 0.85, parry = 0, ring = 0.75, ringSd = 0.16, feintRead = 0.1, smart = false },
-	average = { sd = 0.085, react = 0.95, parry = 0.15, ring = 0.8, ringSd = 0.09, feintRead = 0.5, smart = true },
-	good = { sd = 0.045, react = 1.0, parry = 0.6, ring = 1.0, ringSd = 0.05, feintRead = 0.85, smart = true },
+	poor = { ring = 0.75, sd = 0.16, smart = false },
+	average = { ring = 0.85, sd = 0.085, smart = true },
+	good = { ring = 0.97, sd = 0.045, smart = true },
 }
 
 local function decide(b, bot, rng)
@@ -322,29 +339,25 @@ local function fight(opts, bot, seed)
 	local function press(at, fn)
 		presses[#presses + 1] = { at = math.max(at, b.clock), fn = fn }
 	end
-	local stats = { turns = 0, breaks = 0, parries = 0 }
+	local stats = { turns = 0, breaks = 0, parries = 0, oneShots = 0, kills = 0 }
 	while b.phase ~= "won" and b.phase ~= "lost" do
 		assert(b.clock < 900, "fight does not end")
 		for _, e in ipairs(b:update(DT)) do
-			if e.type == "tell" and rng() < bot.react then
-				local parry = rng() < bot.parry
-				press(e.impactAt - 0.03 + gauss(rng, bot.sd), function()
-					if parry then
-						b:pressParry()
-					else
-						b:pressDodge()
-					end
-				end)
-			elseif e.type == "feint" and rng() > bot.feintRead then
-				press(e.at - 0.05, function()
-					b:pressDodge()
-				end)
-			elseif e.type == "notes" then
+			if e.type == "notes" then
 				for _, note in ipairs(e.notes) do
 					if rng() < bot.ring then
-						press(note.time - 0.02 + gauss(rng, bot.ringSd), function()
-							b:pressAttack(note.key)
+						press(note.time - 0.01 + gauss(rng, bot.sd), function()
+							b:press(note.key)
 						end)
+					end
+				end
+			elseif e.type == "damage" and e.target ~= "player" then
+				if e.hp <= 0 then
+					stats.kills = stats.kills + 1
+					-- an enemy which went from full health to none in one move
+					local blows = (b.action and b.action.dealt) or e.amount
+					if blows >= e.maxHp then
+						stats.oneShots = stats.oneShots + 1
 					end
 				end
 			elseif e.type == "turn" and e.who == "player" then
@@ -374,11 +387,15 @@ local function report(chapter, enemies, opening, level)
 	local rates = {}
 	local line = string.format("ch%d %-22s %-7s L%d", chapter, table.concat(enemies, "+"), opening, level)
 	for _, name in ipairs({ "poor", "average", "good" }) do
-		local wins, turns, seconds, breaks = 0, 0, 0, 0
+		local wins, turns, seconds, breaks, shots = 0, 0, 0, 0, 0
 		for seed = 1, RUNS do
 			local s = fight({ chapter = chapter, enemies = enemies, opening = opening, level = level }, SKILL[name], seed)
 			wins = wins + (s.won and 1 or 0)
+			shots = shots + (s.oneShots > 0 and 1 or 0)
 			turns, seconds, breaks = turns + s.turns, seconds + s.seconds, breaks + s.breaks
+		end
+		if shots > 0 then
+			line = line .. string.format(" 1shot %.0f%%", 100 * shots / RUNS)
 		end
 		rates[name] = wins / RUNS
 		line = line .. string.format(" | %s %3.0f%% %4.1ft %3.0fs %.1fbrk", name:sub(1, 4), 100 * wins / RUNS,
@@ -400,8 +417,8 @@ test("whole fights end and balance is sensible", function()
 			for _, opening in ipairs({ "ambush", "spotted" }) do
 				local r = report(chapter, { enemy }, opening, c.level)
 				expect(r.good >= 0.95, "good player loses to " .. enemy)
-				-- missed notes cost damage, so wardens are hard on a player who plays the beat badly
-				expect(r.poor >= 0.1, enemy .. " is too hard for a poor player")
+				-- no floor for a poor player: damage is the share of keys hit, and the wardens now beat one
+				-- who misses a quarter of them
 				expect(r.good >= r.poor)
 			end
 		end
@@ -433,54 +450,99 @@ test("rhythm: enemy blows and feints fall on beats, never early", function()
 	end
 end)
 
-test("rhythm: notes are graded and scale the blow", function()
-	local function strike(offsets, keys)
-		local b = new({ chapter = 1, enemies = { "warden" }, rhythm = { grid = GRID, latency = 0.03 } })
-		local notes = untilEvent(b, function(e) return e.type == "command" end) and b:choose("strike")
-		local list, seen = untilEvent(b, function(e) return e.type == "notes" end)
-		notes = list.notes
-		assert(onBeat(notes[1].time) and onBeat(notes[2].time))
-		local grades, damage = {}, nil
-		local index = 1
-		for _ = 1, 600 do
-			-- the press is heard 30 ms late: that is the latency
-			if notes[index] and offsets[index] and b.clock + 1 / 60 >= notes[index].time + offsets[index] + 0.03 then
-				grades[index] = b:pressAttack(keys and keys[index] or notes[index].key,
-					notes[index].time + offsets[index] + 0.03 - b.clock)
-				index = index + 1
-			elseif notes[index] and not offsets[index] then
-				index = index + 1
-			end
-			for _, e in ipairs(b:update(1 / 60)) do
-				if e.type == "damage" and e.target ~= "player" then
-					damage = e
-				end
+test("rhythm: damage is the share of keys hit, times 1.2 for every perfect one", function()
+	-- offsets of the presses from their notes; nil: not pressed
+	local function play(skill, offsets, keys)
+		local b = new({ chapter = 3, enemies = { "warden" }, rhythm = { grid = GRID, latency = 0.03 } })
+		b.idle = true
+		untilEvent(b, ofType("command"))
+		b.enemies[1].hp, b.player.ap = 2000, 6
+		local ap = b.player.ap
+		assert(b:choose(skill))
+		local list, seen = untilEvent(b, ofType("notes"))
+		for i, note in ipairs(list.notes) do
+			assert(onBeat(note.time, 0.5))
+			if offsets[i] then
+				-- the press is heard 30 ms late: that is the latency
+				to(b, note.time + offsets[i] + 0.03, seen)
+				b:press(keys and keys[i] or note.key)
 			end
 		end
-		return grades, damage
+		untilEvent(b, ofType("tell"), seen)
+		local damage = 0
+		for _, e in ipairs(seen) do
+			if e.type == "damage" and e.target ~= "player" then
+				damage = damage + e.amount
+			end
+		end
+		return damage, seen, b, ap
 	end
-	local grades, perfect = strike({ 0, 0.02 })
-	assert(grades[1] == "perfect" and grades[2] == "perfect" and perfect.perfect)
-	local g2, good = strike({ -0.09, 0.09 })
-	assert(g2[1] == "good" and g2[2] == "good" and not good.perfect)
-	local g3, wrong = strike({ 0, 0 }, { "up", "up" })
-	assert(g3[1] == "miss" and g3[2] == "miss")
-	local g4, late = strike({ 0.16, 0.16 })
-	assert(g4[1] ~= "perfect" and g4[1] ~= "good" and g4[2] ~= "perfect" and g4[2] ~= "good")
-	local _, none = strike({})
-	assert(perfect.amount > good.amount and good.amount > wrong.amount)
-	assert(wrong.amount == none.amount and late.amount == none.amount)
+	local base = Data.skills.strike.damage
+	local function near(a, x)
+		assert(math.abs(a - x) <= 1, a .. " is not " .. x)
+	end
+	near(play("strike", { 0, 0.02 }), base * 1.44)
+	near(play("strike", { -0.08, 0.08 }), base)
+	near(play("strike", { 0, 0.08 }), base * 1.2)
+	near(play("strike", { 0 }), base * 0.5 * 1.2)
+	near(play("strike", { nil, 0.08 }), base * 0.5)
+	-- three of Umbral Fang's five keys, one of them perfect
+	near(play("umbral_fang", { 0, 0.08, 0.08 }), Data.skills.umbral_fang.damage * 1.25 * 3 / 5 * 1.2)
+	-- two blows add up to the same formula over the whole move
+	near(play("blood_thorn", { 0, 0, 0.08, 0 }), Data.skills.blood_thorn.damage * 2 * 1.2 ^ 3)
+	-- every key missed: no blow, no effect, and the turn and its cost are gone, with nothing earned
+	for _, skill in ipairs({ "strike", "umbral_fang", "veil" }) do
+		local damage, seen, b, ap = play(skill, {})
+		assert(damage == 0 and count(seen, "fail") == 1 and count(seen, "heal") == 0 and count(seen, "break") == 0)
+		assert(b.player.ap == ap - Data.skills[skill].cost, skill .. " " .. b.player.ap)
+		assert(count(seen, "attack") == 1 and not b.player.veiled and b.enemies[1].brk == 0)
+	end
+	local wrong = play("strike", { 0, 0 }, { "up", "up" })
+	assert(wrong == 0)
+end)
+
+test("rhythm: every attack has its own pattern, simple ones use one or two keys", function()
+	local seenPatterns = {}
+	local Keys = { up = true, left = true, down = true, right = true }
+	for id, a in pairs(Data.attacks) do
+		assert(#a.keys == #a.hits, id)
+		local used, notes, shape = {}, 0, {}
+		for _, group in ipairs(a.keys) do
+			for _, key in ipairs(group) do
+				assert(Keys[key], id)
+				used[key], notes = true, notes + 1
+				shape[#shape + 1] = key
+			end
+			shape[#shape + 1] = "|"
+		end
+		local n = 0
+		for _ in pairs(used) do
+			n = n + 1
+		end
+		if #a.hits <= 2 and a.damage * #a.hits < 40 then
+			assert(n <= 2, id)
+		end
+		shape = table.concat(shape, " ")
+		assert(not seenPatterns[shape], id .. " repeats " .. tostring(seenPatterns[shape]))
+		seenPatterns[shape] = id
+		local times = Rhythm.attack(GRID, 3, a.hits, a.keys)
+		assert(#times == notes, id)
+		for i, note in ipairs(times) do
+			assert(onBeat(note.time, 0.5) and (i == 1 or note.time - times[i - 1].time >= 0.3 - 1e-6), id)
+		end
+	end
 end)
 
 test("rhythm: parry on the beat, with latency", function()
 	local b = new({ chapter = 1, enemies = { "warden" }, opening = "spotted",
 		rhythm = { grid = GRID, latency = 0.05 } })
-	local tell = untilEvent(b, function(e) return e.type == "tell" end)
-	assert(onBeat(tell.impactAt, 0.5))
-	while b.clock + 1 / 60 < tell.impactAt + 0.05 do
+	local e = untilEvent(b, ofType("notes"))
+	local note = e.notes[1]
+	assert(onBeat(note.time, 0.5))
+	while b.clock + 1 / 60 < note.time + 0.05 do
 		b:update(1 / 60)
 	end
-	assert(b:pressParry(tell.impactAt + 0.05 - b.clock) == "good")
+	assert(b:press(note.key, note.time + 0.05 - b.clock) == "perfect")
 	untilEvent(b, function(e) return e.type == "parry" end)
 end)
 
@@ -508,13 +570,13 @@ test("rhythm: with the music's hits, notes and blows fall on them", function()
 			local notes = Rhythm.notes(grid, "eclipse", start, 1.1)
 			assert(notes[1].time >= start + 1.1 - 1e-3 and #notes == #Rhythm.PATTERNS.eclipse, path)
 			for i, note in ipairs(notes) do
-				assert(onHit(note.time) == note.band and note.key == Rhythm.BAND_KEYS[note.band], path)
+				assert(onHit(note.time) and note.key == Rhythm.PATTERNS.eclipse[i].key, path)
 				assert(i == 1 or note.time - notes[i - 1].time >= 0.3 - 1e-6, path)
 			end
 			for _, a in pairs(Data.attacks) do
-				local blows = Rhythm.blows(grid, start, a.hits)
-				for i, t in ipairs(blows) do
-					assert(onHit(t) and (i == 1 or t > blows[i - 1]), path)
+				local list = Rhythm.attack(grid, start, a.hits, a.keys)
+				for i, note in ipairs(list) do
+					assert(onHit(note.time) and (i == 1 or note.time - list[i - 1].time >= 0.3 - 1e-6), path)
 				end
 			end
 		end

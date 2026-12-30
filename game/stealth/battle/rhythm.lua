@@ -1,13 +1,14 @@
 -- Rhythm combat, the part which is only rules: the key pattern of each move, where on the music's
--- beats moves and enemy blows fall, and how a press is graded. Pure Lua, used by rules.lua.
+-- beats the notes fall, and how a press is graded. Pure Lua, used by rules.lua.
+--
+-- Four keys, a string each: "up" W, "left" A, "down" S, "right" D. A skill's keys are its pattern
+-- here; an enemy attack's are in data.lua.
 --
 -- A grid turns battle clock into beats and back:
 --   grid:beatAt(clock) -> beat (a float; whole numbers are beats)
 --   grid:timeOf(beat) -> clock
---   grid:nextHit(clock) -> clock of the next hit of the music at or after it, and its band: 1 low (kick),
---                          2 mid (snare), 3 high (cymbals) (optional)
--- With hits, notes and blows are put on them, and a note's key is that of its band: the player plays the
--- drums of the track.
+--   grid:nextHit(clock) -> clock of the next hit of the music at or after it (optional)
+-- With hits, notes are put on them.
 local Rhythm = {}
 
 -- A press is perfect or good this close to its note (seconds). Further off, but within `reach`, it
@@ -15,17 +16,16 @@ local Rhythm = {}
 Rhythm.PERFECT = 0.05
 Rhythm.GOOD = 0.11
 Rhythm.REACH = 0.2
--- What a blow is multiplied by: the worst, and what flawless notes add to it
-Rhythm.FLOOR, Rhythm.SPAN = 0.6, 0.65
-local WORTH = { perfect = 1, good = 0.6, miss = 0 }
+-- What flawless timing is worth: the damage of a move is multiplied by this for every perfect note
+Rhythm.PERFECT_BONUS = 1.2
 -- Faster than this (seconds a beat) a pattern is played at half time, and enemy blows get wider apart
 local FASTEST = 0.36
 local BLOW_GAP = 0.38
 -- Two hits of the music this close (seconds) are one to the hands
 local APART = 0.3
 
--- Keys: "left" A, "up" W, "down" S, "right" D, "strike" SPACE. Times are beats from the first note.
--- The last `hits` notes of a skill are its blows. Dearer moves ask for more.
+-- Times are beats from the first note. The last `hits` notes of a skill are its blows. Dearer moves
+-- ask for more.
 local function pattern(...)
 	local notes = {}
 	for i = 1, select("#", ...), 2 do
@@ -34,18 +34,18 @@ local function pattern(...)
 	return notes
 end
 
--- The key of each band, left to right as low to high: A, S, D
-Rhythm.BAND_KEYS = { "left", "down", "right" }
+-- The strings, top to bottom
+Rhythm.KEYS = { "up", "left", "down", "right" }
 
--- How many notes a move has, and the keys and beats it takes on a grid without hits
+-- The keys of each skill, and the beats they take on a grid without hits
 Rhythm.PATTERNS = {
-	strike = pattern(0, "left", 1, "strike"),
-	ambush = pattern(0, "right", 1, "strike"),
+	strike = pattern(0, "left", 1, "right"),
+	ambush = pattern(0, "up", 1, "right"),
 	veil = pattern(0, "down", 1, "down", 2, "up"),
 	blood_thorn = pattern(0, "left", 0.5, "right", 1, "left", 2, "right"),
-	umbral_fang = pattern(0, "up", 1, "left", 1.5, "down", 2, "right", 3, "strike"),
-	snuff = pattern(0, "right", 0.5, "up", 1.5, "left", 2, "down", 2.5, "strike"),
-	eclipse = pattern(0, "up", 1, "up", 1.5, "left", 2, "right", 2.5, "left", 3, "right", 3.5, "down", 4, "strike"),
+	umbral_fang = pattern(0, "up", 1, "left", 1.5, "down", 2, "right", 3, "up"),
+	snuff = pattern(0, "right", 0.5, "up", 1.5, "left", 2, "down", 2.5, "up"),
+	eclipse = pattern(0, "up", 1, "up", 1.5, "left", 2, "right", 2.5, "left", 3, "right", 3.5, "down", 4, "up"),
 }
 
 local function period(grid, clock)
@@ -68,23 +68,40 @@ function Rhythm.nextHit(grid, clock)
 end
 
 -- The notes of a move chosen at `clock`: { {time, key}, ... }. The first is at least `lead` seconds
--- away. With hits, note n is on the nth hit from there, with the key of its band; without, keys and
--- beats are the pattern's.
+-- away. With hits, note n is on the nth hit from there; without, on the pattern's beats.
 function Rhythm.notes(grid, id, clock, lead)
 	local keys = Rhythm.PATTERNS[id] or Rhythm.PATTERNS.strike
+	local notes = {}
 	if grid.nextHit then
-		local notes, time, band = {}, grid:nextHit(clock + lead)
+		local time = grid:nextHit(clock + lead)
 		for i, note in ipairs(keys) do
-			notes[i] = { time = time, key = Rhythm.BAND_KEYS[band] or note.key, band = band }
-			time, band = grid:nextHit(time + APART)
+			notes[i] = { time = time, key = note.key }
+			time = grid:nextHit(time + APART)
 		end
 		return notes
 	end
 	local first = Rhythm.nextBeat(grid, clock + lead)
 	local unit = period(grid, grid:timeOf(first)) < FASTEST and 2 or 1
-	local notes = {}
 	for i, note in ipairs(keys) do
 		notes[i] = { time = grid:timeOf(first + note.beat * unit), key = note.key }
+	end
+	return notes
+end
+
+-- The notes of an enemy attack begun at `start`: each of its gestures (times as in data.lua) spawns
+-- its keys on successive hits of the music. { {time, key, gesture}, ... }
+function Rhythm.attack(grid, start, times, keys)
+	local starts = Rhythm.blows(grid, start, times)
+	local notes, last = {}, nil
+	for g, group in ipairs(keys) do
+		local time = starts[g]
+		for i, key in ipairs(group) do
+			if last and (i > 1 or time < last + APART) then
+				time = Rhythm.nextHit(grid, math.max(time, last + APART))
+			end
+			notes[#notes + 1] = { time = time, key = key, gesture = g }
+			last = time
+		end
 	end
 	return notes
 end
@@ -127,11 +144,13 @@ function Rhythm.feint(grid, start, time, firstBlow)
 end
 
 -- Judges a press of `key` at `time`. Returns the note it was spent on (now with .grade) or nil.
-function Rhythm.press(notes, key, time)
+-- scale widens the windows (Veil).
+function Rhythm.press(notes, key, time, scale)
+	scale = scale or 1
 	local note, best
 	for _, other in ipairs(notes) do
 		local off = math.abs(time - other.time)
-		if not other.grade and off <= Rhythm.REACH and (not best or off < best) then
+		if not other.grade and off <= Rhythm.REACH * scale and (not best or off < best) then
 			note, best = other, off
 		end
 	end
@@ -139,22 +158,27 @@ function Rhythm.press(notes, key, time)
 		return nil
 	end
 	note.off = time - note.time
-	if key ~= note.key or best > Rhythm.GOOD then
+	if key ~= note.key or best > Rhythm.GOOD * scale then
 		note.grade = "miss"
 	else
-		note.grade = best <= Rhythm.PERFECT and "perfect" or "good"
+		note.grade = best <= Rhythm.PERFECT * scale and "perfect" or "good"
 	end
 	return note
 end
 
--- What the blow made by notes[from..to] is multiplied by, and whether every one was perfect
-function Rhythm.score(notes, from, to)
-	local total, flawless = 0, true
-	for i = from, to do
-		total = total + (WORTH[notes[i].grade] or 0)
-		flawless = flawless and notes[i].grade == "perfect"
+-- What a move's full damage is multiplied by, for its notes[1..upTo]: the share of keys hit, and the
+-- bonus compounded for every perfect one. Also whether every one was perfect, and how many were hit.
+function Rhythm.score(notes, upTo)
+	local hit, perfects = 0, 0
+	for i = 1, upTo do
+		local grade = notes[i].grade
+		if grade == "perfect" then
+			hit, perfects = hit + 1, perfects + 1
+		elseif grade == "good" then
+			hit = hit + 1
+		end
 	end
-	return Rhythm.FLOOR + Rhythm.SPAN * total / (to - from + 1), flawless
+	return hit / upTo * Rhythm.PERFECT_BONUS ^ perfects, perfects == upTo, hit
 end
 
 return Rhythm
