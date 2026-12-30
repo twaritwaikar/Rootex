@@ -114,6 +114,8 @@ the distance. Very close in front counts as seen even in the dark.
 - `tools/build_level.py`: checks every chapter (patrols clear, goal reachable) and generates
   `scenes/`, `scripts/levels/`, `materials/` and `textures/`. Run it after editing a level and
   don't hand-edit those. Key bindings live in the scenes it generates.
+- `scripts/follow.lua`: the exploring camera trails the player on a spring and catches up; `camera.drift` in
+  `config.lua` is the most they move from their place on screen
 - `scripts/raid.lua` (flow, player, camera), `wardens.lua`, `world.lua` (collision, sight, light),
   `ui/hud.rml`.
 - `scenes/*.probes.json`: baked environment light. `build_level.py` places the probes (a grid, or a
