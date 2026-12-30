@@ -90,6 +90,12 @@ LEVEL = {
         [(14, -11.7), (-14, -11.7)],                              # sanctum front
         [(-3.5, -15.3), (3.5, -15.3), (3.5, -19.4), (-3.5, -19.4)],  # vault
     ],
+    # Where the fights with the chapter's wardens are staged (build_level.py checks and dresses them)
+    "hubs": [
+        {"name": "Antechamber", "x": 12.5, "z": 18.0, "face": "n", "room": 5.4},
+        {"name": "Nave", "x": -4.0, "z": 3.5, "face": "w", "room": 4.6},
+        {"name": "West sanctum", "x": -13.5, "z": -14.0, "face": "s", "room": 4.4},
+    ],
     "start": (-6, 19.5),
     "goal": (0, -20.6, 2.0),
     "dialogue": {

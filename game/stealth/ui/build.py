@@ -304,6 +304,12 @@ HUD = """<rml>
         @keyframes breathe { from { opacity: 1; } to { opacity: 0.7; } }
 
 
+        /* the cut into and out of a fight's hub (scripts/shutter.lua) */
+        #shutA, #shutB { display: none; position: absolute; left: 0px; width: 100%; height: 0%;
+            background-color: @shade@; }
+        #shutA { top: 0px; border-bottom-width: 6px; border-bottom-color: @sand@; }
+        #shutB { bottom: 0px; border-top-width: 6px; border-top-color: @sand@; }
+
         #objective {
             position: absolute; right: 30px; top: 34px; max-width: 580px;
             padding: 12px 30px 12px 30px; text-align: right;
@@ -453,6 +459,8 @@ HUD = """<rml>
         <p id="ending_text">The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
         <p class="continue">Press Enter to play again from the first chapter</p>
     </div>
+    <div id="shutA"></div>
+    <div id="shutB"></div>
 </body>
 </rml>
 """

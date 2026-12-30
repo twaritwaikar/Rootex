@@ -47,6 +47,12 @@ the enemy to sleep; losing restarts the level.
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
+A fight with a warden is never staged where you happen to meet them. Each chapter has two or three combat
+hubs ("hubs" in `levels/chN_*.py`): open floors, marked by an inlay, with room for the fighters and every
+camera shot. The nearest one is used (one in sight of where it started if possible), behind a quick shutter
+(`scripts/shutter.lua`); afterwards you are back where you were and the warden sleeps where they stood.
+`build_level.py` checks that nothing stands in a hub; `battle/arenas.lua` lists them for the fight.
+
 Dodge and parry timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
 and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
 with you (debug panel "Combat camera breathing").

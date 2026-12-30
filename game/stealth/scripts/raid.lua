@@ -12,6 +12,7 @@ local Debug = dofile(folder .. "debug.lua")
 local Barks = dofile(folder .. "barks.lua")
 local Settings = dofile(folder .. "settings.lua")
 local Posture = dofile(folder .. "posture.lua")
+local Shutter = dofile(folder .. "shutter.lua")
 -- The current chapter and the modules which read it, loaded once the scene's name is known
 local Level, World, Wardens
 
@@ -79,6 +80,7 @@ function Raid:setup(entity)
 	self.yaw, self.pitch = 0, Config.camera.startPitch
 	self.wardens = Wardens.create(actors)
 	self.hud = Hud.create(actors.HUD)
+	self.shutter = Shutter.create(self.hud)
 	self.barks = Barks.create(self.hud, self.sfx, Config.warden.alertAt)
 	Settings.reached(Level.chapter, RaidProgress)
 	self.keys = {}
@@ -328,7 +330,7 @@ function Raid:updatePlay(dt)
 		self.fx:play("ambush", { x = spotted.x, y = 2.1, z = spotted.z })
 	end
 	if engaged then
-		self:startBattle(engaged, "spotted")
+		self:engage(engaged, "spotted")
 		return
 	end
 
@@ -342,7 +344,7 @@ function Raid:updatePlay(dt)
 	if target and not target.chasing then
 		prompt = "E - Surprise attack"
 		if self:pressed("RaidStrike") then
-			self:startBattle(target, "ambush")
+			self:engage(target, "ambush")
 			return
 		end
 	end
@@ -369,6 +371,16 @@ function Raid:lookAround()
 	else
 		model:clearLookTarget()
 	end
+end
+
+-- A fight with a warden is staged in one of the chapter's hubs (battle/arenas.lua), behind the shutter
+function Raid:engage(warden, opening)
+	self.state = "engage"
+	self.sfx:loop("chasing", false)
+	self.hud:text("prompt", "")
+	self.shutter:close(function()
+		self:startBattle(warden, opening)
+	end)
 end
 
 -- warden == nil: the chapter's boss
@@ -458,6 +470,8 @@ function Raid:updateBattle(dt)
 		warden.sleepFor = 2.0
 		Anim.loop(warden.model, "sleep", 0.3)
 		Wardens.calm(self.wardens)
+		-- back where the fight started, out of the hub
+		self.shutter:open()
 		self.hud:show("objective", true)
 		self.hud:text("hint", EXPLORE_HINT)
 		self.state = "play"
@@ -623,6 +637,7 @@ function Raid:update(entity, delta)
 		end
 	end
 	self:updateModules(dt)
+	self.shutter:update(dt)
 	if self.cue then
 		self:lineClass(self.cue)
 		self.cue = nil
@@ -664,6 +679,8 @@ function Raid:update(entity, delta)
 			-- Reaching the goal has just placed the camera for the capture
 			return
 		end
+	elseif self.state == "engage" then
+		return
 	elseif self.state == "battle" then
 		self:updateBattle(dt)
 		return

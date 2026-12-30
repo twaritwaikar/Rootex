@@ -102,6 +102,29 @@ return {
 	},
 	start = { 0, 15.4 },
 	goal = { 1.4, -18.4, 1.8 },
+	hubs = {
+		{
+			name = "South court",
+			x = 8.5,
+			z = 12.5,
+			face = "n",
+			room = 6.4,
+		},
+		{
+			name = "Hedge walk",
+			x = -4,
+			z = -8.5,
+			face = "s",
+			room = 5.4,
+		},
+		{
+			name = "Ward stone yard",
+			x = 9.5,
+			z = -14.5,
+			face = "w",
+			room = 5.4,
+		},
+	},
 	chapter = 1,
 	cutscene = {
 		npc = { 0, -18.7 },

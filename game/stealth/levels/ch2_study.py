@@ -45,12 +45,10 @@ LEVEL = {
         # spine between library and workshop, crossing at z = 2..4.5
         (0, -2.25, 0.4, 4.25, TALL),
         (0, 8.3, 0.4, 3.8, TALL),
-        # library stacks
-        (-10, 3.5, 0.5, 4.5, 3.2),
+        # the library stack; west of it the reading floor is open (a combat hub)
         (-5, 3.5, 0.5, 5.0, 3.2),
-        # workshop benches and specimen cabinets
+        # workshop bench and specimen cabinets; south of the bench the floor is open (a combat hub)
         (6.75, 6.5, 2.0, 0.6, BENCH),
-        (6.75, 1.0, 2.0, 0.6, BENCH),
         (12.1, 4.0, 0.3, 4.0, 3.2),
         # apparatus hall front, doors at x = -12.75, 0 and 12.75
         (-6.5, -6.5, 5.0, 0.4, TALL),
@@ -71,9 +69,9 @@ LEVEL = {
     ],
     "lamps": [
         (0, 2.8, 15.2, 5.0, WARM),     # beside the table you woke on
-        (-8.8, 2.8, 3.0, 5.5, WARM),   # library reading aisle
+        (-13.6, 2.8, 3.0, 5.5, WARM),   # library reading aisle
         (-2.4, 2.8, -4.6, 4.5, WARM),  # library north corner
-        (6.75, 2.8, 3.7, 6.0, GREEN),  # workshop, between the benches
+        (6.75, 2.8, 5.5, 6.0, GREEN),  # workshop, by the bench
         (2.3, 2.8, -10.0, 6.0, VIOLET), # alembic burner, east side only
         (12.6, 2.8, -10.0, 4.0, GREEN),
         (0, 2.8, -18.2, 5.0, CYAN),    # Ysolde's lamp
@@ -87,6 +85,11 @@ LEVEL = {
         [(-5.0, -7.8), (5.0, -7.8), (5.0, -12.3), (-5.0, -12.3)],
         # before Ysolde
         [(-8.5, -15.4), (8.5, -15.4)],
+    ],
+    # Where the fights with the chapter's wardens are staged (build_level.py checks and dresses them)
+    "hubs": [
+        {"name": "Reading floor", "x": -11.0, "z": 1.0, "face": "n", "room": 5.4},
+        {"name": "Workshop floor", "x": 5.6, "z": 0.0, "face": "n", "room": 5.8},
     ],
     "start": (-2.2, 14.4),
     "goal": (0, -17.8, 1.6),
