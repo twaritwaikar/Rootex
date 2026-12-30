@@ -49,10 +49,13 @@ the enemy to sleep; losing restarts the level.
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
 Timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
-and lands in its hollow slot at the moment of impact; it glows while a press counts. While an enemy
-attacks, your hand rises at the left and draws into a fist as the attack goes on, as long as no hit gets
-past a parry; it flashes as the counter starts, and the enemy's Break gauge shows as cracks and shards
-on it. The camera breathes with you (debug panel "Combat camera breathing").
+and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
+with you (debug panel "Combat camera breathing").
+
+Your own left forearm is in the picture, in first person (`battle/hand.lua`): the hero model's arm, hung on
+the camera. It breathes while you think, takes a different shape and effect for each highlighted skill,
+throws the cast, closes into a fist as you parry (a hit that gets through opens it) and punches into the
+screen for the counter.
 
 ## Stealth
 

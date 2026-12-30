@@ -110,9 +110,9 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #desctext { left: 34px; top: 16px; width: 440px; font-size: 20px; line-height: 26px; }
         #marker { width: 80px; height: 80px; }
 
-        /* her hand: rises from the bottom left while an enemy attacks and makes a fist as she parries */
-        #hand { width: 340px; height: 640px; }
-        .fist { display: none; }
+        /* what plays over the first-person hand (battle/hand.lua), placed by battle/ui.lua */
+        #handfx { width: 0px; height: 0px; }
+        .fx { display: none; left: 0px; top: 0px; }
 
         /* timing: shards flying out of the enemy, placed on screen by battle/ui.lua */
         #timing { width: 0px; height: 0px; }
@@ -157,15 +157,15 @@ def battle():
     a('    </style>\n</head>\n<body id="battle-ui">')
     a('<img id="vig" src="img/vignette.png"/><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>')
 
-    # gen_combat_art.py's arm and hand; drawn before the player's box, so the arm comes up from behind it
-    a('<div id="hand" class="group">')
-    a(img("burst", -40, 90, 420, 420, P["amber"], cls="fist", ident="fistburst"))
-    a(img("hand_spikes", 0, 0, 340, 400, P["amber"], cls="fist", ident="handspikes"))
-    a(img("arm", 0, 380, 340, 260))
-    for i in range(16):
-        a(img("hand_%02d" % i, 0, 0, 340, 400, cls="fist", ident="fist%d" % i))
-    a(img("hand_cracks", 0, 0, 340, 400, P["amber"], cls="fist", ident="handcracks"))
-    a(img("hand_flash", 0, 0, 340, 400, P["text"], cls="fist", ident="fistflash"))
+    # gen_combat_art.py's effects over the hand; drawn before the player's box, which stays on top
+    a('<div id="handfx" class="group">')
+    a(img("hand_glow", 0, 0, 128, 128, P["amber"], cls="fx", ident="fxglow"))
+    a(img("hand_ring", 0, 0, 256, 256, P["amber"], cls="fx", ident="fxring"))
+    for i in range(1, 9):
+        a(img("hand_mote", 0, 0, 64, 64, P["text"], cls="fx", ident="fxmote%d" % i))
+        a(img("hand_thorn", 0, 0, 64, 64, P["rose"], cls="fx", ident="fxthorn%d" % i))
+        a(img("fang", 0, 0, 64, 64, P["text"], cls="fx", ident="fxfang%d" % i))
+    a(img("hand_crack", 0, 0, 384, 384, P["text"], cls="fx", ident="fxcrack"))
     a('</div>')
 
     a('<div id="enemies" class="group">')

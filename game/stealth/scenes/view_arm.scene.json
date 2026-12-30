@@ -1,0 +1,30 @@
+{
+    "ID": 1,
+    "name": "ViewArm",
+    "importStyle": 1,
+    "sceneFile": "game/stealth/scenes/view_arm.scene.json",
+    "pause": true,
+    "settings": {},
+    "entity": {
+        "components": {
+            "TransformComponent": {
+                "position": { "x": 0.0, "y": 0.0, "z": 0.0 },
+                "rotation": { "x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0 },
+                "scale": { "x": 0.9, "y": 0.9, "z": 0.9 }
+            },
+            "AnimatedModelComponent": {
+                "resFile": "game/assets/models/player/player.fbx",
+                "materialOverrides": {
+                    "game/assets/materials/player/Akai_MAT.anim.rmat": "game/stealth/materials/view_arm.anim.rmat"
+                },
+                "currentAnimationName": "Armature|idle",
+                "animationMode": 1,
+                "isPlayOnStart": true,
+                "speedMultiplier": 1.0,
+                "rootExclusion": 0,
+                "isVisible": false,
+                "castShadows": false
+            }
+        }
+    }
+}

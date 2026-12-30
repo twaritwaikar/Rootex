@@ -6,6 +6,7 @@ local Data = dofile(folder .. "data.lua")
 local Anim = dofile("game/stealth/scripts/anim.lua")
 local Locomotion = dofile("game/stealth/scripts/locomotion.lua")
 local Beats = dofile(folder .. "beats.lua")
+local Hand = dofile(folder .. "hand.lua")
 local Arenas = dofile(folder .. "arenas.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
 
@@ -266,6 +267,7 @@ function View.create(opts)
 	self.ui:show(true)
 	self.sfx:music(opts.boss and "boss" or "battle")
 	self:shot("wide", 5)
+	self.viewArm = Hand.create(self)
 	return self
 end
 
@@ -591,6 +593,9 @@ function Handlers.action(self, e)
 	self.ui:menu(nil)
 	local lead = e.impactAt - self.battle.clock
 	self.actionInfo = e
+	if self.viewArm and e.target ~= nil then
+		self.viewArm:cast(e.action, lead)
+	end
 	if e.target ~= "player" and not RANGED[e.action] then
 		self:reach(self.hero, lead)
 	end
@@ -768,7 +773,9 @@ function Handlers.dodge(self)
 end
 
 function Handlers.parry(self, e)
-	self.ui:fistPulse()
+	if self.viewArm then
+		self.viewArm:parried()
+	end
 	if self:beat("parry", { splash = e.splash }) then
 		return
 	end
@@ -783,7 +790,9 @@ function Handlers.parry(self, e)
 end
 
 function Handlers.counter(self, e)
-	self.ui:fistStrike()
+	if self.viewArm then
+		self.viewArm:counter()
+	end
 	if self:beat("counter", { splash = e.splash, camera = e.camera, impact = 0.55 }) then
 		return
 	end
@@ -799,6 +808,9 @@ end
 
 function Handlers.damage(self, e)
 	if e.target == "player" then
+		if self.viewArm then
+			self.viewArm:missed()
+		end
 		local hero = self.hero
 		local heavy = e.amount >= 30
 		if self:beat("damage_player", { heavy = heavy, sound = heavy and "hit_heavy" or "hit_light",
@@ -1070,8 +1082,6 @@ function View:updateHud()
 		ui:menu(items, self.selected)
 	end
 
-	self:updateFist()
-
 	-- The nearest ring still open
 	local clock = battle.clock
 	while self.rings[1] and clock > self.rings[1].impactAt + self.rings[1].late do
@@ -1089,25 +1099,6 @@ function View:updateHud()
 	end
 
 	self.hud:text("hint", CONTROLS[battle.phase] or "")
-end
-
--- The hand closes with the enemy's attack for as long as no hit of it has got past a parry
-function View:updateFist()
-	local attack = self.battle.attack
-	local amount = 0
-	local raised = attack ~= nil and attack.start ~= nil and not self.ending
-	if raised then
-		local whole = true
-		for _, hit in ipairs(attack.hits) do
-			if hit.defence == "dodge" or (hit.done and hit.defence ~= "parry") then
-				whole = false
-			end
-		end
-		if whole then
-			amount = clamp01((self.battle.clock - attack.start) / attack.duration)
-		end
-	end
-	self.ui:fist(amount, raised)
 end
 
 -- Where a ring's shard flies on screen (fractions): out of the enemy's side and towards us, to a gate
@@ -1203,6 +1194,10 @@ function View:update(dt, input)
 	end
 
 	self:updateCamera(dt)
+	-- after the camera, which it hangs on and breathes with
+	if self.viewArm then
+		self.viewArm:update(dt)
+	end
 	self:updateHud()
 
 	if self.ending and not self.previewing then
@@ -1217,6 +1212,9 @@ end
 -- Leaves the stage clean
 function View:close()
 	self:stopSequences()
+	if self.viewArm then
+		self.viewArm:close()
+	end
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
 		f.model.animatedModel:clearLookTarget()
