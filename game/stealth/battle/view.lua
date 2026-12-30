@@ -8,6 +8,7 @@ local Locomotion = dofile("game/stealth/scripts/locomotion.lua")
 local Beats = dofile(folder .. "beats.lua")
 local Arenas = dofile(folder .. "arenas.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
+local Stage = dofile(folder .. "stage.lua")
 
 local DESCRIPTIONS = {
 	strike = "Steel. Gains 1 AP.",
@@ -210,8 +211,9 @@ end
 local FACES = { n = { 0, -1 }, s = { 0, 1 }, e = { 1, 0 }, w = { -1, 0 } }
 
 -- The spot from arenas.lua which belongs to where the fight started (x, z)
-local function pickArena(World, list, x, z, boss)
-	local spot = boss and list.boss
+local function pickArena(World, list, x, z, boss, stage)
+	-- a boss with a stage of its own is fought there
+	local spot = boss and (stage or list.boss)
 	if not spot then
 		local best
 		for _, other in ipairs(list) do
@@ -233,7 +235,8 @@ end
 -- Setup ---------------------------------------------------------------------
 
 -- opts: config, World, arenas (the level's name in arenas.lua), player, foe (fighter specs: name, root, model, yawOnRoot, x, z),
--- enemy (id in data.lua), chapter, level, xp, opening, boss, camera (entity), light (entity),
+-- enemy (id in data.lua), chapter, level, xp, opening, boss, stage (the level's boss stage), stageRoot (its entity),
+-- camera (entity), light (entity),
 -- hud, ui, sfx, fx, start {x, y, z, yaw, pitch} of the camera
 function View.create(opts)
 	local self = setmetatable({
@@ -249,7 +252,10 @@ function View.create(opts)
 	})
 
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
-		(opts.player.z + opts.foe.z) / 2, opts.boss)
+		(opts.player.z + opts.foe.z) / 2, opts.boss, opts.stageRoot and opts.stage)
+	if opts.boss and opts.stage and opts.stageRoot then
+		self.set = Stage.create(opts.stageRoot, opts.stage, opts.fx)
+	end
 	self.arena = arena
 	self.side = arena.side
 	self.fx_, self.fz_ = arena.fx, arena.fz
@@ -877,6 +883,9 @@ function Handlers.broken_skip(self)
 end
 
 function Handlers.phase(self, e)
+	if self.set then
+		self.set:surge()
+	end
 	if self:beat("phase", { camera = e.camera }) then
 		return
 	end
@@ -889,6 +898,9 @@ function Handlers.phase(self, e)
 end
 
 function Handlers.defeat(self)
+	if self.set then
+		self.set:calm()
+	end
 	if self:beat("defeat", {}) then
 		return
 	end
@@ -1108,6 +1120,9 @@ function View:update(dt, input)
 	end
 	self:runTimers()
 	self:runSequences(step)
+	if self.set then
+		self.set:update(step)
+	end
 
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.shudder = math.max(0, f.shudder - dt * 2.5)
@@ -1132,7 +1147,18 @@ function View:update(dt, input)
 	if self.ending and not self.previewing then
 		self.endAge = self.endAge + dt
 		local wait = self.ending == "won" and 4.5 or 3.5
-		if self.endAge > wait or (self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))) then
+		local skip = self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))
+		if self.set then
+			-- the stage folds away first
+			if skip then
+				self.endAge = math.max(self.endAge, wait - 0.8)
+				skip = false
+			end
+			if self.endAge > wait - 0.8 then
+				self.set:leave()
+			end
+		end
+		if self.endAge > wait or skip then
 			self.result = self.ending
 		end
 	end
@@ -1147,6 +1173,9 @@ function View:close()
 		f.model.transform:setPosition(vec(0, 0, 0))
 	end
 	self.light.pointLight:setDiffuseIntensity(0)
+	if self.set then
+		self.set:close()
+	end
 	self.fx:clear()
 	self.ui:menu(nil)
 	self.ui:timing(nil)
@@ -1249,4 +1278,5 @@ function View:updatePreview(dt)
 end
 
 View.Data = Data
+View.Stage = Stage
 return View

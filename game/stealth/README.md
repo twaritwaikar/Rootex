@@ -48,6 +48,12 @@ the enemy to sleep; losing restarts the level.
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
+Each boss is fought on a stage of its own: the Waking Ward in a circle of rune stones, Ysolde in her
+study of experiments, Tamsin in the burnt training yard and Balthazar in the Diamond's vault. The set
+folds up as the fight starts, flares when the boss enters its second phase and folds away at the end.
+`tools/boss_stages.py` makes the sets (each stands far outside its level, as `BossStage`) and
+`battle/stage.lua` moves them; the spot in `arenas.lua` named `boss` is only used where there is no stage.
+
 ## Stealth
 
 Ward lamps and warden lanterns make you visible; walls block them. The lanterns and view cones are not

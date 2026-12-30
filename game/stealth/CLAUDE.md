@@ -13,7 +13,7 @@ changing anything. How the scripts connect is in "The game" section of the root 
 
 | Generator | Writes |
 | --- | --- |
-| `tools/build_level.py` (runs the `*_entities.py` and `cutouts.py`) | `scenes/` of the chapters, `scripts/levels/`, `scripts/clips.lua`, `materials/` (most), `textures/`, `models/cutouts/` |
+| `tools/build_level.py` (runs the `*_entities.py`, `cutouts.py` and `boss_stages.py`) | `scenes/` of the chapters, `scripts/levels/`, `scripts/clips.lua`, `materials/` (most), `textures/`, `models/cutouts/`, `models/stages/` |
 | `tools/build_menu.py`, `tools/build_opening.py` (after `build_level.py`) | `scenes/menu.scene.json`, `scenes/opening.scene.json` |
 | `tools/gen_textures.py` | `textures/surfaces/` |
 | `tools/gen_weapons.py` | `models/weapons/`, `materials/weapon_*` |
