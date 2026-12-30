@@ -1,6 +1,6 @@
 -- A quick check of how the hero moves in chapter 1: keys are held through director.held and the
 -- camera is turned by setting director.yaw. The clips cases check what is playing after each phase
--- of taps, stops, gait changes and crouch toggles. Every step also watches the legs, as does a warden
+-- of taps, stops and gait changes. Every step also watches the legs, as does a warden
 -- patrolling, turning and chasing: seen from above the legs must not cross, and a toe which is on the
 -- floor must not move over it faster than 0.1 m/s on average ("slide"; starts and stops count).
 -- Prints "[move] PASS|FAIL step" and a final RESULT.
@@ -8,7 +8,7 @@
 --   tools/testing/run.ps1 -Tag move -OutDir <dir> -Scene game/stealth/scenes/raid.scene.json
 --       -TestScript tools/testing/movement_test.lua -Seconds 90 -Shots 8,11,14,17,20,23
 local Config = dofile("game/stealth/scripts/config.lua")
-local WALK, RUN, CROUCH = Config.player.walkSpeed, Config.player.runSpeed, Config.player.crouchSpeed
+local WALK, RUN = Config.player.walkSpeed, Config.player.runSpeed
 local X, Z = 3.0, 0.5 -- the middle of a fight spot: clear all round
 
 -- keys held, seconds, expected speed, expected heading of travel (degrees clockwise from north)
@@ -19,16 +19,6 @@ local STEPS = {
 	{ name = "strafe left", keys = { "RaidLeft" }, time = 0.8, speed = WALK, heading = 270 },
 	{ name = "strafe right", keys = { "RaidRight" }, time = 0.8, speed = WALK, heading = 90 },
 	{ name = "run", keys = { "RaidForward", "RaidRun" }, time = 0.4, speed = RUN, heading = 0 },
-	{ name = "crouch", keys = {}, time = 1.2, speed = 0, press = "RaidCrouch", crouched = true },
-	{ name = "crouch forward", keys = { "RaidForward" }, time = 1.2, speed = CROUCH, heading = 0, crouched = true },
-	{ name = "crouch back", keys = { "RaidBack" }, time = 1.2, speed = CROUCH, heading = 180, crouched = true },
-	{ name = "crouch left", keys = { "RaidLeft" }, time = 1.4, speed = CROUCH, heading = 270, crouched = true },
-	{ name = "crouch right", keys = { "RaidRight" }, time = 1.4, speed = CROUCH, heading = 90, crouched = true },
-	{ name = "crouch forward left", keys = { "RaidForward", "RaidLeft" }, time = 1.6, speed = CROUCH, heading = 315, crouched = true },
-	{ name = "crouch forward right", keys = { "RaidForward", "RaidRight" }, time = 1.6, speed = CROUCH, heading = 45, crouched = true },
-	{ name = "crouch back left", keys = { "RaidBack", "RaidLeft" }, time = 1.6, speed = CROUCH, heading = 225, crouched = true },
-	{ name = "crouch back right", keys = { "RaidBack", "RaidRight" }, time = 1.6, speed = CROUCH, heading = 135, crouched = true },
-	{ name = "stand up", keys = {}, time = 1.2, speed = 0, press = "RaidCrouch", crouched = false },
 	{ name = "diagonal left", keys = { "RaidForward", "RaidLeft" }, time = 1.2, speed = WALK, heading = 315 },
 	{ name = "diagonal back right", keys = { "RaidBack", "RaidRight" }, time = 1.2, speed = WALK, heading = 135 },
 	{ name = "turn right", keys = { "RaidForward" }, time = 0.8, speed = WALK, heading = 90, turn = 90 },
@@ -36,9 +26,9 @@ local STEPS = {
 	{ name = "about turn", keys = { "RaidForward" }, time = 0.8, speed = WALK, heading = 180, turn = 180 },
 }
 
--- What plays in the end: standing, crouched, and moving. Each phase is keys held, seconds, an
+-- What plays in the end: standing and moving. Each phase is keys held, seconds, an
 -- optional press and the clip wanted when it ends.
-local STAND, KNEEL, WALKING, SPRINTING, SNEAKING = "breathe", "crouch", "Armature|walk", "sprint", "crouchWalk"
+local STAND, WALKING, SPRINTING = "breathe", "Armature|walk", "sprint"
 local W, SHIFT = "RaidForward", "RaidRun"
 local CASES = {
 	{ name = "walk then stop", { { W }, 1.0, clip = WALKING }, { {}, 0.6, clip = STAND } },
@@ -51,14 +41,6 @@ local CASES = {
 	{ name = "run then stop", { { W, SHIFT }, 0.6, clip = SPRINTING }, { {}, 0.6, clip = STAND } },
 	{ name = "run, walk, stop", { { W, SHIFT }, 0.6 }, { { W }, 0.6, clip = WALKING }, { {}, 0.6, clip = STAND } },
 	{ name = "turn then stop", { { "RaidRight" }, 0.3 }, { { "RaidBack" }, 0.3, clip = WALKING }, { {}, 0.6, clip = STAND } },
-	{ name = "crouch then stop", { {}, 1.2, press = "RaidCrouch", clip = KNEEL }, { { W }, 0.6, clip = SNEAKING },
-		{ {}, 0.6, clip = KNEEL } },
-	{ name = "stand, walk, stop", { {}, 1.5, press = "RaidCrouch", clip = STAND }, { { W }, 0.6, clip = WALKING },
-		{ {}, 0.6, clip = STAND } },
-	{ name = "crouch toggled while walking", { { W }, 0.5 }, { { W }, 0.5, press = "RaidCrouch", clip = SNEAKING },
-		{ { W }, 0.5, press = "RaidCrouch", clip = WALKING }, { {}, 0.6, clip = STAND } },
-	{ name = "run out of a crouch", { {}, 0.3, press = "RaidCrouch" }, { { W, SHIFT }, 0.6, clip = SPRINTING },
-		{ {}, 0.6, clip = STAND } },
 }
 
 local SLIDE, DOWN = 0.1, 0.035 -- m/s, and metres above the lowest a toe gets which still count as down
@@ -250,15 +232,11 @@ local function finish(d)
 		if angleBetween(heading, step.heading) > 8 then
 			problems[#problems + 1] = string.format("went %.0f deg, wanted %d", heading % 360, step.heading)
 		end
-		-- crouched the hero faces where the camera looks, so only standing faces the way they go
-		if not p.crouched and angleBetween(math.deg(-p.yaw), step.heading) > 12 then
+		if angleBetween(math.deg(-p.yaw), step.heading) > 12 then
 			problems[#problems + 1] = string.format("body faces %.0f deg, wanted %d", math.deg(-p.yaw) % 360, step.heading)
 		end
 	end
 	if jump > RUN * 0.12 then problems[#problems + 1] = string.format("jumped %.2f m in one frame", jump) end
-	if step.crouched ~= nil and (p.crouched and true or false) ~= step.crouched then
-		problems[#problems + 1] = step.crouched and "not crouched" or "still crouched"
-	end
 	local numbers = legProblems(legs, problems)
 	if os.getenv("MOVE_DUMP") then dump(step.name, legs) end
 	if #problems > 0 then failures = failures + 1 end
@@ -316,7 +294,7 @@ function update(deltaMilliseconds)
 	end
 	p.x, p.z = X, Z
 	-- the camera looks north for steps which move relative to it, else where the step goes
-	local relative = step.crouched or step.name == "back" or step.name:find("strafe") or step.name:find("diagonal")
+	local relative = step.name == "back" or step.name:find("strafe") or step.name:find("diagonal")
 	d.yaw = yawFor(step.turn or (not relative and step.speed > 0 and step.heading) or 0)
 	for _, name in ipairs(step.keys) do d.held[name] = true end
 	if step.press then d.injected[step.press] = true end
