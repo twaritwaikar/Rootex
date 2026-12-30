@@ -141,5 +141,5 @@ def entities(ctx):
     for name in TRACKS:
         path = _music_path(ctx.level["id"], name)
         if path:
-            sounds.append(_sound(ctx, "Music_" + name, "MusicComponent", path, 0.0, True, "Music"))
+            sounds.append(_sound(ctx, "Music_" + name, "MusicComponent", path, 0.0, name != "victory", "Music"))
     return [_scene(ctx, "Audio", {"TransformComponent": _transform()}, sounds)]

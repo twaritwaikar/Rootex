@@ -34094,9 +34094,9 @@
                                 }
                             },
                             "MusicComponent": {
-                                "audio": "game/stealth/audio/music_victory.wav",
+                                "audio": "game/assets/music/victory.wav",
                                 "volume": 0.0,
-                                "isLooping": true,
+                                "isLooping": false,
                                 "isAttenuated": false,
                                 "playOnStart": false,
                                 "bus": "Music"
