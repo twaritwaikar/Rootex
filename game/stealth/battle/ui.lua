@@ -22,6 +22,7 @@ local function lerp(a, b, t)
 end
 
 local Typewriter = dofile("game/stealth/ui/typewriter.lua")
+local Portraits = dofile("game/stealth/ui/portraits.lua")
 local Lane = dofile("game/stealth/battle/lane.lua")
 
 local DESIGN_W, DESIGN_H = 1600, 900
@@ -98,6 +99,7 @@ function Ui.create(rootEntity)
 	local ok, sfx = pcall(function()
 		return dofile("game/stealth/battle/sfx.lua").create(rootEntity)
 	end)
+	self.portraits = Portraits.create()
 	-- the menu comes out of the player's character
 	for _, child in pairs(rootEntity:getScene().children) do
 		if child.name == "Player" then
@@ -1044,6 +1046,7 @@ function Ui:update(dt)
 	local hud = rmlui.contexts["default"].documents["raid-hud"]
 	if hud then
 		self.typewriter:update(hud, math.min(dt or 0, 0.05))
+		self.portraits:update(hud, math.min(dt or 0, 0.05))
 	end
 	if not self.visible then
 		return

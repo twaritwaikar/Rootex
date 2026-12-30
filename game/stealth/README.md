@@ -118,6 +118,8 @@ the distance. Very close in front counts as seen even in the dark.
 - `tools/build_level.py`: checks every chapter (patrols clear, goal reachable) and generates
   `scenes/`, `scripts/levels/`, `materials/` and `textures/`. Run it after editing a level and
   don't hand-edit those. Key bindings live in the scenes it generates.
+- `scripts/follow.lua`: the exploring camera trails the player on a spring and catches up; `camera.drift` in
+  `config.lua` is the most they move from their place on screen
 - `scripts/raid.lua` (flow, player, camera), `wardens.lua`, `world.lua` (collision, sight, light),
   `ui/hud.rml`.
 - `scenes/*.probes.json`: baked environment light. `build_level.py` places the probes (a grid, or a
@@ -160,6 +162,15 @@ New Game, Continue, Chapters, Settings (master, music and effects volume) and Qu
 mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene. Volumes and the
 chapter reached are kept in `save.lua` (not in git; `RTX_SAVE_FILE` names another, and test runs use
 none without it). `scripts/settings.lua` reads and writes it.
+
+## Portraits
+
+Whoever speaks has a paper portrait (`ui/portraits.lua` places them): in a conversation the player stands
+on the left and the one they talk to on the right, the listener dimmed, and each name plate sits on its
+portrait's side; a bark has its speaker beside the plate. They are found by the speaker's name as the HUD
+shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
+`tools/gen_portrait_art.py`, which writes `ui/portraits/` (placeholders, standard library only;
+`--sheet <file>` puts them side by side).
 
 ## Enemy lines
 
