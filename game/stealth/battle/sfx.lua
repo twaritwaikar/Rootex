@@ -111,9 +111,7 @@ function Sfx:play(name, opts)
 end
 
 function Sfx:music(name)
-	if name ~= "none" and not self.tracks[name] then
-		return
-	end
+	-- a track which is not on this machine is silence: what was playing still fades out
 	self.current = name
 	local track = self.tracks[name]
 	if track and not track.playing then
