@@ -1,0 +1,37 @@
+CREDITS AND LICENCES
+
+This copy is for playing among friends. Please don't re-upload it or take the assets out of it:
+some of them may only be used as part of this game.
+
+ENGINE
+  Rootex, by SDSLabs. MIT licence (licenses\Rootex.txt).
+
+MUSIC
+  Made with Suno (https://suno.com).
+
+CHARACTERS AND ANIMATIONS
+  Adobe Mixamo (https://www.mixamo.com). Royalty free as part of a game; the files themselves
+  may not be passed on as assets.
+
+SOUND EFFECTS
+  Downloaded sounds are CC0 (public domain); the rest are generated. See licenses\SOUNDS.md.
+
+FONTS
+  Teko, by Indian Type Foundry. SIL Open Font License 1.1 (https://openfontlicense.org).
+  Lato, by Lukasz Dziedzic. SIL Open Font License 1.1.
+
+OTHER ENGINE ASSETS
+  Sky box assembled from images at learnopengl.com. Others: licenses\ASSETS.md.
+
+LIBRARIES
+  Assimp, Bullet, DirectXTK, Dear ImGui, ImGuizmo, ImGuiColorTextEdit, RmlUi, Lua, sol2,
+  LPeg, Middleclass, Flux, Narrator, debugger.lua, nlohmann JSON, FreeType, Gainput, Rlottie,
+  Effekseer, meshoptimizer, ozz-animation, ASSAO, FXAA, Tracy.
+  Their licences are in the licenses folder. Portions of this software are copyright
+  The FreeType Project (https://freetype.org). All rights reserved.
+
+  OpenAL Soft (OpenAL32.dll) and freealut (alut.dll) are under the GNU LGPL and are used as
+  separate DLLs, which you may replace with your own builds. Sources:
+  https://github.com/kcat/openal-soft and https://github.com/vancegroup/freealut
+
+  The Microsoft Visual C++ runtime DLLs are redistributed under the Visual Studio licence.
