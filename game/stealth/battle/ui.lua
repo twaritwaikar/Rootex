@@ -416,7 +416,27 @@ function Ui:updateMenu()
 	local k = s * (count > 5 and 0.8 or 0.9)
 	local step = 76 * k
 	local mid = (count + 1) / 2
-	local top = math.min(ay + b * 0.8 - (mid - 1) * step, H - (count - 1) * step - 140 * s)
+	-- The chosen banner grows to hold its description, and the rows under it make room
+	local dt = m.last and clamp(t - m.last, 0, 0.05) or 0
+	m.last = t
+	m.open = m.open or {}
+	local extra, total = {}, 0
+	for i = 1, count do
+		local desc = m.items[i].desc or ""
+		local open = m.open[i] or 0
+		open = open + ((i == m.selected and desc ~= "" and 1 or 0) - open) * math.min(1, dt * 18)
+		m.open[i] = open
+		local full = 0
+		if desc ~= "" and open > 0.01 then
+			self:text("m" .. i .. "desc", desc)
+			local lines = self:element("m" .. i .. "desc").offset_height
+			full = math.max(lines, 32) - 6
+		end
+		extra[i] = full * open
+		total = total + extra[i] * k * 1.14
+	end
+	local top = math.min(ay + b * 0.8 - (mid - 1) * step - total / 2, H - (count - 1) * step - total - 90 * s)
+	local above = 0
 	local pick = backOut((t - m.picked) / 0.22)
 	local sx, sy, ex, ey, grown
 	for i = 1, 7 do
@@ -431,7 +451,8 @@ function Ui:updateMenu()
 			local d = count > 1 and (i - mid) / (mid - 1) or 0
 			local x = ax + b * (1.0 + 0.9 * (1 - d * d)) + (chosen and 30 * s * pick or 0)
 			x = math.min(x, W - 500 * k)
-			local y = top + (i - 1) * step
+			local y = top + (i - 1) * step + above
+			above = above + extra[i] * k * 1.14
 			-- out of the chest
 			local px, py = lerp(ax, x, intro), lerp(ay, y, intro)
 			local scale = k * (chosen and (1 + 0.14 * pick) or 0.95) * lerp(0.2, 1, intro)
@@ -441,7 +462,15 @@ function Ui:updateMenu()
 			self:text(id .. "cost", cost > 0 and (cost .. " AP") or "FREE")
 			self:style(id, "opacity", (enabled or chosen) and "1" or "0.6")
 			self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg) scale(%.3f)",
-				px, py - 35, lean, scale))
+				px, py - 35 + extra[i] * (scale - 1) / 2, lean, scale))
+			-- the banner grows downwards: the name stays where it was
+			local tall = int(70 + extra[i]) .. "px"
+			self:style(id, "height", tall)
+			self:style(id .. "bg", "height", tall)
+			self:style(id .. "tex", "height", tall)
+			self:style(id .. "shadow", "height", tall)
+			self:display(id .. "desc", extra[i] > 0.5)
+			self:style(id .. "desc", "opacity", string.format("%.2f", m.open[i]))
 			local base = self.chapter.base
 			local ink = enabled and base or self.chapter.raise
 			self:style(id .. "bg", "image-color", chosen and (enabled and P.amber or P.dim) or ink)
@@ -474,13 +503,6 @@ function Ui:updateMenu()
 		end
 	end
 	self:display("mglint", glint > 0)
-
-	local desc = m.items[m.selected] and m.items[m.selected].desc or ""
-	self:display("desc", desc ~= "")
-	self:text("desctext", desc)
-	local dx = math.min(ax + b * 1.0, W - 520 * k)
-	self:style("desc", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(1.5deg) scale(%.3f)",
-		dx, top + (count - 1) * step + 48 * s + 200 * (1 - easeOut((t - m.since) / 0.35)), k))
 end
 
 -- Action points ------------------------------------------------------------
