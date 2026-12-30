@@ -7,7 +7,8 @@ changing anything. How the scripts connect is in "The game" section of the root 
 
 - `levels/chN_*.py` chapter source; `scripts/` exploring, menu, opening, player and wardens;
   `battle/` rules (`rules.lua`, `data.lua`, no engine calls) and their staging (`view.lua`, `ui.lua`);
-  `sequences/` timelines; `fx/` effects; `ui/` RML; `shaders/` sky and grade; `tools/` generators
+  `sequences/` timelines; `story/` Ink conversations (run by `scripts/ink.lua`, tested by
+  `scripts/test_ink.lua`; a level's `dialogue` is then only the fallback); `fx/` effects; `ui/` RML; `shaders/` sky and grade; `tools/` generators
 
 ## Generated files (don't edit by hand)
 
@@ -41,12 +42,13 @@ changing anything. How the scripts connect is in "The game" section of the root 
 
 ## Pitfalls
 
-- Walking, sight and visibility are computed in `scripts/world.lua` from boxes, not by physics or by the
+- Walking and sight are computed in `scripts/world.lua` from boxes, not by physics or by the
   renderer's shadows.
 - Keep in step: `VOICES` in `tools/audio_entities.py` with `VOLUME` in `battle/sfx.lua`.
 - A new character model needs its mesh height in `MODEL_HEIGHT` (`battle/view.lua`), for the battle camera.
 - `battle/victory.lua` keeps each jingle's beat and onset times (`TRACKS`) and places the hands by
   `tools/gen_guitar.py`'s coordinates; change them together with the music or the guitar.
+- A change to a level's layout must keep its combat hubs clear (`build_level.py` asserts it).
 - `0.45` contact fraction in attack sequences and `scripts/anim.lua` go together.
 - Test scripts and the editor preview drive the game through `RaidDirector`, `RaidMenu` and `RaidOpening`
   (`injected`, `held`); keep those names working.

@@ -2187,7 +2187,7 @@ Source weeded and restructured. However, this library code is not linked into Ro
 
 ### Code
 
-https://github.com/astrochili/narrator/
+https://github.com/astrochili/narrator/ at https://github.com/astrochili/narrator/commit/45a8b03 (master, 2024-05-09; after release 1.8)
 
 ### License
 
@@ -2216,9 +2216,40 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 </details>
 
+It includes two libraries by rxi, under the same licence:
+
+* [classic](https://github.com/rxi/classic) (`narrator/libs/classic.lua`), Copyright (c) 2014 rxi
+* [lume](https://github.com/rxi/lume) (`narrator/libs/lume.lua`), Copyright (c) 2020 rxi
+
+<details>
+<summary>MIT License (classic, lume)</summary>
+
+Copyright (c) 2014 rxi (classic)
+
+Copyright (c) 2020 rxi (lume)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</details>
+
 ### Remarks
 
-Source weeded and restructured. However, this library code is not linked into Rootex because it is a Lua library, thus we need the Lua source code to be available in text format to be able to run it inside Rootex. The source is copied into Rootex game exports.
+Copied unmodified, the whole repository except its editor settings (`.vscode`). It is not linked into Rootex because it is a Lua library, thus we need the Lua source code to be available in text format to be able to run it inside Rootex. The `narrator/` folder is copied into Rootex game exports.
 
 ## OpenAL-soft
 

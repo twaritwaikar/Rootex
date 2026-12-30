@@ -5,12 +5,12 @@ VAR counter = 1
 === { counter }
 At the table, I drew a card. <>
 { stopping:
-    -  
+    -
     I entered the casino.
 	-  Okay. <>
     I entered the casino again.
 	-  { counter }. <>
-    
+
     Once more, I went inside.
 }
 ~ counter++
@@ -37,7 +37,7 @@ At the table, I drew a card. <>
 
 = shuffle
 === { counter }
-{ SEED_RANDOM(counter) }
+{ SEED_RANDOM(counter - 13) }
 At the table, I drew a card. <>
 { shuffle:
 	- 	Ace of Hearts.
@@ -50,9 +50,9 @@ At the table, I drew a card. <>
 
 = nested
 === { counter }
-{ SEED_RANDOM(counter) }
+{ SEED_RANDOM(counter - 16) }
 { true:
-    { shuffle: 
+    { shuffle:
     - Okay. Ace of Hearts again.
     - Okay. Ace of Hearts?!
     }

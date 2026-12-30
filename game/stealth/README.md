@@ -11,11 +11,10 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 
 | Key | Action |
 | --- | --- |
-| WASD | Sneak (in shadow) or walk, relative to the camera |
+| WASD | Walk, relative to the camera, always in a semi-alert half crouch |
 | Shift | Run (wardens within a few steps hear you) |
 | Mouse | Look |
-| E | Shadow strike: behind a warden, close, while hidden |
-| C / left Ctrl | Crouch (toggle): slower, silent, harder to see; low walls hide you |
+| E | Surprise attack: behind a warden and close, in any light |
 | Esc | Release or capture the mouse |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
@@ -35,7 +34,7 @@ call it a frame or more after `open`), `Feedback.cancel()` and `Feedback.isOpen(
 
 ## Battles
 
-A warden who fills their alert meter chases you and starts a fight when they reach you; a shadow
+A warden whose suspicion fills chases you and starts a fight when they reach you; a surprise
 strike starts one with a free hit for you. Each chapter's goal is guarded by a boss. Winning puts
 the enemy to sleep; losing restarts the level.
 
@@ -47,6 +46,12 @@ the enemy to sleep; losing restarts the level.
 | E or F | Parry (tighter window; parry every hit to counter) |
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
+
+A fight with a warden is never staged where you happen to meet them. Each chapter has two or three combat
+hubs ("hubs" in `levels/chN_*.py`): open floors, marked by an inlay, with room for the fighters and every
+camera shot. The nearest one is used (one in sight of where it started if possible), behind a quick shutter
+(`scripts/shutter.lua`); afterwards you are back where you were and the warden sleeps where they stood.
+`build_level.py` checks that nothing stands in a hub; `battle/arenas.lua` lists them for the fight.
 
 Dodge and parry timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
 and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
@@ -104,12 +109,12 @@ slow screen or keyboard (the sound device's own delay is already counted). Beat 
 alone; the hits come from all three, following which drums carry each section. A downbeat heard elsewhere
 than found is moved with `DOWNBEAT_SHIFT` in that script.
 
-## Stealth
+## Being noticed
 
-Ward lamps and warden lanterns make you visible; walls block them. The lanterns and view cones are not
-drawn: standing in front of a warden raises your visibility all the same. Below the threshold you are
-"Hidden". A warden sees you inside its view cone if nothing is in the way and you are lit enough for
-the distance. Very close in front counts as seen even in the dark.
+A warden notices you when you are inside their view cone and nothing is in the way, the sooner the
+closer you are; light and shadow make no difference. Running within a few steps is heard, walking is
+not. The cones are not drawn: a warden stops and turns to look, then gives chase. Come from behind to
+get the surprise attack. The half crouch is `scripts/posture.lua`, laid over the clips while exploring.
 
 ## Files
 
@@ -132,7 +137,7 @@ A chapter may have up to 16 lamps and 8 wardens (the renderer's light limits).
 ## Sequences
 
 The fight choreography, opening cards, dialogue and ending are in `sequences/*.seq.json` (one per
-moment), played by the engine sequencer (`docs/engine/sequencer.rst`). Their clip types are in
+moment; chapter 1's dialogue lines are in "Story (Ink)" below), played by the engine sequencer (`docs/engine/sequencer.rst`). Their clip types are in
 `battle/clips_fight.lua` and `battle/clips_story.lua`. Where a file is missing, the Lua in
 `battle/view.lua` and the level's own text stand in; where it exists, it wins.
 
@@ -141,6 +146,44 @@ stage and are read again when saved; for the others, save and press R.
 
     $env:RTX_SEQUENCE = "game/stealth/sequences/skill_eclipse.seq.json"
     build\game\Release\Game.exe game/stealth/scenes/raid.scene.json
+
+## Story (Ink)
+
+The first chapter's closing conversation is written in [Ink](https://github.com/inkle/ink) in
+`story/raid.ink`. Edit it in any text editor or in [Inky](https://github.com/inkle/inky), save, and start
+the game (or press R): nothing has to be generated. The other chapters' lines are still in their
+`levels/` files and sequences; a `story/<chapter>.ink` takes over once that chapter's `say` clips are
+turned into `beat` clips as in `sequences/dialogue_raid.seq.json`.
+
+    Ysolde: Why did you come? # beat: question
+
+    * ["To take what my coven needs."]
+        Ysolde: Needs! # beat: proud
+    * ["I was told to."]
+        Ysolde: By whom? # beat: doubt
+
+    - Ysolde: Up to my tower with you. # beat: taken
+    -> END
+
+- **Lines**: `Name: words`. A line without a name is the same person going on. `You` is the player.
+- **Choices**: start with `*`. Keep the text in `[square brackets]`, or the chosen reply is said again as
+  a line. The screen has room for two. `-` brings the branches back together.
+- **Conditions**: set `VAR brave = false` at the top, change it with `~ brave = true`, and put it in front
+  of a choice (`* {brave} ["Let me go."]`) or in a line (`{brave: You: No.|You: Please.}`). Join two
+  with `&&`. A label also works: `* (asked) [...]`, then `{asked}` later.
+- **Staging**: `# beat: name` plays the clips at that marker of `sequences/dialogue_<chapter>.seq.json`.
+  A line without it leaves the staging as it is.
+- **Mistakes**: if the file can't be used, the console says `[ink] ERROR` and why, and the chapter plays
+  the dialogue written in its `levels/` file, so the game goes on.
+
+Inky accepts some things [Narrator](https://github.com/astrochili/narrator), which runs the file, does
+not. The game refuses a file with threads (`<-`), `INCLUDE`, `EXTERNAL`, `TURNS()`, `TURNS_SINCE()`,
+diverts kept in variables, `~ name()` calls on their own, `mod`, text with `{...}` stored in a variable or
+two `{...}` conditions on one choice. Also avoid these, which are not checked: joining text with `+`,
+choices whose text has `{...}`, a `/* comment */` in the middle of a line (it splits the line), and `//`
+in a line (as in Ink, the rest is a comment, links too).
+
+`texlua game/stealth/scripts/test_ink.lua` reads every branch of the story and tests the loader.
 
 ## Opening cinematic
 
@@ -188,8 +231,7 @@ and `game/assets/materials/player/Akai_MAT.anim.rmat`.
 - Everyone, wizard included, is the same model with a different tint. Walls and props are cubes.
 - Extra character clips are picked up by file name from `game/assets/models/player/animations/`
   when `build_level.py` runs (`scripts/clips.lua`).
-- Only the four lamps nearest the player cast shadows, and visibility is computed apart from the renderer,
-  so the light you see and the light you count as standing in can differ.
+- Only the four lamps nearest the player cast shadows.
 - Walking is blocked by boxes in Lua (`scripts/world.lua`), not by the physics engine.
 
 ## Music

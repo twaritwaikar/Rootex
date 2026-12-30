@@ -11,7 +11,7 @@
 --   sfx:music("explore"|"battle"|"boss"|"victory"|"victory_boss"|"none")   -- cross-fades
 --   sfx:update(dt)                          -- every frame, real (unscaled) seconds
 --   sfx:track()                             -- the MusicComponent playing, or nil
---   sfx:footsteps(steps, moving, running, crouched) -- optional: a step as the feet of the player come down
+--   sfx:footsteps(steps, moving, running) -- optional: a step as the feet of the player come down
 local Sfx = {}
 Sfx.__index = Sfx
 
@@ -25,8 +25,8 @@ local VOLUME = {
 	blast_shadow = 0.9, blast_blood = 0.9, heal = 0.8, eclipse = 1.0, stone_slam = 1.0, ward_blast = 0.9,
 	magic_bolt = 0.8, beam_blast = 0.9, starfall = 0.85, hurt = 0.9, hurt_apprentice = 0.85, hurt_warden = 0.85,
 	hurt_caster = 0.85, hurt_ward = 0.9, hurt_balthazar = 0.85, hurt_ysolde = 0.85, hurt_tamsin = 0.85, body_fall = 0.9, ambush = 0.95, alert = 0.8,
-	detected = 0.8, chasing = 0.6, exposed = 0.7, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
-	footstep_crouch = 0.55, attack_light = 0.8, attack_heavy = 0.9, spell_cast = 0.75, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
+	detected = 0.8, chasing = 0.6, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
+	attack_light = 0.8, attack_heavy = 0.9, spell_cast = 0.75, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
 }
 -- A rhythm key's. Keep in step with KEY_VOLUME in tools/audio_entities.py
 local KEY_VOLUME = 0.85
@@ -189,11 +189,9 @@ function Sfx:loop(name, on)
 end
 
 -- steps: the model's getStepCount()
-function Sfx:footsteps(steps, moving, running, crouched)
+function Sfx:footsteps(steps, moving, running)
 	if moving and self.steps and steps > self.steps then
-		if crouched then
-			self:play("footstep_crouch", { volume = 0.5 })
-		elseif running then
+		if running then
 			self:play("footstep_run", { volume = 1.3 })
 		else
 			self:play("footstep", { volume = 0.8 })

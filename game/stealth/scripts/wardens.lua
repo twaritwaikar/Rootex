@@ -75,13 +75,9 @@ local function sight(warden, player)
 	if distance > Settings.viewDistance or World.angleFrom(warden.yaw, dx, dz) > Settings.viewHalfAngle then
 		return nil
 	end
-	local needed = Settings.seeNear + (Settings.seeFar - Settings.seeNear) * distance / Settings.viewDistance
-	if distance > Settings.closeDistance and player.visibility < needed then
-		return nil
-	end
 	local fx, fz = World.forward(warden.yaw)
 	if World.raycast(warden.x + fx * 0.4, Settings.eyeHeight, warden.z + fz * 0.4,
-		player.x, player.height or Config.player.chestHeight, player.z) then
+		player.x, player.height, player.z) then
 		return nil
 	end
 	return distance
@@ -168,27 +164,20 @@ function Wardens.update(list, player, dt)
 			local dx, dz = player.x - warden.x, player.z - warden.z
 			local away = math.sqrt(dx * dx + dz * dz)
 			local heard = player.running and away < Settings.hearRadius
-			local stepped = player.walking and away < Settings.stepRadius
 			local oldYaw = warden.yaw
 			if warden.chasing then
 				engaged = chase(warden, player, seen or heard, dt) or engaged
 			else
 				if seen then
 					local closeness = 1 - seen / Settings.viewDistance
-					local lit = player.visibility
-					if seen <= Settings.closeDistance then
-						lit = math.max(lit, 0.6)
-					end
-					warden.suspicion = warden.suspicion + Settings.fillRate * (0.4 + 1.6 * closeness) * lit * dt
+					warden.suspicion = warden.suspicion + Settings.fillRate * (0.4 + 1.6 * closeness) * dt
 				elseif heard then
 					warden.suspicion = warden.suspicion + Settings.hearRate * dt
-				elseif stepped then
-					warden.suspicion = warden.suspicion + Settings.stepRate * dt
 				else
 					warden.suspicion = warden.suspicion - Settings.drainRate * dt
 				end
 				warden.suspicion = World.clamp(warden.suspicion, 0, 1)
-				if seen or heard or stepped then
+				if seen or heard then
 					warden.lastX, warden.lastZ = player.x, player.z
 				end
 
@@ -208,7 +197,7 @@ function Wardens.update(list, player, dt)
 			place(warden)
 			lean(warden, warden.yaw - oldYaw, dt)
 			if warden.chasing or warden.suspicion >= Settings.alertAt then
-				warden.model.animatedModel:setLookTarget(World.vec(player.x, player.height or 1.1, player.z))
+				warden.model.animatedModel:setLookTarget(World.vec(player.x, player.height, player.z))
 			else
 				warden.model.animatedModel:clearLookTarget()
 			end
