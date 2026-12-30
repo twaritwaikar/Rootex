@@ -1,8 +1,9 @@
 -- A quick check of how the hero moves in chapter 1: keys are held through director.held and the
--- camera is turned by setting director.yaw. Prints "[move] PASS|FAIL step" and a final RESULT.
+-- camera is turned by setting director.yaw. The clips cases check what is playing after each phase
+-- of taps, stops, gait changes and crouch toggles. Prints "[move] PASS|FAIL step" and a final RESULT.
 --
 --   tools/testing/run.ps1 -Tag move -OutDir <dir> -Scene game/stealth/scenes/raid.scene.json
---       -TestScript tools/testing/movement_test.lua -Seconds 35 -Shots 8,11,14,17,20,23
+--       -TestScript tools/testing/movement_test.lua -Seconds 55 -Shots 8,11,14,17,20,23
 local Config = dofile("game/stealth/scripts/config.lua")
 local WALK, RUN, CROUCH = Config.player.walkSpeed, Config.player.runSpeed, Config.player.crouchSpeed
 local X, Z = 3.0, 0.5 -- the middle of a fight spot: clear all round
@@ -24,8 +25,66 @@ local STEPS = {
 	{ name = "about turn", keys = { "RaidForward" }, time = 0.8, speed = WALK, heading = 180, turn = 180 },
 }
 
+-- What plays in the end: standing, crouched, and moving. Each phase is keys held, seconds, an
+-- optional press and the clip wanted when it ends.
+local STAND, KNEEL, WALKING, SPRINTING, SNEAKING = "breathe", "crouch", "Armature|walk", "sprint", "crouchWalk"
+local W, SHIFT = "RaidForward", "RaidRun"
+local CASES = {
+	{ name = "walk then stop", { { W }, 1.0, clip = WALKING }, { {}, 0.6, clip = STAND } },
+	{ name = "walk again", { { W }, 1.0, clip = WALKING }, { {}, 0.6, clip = STAND } },
+	{ name = "tap", { { W }, 0.05 }, { {}, 0.6, clip = STAND } },
+	{ name = "double tap", { { W }, 0.08 }, { {}, 0.08 }, { { W }, 0.08 }, { {}, 0.6, clip = STAND } },
+	{ name = "stop in the start blend", { { W }, 0.15 }, { {}, 0.6, clip = STAND } },
+	{ name = "move again in the stop blend", { { W }, 0.5 }, { {}, 0.1 }, { { W }, 0.5, clip = WALKING },
+		{ {}, 0.6, clip = STAND } },
+	{ name = "run then stop", { { W, SHIFT }, 0.6, clip = SPRINTING }, { {}, 0.6, clip = STAND } },
+	{ name = "run, walk, stop", { { W, SHIFT }, 0.6 }, { { W }, 0.6, clip = WALKING }, { {}, 0.6, clip = STAND } },
+	{ name = "turn then stop", { { "RaidRight" }, 0.3 }, { { "RaidBack" }, 0.3, clip = WALKING }, { {}, 0.6, clip = STAND } },
+	{ name = "crouch then stop", { {}, 1.2, press = "RaidCrouch", clip = KNEEL }, { { W }, 0.6, clip = SNEAKING },
+		{ {}, 0.6, clip = KNEEL } },
+	{ name = "stand, walk, stop", { {}, 1.5, press = "RaidCrouch", clip = STAND }, { { W }, 0.6, clip = WALKING },
+		{ {}, 0.6, clip = STAND } },
+	{ name = "crouch toggled while walking", { { W }, 0.5 }, { { W }, 0.5, press = "RaidCrouch", clip = SNEAKING },
+		{ { W }, 0.5, press = "RaidCrouch", clip = WALKING }, { {}, 0.6, clip = STAND } },
+	{ name = "run out of a crouch", { {}, 0.3, press = "RaidCrouch" }, { { W, SHIFT }, 0.6, clip = SPRINTING },
+		{ {}, 0.6, clip = STAND } },
+}
+
+local failures = 0
+local case, phase, phaseTime, wrong = 0, 0, 0, {}
+
+local function runCases(d, dt)
+	local current = CASES[case]
+	if current then
+		phaseTime = phaseTime + math.min(dt, 0.05)
+		local now = current[phase]
+		if phaseTime < now[2] then return false end
+		local playing = d.actors.PlayerModel.animatedModel:getCurrentAnimation()
+		if now.clip and playing ~= now.clip then
+			wrong[#wrong + 1] = string.format("phase %d plays %s, wanted %s", phase, playing, now.clip)
+		end
+	end
+	if not current or phase == #current then
+		if current then
+			if #wrong > 0 then failures = failures + 1 end
+			print(string.format("[move] %s clip: %s %s", #wrong > 0 and "FAIL" or "PASS", current.name,
+				table.concat(wrong, "; ")))
+		end
+		case, phase, wrong = case + 1, 0, {}
+		current = CASES[case]
+		if not current then return true end
+		d.player.x, d.player.z = X, Z
+		d.yaw = 0
+	end
+	phase, phaseTime = phase + 1, 0
+	for name in pairs(d.held) do d.held[name] = nil end
+	for _, name in ipairs(current[phase][1]) do d.held[name] = true end
+	if current[phase].press then d.injected[current[phase].press] = true end
+	return false
+end
+
 local t, index, elapsed, step = 0, 0, 0, nil
-local failures, start, previous, jump = 0, nil, nil, 0
+local start, previous, jump = nil, nil, 0
 
 local function angleBetween(a, b)
 	return math.abs((a - b + 180) % 360 - 180)
@@ -81,6 +140,14 @@ function update(deltaMilliseconds)
 	for _, w in ipairs(d.wardens) do w.asleep = true end
 	d.held = d.held or {}
 	local p = d.player
+	if index == #STEPS and not step then
+		if runCases(d, dt) then
+			print(string.format("[move] RESULT %s, %d of %d steps failed", failures > 0 and "FAIL" or "PASS",
+				failures, #STEPS + #CASES))
+			index = #STEPS + 1
+		end
+		return
+	end
 	if step then
 		-- the game moves at most 50 ms in one frame, so measure time the same way and report the freeze
 		elapsed = elapsed + math.min(dt, 0.05)
@@ -101,9 +168,7 @@ function update(deltaMilliseconds)
 	step = STEPS[index]
 	for name in pairs(d.held) do d.held[name] = nil end
 	if not step then
-		print(string.format("[move] RESULT %s, %d of %d steps failed", failures > 0 and "FAIL" or "PASS",
-			failures, #STEPS))
-		index = #STEPS + 1
+		index = #STEPS
 		return
 	end
 	p.x, p.z = X, Z

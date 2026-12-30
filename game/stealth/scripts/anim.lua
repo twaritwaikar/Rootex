@@ -11,8 +11,11 @@ local FALLBACK = {
 	heavy = "attack", assassinate = "attack", stance = "breathe", attack = "jump", cast = "jump", dodge = "jump", parry = "idle", hit = "idle", fall = "idle",
 }
 
-local current = setmetatable({}, { __mode = "k" })
-local striking = setmetatable({}, { __mode = "k" })
+-- What each character is playing. Every script dofiles its own copy of this file, so this is shared:
+-- otherwise one script skips a change because it doesn't know what another one started.
+RaidAnimState = RaidAnimState
+	or { current = setmetatable({}, { __mode = "k" }), striking = setmetatable({}, { __mode = "k" }) }
+local current, striking = RaidAnimState.current, RaidAnimState.striking
 
 -- The player runs with a sprint clip. raid.lua asks for "run" at ground speed / Config.stride.run, so the
 -- speed is converted to the one which keeps the sprint's feet planted.
