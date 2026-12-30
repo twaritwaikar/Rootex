@@ -75,7 +75,8 @@ while ($queue.Count) {
 
 # Engine data
 Copy-ToStage "rootex.root"
-Copy-Tree "rootex/assets" '\.ai$'
+# Not the editor's icon, nor the engine's test model and animation, which have licences of their own
+Copy-Tree "rootex/assets" '\.ai$|/(editor\.png|terrain\.obj|anubis\.json)$'
 Copy-Tree "rootex/core/renderer/shaders"
 foreach ($f in "ASSAO/ASSAO.hlsl", "FXAA/FXAA3_11.h", "Flux/flux.lua", "Middleclass/middleclass.lua", "Debugger/debugger.lua") {
 	Copy-ToStage "rootex/vendor/$f"
