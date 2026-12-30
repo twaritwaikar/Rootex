@@ -32,6 +32,13 @@ A slice fails on: crash or log errors, a goal not reached, 99th percentile frame
 250 ms outside loading, a sound or input with no audio within 150 ms, music that does not match the wired
 track (wrong or doubled), 3 s of silence, clipping, or effects under the music.
 
+For changes to player movement or animation, also run the movement check (walk, strafe, run, crouch,
+turns) and look for `[move] RESULT PASS` in `<dir>\move.log`:
+
+```powershell
+tools\testing\run.ps1 -Tag move -OutDir <dir> -Scene game/stealth/scenes/raid.scene.json -TestScript tools/testing/movement_test.lua -Seconds 35 -Shots 8,11,14,17,20,23
+```
+
 ## 3. Look at the screenshots
 
 The script cannot judge looks. Open the `*-music-*.png` screenshots of each slice and check:
