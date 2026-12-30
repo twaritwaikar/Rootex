@@ -205,13 +205,12 @@ function Raid:movePlayer(dt)
 		player.running, player.walking = run, not run and not crouched
 		speed = run and settings.runSpeed or (crouched and settings.crouchSpeed or settings.walkSpeed)
 		dx, dz = dx / length, dz / length
-		player.dx, player.dz = dx, dz
 	end
-	-- Starting and stopping take a moment, and a stop carries on the way it was going
-	local rate = (speed > oldPace and 18 or 24) * dt
-	player.pace = ik and oldPace + World.clamp(speed - oldPace, -rate, rate) or speed
+	-- Starting takes a moment. Stopping is at once, so the player ends up where they let go; the
+	-- clips' cross-fade and planted feet carry the look of it
+	player.pace = ik and math.min(speed, oldPace + 30 * dt) or speed
 	if player.pace > 0 then
-		local x, z = player.x + player.dx * player.pace * dt, player.z + player.dz * player.pace * dt
+		local x, z = player.x + dx * player.pace * dt, player.z + dz * player.pace * dt
 		for _, warden in ipairs(self.wardens) do
 			if not warden.asleep then
 				local wx, wz = x - warden.x, z - warden.z
