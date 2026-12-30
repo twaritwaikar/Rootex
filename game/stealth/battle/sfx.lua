@@ -23,7 +23,7 @@ local VOLUME = {
 	magic_bolt = 0.8, beam_blast = 0.9, starfall = 0.85, hurt = 0.9, hurt_apprentice = 0.85, hurt_warden = 0.85,
 	hurt_caster = 0.85, hurt_ward = 0.9, hurt_balthazar = 0.85, hurt_ysolde = 0.85, hurt_tamsin = 0.85, body_fall = 0.9, ambush = 0.95, alert = 0.8,
 	detected = 0.8, chasing = 0.6, exposed = 0.7, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
-	footstep_crouch = 0.55, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
+	footstep_crouch = 0.55, attack_light = 0.8, attack_heavy = 0.9, spell_cast = 0.75, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
 }
 -- Seconds for which a big sound pushes the music down
 local DUCK = {
