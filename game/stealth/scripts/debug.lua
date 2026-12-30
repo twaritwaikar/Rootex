@@ -32,6 +32,7 @@ local TOGGLES = {
 	{ "stylise", "Collage look (post process)", true },
 	{ "reflections", "Floor reflections", true },
 	{ "lampShadows", "Lamp shadows", true },
+	{ "environment", "Environment lighting", true },
 	{ "spots", "Show combat spots", false },
 	{ "ik", "Foot IK, look-at, reach and lean", true },
 }
@@ -151,6 +152,7 @@ function Debug:applyRender()
 	PostFx.stylise = self.values.stylise
 	PostFx.reflections = self.values.reflections
 	PostFx.lampShadows = self.values.lampShadows
+	RTX.SetEnvironmentLighting(self.values.environment)
 	local actors = self.director.actors
 	if actors then
 		actors.PlayerModel.animatedModel:setIKEnabled(self.values.ik)

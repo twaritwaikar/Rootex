@@ -3,6 +3,7 @@
 #include "core/resource_loader.h"
 #include "components/visual/light/static_point_light_component.h"
 #include "system.h"
+#include "systems/environment_lighting.h"
 #include "systems/render_system.h"
 #include "scene_loader.h"
 
@@ -57,6 +58,13 @@ void RenderableComponent::render(float viewDistance)
 		perModel.staticPointsLightsAffecting[i].id = m_AffectingStaticLights[i];
 	}
 	perModel.staticPointsLightsAffectingCount = lightCount;
+
+	Vector3 position = getTransformComponent()->getWorldSpaceBounds().Center;
+	if (!std::isfinite(position.LengthSquared()))
+	{
+		position = getTransformComponent()->getAbsoluteTransform().Translation();
+	}
+	EnvironmentLighting::GetSingleton()->fill(position, perModel);
 
 	RenderingDevice::GetSingleton()->editBuffer(perModel, m_PerModelCB.Get());
 	RenderingDevice::GetSingleton()->setPSCB(PER_MODEL_PS_CPP, 1, m_PerModelCB.GetAddressOf());

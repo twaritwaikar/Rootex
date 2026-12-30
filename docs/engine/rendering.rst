@@ -12,3 +12,23 @@ The transformation stack of UI components is kept separate from the transformati
 Once all transformations are updated, :ref:`Class RenderSystem` loops over all the renderable components and does the rendering required to show them.
 
 Rootex also performs sky, fog and related rendering effects and post processing effects.
+
+Environment lighting
+--------------------
+
+Light from the surroundings comes from probes baked per scene. Give an entity a ``LightProbeComponent``
+(and a transform) wherever the light should be captured, then bake with *Scene > Bake Light Probes* in the
+editor, ``RTX.BakeLightProbes()`` from Lua, or by running with ``RTX_BAKE_PROBES=1``, which bakes whenever
+a scene is opened.
+
+Each probe renders a small cube map of the scene: models in the basic pass which neither are, nor hang
+below, a scripted entity, a bone attachment or a physics chain, together with the sky, the directional
+light and the static point lights. Moving lights, shadow maps, reflections and fog are left out. The
+capture is stored as nine spherical harmonic coefficients in ``<name>.probes.json`` beside
+``<name>.scene.json``, and loaded with the scene.
+
+While drawing, every object gets the blend of the probes around it (nearer ones count for much more),
+which replaces most of the directional light's flat ambient colour. The captured light is scaled so that
+its average matches that colour: probes change where light comes from and its hue, not the overall
+exposure. ``RTX.SetEnvironmentLighting(false)`` turns it off and ``RTX.SetEnvironmentStrength(x)`` scales
+it. Probes hold diffuse light only; there is no prefiltered specular map.

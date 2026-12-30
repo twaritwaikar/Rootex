@@ -9,10 +9,16 @@
 #include "components/visual/light/static_point_light_component.h"
 #include "renderer/shaders/register_locations_vertex_shader.h"
 #include "renderer/shaders/register_locations_pixel_shader.h"
+#include "components/visual/light/light_probe_component.h"
+#include "core/renderer/dxgi_debug_interface.h"
+#include "components/visual/model/bone_attachment_component.h"
+#include "components/visual/model/physics_chain_component.h"
+#include "environment_lighting.h"
 #include "light_system.h"
 #include "application.h"
 #include "scene_loader.h"
 
+#include <DirectXPackedVector.h>
 #include <cmath>
 
 #define LINE_MAX_VERTEX_COUNT 1000
@@ -349,6 +355,210 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 	context->PSSetShaderResources(LAMP_SHADOW_TEXTURE_PS_CPP, 1, &lampMaps);
 }
 
+/// Whether a model stays put. Scripted actors and whatever hangs on them are left out of light probes
+static bool IsScenery(ModelComponent& model)
+{
+	Entity& owner = model.getOwner();
+	if (owner.getComponent<BoneAttachmentComponent>() || owner.getComponent<PhysicsChainComponent>())
+	{
+		return false;
+	}
+	for (Scene* scene = owner.getScene(); scene && scene->getParent(); scene = scene->getParent())
+	{
+		// The level's own root carries its director script
+		if (scene->getEntity().getScript() && scene != SceneLoader::GetSingleton()->getCurrentScene())
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void RenderSystem::bakeLightProbes()
+{
+	constexpr int SIZE = 32;
+	ID3D11Device* device = RenderingDevice::GetSingleton()->getDevice();
+	ID3D11DeviceContext* context = RenderingDevice::GetSingleton()->getContext();
+	EnvironmentLighting* environment = EnvironmentLighting::GetSingleton();
+
+	if (ECSFactory::GetAllLightProbeComponent().empty())
+	{
+		WARN("This scene has no light probes to bake");
+		return;
+	}
+
+	D3D11_TEXTURE2D_DESC desc = {};
+	desc.Width = SIZE;
+	desc.Height = SIZE;
+	desc.MipLevels = 1;
+	desc.ArraySize = 1;
+	desc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+	desc.SampleDesc.Count = 1;
+	desc.Usage = D3D11_USAGE_DEFAULT;
+	desc.BindFlags = D3D11_BIND_RENDER_TARGET;
+	Microsoft::WRL::ComPtr<ID3D11Texture2D> face, staging, depth;
+	GFX_ERR_CHECK(device->CreateTexture2D(&desc, nullptr, &face));
+	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> target;
+	GFX_ERR_CHECK(device->CreateRenderTargetView(face.Get(), nullptr, &target));
+	desc.Usage = D3D11_USAGE_STAGING;
+	desc.BindFlags = 0;
+	desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+	GFX_ERR_CHECK(device->CreateTexture2D(&desc, nullptr, &staging));
+	desc.Usage = D3D11_USAGE_DEFAULT;
+	desc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+	desc.CPUAccessFlags = 0;
+	desc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	GFX_ERR_CHECK(device->CreateTexture2D(&desc, nullptr, &depth));
+	Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthView;
+	GFX_ERR_CHECK(device->CreateDepthStencilView(depth.Get(), nullptr, &depthView));
+
+	UINT viewportCount = 1;
+	D3D11_VIEWPORT previousViewport;
+	context->RSGetViewports(&viewportCount, &previousViewport);
+	const D3D11_VIEWPORT viewport = { 0.0f, 0.0f, (float)SIZE, (float)SIZE, 0.0f, 1.0f };
+
+	environment->setBaking(true);
+	// What a probe sees: no fog, no shadow maps, no reflection and none of the moving lights
+	Color fogColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+	if (!ECSFactory::GetAllFogComponent().empty())
+	{
+		fogColor = ECSFactory::GetAllFogComponent().front().getColor();
+	}
+	setShadowPSBinds({});
+	RenderingDevice::GetSingleton()->editBuffer(WorldFxPSCB(), m_WorldFxPSCB.Get());
+	RenderingDevice::GetSingleton()->setPSCB(WORLD_FX_PS_CPP, 1, m_WorldFxPSCB.GetAddressOf());
+	ID3D11ShaderResourceView* none[2] = {};
+	context->PSSetShaderResources(LAMP_SHADOW_TEXTURE_PS_CPP, 2, none);
+
+	const Matrix projection = Matrix::CreatePerspectiveFieldOfView(DirectX::XM_PIDIV2, 1.0f, 0.05f, 200.0f);
+	RenderingDevice::GetSingleton()->editBuffer(projection.Transpose(), m_ShadowPerCameraVSCB.Get());
+	Microsoft::WRL::ComPtr<ID3D11Buffer> skyVSCB = RenderingDevice::GetSingleton()->createBuffer(PerModelVSCBData(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
+
+	const Vector3 forwards[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+
+	Vector<EnvironmentLighting::Probe> probes;
+	for (auto& component : ECSFactory::GetAllLightProbeComponent())
+	{
+		EnvironmentLighting::Probe probe;
+		probe.position = component.getTransformComponent()->getAbsoluteTransform().Translation();
+
+		// Radiance projected onto the nine basis functions, before their constants
+		Vector3 sum[EnvironmentLighting::COEFFICIENTS] = {};
+		float solidAngle = 0.0f;
+		for (const Vector3& forward : forwards)
+		{
+			const Vector3 reference = std::abs(forward.y) > 0.5f ? Vector3(0.0f, 0.0f, 1.0f) : Vector3(0.0f, 1.0f, 0.0f);
+			Vector3 right = forward.Cross(reference);
+			right.Normalize();
+			const Vector3 up = right.Cross(forward);
+			const Matrix view = Matrix::CreateLookAt(probe.position, probe.position + forward, up);
+
+			context->OMSetRenderTargets(1, target.GetAddressOf(), depthView.Get());
+			context->ClearRenderTargetView(target.Get(), &fogColor.x);
+			context->ClearDepthStencilView(depthView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+			context->RSSetViewports(1, &viewport);
+
+			RenderingDevice::GetSingleton()->setPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+			RenderingDevice::GetSingleton()->setCurrentRS();
+			RenderingDevice::GetSingleton()->setDSS();
+			RenderingDevice::GetSingleton()->setAlphaBS();
+			setPerFramePSCBs(fogColor);
+			// Only the sun or moon and the static lamps light the capture
+			LightsInfo lights = LightSystem::GetSingleton()->getDynamicLights();
+			lights.cameraPos = probe.position;
+			lights.pointLightCount = 0;
+			lights.spotLightCount = 0;
+			RenderingDevice::GetSingleton()->editBuffer(PerFramePSCB { lights, fogColor }, m_PerFramePSCB.Get());
+
+			// Fog factors of 1 everywhere
+			RenderingDevice::GetSingleton()->editBuffer(PerFrameVSCB { view.Transpose(), -1.0e6f, -2.0e6f }, m_ShadowPerFrameVSCB.Get());
+			RenderingDevice::GetSingleton()->setVSCB(PER_FRAME_VS_CPP, 1, m_ShadowPerFrameVSCB.GetAddressOf());
+			RenderingDevice::GetSingleton()->setVSCB(PER_CAMERA_CHANGE_VS_CPP, 1, m_ShadowPerCameraVSCB.GetAddressOf());
+			m_Renderer->resetCurrentShader();
+
+			for (auto& mc : ECSFactory::GetAllModelComponent())
+			{
+				if ((mc.getRenderPass() & (unsigned int)RenderPass::Basic) && mc.isVisible() && IsScenery(mc))
+				{
+					mc.preRender(0.0f);
+					mc.render(Vector3::Distance(mc.getTransformComponent()->getAbsolutePosition(), probe.position));
+					mc.postRender();
+				}
+			}
+
+			RenderingDevice::GetSingleton()->enableSkyDSS();
+			const RenderingDevice::RasterizerState currentRS = RenderingDevice::GetSingleton()->getRSType();
+			RenderingDevice::GetSingleton()->setRSType(RenderingDevice::RasterizerState::Sky);
+			RenderingDevice::GetSingleton()->setCurrentRS();
+			RenderingDevice::GetSingleton()->editBuffer(PerModelVSCBData(Matrix::CreateTranslation(probe.position)), skyVSCB.Get());
+			for (auto& sky : ECSFactory::GetAllSkyComponent())
+			{
+				for (auto& [material, meshes] : sky.getSkySphere()->getMeshes())
+				{
+					m_Renderer->bind(sky.getSkyMaterial());
+					RenderingDevice::GetSingleton()->setVSCB(PER_OBJECT_VS_CPP, 1, skyVSCB.GetAddressOf());
+					for (auto& mesh : meshes)
+					{
+						m_Renderer->draw(mesh.m_VertexBuffer.get(), mesh.getLOD(1.0f).get());
+					}
+				}
+			}
+			RenderingDevice::GetSingleton()->setRSType(currentRS);
+			RenderingDevice::GetSingleton()->disableSkyDSS();
+
+			context->CopyResource(staging.Get(), face.Get());
+			D3D11_MAPPED_SUBRESOURCE mapped;
+			GFX_ERR_CHECK(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped));
+			for (int y = 0; y < SIZE; y++)
+			{
+				const auto* row = (const DirectX::PackedVector::XMHALF4*)((const char*)mapped.pData + y * mapped.RowPitch);
+				for (int x = 0; x < SIZE; x++)
+				{
+					const float u = (x + 0.5f) / SIZE * 2.0f - 1.0f;
+					const float v = 1.0f - (y + 0.5f) / SIZE * 2.0f;
+					Vector3 d = forward + right * u + up * v;
+					const float weight = 1.0f / std::pow(d.LengthSquared(), 1.5f);
+					d.Normalize();
+
+					Vector3 radiance(
+					    DirectX::PackedVector::XMConvertHalfToFloat(row[x].x),
+					    DirectX::PackedVector::XMConvertHalfToFloat(row[x].y),
+					    DirectX::PackedVector::XMConvertHalfToFloat(row[x].z));
+					radiance.Clamp(Vector3::Zero, Vector3(4.0f, 4.0f, 4.0f));
+
+					const float basis[EnvironmentLighting::COEFFICIENTS] = { 1.0f, d.y, d.z, d.x, d.x * d.y, d.y * d.z, 3.0f * d.z * d.z - 1.0f, d.x * d.z, d.x * d.x - d.y * d.y };
+					for (int i = 0; i < EnvironmentLighting::COEFFICIENTS; i++)
+					{
+						sum[i] += radiance * (basis[i] * weight);
+					}
+					solidAngle += weight;
+				}
+			}
+			context->Unmap(staging.Get(), 0);
+		}
+
+		// The squared normalisation constants of the basis, times the cosine lobe's share of each band
+		// (1, 2/3, 1/4), so that the shader's plain polynomial in the normal gives irradiance / pi
+		const float scale[EnvironmentLighting::COEFFICIENTS] = {
+			0.079577f,
+			0.238732f * 2.0f / 3.0f, 0.238732f * 2.0f / 3.0f, 0.238732f * 2.0f / 3.0f,
+			1.193662f / 4.0f, 1.193662f / 4.0f, 0.099472f / 4.0f, 1.193662f / 4.0f, 0.298416f / 4.0f
+		};
+		for (int i = 0; i < EnvironmentLighting::COEFFICIENTS; i++)
+		{
+			probe.sh[i] = sum[i] * (scale[i] * 4.0f * DirectX::XM_PI / solidAngle);
+		}
+		probes.push_back(probe);
+	}
+	environment->setBaking(false);
+	environment->setProbes(probes);
+
+	RenderingDevice::GetSingleton()->setOffScreenRTVDSV();
+	RenderingDevice::GetSingleton()->setViewport(&previousViewport);
+	setPerCameraVSCBs();
+	m_Renderer->resetCurrentShader();
+}
+
 void RenderSystem::setShadowPSBinds(const Optional<DirectionalShadow>& shadow)
 {
 	ShadowPSCB shadowCB;
@@ -435,6 +645,12 @@ void RenderSystem::update(float deltaMilliseconds)
 	{
 		ZoneNamedN(absoluteTransform, "Absolute Transformations", true);
 		TransformSystem::GetSingleton()->calculateTransforms(SceneLoader::GetSingleton()->getRootScene());
+	}
+	if (EnvironmentLighting::GetSingleton()->takeBakeRequest())
+	{
+		ZoneNamedN(probeBake, "Light Probe Bake", true);
+		bakeLightProbes();
+		Application::GetSingleton()->getWindow()->clearOffScreen(clearColor);
 	}
 	const Optional<DirectionalShadow> shadow = LightSystem::GetSingleton()->getDirectionalShadow(m_Camera, ShadowMap::RESOLUTION);
 	{
@@ -776,6 +992,7 @@ void RenderSystem::restoreCamera()
 Variant RenderSystem::onOpenedScene(const Event* event)
 {
 	updatePerSceneBinds();
+	EnvironmentLighting::GetSingleton()->load();
 	return true;
 }
 
