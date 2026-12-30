@@ -91,10 +91,10 @@ The fight runs on the music's time (without a track, on a steady beat of its own
 | Umbral Fang, Snuff | 5 |
 | Eclipse | 8 |
 
-A hit note also sounds its drum in the key of the track. D has its sound, a blade zing; A and S are silent
-until takes are picked for them. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of A and S for
-each track and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2,3 ..."`
-with the picks writes them to `audio/`, and `build_level.py` gives the levels their voices.
+A hit note also sounds its drum in the key of the track: A and S a thick burst with a boom under it, D a short,
+soft, wet cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five
+takes of D and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2 ..."`
+with the picks writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
 
 Note counts are in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
 slow screen or keyboard (the sound device's own delay is already counted). Beat and hit times come from

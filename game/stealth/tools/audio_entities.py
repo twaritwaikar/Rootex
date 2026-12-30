@@ -151,8 +151,12 @@ def entities(ctx):
             name = "key_%s_%s" % (track, key)
             path = "%s/%s.wav" % (AUDIO, name)
             if os.path.exists(os.path.join(ROOT, path)):
-                sounds.extend(_sound(ctx, "Sfx_%s_%d" % (name, i + 1), "ShortMusicComponent", path, KEY_VOLUME,
-                                     False, "SFX") for i in range(KEY_VOICES))
+                # voice i plays the variant <name>_i.wav if the take has one, and the voices play in turn
+                for i in range(KEY_VOICES):
+                    variant = "%s/%s_%d.wav" % (AUDIO, name, i + 1)
+                    sounds.append(_sound(ctx, "Sfx_%s_%d" % (name, i + 1), "ShortMusicComponent",
+                                         variant if os.path.exists(os.path.join(ROOT, variant)) else path,
+                                         KEY_VOLUME, False, "SFX"))
     for name in TRACKS:
         path = _music_path(ctx.level["id"], name)
         if path:
