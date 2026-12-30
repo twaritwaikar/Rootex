@@ -39,10 +39,7 @@ protected:
 	bool m_IsFromLooping = false;
 
 public:
-
 protected:
-
-
 	/// Animation name to the file it is loaded from
 	HashMap<String, String> m_ExtraAnimations;
 	String m_LastMissingName;
@@ -92,7 +89,6 @@ public:
 
 	/// Model space transform of a skeleton node (without the "mixamorig:" prefix) in the current pose
 	bool getBoneTransform(const String& name, Matrix& transform);
-
 
 	void setSpeedMultiplier(float speedMul) { m_SpeedMultiplier = speedMul; }
 

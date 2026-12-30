@@ -47,6 +47,7 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_SRV;
 	Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_RasterizerState;
 	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_DepthStencilState;
+
 public:
 	LampShadowMaps();
 
