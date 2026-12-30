@@ -3,7 +3,7 @@
 -- key is pressed as it reaches the star, which flares.
 --
 --   local ui = RhythmUi.create()
---   ui:draw{ beat, period, notes = { {away, key, blow, enemy} }, ticks = {away}, grade, gradeAge }
+--   ui:draw{ beat, period, notes = { {away, key, band, blow, enemy} }, ticks = {away}, grade, gradeAge }
 --   ui:hide()                     "away" is seconds until the press
 local RhythmUi = {}
 RhythmUi.__index = RhythmUi
@@ -18,6 +18,10 @@ local GRADES = { perfect = { "PERFECT", P.amber }, good = { "GOOD", P.text }, mi
 -- The stop motion, at 12 frames a second from each beat: size, and how far of the turn
 local FRAMES = { { 1.4, 0.55 }, { 1.2, 1.3 }, { 1.0, 0.95 } }
 local TURN = 22.5
+
+-- A note's look by the band of its drum (1 low, 2 mid, 3 high): colour, turn of its face, size. Low is a
+-- big square, mid a diamond, high a small diamond
+local BANDS = { { P.amber, 45, 1.12 }, { P.snare, 0, 1.0 }, { P.cymbal, 0, 0.86 } }
 
 local function clamp(x, a, b)
 	return math.max(a, math.min(b, x))
@@ -119,8 +123,14 @@ function RhythmUi:draw(state)
 			shown = shown + 1
 			local id = "rn" .. shown
 			local due = math.abs(note.away) <= 0.075
-			self:place(id, x + note.away * SPEED * s, y, 0, s * (due and 1.2 or (note.blow and 1.0 or 0.85)))
-			self:style("rf" .. shown, "image-color", note.enemy and P.rose or (note.blow and P.amber or P.steel))
+			local band = not note.enemy and BANDS[note.band]
+			local size = (due and 1.2 or (note.blow and 1.0 or 0.85)) * (band and band[3] or 1)
+			self:place(id, x + note.away * SPEED * s, y, 0, s * size)
+			self:style("rf" .. shown, "image-color",
+				note.enemy and P.rose or (band and band[1]) or (note.blow and P.amber or P.steel))
+			local turn = string.format("rotate(%ddeg)", band and band[2] or 0)
+			self:style("rb" .. shown, "transform", turn)
+			self:style("rf" .. shown, "transform", turn)
 			self:text("rk" .. shown, LABELS[note.key] or note.key)
 		end
 	end

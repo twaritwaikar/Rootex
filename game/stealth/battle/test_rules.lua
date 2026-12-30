@@ -506,9 +506,10 @@ test("rhythm: with the music's hits, notes and blows fall on them", function()
 			timeOf = function(_, b) return clock:timeOf(b) end,
 			nextHit = function(_, t) return clock:nextHit(t) end,
 		}
+		assert(#map.bands == #map.hits, path)
 		local isHit = {}
-		for _, t in ipairs(map.hits) do
-			isHit[math.floor(t * 1000 + 0.5)] = true
+		for i, t in ipairs(map.hits) do
+			isHit[math.floor(t * 1000 + 0.5)] = map.bands[i]
 		end
 		local function onHit(t)
 			return isHit[math.floor(t % map.duration * 1000 + 0.5)]
@@ -516,9 +517,9 @@ test("rhythm: with the music's hits, notes and blows fall on them", function()
 		-- also across the loop's end
 		for _, start in ipairs({ 0, 20.3, map.duration - 1.2 }) do
 			local notes = Rhythm.notes(grid, "eclipse", start, 1.1)
-			assert(notes[1].time >= start + 1.1 - 1e-3, path)
+			assert(notes[1].time >= start + 1.1 - 1e-3 and #notes == #Rhythm.PATTERNS.eclipse, path)
 			for i, note in ipairs(notes) do
-				assert(onHit(note.time), path)
+				assert(onHit(note.time) == note.band and note.key == Rhythm.BAND_KEYS[note.band], path)
 				assert(i == 1 or note.time - notes[i - 1].time >= 0.3 - 1e-6, path)
 			end
 			for _, a in pairs(Data.attacks) do

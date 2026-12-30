@@ -46,8 +46,8 @@ def rml():
     font = lambda n: round(n * FONT_SCALE)
     ticks = "".join('<div class="tick" id="rt%d"></div>' % i for i in range(1, TICKS + 1))
     notes = "".join(
-        '<div class="note" id="rn%d"><img class="back" src="img/rhythm_note.png"/>'
-        '<img class="face" id="rf%d" src="img/rhythm_note.png"/><div class="key" id="rk%d"></div></div>' % (i, i, i)
+        '<div class="note" id="rn%d"><img class="back" id="rb%d" src="img/rhythm_note.png"/>'
+        '<img class="face" id="rf%d" src="img/rhythm_note.png"/><div class="key" id="rk%d"></div></div>' % (i, i, i, i)
         for i in range(1, NOTES + 1))
     css = """
         body { font-family: %(font)s; color: %(text)s; width: 100%%; height: 100%%; }
