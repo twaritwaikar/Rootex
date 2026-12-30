@@ -56,6 +56,23 @@ local EASE = {
 	smooth = function(t) return t * t * (3 - 2 * t) end,
 }
 
+-- Tall enemies --------------------------------------------------------------
+
+-- Height of each character model in its own units (the Y extent of its mesh), times the entity's
+-- scale gives metres. The camera makes room for whatever an enemy has above NORMAL.
+local MODEL_HEIGHT = { castle_guard = 210, paladin = 172.5, nightshade = 232.5, vampire = 210, ganfaul = 211,
+	warrok = 238 }
+local NORMAL = 2.0 -- metres a shot holds without being changed
+local HEADROOM = 0.78 -- where the top of a head may reach, from the middle (0) to the frame's edge (1)
+
+local function heightOf(f)
+	local ok, height = pcall(function()
+		local path = f.model.animatedModel:getAnimatedResourceFile():getPath()
+		return MODEL_HEIGHT[path:match("([%w_]+)%.fbx$")] * f.model.transform:getScale().y
+	end)
+	return ok and height or NORMAL * f.scale / 0.9
+end
+
 -- Fighters ------------------------------------------------------------------
 
 -- root carries the position, model the facing and leaning. A warden's lantern hangs on the root,
@@ -264,6 +281,8 @@ function View.create(opts)
 	self.hero.isPlayer = true
 	self.foe = fighter(opts.foe, arena.cx + arena.fx * half, arena.cz + arena.fz * half, arena.yaw + math.pi)
 	self.foe.model.animatedModel:setVisible(true)
+	self.foeHeight = heightOf(self.foe)
+	self.tall = math.max(0, self.foeHeight - NORMAL) -- metres over, which the shots make room for
 	for _, f in ipairs({ self.hero, self.foe }) do
 		stance(f, 0.2)
 		self:place(f)
@@ -355,22 +374,27 @@ function View:shotFraming(name)
 	local mx, mz = (px + ex) / 2, (pz + ez) / 2
 	local age = self.shotAge
 	local tall = foe.scale / 0.9
+	-- the taller the enemy, the lower and further off the camera stands (updateCamera tips it up)
+	local e = self.tall or 0
 
 	if name == "over_shoulder" then
-		return { px - fx * 2.7 + rx * 1.35, 2.05, pz - fz * 2.7 + rz * 1.35 },
+		local back, side = 2.7 + 1.1 * e, 1.35 + 0.25 * e
+		return { px - fx * back + rx * side, 2.05 - 0.4 * e, pz - fz * back + rz * side },
 			{ lerp(px, ex, 0.55) + rx * 0.35, 0.45 * tall, lerp(pz, ez, 0.55) + rz * 0.35 }
 	elseif name == "enemy_focus" then
 		-- behind the player and a little wide, so both the swing and the dodge read
-		return { px - fx * 2.2 + rx * 2.5, 2.0, pz - fz * 2.2 + rz * 2.5 },
+		local back, side = 2.2 + 1.1 * e, 2.5 + 0.25 * e
+		return { px - fx * back + rx * side, 2.0 - 0.4 * e, pz - fz * back + rz * side },
 			{ lerp(px, ex, 0.55), 0.8 * tall, lerp(pz, ez, 0.55) }
 	elseif name == "close_up" then
 		-- both fighters stay well inside the picture: it looks between them, from further off the further apart
 		local apart = math.sqrt((ex - px) ^ 2 + (ez - pz) ^ 2)
-		local out, back = math.max(3.1, apart * 0.95), 0.9 - age * 0.15
-		return { mx + rx * out - fx * back, 1.4, mz + rz * out - fz * back }, { mx, 1.05 * (1 + (tall - 1) * 0.5), mz }
+		local out, back = math.max(3.1, apart * 0.95) + 1.2 * e, 0.9 - age * 0.15 + 0.4 * e
+		return { mx + rx * out - fx * back, 1.4 - 0.2 * e, mz + rz * out - fz * back }, { mx, 1.05 * (1 + (tall - 1) * 0.5), mz }
 	elseif name == "low_angle" then
 		local turn = age * 0.12
-		return { px + fx * (1.0 - turn) + rx * 2.6, 0.45, pz + fz * (1.0 - turn) + rz * 2.6 },
+		local ahead, side = 1.0 - turn - 0.8 * e, 2.6 + 0.6 * e
+		return { px + fx * ahead + rx * side, 0.45, pz + fz * ahead + rz * side },
 			{ lerp(px, ex, 0.45), 1.3 * tall, lerp(pz, ez, 0.45) }
 	elseif name == "hero" then
 		-- victory: circling the winner from the front
@@ -380,8 +404,27 @@ function View:shotFraming(name)
 	end
 	-- wide
 	local drift = math.sin(self.realClock * 0.25) * 0.5
-	return { mx + rx * (5.0 * tall) - fx * (1.0 + drift), 2.3, mz + rz * (5.0 * tall) - fz * (1.0 + drift) },
-		{ mx, 0.95 * tall, mz }
+	local out, back = 5.0 + 1.6 * e, 1.0 + drift + 0.8 * e
+	return { mx + rx * out - fx * back, 2.3 - 0.3 * e, mz + rz * out - fz * back }, { mx, 0.95 * tall, mz }
+end
+
+-- Tips the shot up until a tall enemy's head is in the picture, as far as the hero's feet allow.
+-- It works from where the camera really ended up, so it holds in a tight spot too.
+function View:tipUp(pos, look)
+	if (self.tall or 0) <= 0 or self.shotName == "hero" then
+		return
+	end
+	local dx, dz = look[1] - pos[1], look[3] - pos[3]
+	local flat = math.max(0.01, math.sqrt(dx * dx + dz * dz))
+	-- the pitch which puts the height y of a fighter at `at` half frames above the middle
+	local function pitchFor(f, y, at)
+		local depth = ((f.x + f.ox - pos[1]) * dx + (f.z + f.oz - pos[3]) * dz) / flat
+		return math.atan((y - pos[2]) / math.max(0.5, depth)) - at * FOV / 2
+	end
+	local pitch = math.atan((look[2] - pos[2]) / flat)
+	local wanted = math.min(pitchFor(self.foe, self.foeHeight, HEADROOM), pitchFor(self.hero, 0.1, -0.92))
+	-- eased in over the first half metre of extra height
+	look[2] = pos[2] + flat * math.tan(pitch + math.max(0, wanted - pitch) * math.min(1, self.tall / 0.5))
 end
 
 function View:shot(name, speed)
@@ -389,6 +432,26 @@ function View:shot(name, speed)
 		self.shotName, self.shotAge = name, 0
 	end
 	self.shotSpeed = speed or 7
+end
+
+-- -1 to 1, one cycle to a cycle of her idle clip (or a whole fraction of a long one). It runs on real
+-- time and fades in and out, so neither hit-stop nor the debug toggle jerks the camera.
+function View:breath(dt)
+	if not self.breathPeriod then
+		local ok, seconds = pcall(self.Anim.duration, self.hero.model, "crouchIdle")
+		seconds = ok and seconds and seconds > 0.5 and seconds or 4
+		self.breathPeriod = seconds / math.max(1, math.floor(seconds / 3.8 + 0.5))
+		self.breathPhase, self.breathWeight = 0, 0
+	end
+	dt = math.min(dt, 0.05)
+	-- calmer while something is happening
+	local want = 0
+	if not PostFx or PostFx.breathe ~= false then
+		want = self.battle.phase == "command" and 1 or 0.45
+	end
+	self.breathWeight = self.breathWeight + (want - self.breathWeight) * (1 - math.exp(-dt * 1.5))
+	self.breathPhase = (self.breathPhase + dt / self.breathPeriod) % 1
+	return math.sin(self.breathPhase * 2 * math.pi) * self.breathWeight
 end
 
 function View:updateCamera(dt)
@@ -402,6 +465,7 @@ function View:updateCamera(dt)
 		local keep = math.max(1.2, hit.distance - 0.3) / length
 		pos = { look[1] + dx * keep, look[2] + dy * keep, look[3] + dz * keep }
 	end
+	self:tipUp(pos, look)
 	local k = 1 - math.exp(-dt * self.shotSpeed)
 	local c = self.cam
 	c.x, c.y, c.z = lerp(c.x, pos[1], k), lerp(c.y, pos[2], k), lerp(c.z, pos[3], k)
@@ -417,6 +481,11 @@ function View:updateCamera(dt)
 	local yaw = self.World.yawTo(dx, dz)
 	local pitch = math.atan(dy / math.max(0.01, math.sqrt(dx * dx + dz * dz)))
 	local x, y, z = c.x + math.cos(yaw) * sx, c.y + sy, c.z - math.sin(yaw) * sx
+	-- breathing with her: the camera rises and draws back a little on each breath in
+	local rise = self:breath(dt)
+	local back = rise * 0.022
+	x, y, z = x - self.World.forward(yaw) * back, y + rise * 0.018, z - select(2, self.World.forward(yaw)) * back
+	pitch = pitch - rise * 0.0025
 	self.camera.transform:setPosition(vec(x, y, z))
 	self.camera.transform:setRotation(yaw + shake * 0.03 * math.sin(t * 47), pitch + shake * 0.03 * math.sin(t * 71),
 		self.roll + shake * 0.05 * math.sin(t * 43))
@@ -453,6 +522,14 @@ end
 
 function View:chest(f, height)
 	return { x = f.x + f.ox, y = (height or 1.1) * f.scale / 0.9, z = f.z + f.oz }
+end
+
+-- A point moved to the right of the picture, so that an attack's effects leave the enemy to be seen
+function View:aside(point, metres)
+	local yaw = self.view and self.view.yaw or self.hero.yaw
+	local fx, fz = self.World.forward(yaw)
+	local d = metres or 0.9
+	return { x = point.x - fz * d, y = point.y, z = point.z + fx * d }
 end
 
 function View:effect(name, f, height, opts)
@@ -743,7 +820,7 @@ function Handlers.tell(self, e)
 	self:after(lead - 0.12, function()
 		self:slide(foe, ox * 1.12, oz * 1.12, 0.12, "into")
 		self:lean(foe, -0.6, 0.3)
-		self:effect("slash", self.hero, 1.2, { color = { 0.4, 1.0, 0.7 } })
+		self.fx:play("slash", self:aside(self:chest(self.hero, 1.2)), { color = { 0.4, 1.0, 0.7 } })
 	end)
 	self:after(lead + 0.18, function()
 		self:slide(foe, ox * 0.75, oz * 0.75, 0.2, "smooth")
@@ -824,8 +901,8 @@ function Handlers.parry(self, e)
 	self.ui:splash(e.splash, "parry")
 	self.sfx:play("parry")
 	local hero, foe = self.hero, self.foe
-	self.fx:play("parry_spark", { x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.4), y = 1.25,
-		z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.4) })
+	self.fx:play("parry_spark", self:aside({ x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.4), y = 1.25,
+		z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.4) }))
 	foe.shudder = 0.8
 	self:lean(foe, 0.45, 0.35)
 	self.roll = 0.04
@@ -1108,7 +1185,7 @@ end
 
 local CONTROLS = {
 	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
-	player = "SPACE as the ring closes: PERFECT hit",
+	player = "SPACE as the shard lands in its slot: PERFECT hit",
 	enemy = "Q or SPACE dodge  -  E parry (tighter; parry every hit to COUNTER)",
 	won = "ENTER continue",
 }
@@ -1144,7 +1221,8 @@ function View:updateHud()
 	local ring = self.rings[1]
 	if ring and clock >= ring.start and not self.ending then
 		local total = ring.impactAt + ring.late - ring.start
-		ui:timing(ring.kind, (clock - ring.start) / total, clamp01((ring.impactAt - ring.early - ring.start) / total), 1)
+		ui:timing(ring.kind, (clock - ring.start) / total, clamp01((ring.impactAt - ring.early - ring.start) / total), 1,
+			self:lane(ring))
 		self.timing = true
 	elseif self.timing then
 		ui:timing(nil)
@@ -1152,6 +1230,52 @@ function View:updateHud()
 	end
 
 	self.hud:text("hint", CONTROLS[battle.phase] or "")
+end
+
+-- Where a ring's shard flies on screen (fractions): out of the enemy's side and towards us, to a gate
+-- on the right of the picture, so that nothing lies over what the enemy is doing
+function View:lane(ring)
+	local foe = self.foe
+	local height = 1.2 * foe.scale / 0.9
+	local chest = { x = foe.x + foe.ox, y = height + foe.y, z = foe.z + foe.oz }
+	local ex, ey = self:project(chest.x, chest.y, chest.z)
+	local side = self:aside(chest, 0.6 * foe.scale / 0.9)
+	local half = math.max(0.05, math.abs(self:project(side.x, side.y, side.z) - ex))
+	local ax, ay = math.min(0.74, ex + half + 0.02), math.max(0.36, math.min(0.56, ey))
+	local bx = math.min(0.9, math.max(ax + 0.2, 0.76))
+	local by = ay + 0.12
+	-- the camera glides between shots; the lane follows it without trembling
+	local lane = self.laneData
+	if not lane or lane.ring ~= ring then
+		lane = { ring = ring, ax = ax, ay = ay, bx = bx, by = by }
+		self.laneData = lane
+	else
+		local k = 0.2
+		lane.ax, lane.ay = lerp(lane.ax, ax, k), lerp(lane.ay, ay, k)
+		lane.bx, lane.by = lerp(lane.bx, bx, k), lerp(lane.by, by, k)
+	end
+	local clock = self.battle.clock
+	lane.impact = (ring.impactAt - ring.start) / (ring.impactAt + ring.late - ring.start)
+	lane.others = {}
+	local coming = 0
+	for i = 2, #self.rings do
+		local other = self.rings[i]
+		if clock >= other.start and #lane.others < 2 then
+			lane.others[#lane.others + 1] = (clock - other.start) / (other.impactAt - other.start)
+			coming = coming + 1
+		end
+	end
+	local waiting = 0
+	local attack = ring.kind ~= "attack" and self.battle.attack
+	if attack then
+		for _, hit in ipairs(attack.hits) do
+			if not hit.done and hit.impactAt > ring.impactAt + 0.001 then
+				waiting = waiting + 1
+			end
+		end
+	end
+	lane.waiting = math.max(0, waiting - coming)
+	return lane
 end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame

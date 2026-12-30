@@ -48,11 +48,20 @@ the enemy to sleep; losing restarts the level.
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
+Timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
+and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
+with you (debug panel "Combat camera breathing").
+
 Each boss is fought on a stage of its own: the Waking Ward in a circle of rune stones, Ysolde in her
 study of experiments, Tamsin in the burnt training yard and Balthazar in the Diamond's vault. The set
 folds up as the fight starts, flares when the boss enters its second phase and folds away at the end.
 `tools/boss_stages.py` makes the sets (each stands far outside its level, as `BossStage`) and
 `battle/stage.lua` moves them; the spot in `arenas.lua` named `boss` is only used where there is no stage.
+
+The way into a boss fight (`battle/entrance.lua`): the level fades from around the two
+(`RTX.SetWorldFade`, `basic_pixel_shader.hlsl`), they drop as black fog (`ui/veil.rml`) swallows the
+picture, the stage assembles under them as it lifts, they land and look around, and the fight begins.
+Once a chapter's entrance has been seen, Confirm skips it.
 
 ## Stealth
 
