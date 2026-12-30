@@ -145,13 +145,6 @@ function Ui:text(id, value)
 	end
 end
 
-function Ui:source(id, value)
-	if self.cache[id .. ".src"] ~= value then
-		self.cache[id .. ".src"] = value
-		self:element(id):SetAttribute("src", value)
-	end
-end
-
 function Ui:display(id, visible)
 	self:style(id, "display", visible and "block" or "none")
 end
@@ -245,7 +238,7 @@ function Ui:show(visible)
 		self.combatants, self.cards = {}, {}
 		self.playerData, self.turnData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil, nil
 		self.hurt, self.flash, self.level = 0, 0, nil
-		for _, id in ipairs({ "enemies", "player", "turn", "splash", "result", "dim", "flash", "hurtvig" }) do
+		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "dim", "flash", "hurtvig" }) do
 			self:display(id, false)
 		end
 		for i = 1, 12 do
@@ -272,7 +265,9 @@ function Ui:setCombatants(list)
 				p.hit = self.time
 			end
 			if p.ap and (c.ap or 0) > p.ap then
-				p.apAt, p.apFrom = self.time, p.ap
+				p.apAt, p.apFrom, p.burnAt = self.time, p.ap, nil
+			elseif p.ap and (c.ap or 0) < p.ap then
+				p.burnAt, p.burnN = self.time, p.ap - (c.ap or 0)
 			end
 			p.name, p.hp, p.maxHp, p.ap, p.maxAp = c.name, c.hp, c.maxHp, c.ap or 0, c.maxAp or 0
 		else
@@ -407,8 +402,7 @@ function Ui:strip(id, x1, y1, x2, y2, length, height, grown)
 		x1, y1 - height / 2, math.deg(math.atan(dy, dx)), d / length, self.scale))
 end
 
--- The commands burst out of the fighter and fan around the body, below the face. Only the chosen one
--- is large; the others are there but 30% smaller.
+-- The commands burst out of the fighter and fan around the body, below the face
 function Ui:updateMenu()
 	local m = self.menuData
 	self:display("menu", m ~= nil)
@@ -419,14 +413,11 @@ function Ui:updateMenu()
 	local count = math.min(#m.items, 7)
 	local s, W, H = self.scale, self.width, self.height
 	local ax, ay, b = self:anchor()
-	local big = s * 0.86
-	local small = big * 0.7
-	local rowSmall, rowBig = 70 * small + 9 * s, 70 * big + 9 * s
+	local k = s * (count > 5 and 0.8 or 0.9)
+	local step = 76 * k
 	local mid = (count + 1) / 2
-	local height = (count - 1) * rowSmall + rowBig
-	local top = math.min(ay + b * 0.8 - height / 2, H - height - 130 * s)
+	local top = math.min(ay + b * 0.8 - (mid - 1) * step, H - (count - 1) * step - 140 * s)
 	local pick = backOut((t - m.picked) / 0.22)
-	local y = top
 	local sx, sy, ex, ey, grown
 	for i = 1, 7 do
 		local id, link = "m" .. i, "lk" .. i
@@ -438,14 +429,12 @@ function Ui:updateMenu()
 			local enabled = item.enabled ~= false
 			local intro = backOut((t - m.since - (i - 1) * 0.04) / 0.3)
 			local d = count > 1 and (i - mid) / (mid - 1) or 0
-			-- right of the middle, where the enemy stands, and bowed around the fighter
-			local x = math.max(ax + b * 1.0, 0.56 * W) + b * 0.7 * (1 - d * d) + (chosen and 30 * s * pick or 0)
-			x = math.min(x, W - 500 * big)
-			local row = chosen and rowBig or rowSmall
+			local x = ax + b * (1.0 + 0.9 * (1 - d * d)) + (chosen and 30 * s * pick or 0)
+			x = math.min(x, W - 500 * k)
+			local y = top + (i - 1) * step
 			-- out of the chest
-			local px, py = lerp(ax, x, intro), lerp(ay, y + row / 2, intro)
-			y = y + row
-			local scale = (chosen and lerp(small, big, pick) or small) * lerp(0.2, 1, intro)
+			local px, py = lerp(ax, x, intro), lerp(ay, y, intro)
+			local scale = k * (chosen and (1 + 0.14 * pick) or 0.95) * lerp(0.2, 1, intro)
 			local lean = d * 7
 			self:text(id .. "label", (item.label or ""):upper())
 			local cost = item.cost or 0
@@ -460,12 +449,12 @@ function Ui:updateMenu()
 			self:style(id .. "ico", "image-color", chosen and base or (enabled and P.steel or P.dim))
 			self:style(id .. "label", "color", chosen and base or (enabled and P.text or P.dim))
 			self:style(id .. "cost", "color", chosen and base or (enabled and P.sand or P.dim))
-			-- the sliver which ties the command to the body; the chosen one hangs on the chain
+			-- the sliver which ties the command to the body; the chosen one hangs on the chain instead
 			local fromX, fromY = ax + b * 0.1, ay + b * 0.25 + d * b * 0.3
 			if chosen then
-				sx, sy, ex, ey, grown = fromX, fromY, px + 24 * scale, py, intro
+				sx, sy, ex, ey, grown = fromX, fromY, px + 24 * k, py, intro
 			else
-				self:strip(link, fromX, fromY, px + 30 * scale, py, 256, 64, intro)
+				self:strip(link, fromX, fromY, px + 30 * k, py, 256, 64, intro)
 				self:style(link, "image-color", self.chapter.base)
 			end
 		end
@@ -486,40 +475,89 @@ function Ui:updateMenu()
 	end
 	self:display("mglint", glint > 0)
 
-	-- action points circle the other shoulder, the first slot lowest. They are used up from the bottom:
-	-- the held ones are the upper slots, and what the chosen command costs is the lowest of them.
-	local p = self.playerData
-	local item = m.items[m.selected]
-	local cost = item and item.cost or 0
-	local grow = backOut((t - m.since) / 0.35)
-	for i = 1, 8 do
-		local id, halo = "o" .. i, "h" .. i
-		local shown = p and i <= p.maxAp
-		local lit = shown and i > p.maxAp - p.ap
-		local spent = lit and i <= p.maxAp - p.ap + cost
-		self:display(id, shown and true or false)
-		self:display(halo, lit and true or false)
-		if shown then
-			local a = math.rad(135 + (i - 1) * 14)
-			local r = b * 1.3 * grow
-			local x, y = ax + math.cos(a) * r, ay + math.sin(a) * r
-			self:source(id, lit and "img/diamond.png" or "img/dot.png")
-			self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
-				x - 23, y - 23, s * (spent and 0.95 or lit and 0.75 or 0.28)))
-			self:style(id, "image-color", spent and P.amber or lit and P.sand or P.text)
-			if lit then
-				self:style(halo, "image-color", (spent and P.amber or P.sand) .. (spent and "d0" or "90"))
-				self:style(halo, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
-					x - 50, y - 50, s * (spent and 1.0 or 0.75)))
-			end
-		end
-	end
-	local desc = item and item.desc or ""
+	local desc = m.items[m.selected] and m.items[m.selected].desc or ""
 	self:display("desc", desc ~= "")
 	self:text("desctext", desc)
-	local dx = math.min(math.max(ax + b * 1.0, 0.56 * W), W - 520 * s * 0.7)
+	local dx = math.min(ax + b * 1.0, W - 520 * k)
 	self:style("desc", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(1.5deg) scale(%.3f)",
-		dx, top + height + 24 * s + 200 * (1 - easeOut((t - m.since) / 0.35)), s * 0.7))
+		dx, top + (count - 1) * step + 48 * s + 200 * (1 - easeOut((t - m.since) / 0.35)), k))
+end
+
+-- Action points ------------------------------------------------------------
+
+local AP_SHOW = 1.4 -- seconds the ring stays after a change with the menu closed
+local BURN, FALL = 0.25, 0.55
+
+-- The points circle the other shoulder, slot 1 lowest, held ones filling up from the bottom. What
+-- the chosen command costs is lit at the bottom; spending it burns those away and the rest trickle
+-- down, leaving white dots on top. Gains land on top of the stack.
+function Ui:updateAp()
+	local m, p = self.menuData, self.playerData
+	local t = self.time
+	local burnAge = p and p.burnAt and t - p.burnAt or 99
+	local gainAge = p and t - p.apAt or 99
+	local show = p and not self.resultData and (m ~= nil or burnAge < AP_SHOW or gainAge < AP_SHOW)
+	self:display("apring", show and true or false)
+	if not show then
+		self.apSince = nil
+		return
+	end
+	self.apSince = self.apSince or t
+	local s = self.scale
+	local ax, ay, b = self:anchor()
+	local item = m and m.items[m.selected]
+	local cost = item and item.cost or 0
+	local grow = backOut((t - self.apSince) / 0.35)
+	local burnt = burnAge < AP_SHOW and p.burnN or 0
+	-- where slot i (which may be between two) is on the ring
+	local function at(i)
+		local a = math.rad(135 + (i - 1) * 14)
+		local r = b * 1.3 * grow
+		return ax + math.cos(a) * r, ay + math.sin(a) * r
+	end
+	local function put(id, i, half, scale)
+		local x, y = at(i)
+		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
+			x - half, y - half, s * scale))
+	end
+	for i = 1, 8 do
+		local id, halo, dot = "o" .. i, "h" .. i, "od" .. i
+		local slot = i <= p.maxAp
+		local lit = slot and i <= p.ap
+		-- a held point which has not yet landed in its slot
+		local from, landed = i, 1
+		if lit and burnt > 0 then
+			-- held points fall into the slots the burnt ones left, the lowest first
+			from = i + burnt
+			landed = clamp((burnAge - BURN - (i - 1) * 0.06) / FALL, 0, 1)
+		end
+		local where = lerp(from, i, landed * landed)
+		self:display(dot, slot and (not lit or landed < 1) and true or false)
+		if slot then
+			put(dot, i, 23, 0.28)
+		end
+		local burning = not lit and burnt > 0 and i <= burnt and burnAge < BURN
+		self:display(id, lit or burning)
+		self:display(halo, lit or burning)
+		if lit or burning then
+			local spent = lit and i <= cost
+			local pop = 0
+			if lit and p.apFrom and i > p.apFrom then
+				pop = math.max(0, 1 - gainAge / 0.5)
+			end
+			local size = spent and 0.95 or 0.75
+			local color = (spent or pop > 0) and P.amber or P.sand
+			local glow = spent and "d0" or "90"
+			if burning then
+				local u = burnAge / BURN
+				size, color, glow = 0.95 * (1 - u * 0.7), P.amber, "ff"
+			end
+			put(id, where, 23, size + pop * 0.8)
+			put(halo, where, 50, spent and 1.0 or burning and 1.0 + burnAge * 3 or size)
+			self:style(id, "image-color", color)
+			self:style(halo, "image-color", color .. glow)
+		end
+	end
 end
 
 -- Timing prompt ------------------------------------------------------------
@@ -890,6 +928,7 @@ function Ui:update(dt)
 	self:layout()
 	self:updateCombatants(dt)
 	self:updateMenu()
+	self:updateAp()
 	self:drawTiming()
 	self:updateNumbers(dt)
 	self:updateTurn(dt)

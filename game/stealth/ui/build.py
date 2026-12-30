@@ -99,7 +99,7 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
 
         /* command menu */
         /* it bursts out of the fighter: battle/ui.lua places every piece on screen */
-        #menu { left: 0px; top: 0px; width: 0px; height: 0px; }
+        #menu, #apring { left: 0px; top: 0px; width: 0px; height: 0px; }
         .item { display: none; width: 480px; height: 70px; left: 0px; top: 0px; transform-origin: 0% 50%; }
         .link { display: none; left: 0px; top: 0px; width: 256px; height: 64px; transform-origin: 0% 50%; }
         #mchain { left: 0px; top: 0px; width: 192px; height: 40px; transform-origin: 0% 50%; }
@@ -193,10 +193,6 @@ def battle():
         a(img("wedge", 0, 0, 256, 64, P["base"], cls="link", ident="lk%d" % i))
     a('<img id="mchain" src="img/chain_iron.png"/>')
     a(img("glint", 0, 0, 64, 64, P["text"], ident="mglint"))
-    for i in range(1, 9):
-        a(img("glow", 0, 0, 100, 100, P["sand"], cls="halo", ident="h%d" % i))
-    for i in range(1, 9):
-        a(img("diamond", 0, 0, 46, 46, P["sand"], cls="orbit", ident="o%d" % i))
     for i in range(1, 8):
         a('<div class="item" id="m%d">' % i)
         a(img("shard", 10, 8, 480, 70, P["shade"], ident="m%dshadow" % i))
@@ -206,6 +202,15 @@ def battle():
         a('<div class="t big label" id="m%dlabel"></div><div class="t mono cost" id="m%dcost"></div></div>' % (i, i))
     a('<div id="desc">%s%s<div id="desctext" class="head"></div></div>' % (
         img("shard_l", 8, 6, 500, 90, P["steel"]), img("shard_l", 0, 0, 500, 90, cls="ink") + tex("shard_l", 0, 0, 500, 90)))
+    a('</div>')
+
+    a('<div id="apring" class="group">')
+    for i in range(1, 9):
+        a(img("dot", 0, 0, 46, 46, P["text"], cls="orbit", ident="od%d" % i))
+    for i in range(1, 9):
+        a(img("glow", 0, 0, 100, 100, P["sand"], cls="halo", ident="h%d" % i))
+    for i in range(1, 9):
+        a(img("diamond", 0, 0, 46, 46, P["sand"], cls="orbit", ident="o%d" % i))
     a('</div>')
 
     a('<div id="timing" class="group">')

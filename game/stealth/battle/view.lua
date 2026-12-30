@@ -1076,9 +1076,23 @@ function View:update(dt, input)
 		scale = self.slow
 	end
 	local step = dt * scale
+	-- Between turns the rules wait for an enemy's line to be read; the stage plays on. Confirm
+	-- shows the rest of the line, and a second press goes on.
+	local rules = step
+	if not self.previewing and not self.ending and self.reading and self.reading() > 0
+		and (battle.phase == "intro" or battle.phase == "busy") then
+		rules = 0
+		if input("RaidConfirm") or input("RaidSpace") then
+			if self.ui:typing() then
+				self.ui:finishTyping()
+			else
+				self.skipReading()
+			end
+		end
+	end
 	self.stage = self.stage + step
 	self.fx:update(step)
-	for _, event in ipairs(self.previewing and {} or battle:update(step)) do
+	for _, event in ipairs(self.previewing and {} or battle:update(rules)) do
 		self:handle(event)
 	end
 	self:runTimers()
@@ -1107,7 +1121,8 @@ function View:update(dt, input)
 	if self.ending and not self.previewing then
 		self.endAge = self.endAge + dt
 		local wait = self.ending == "won" and 4.5 or 3.5
-		if self.endAge > wait or (self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))) then
+		-- and the last words are heard out
+		if (self.endAge > wait and not (self.reading and self.reading() > 0)) or (self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))) then
 			self.result = self.ending
 		end
 	end
