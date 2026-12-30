@@ -785,11 +785,11 @@ function Handlers.damage(self, e)
 	if e.target == "player" then
 		local hero = self.hero
 		local heavy = e.amount >= 30
+		self.sfx:hurt("hurt", e.amount, e.maxHp)
 		if self:beat("damage_player", { heavy = heavy, sound = heavy and "hit_heavy" or "hit_light",
 			knock = 0.35 + e.amount * 0.006, amount = e.amount }) then
 			return
 		end
-		self.sfx:play("hurt")
 		self.sfx:play(heavy and "hit_heavy" or "hit_light")
 		self:effect("impact", hero, 1.15)
 		self:recoil(hero, 0.35 + e.amount * 0.006, heavy)
@@ -807,7 +807,7 @@ function Handlers.damage(self, e)
 		self.sfx:play(blast)
 	end
 	local id = self.battle.enemies[e.target].id
-	self.sfx:play(CRIES[id] or ("hurt_" .. id))
+	self.sfx:hurt(CRIES[id] or ("hurt_" .. id), e.amount, e.maxHp)
 	if self:beat("damage_enemy", { big = big and true or false,
 		sound = sound,
 		hitfx = big and "crit_burst" or "impact", knock = big and 0.6 or 0.3, amount = e.amount, kind = kind or false }) then

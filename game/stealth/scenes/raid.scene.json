@@ -19235,7 +19235,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_3.wav",
+                                "audio": "game/assets/sfx/hurt_4.wav",
                                 "volume": 0.9,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19280,7 +19280,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_4.wav",
+                                "audio": "game/assets/sfx/hurt_3.wav",
                                 "volume": 0.9,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19325,7 +19325,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_apprentice_1.wav",
+                                "audio": "game/assets/sfx/hurt_apprentice_2.wav",
                                 "volume": 0.85,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19370,7 +19370,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_apprentice_2.wav",
+                                "audio": "game/assets/sfx/hurt_apprentice_1.wav",
                                 "volume": 0.85,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19595,7 +19595,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_ward_1.wav",
+                                "audio": "game/assets/sfx/hurt_ward_2.wav",
                                 "volume": 0.9,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19640,7 +19640,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_ward_2.wav",
+                                "audio": "game/assets/sfx/hurt_ward_1.wav",
                                 "volume": 0.9,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19685,7 +19685,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_balthazar_1.wav",
+                                "audio": "game/assets/sfx/hurt_balthazar_2.wav",
                                 "volume": 0.85,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19730,7 +19730,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_balthazar_2.wav",
+                                "audio": "game/assets/sfx/hurt_balthazar_3.wav",
                                 "volume": 0.85,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19775,7 +19775,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_balthazar_3.wav",
+                                "audio": "game/assets/sfx/hurt_balthazar_1.wav",
                                 "volume": 0.85,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19820,7 +19820,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_ysolde_1.wav",
+                                "audio": "game/assets/sfx/hurt_ysolde_2.wav",
                                 "volume": 0.85,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19865,7 +19865,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_ysolde_2.wav",
+                                "audio": "game/assets/sfx/hurt_ysolde_1.wav",
                                 "volume": 0.85,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -19955,7 +19955,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_tamsin_1.wav",
+                                "audio": "game/assets/sfx/hurt_tamsin_2.wav",
                                 "volume": 0.85,
                                 "isLooping": false,
                                 "isAttenuated": false,
@@ -20000,7 +20000,7 @@
                                 }
                             },
                             "ShortMusicComponent": {
-                                "audio": "game/assets/sfx/hurt_tamsin_2.wav",
+                                "audio": "game/assets/sfx/hurt_tamsin_1.wav",
                                 "volume": 0.85,
                                 "isLooping": false,
                                 "isAttenuated": false,

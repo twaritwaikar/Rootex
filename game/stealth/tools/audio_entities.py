@@ -4,7 +4,9 @@ entities(ctx) returns a list of scene dicts. ctx.next_id() must return a unique 
 The WAVs come from tools/gen_audio.py. Played through game/stealth/battle/sfx.lua.
 Keep VOICES in step with the table of the same name there.
 """
+import array
 import os
+import wave
 
 AUDIO = "game/stealth/audio"
 
@@ -80,6 +82,21 @@ def _sound_path(level_id, name, variant):
     return "%s/%s_%d.wav" % (AUDIO, stand_in, (variant - 1) % variants + 1)
 
 
+def _size(path):
+    """How big a cry is: its energy, so both how loud and how long (16-bit WAV)."""
+    with wave.open(os.path.join(ROOT, path), "rb") as clip:
+        samples = array.array("h", clip.readframes(clip.getnframes()))
+        return sum(s * s for s in samples) / (clip.getnchannels() * clip.getframerate())
+
+
+def _paths(level_id, name, variants):
+    """The WAV of each variant. Those of the cries are ordered soft to big: battle/sfx.lua picks by damage."""
+    paths = [_sound_path(level_id, name, i + 1) for i in range(variants)]
+    if name.startswith("hurt"):
+        paths.sort(key=_size)
+    return paths
+
+
 def _v3(x, y, z):
     return {"x": x, "y": y, "z": z}
 
@@ -112,8 +129,9 @@ def _sound(ctx, name, kind, path, volume, looping, bus):
 def entities(ctx):
     sounds = []
     for name, (voices, variants, volume) in VOICES.items():
+        paths = _paths(ctx.level["id"], name, variants)
         for i in range(voices):
-            path = _sound_path(ctx.level["id"], name, i % variants + 1)
+            path = paths[i % variants]
             if path:
                 sounds.append(_sound(ctx, "Sfx_%s_%d" % (name, i + 1), "ShortMusicComponent", path, volume,
                                      name in LOOPING, "SFX"))
