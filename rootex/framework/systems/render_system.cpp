@@ -35,7 +35,14 @@ struct WorldFxPSCB
 	float inverseHeight = 0.0f;
 	float reflection = 0.0f;
 	float lampTexelSize = 1.0f / LampShadowMaps::RESOLUTION;
+	float fadeKeepFirst[4] = {};
+	float fadeKeepSecond[4] = {};
+	float worldFade = 0.0f;
+	float padding[3] = {};
 };
+
+/// Metres around the two kept spots within which the world fade leaves characters alone
+static const float FADE_KEEP_RADIUS = 2.6f;
 
 RenderSystem* RenderSystem::GetSingleton()
 {
@@ -241,6 +248,13 @@ void RenderSystem::renderDepthCasters(float deltaMilliseconds, const Vector3* sk
 	}
 }
 
+void RenderSystem::setWorldFade(float amount, const Vector2& keepFirst, const Vector2& keepSecond)
+{
+	m_WorldFade = amount;
+	m_FadeKeepFirst = keepFirst;
+	m_FadeKeepSecond = keepSecond;
+}
+
 void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float fogEnd)
 {
 	ID3D11DeviceContext* context = RenderingDevice::GetSingleton()->getContext();
@@ -358,6 +372,13 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 		context->PSSetShaderResources(REFLECTION_TEXTURE_PS_CPP, 1, &image);
 	}
 
+	worldFx.worldFade = m_WorldFade;
+	worldFx.fadeKeepFirst[0] = m_FadeKeepFirst.x;
+	worldFx.fadeKeepFirst[1] = m_FadeKeepFirst.y;
+	worldFx.fadeKeepFirst[2] = FADE_KEEP_RADIUS;
+	worldFx.fadeKeepSecond[0] = m_FadeKeepSecond.x;
+	worldFx.fadeKeepSecond[1] = m_FadeKeepSecond.y;
+	worldFx.fadeKeepSecond[2] = FADE_KEEP_RADIUS;
 	RenderingDevice::GetSingleton()->editBuffer(worldFx, m_WorldFxPSCB.Get());
 	RenderingDevice::GetSingleton()->setPSCB(WORLD_FX_PS_CPP, 1, m_WorldFxPSCB.GetAddressOf());
 	ID3D11ShaderResourceView* lampMaps = details.isLampShadows ? m_LampShadows->getSRV() : nullptr;

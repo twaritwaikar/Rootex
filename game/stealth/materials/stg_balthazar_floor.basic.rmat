@@ -1,0 +1,17 @@
+{
+    "color": {
+        "r": 0.62,
+        "g": 0.4,
+        "b": 0.44,
+        "a": 1.0
+    },
+    "isLit": 1,
+    "diffuse": "game/stealth/textures/surfaces/marble_albedo.png",
+    "normal": "game/stealth/textures/surfaces/marble_normal.png",
+    "specular": "game/stealth/textures/surfaces/marble_spec.png",
+    "hasNormal": 1,
+    "specIntensity": 0.4,
+    "specPower": 40.0,
+    "tiling": 0.3333,
+    "wetness": 0.9
+}

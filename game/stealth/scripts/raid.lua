@@ -40,7 +40,7 @@ function Raid:setup(entity)
 	if not actors then
 		return
 	end
-	local names = { "Player", "PlayerModel", "Camera", "HUD", "Npc", "NpcModel", "KeyLight", "Boss", "BossModel" }
+	local names = { "Player", "PlayerModel", "Camera", "HUD", "Npc", "NpcModel", "KeyLight", "Boss", "BossModel", "BossStage" }
 	for i = 1, #Level.patrols do
 		for _, suffix in ipairs({ "", "Model", "Lantern" }) do
 			table.insert(names, "Warden" .. i .. suffix)
@@ -52,6 +52,11 @@ function Raid:setup(entity)
 		end
 	end
 	self.actors = actors
+	-- out of sight until the boss fight
+	View.Stage.hide(actors.BossStage)
+	View.Entrance.prepare()
+	-- a restart in the middle of an entrance leaves the fade on
+	RTX.SetWorldFade(0, 0, 0, 0, 0)
 	World.ignore = actors.Player.scene
 
 	self.player = {
@@ -392,6 +397,7 @@ function Raid:startBattle(warden, opening)
 	self.battleView = View.create({
 		config = Config, World = World, arenas = self.name, chapter = Level.chapter, enemy = enemy, opening = opening,
 		boss = not warden, level = math.max(chapter.level, RaidProgress.level), xp = RaidProgress.xp,
+		stage = Level.stage, stageRoot = actors.BossStage,
 		player = { name = "hero", root = actors.Player, model = actors.PlayerModel, x = player.x, z = player.z },
 		foe = foe, camera = actors.Camera, light = actors.KeyLight, hud = self.hud,
 		ui = self.ui, sfx = self.sfx, fx = self.fx,

@@ -1,0 +1,17 @@
+{
+    "color": {
+        "r": 0.74,
+        "g": 0.6,
+        "b": 0.82,
+        "a": 1.0
+    },
+    "isLit": 1,
+    "diffuse": "game/stealth/textures/surfaces/planks_albedo.png",
+    "normal": "game/stealth/textures/surfaces/planks_normal.png",
+    "specular": "game/stealth/textures/surfaces/planks_spec.png",
+    "hasNormal": 1,
+    "specIntensity": 0.3,
+    "specPower": 40.0,
+    "tiling": 0.32,
+    "wetness": 0.5
+}

@@ -1,0 +1,14 @@
+<rml>
+<head>
+    <title>Veil</title>
+    <style>
+        body { width: 100%; height: 100%; }
+        img { display: block; position: absolute; width: 140%; height: 300%; left: -20%; top: 100%; }
+    </style>
+</head>
+<body id="veil">
+    <img id="v1" src="img/veil_1.png"/>
+    <img id="v2" src="img/veil_2.png"/>
+    <img id="v3" src="img/veil_3.png"/>
+</body>
+</rml>

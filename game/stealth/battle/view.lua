@@ -9,6 +9,8 @@ local Beats = dofile(folder .. "beats.lua")
 local Arenas = dofile(folder .. "arenas.lua")
 local RhythmView = dofile(folder .. "rhythm_view.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
+local Stage = dofile(folder .. "stage.lua")
+local Entrance = dofile(folder .. "entrance.lua")
 
 local DESCRIPTIONS = {
 	strike = "Steel. Gains 1 AP.",
@@ -229,8 +231,9 @@ end
 local FACES = { n = { 0, -1 }, s = { 0, 1 }, e = { 1, 0 }, w = { -1, 0 } }
 
 -- The spot from arenas.lua which belongs to where the fight started (x, z)
-local function pickArena(World, list, x, z, boss)
-	local spot = boss and list.boss
+local function pickArena(World, list, x, z, boss, stage)
+	-- a boss with a stage of its own is fought there
+	local spot = boss and (stage or list.boss)
 	if not spot then
 		local best
 		for _, other in ipairs(list) do
@@ -252,7 +255,8 @@ end
 -- Setup ---------------------------------------------------------------------
 
 -- opts: config, World, arenas (the level's name in arenas.lua), player, foe (fighter specs: name, root, model, yawOnRoot, x, z),
--- enemy (id in data.lua), chapter, level, xp, opening, boss, camera (entity), light (entity),
+-- enemy (id in data.lua), chapter, level, xp, opening, boss, stage (the level's boss stage), stageRoot (its entity),
+-- camera (entity), light (entity),
 -- hud, ui, sfx, fx, start {x, y, z, yaw, pitch} of the camera
 function View.create(opts)
 	local self = setmetatable({
@@ -269,7 +273,10 @@ function View.create(opts)
 	})
 
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
-		(opts.player.z + opts.foe.z) / 2, opts.boss)
+		(opts.player.z + opts.foe.z) / 2, opts.boss, opts.stageRoot and opts.stage)
+	if opts.boss and opts.stage and opts.stageRoot then
+		self.set = Stage.create(opts.stageRoot, opts.stage, opts.fx)
+	end
 	self.arena = arena
 	self.fx_, self.fz_ = arena.fx, arena.fz
 	local half = APART / 2
@@ -289,14 +296,48 @@ function View.create(opts)
 	self.light.transform:setPosition(vec(arena.cx + rx * 2.2, 2.9, arena.cz + rz * 2.2))
 	self.light.pointLight:setDiffuseIntensity(5.5)
 
+	self.sfx:music(opts.boss and "boss" or "battle")
+	if self.set then
+		-- the fight waits while the two are brought to the stage
+		-- Ends the HUD's warm-up and tells the game's own HUD a fight is on, as open() would. Left until the
+		-- fight opened, the second frame of the entrance stalled for a second longer
+		self.ui:show(true)
+		self.ui:show(false)
+		self.entry = Entrance.create(self, opts)
+		self:shot("wide", 30)
+	else
+		self:open()
+	end
+	return self
+end
+
+-- The fight's screen and first camera
+function View:open()
 	-- A cut, not a glide: the spot may be the other side of a wall. The battle's wipe covers it.
 	local pos, look = self:framing("wide")
 	self.cam = { x = lerp(look[1], pos[1], 1.12), y = pos[2] + 0.3, z = lerp(look[3], pos[3], 1.12),
 		tx = look[1], ty = look[2], tz = look[3] }
 	self.ui:show(true)
-	self.sfx:music(opts.boss and "boss" or "battle")
+	self.shotName = nil
 	self:shot("wide", 5)
-	return self
+end
+
+-- While the entrance plays nothing else of the fight moves
+function View:enter(dt, input)
+	self.realClock, self.stage = self.realClock + dt, self.stage + dt
+	local done = self.entry:update(dt, input)
+	self.fx:update(dt)
+	self:runTimers()
+	for _, f in ipairs({ self.hero, self.foe }) do
+		self:place(f)
+	end
+	if done then
+		self.entry = nil
+		self:open()
+		-- the entrance has had its own wipe
+		self.ui.wipe = nil
+	end
+	self:updateCamera(dt)
 end
 
 function View:over()
@@ -307,6 +348,10 @@ end
 
 -- Where a named shot wants the camera and what it looks at, kept inside the spot's room
 function View:framing(name)
+	if self.entry then
+		return { self.entry.pos[1], self.entry.pos[2], self.entry.pos[3] },
+			{ self.entry.look[1], self.entry.look[2], self.entry.look[3] }
+	end
 	local pos, look = self:shotFraming(name)
 	local arena = self.arena
 	local rx, rz = -self.fz_, self.fx_
@@ -979,6 +1024,9 @@ function Handlers.broken_skip(self)
 end
 
 function Handlers.phase(self, e)
+	if self.set then
+		self.set:surge()
+	end
 	if self:beat("phase", { camera = e.camera }) then
 		return
 	end
@@ -991,6 +1039,9 @@ function Handlers.phase(self, e)
 end
 
 function Handlers.defeat(self)
+	if self.set then
+		self.set:calm()
+	end
 	if self:beat("defeat", {}) then
 		return
 	end
@@ -1241,6 +1292,9 @@ end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame
 function View:update(dt, input)
+	if self.entry then
+		return self:enter(dt, input)
+	end
 	local battle = self.battle
 	self.realClock = self.realClock + dt
 	self.commandAge = self.commandAge + dt
@@ -1300,6 +1354,9 @@ function View:update(dt, input)
 	end
 	self:runTimers()
 	self:runSequences(step)
+	if self.set then
+		self.set:update(step)
+	end
 
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.shudder = math.max(0, f.shudder - dt * 2.5)
@@ -1327,8 +1384,20 @@ function View:update(dt, input)
 	if self.ending and not self.previewing then
 		self.endAge = self.endAge + dt
 		local wait = self.ending == "won" and 4.5 or 3.5
+		local skip = self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))
 		-- and the last words are heard out
-		if (self.endAge > wait and not (self.reading and self.reading() > 0)) or (self.endAge > 1.8 and (input("RaidConfirm") or input("RaidSpace"))) then
+		local heard = not (self.reading and self.reading() > 0)
+		if self.set then
+			-- the stage folds away first
+			if skip then
+				self.endAge = math.max(self.endAge, wait - 0.8)
+				skip = false
+			end
+			if self.endAge > wait - 0.8 and heard then
+				self.set:leave()
+			end
+		end
+		if (self.endAge > wait and heard) or skip then
 			self.result = self.ending
 		end
 	end
@@ -1336,6 +1405,10 @@ end
 
 -- Leaves the stage clean
 function View:close()
+	if self.entry then
+		self.entry:finish()
+		self.entry = nil
+	end
 	self:stopSequences()
 	if self.rhythm then
 		self.rhythm:close()
@@ -1346,6 +1419,9 @@ function View:close()
 		f.model.transform:setPosition(vec(0, 0, 0))
 	end
 	self.light.pointLight:setDiffuseIntensity(0)
+	if self.set then
+		self.set:close()
+	end
 	self.fx:clear()
 	self.ui:menu(nil)
 	self.ui:timing(nil)
@@ -1412,6 +1488,11 @@ View.PREVIEW = {
 
 -- Plays one sequence over and over with the rules standing still. It is read again when saved.
 function View:preview(name)
+	if self.entry then
+		self.entry:finish()
+		self.entry = nil
+		self:open()
+	end
 	self.previewing, self.previewWait = name, 1.0
 end
 
@@ -1448,4 +1529,6 @@ function View:updatePreview(dt)
 end
 
 View.Data = Data
+View.Stage = Stage
+View.Entrance = Entrance
 return View

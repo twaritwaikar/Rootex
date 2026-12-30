@@ -104,7 +104,9 @@ def rmat(name):
     if name == "crimson":
         rgb = (0.55, 0.04, 0.06)
     return {"color": {"r": rgb[0], "g": rgb[1], "b": rgb[2], "a": 1.0},
-            "isLit": 1 if lit else 0, "specIntensity": spec, "specPower": power}
+            "isLit": 1 if lit else 0, "specIntensity": spec, "specPower": power,
+            # all but no rim light: it marks them as part of a character, which the boss entrance keeps
+            "rim": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 0.004}}
 
 
 def write(path, text):

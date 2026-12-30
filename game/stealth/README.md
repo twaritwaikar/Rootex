@@ -52,6 +52,19 @@ Timing is shown beside the enemy, to the right: a shard flies out of them toward
 and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
 with you (debug panel "Combat camera breathing").
 
+Each boss is fought on a stage of its own: the Waking Ward in a circle of rune stones, Ysolde in her
+study of experiments, Tamsin in the burnt training yard and Balthazar in the Diamond's vault. The set
+folds up as the fight starts, flares when the boss enters its second phase and folds away at the end.
+`tools/boss_stages.py` makes the sets (each stands far outside its level, as `BossStage`) and
+`battle/stage.lua` moves them; the spot in `arenas.lua` named `boss` is only used where there is no stage.
+
+The way into a boss fight (`battle/entrance.lua`, about five seconds): the level dissolves from around
+the two in torn blocks and flakes, the floor under their feet last (`RTX.SetWorldFade`,
+`basic_pixel_shader.hlsl`; a material with any rim light counts as part of a character and stays), they
+drop as black fog (`ui/veil.rml`) climbs the picture, the stage assembles under them as it lifts away,
+they land and look around, and the fight begins. Once a chapter's entrance has been seen, Enter or
+Space skips it.
+
 ### Rhythm combat
 
 On by default; "Rhythm combat" in the debug panel (F1) switches back to the classic single-press timing from

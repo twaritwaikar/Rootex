@@ -7,5 +7,11 @@
     },
     "isLit": 1,
     "specIntensity": 1.2,
-    "specPower": 80.0
+    "specPower": 80.0,
+    "rim": {
+        "r": 0.0,
+        "g": 0.0,
+        "b": 0.0,
+        "a": 0.004
+    }
 }

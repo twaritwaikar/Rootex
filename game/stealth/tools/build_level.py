@@ -29,6 +29,7 @@ CUBE = "rootex/assets/cube.obj"
 CUTOUT_MODELS = BASE + "/models/cutouts"
 cutouts = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cutouts.py"))
 CUBE_MATERIAL = "rootex/assets/materials/default.basic.rmat"
+stages = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "boss_stages.py"))
 MODEL_SCALE = 0.9
 BOSS_SCALE = 1.3
 ANIMATIONS = "game/assets/models/player/animations"
@@ -455,8 +456,9 @@ def build_scene(level):
     boss_model["entity"]["script"] = {"path": SCRIPTS + "/actor.lua", "overrides": {}}
     children.append(actor("Boss", (npc_x, 0, npc_z), yaw_to(player_x - npc_x, player_z - npc_z), [boss_model]))
 
+    children.append(boss_stage(level))
     children.extend(module_entities(level))
-    for i, point in enumerate(probe_points(level)):
+    for i, point in enumerate(list(probe_points(level)) + stages["probe_points"](level)):
         children.append(scene("LightProbe%d" % (i + 1), {
             "TransformComponent": transform(point),
             "LightProbeComponent": {},
@@ -506,6 +508,24 @@ def build_scene(level):
     root["settings"]["inputSchemes"] = {"Raid": {"active": True, "bools": input_bindings(), "floats": []}}
     root["settings"]["startScheme"] = "Raid"
     return root
+
+
+def boss_stage(level):
+    """The boss's own battle stage (tools/boss_stages.py), outside the level."""
+    def model(name, mesh, material):
+        return scene(name, {
+            "TransformComponent": transform(),
+            "ModelComponent": {
+                "resFile": mesh,
+                "materialOverrides": {CUBE_MATERIAL: "%s/%s.basic.rmat" % (MATERIALS, material)},
+                "castShadows": False,
+                "affectingStaticLights": [],
+            },
+        })
+
+    ctx = types.SimpleNamespace(scene=scene, actor=actor, transform=transform, point_light=point_light, cube=cube,
+                                model=model)
+    return stages["entities"](level, ctx)
 
 
 def module_entities(level):
@@ -610,6 +630,7 @@ def level_lua(level, levels):
         "goal": level["goal"],
         "chapter": level["chapter"],
         "cutscene": cutscene(level),
+        "stage": stages["layout"](level),
         # Scene files by chapter number
         "chapters": {"[%d]" % other["chapter"]: scene_path_of(other) for other in levels},
     }
@@ -746,8 +767,11 @@ def main():
         "door": surface_material(("planks", (0.50, 0.32, 0.22), 0.8, 0.0, 0.3)),
         "wardstone": basic_material((0.35, 0.80, 0.95), lit=False),
     }
-    for name, rgb in cutouts["MATERIALS"].items():
+    for name, rgb in list(cutouts["MATERIALS"].items()) + list(stages["MATERIALS"].items()):
         materials[name] = basic_material(rgb, lit=False)
+    for name, surface in stages["SURFACES"].items():
+        materials[name] = surface_material(surface)
+    stages["write"](write, [level["chapter"] for level in levels])
     for level in levels:
         name, ambience = level["id"], level["ambience"]
         theme = THEMES[name]

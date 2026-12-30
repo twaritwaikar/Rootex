@@ -23,6 +23,10 @@ cbuffer WorldFx : register(WORLD_FX_PS_HLSL)
     float2 inverseScreen;
     float reflectionEnabled;
     float lampTexelSize;
+    // Two spots (x, z, radius) whose surroundings stay while worldFade takes the rest of the world away
+    float4 fadeKeepFirst;
+    float4 fadeKeepSecond;
+    float worldFade;
 };
 
 // How much of a static lamp reaches this point
@@ -128,6 +132,24 @@ float3 GetEnvironmentLight(float3 n)
 
 float4 main(PixelInputType input) : SV_TARGET
 {
+    // The level dissolving from around whoever stays (battle/entrance.lua): worldFade is a front which eats
+    // inward from far off to under their feet (all gone by 1.1), in torn patches and blocks a few
+    // centimetres across. Characters (they alone have a rim) standing on the two spots stay
+    float tornEdge = 0.0f;
+    if (worldFade > 0.0f)
+    {
+        float3 at = input.worldPosition.xyz;
+        float nearest = min(distance(at.xz, fadeKeepFirst.xy), distance(at.xz, fadeKeepSecond.xy));
+        bool kept = material.rimColor.a > 0.0f && nearest < fadeKeepFirst.z;
+        if (!kept)
+        {
+            float3 cell = floor(at * 14.0f + 0.01f);
+            float torn = ValueNoise(at.xz * 1.6f + at.y * 2.3f) * 0.6f + Hash(cell.xz + cell.y * 17.31f) * 0.4f;
+            float goesAt = lerp(0.9f, 0.12f, saturate(nearest / 11.0f)) + (torn - 0.5f) * 0.36f;
+            clip(goesAt - worldFade);
+            tornEdge = 1.0f - smoothstep(0.01f, 0.06f, goesAt - worldFade);
+        }
+    }
     float3 N = normalize(input.normal);
     float3 geometricNormal = N;
     float3 T = input.tangent;
@@ -308,6 +330,8 @@ float4 main(PixelInputType input) : SV_TARGET
         finalColor.rgb = max(finalColor.rgb, min(rimmed, 0.45f));
     }
     finalColor.rgb = (lerp(fogColor, finalColor, input.fogFactor)).rgb;
+    // The torn edge of what is about to go: pale paper, violet where it thins
+    finalColor.rgb = lerp(finalColor.rgb, float3(0.8f, 0.55f, 0.9f), tornEdge * 0.65f);
 
     return finalColor;
 }
