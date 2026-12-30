@@ -7,7 +7,8 @@ changing anything. How the scripts connect is in "The game" section of the root 
 
 - `levels/chN_*.py` chapter source; `scripts/` exploring, menu, opening, player and wardens;
   `battle/` rules (`rules.lua`, `data.lua`, no engine calls) and their staging (`view.lua`, `ui.lua`);
-  `sequences/` timelines; `fx/` effects; `ui/` RML; `shaders/` sky and grade; `tools/` generators
+  `sequences/` timelines; `story/` Ink conversations (run by `scripts/ink.lua`, tested by
+  `scripts/test_ink.lua`; a level's `dialogue` is then only the fallback); `fx/` effects; `ui/` RML; `shaders/` sky and grade; `tools/` generators
 
 ## Generated files (don't edit by hand)
 
