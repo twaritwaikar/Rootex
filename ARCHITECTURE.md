@@ -151,7 +151,7 @@ A chapter:
   (`scripts/modules.lua` loads these three and mutes a broken one).
 - Rhythm combat: `battle/rhythm_view.lua` runs the rules' clock from the music's
   playback position (`beatclock.lua`, `beatmaps.lua`), `rhythm.lua` holds the patterns, beat
-  quantising and grading which `rules.lua` uses, `rhythm_ui.lua` draws the star and key lane.
+  quantising and grading which `rules.lua` uses, `rhythm_ui.lua` draws the star and the four strings.
 - `scripts/post.lua` drives the grade (`shaders/grade_pixel_shader.hlsl`), `debug.lua` is the F1 panel.
 - UI is RmlUi (`ui/*.rml`) on `UIComponent` entities.
 

@@ -1,19 +1,18 @@
-"""The sounds of the rhythm keys: A (kick), S (snare), D (cymbals), tuned to each combat track.
+"""The sounds of the rhythm keys: W, A (kick), S (snare), D (cymbals), tuned to each combat track.
 
-A and S are settled ("Pop burst" and "Squash hit" on every track). D has five takes: short, soft-edged wet cuts
-with little above 5 kHz and no ring, each in three slight variants which the game plays in turn, for D notes are
-many. A and S are something thick bursting with a boom under it. All sound one note of the track, baked into one
-file. The splatter comes from CC0 recordings under game/assets/downloads (RECORDINGS; credits in
-audio/CREDITS.md); the boom, the pitched bodies and the droplets are synthesised. Standard library only,
-plus ffmpeg.
+A, S and D are settled. W, the fourth string, has five takes: cuts of the same family as D at a note of its own, each
+in three slight variants which the game plays in turn; one of them stands in until a take is picked. A and S are
+something thick bursting with a boom under it. All sound one note of the track, baked into one file. The splatter
+comes from CC0 recordings under game/assets/downloads (RECORDINGS; credits in audio/CREDITS.md); the boom, the
+pitched bodies and the droplets are synthesised. Standard library only, plus ffmpeg.
 
     python game/stealth/tools/gen_rhythm_sfx.py
         writes the takes and a picker page to game/assets/sfx_candidates/ (rhythm_keys.html; not in git),
         and reports each take's dominant pitch and its loudness over the music
     python game/stealth/tools/gen_rhythm_sfx.py --install "battle=2 boss=4 boss_final=1"
-        writes game/stealth/audio/key_<track>_<key>.wav, which the game plays on a hit note: the settled A and S
-        and the D take picked per track (with its variants, key_<track>_right_2.wav and _3.wav). A track left out
-        gets D_INSTALLED. Then run build_level.py, which gives the levels their voices.
+        writes game/stealth/audio/key_<track>_<key>.wav, which the game plays on a hit note: the settled A, S and D
+        and the W take picked per track (W and D with their variants, key_<track>_<key>_2.wav and _3.wav). A track
+        left out gets W_INSTALLED. Then run build_level.py, which gives the levels their voices.
 """
 import array
 import base64
@@ -38,15 +37,16 @@ SNIPPET = 12.0  # seconds
 TAU = 2 * math.pi
 
 # The key of each combat track, measured from its audio (energy per semitone against the major and minor
-# key profiles): kick = root of the track, snare = a note of its chord in the middle, cym = high.
+# key profiles): kick = root of the track, snare = a note of its chord in the middle, cym = high, top = the fifth.
 # battle.wav sits between D minor (bass) and A minor (melody): A and E belong to both.
 TRACKS = {
-    "battle": {"title": "Fights", "key": "D minor, A in the melody", "kick": 33, "snare": 57, "cym": 81},
-    "boss": {"title": "Bosses", "key": "D minor", "kick": 38, "snare": 57, "cym": 86},
-    "boss_final": {"title": "Last boss", "key": "C minor", "kick": 36, "snare": 55, "cym": 84},
+    "battle": {"title": "Fights", "key": "D minor, A in the melody", "kick": 33, "snare": 57, "cym": 81, "top": 76},
+    "boss": {"title": "Bosses", "key": "D minor", "kick": 38, "snare": 57, "cym": 86, "top": 81},
+    "boss_final": {"title": "Last boss", "key": "C minor", "kick": 36, "snare": 55, "cym": 84, "top": 79},
 }
 # key letter, the game's name of the key (rules.lua), the drum's band in beatmaps.lua
-KEYS = (("A", "left", 1, "Kick / low"), ("S", "down", 2, "Snare / mid"), ("D", "right", 3, "Cymbals / high"))
+KEYS = (("A", "left", 1, "Kick / low"), ("S", "down", 2, "Snare / mid"), ("D", "right", 3, "Cymbals / high"),
+        ("W", "up", 4, "The fourth string"))
 NOTE_NAMES = "C C# D D# E F F# G G# A A# B".split()
 
 
@@ -59,7 +59,7 @@ def note_name(midi):
 
 
 def target(track, key):
-    return TRACKS[track][{"A": "kick", "S": "snare", "D": "cym"}[key]]
+    return TRACKS[track][{"A": "kick", "S": "snare", "D": "cym", "W": "top"}[key]]
 
 
 # Building blocks ------------------------------------------------------------
@@ -424,13 +424,15 @@ ENVELOPES = {
 LOUDNESS = {"A": 0.21, "S": 0.18}
 PEAK = 0.64
 SETTLED = {"A": 3, "S": 1}  # the takes picked: Pop burst, Squash hit
-D_INSTALLED = 4  # the take of D which the game has until one is picked
+D_PICKED = {"battle": 3, "boss": 4, "boss_final": 3}
+W_INSTALLED = 2  # the take of W which the game has until one is picked: Wet slit
+CUT_KEYS = ("D", "W")  # made of CUTS, with variants
 
 
 def take(track, key, n, variant=0):
-    """(name of the take, its samples). Only D has variants."""
+    """(name of the take, its samples). Only D and W have variants."""
     note = target(track, key)
-    if key == "D":
+    if key in CUT_KEYS:
         return cut(note, n, variant)
     name, make = TAKES[n - 1]
     shape = SHAPES[key]
@@ -515,8 +517,8 @@ def against_music(music, hits, takes):
     over, bus = [], list(song)
     played = 0
     for at, band in hits:
-        x = takes["ASD"[band - 1]]
-        if band == 3:  # D: its variants in turn
+        x = takes["ASDW"[band - 1]]
+        if band >= 3:  # D and W: their variants in turn
             x = x[played % len(x)]
             played += 1
         else:
@@ -563,46 +565,57 @@ def uri(data):
     return "data:audio/wav;base64," + base64.b64encode(data).decode("ascii")
 
 
+def four(hits):
+    """W is no drum: the picker and the report give it every fourth hit."""
+    return [(t, 4 if i % 4 == 3 else b) for i, (t, b) in enumerate(hits)]
+
+
+def settled(track, key):
+    return D_PICKED[track] if key == "D" else SETTLED[key]
+
+
 def picker():
     data = []
     print("%-11s %-18s %9s %5s %7s %6s" % ("track", "take", "dominant", "note", "target", "cents"))
     for track, info in TRACKS.items():
         start, music, hits = snippet(track)
+        hits = four(hits)
         entry = {"id": track, "title": "%s: %s.wav" % (info["title"], track), "key": info["key"],
                  "start": round(start, 1), "music": uri(music),
                  "hits": [[round(t, 3), b] for t, b in hits], "keys": []}
         made = {}
         for key, _, band, drum in KEYS:
             takes = []
-            for n in range(1, 6) if key == "D" else (SETTLED[key],):
+            for n in range(1, 6) if key == "W" else (settled(track, key),):
                 data_uris = []
-                for v in range(VARIANTS if key == "D" else 1):
+                for v in range(VARIANTS if key in CUT_KEYS else 1):
                     name, x = take(track, key, n, v)
                     made.setdefault((key, n), []).append(x)
                     f, note, cents = pitch_report(x, target(track, key))
                     print("%-11s %s%d.%d %-13s %7.1f Hz %5s %7s %+6.0f" % (
                         track, key, n, v + 1, name, f, note, note_name(target(track, key)), cents))
                     wav = wav_bytes(x)
-                    stem = "%s_%d%s.wav" % (key, n, "_v%d" % (v + 1) if key == "D" else "")
+                    stem = "%s_%d%s.wav" % (key, n, "_v%d" % (v + 1) if key in CUT_KEYS else "")
                     save(os.path.join(OUT, "rhythm_keys", track, stem), wav)
                     data_uris.append(uri(wav))
                 takes.append({"n": n, "name": name, "data": data_uris})
-            entry["keys"].append({"key": key, "band": band, "drum": drum, "settled": key != "D",
+            entry["keys"].append({"key": key, "band": band, "drum": drum, "settled": key != "W",
                                   "note": note_name(target(track, key)), "takes": takes})
         data.append(entry)
         for n in range(1, 6):
-            takes = {"A": made[("A", SETTLED["A"])], "S": made[("S", SETTLED["S"])], "D": made[("D", n)]}
+            takes = {k: made[(k, settled(track, k))] for k in "ASD"}
+            takes["W"] = made[("W", n)]
             over, peak = against_music(music, hits, takes)
-            print("%s, D #%d with A and S on the snippet (%.0f s, %d hits): %+.1f dB over the music, "
+            print("%s, W #%d with A, S and D on the snippet (%.0f s, %d hits): %+.1f dB over the music, "
                   "peak of the mix %.2f" % (track, n, start, len(hits), over, peak))
-    page = PAGE.replace("/*DATA*/", json.dumps(data)).replace("/*INSTALLED*/", str(D_INSTALLED))
+    page = PAGE.replace("/*DATA*/", json.dumps(data)).replace("/*INSTALLED*/", str(W_INSTALLED))
     save(os.path.join(OUT, "rhythm_keys.html"), page.encode("utf-8"))
     print(os.path.join(OUT, "rhythm_keys.html"))
 
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sound picker: rhythm keys, round 4</title>
+<title>Sound picker: rhythm keys, round 5</title>
 <style>
 :root{--bg:#121114;--card:#1c1b20;--line:#34323b;--text:#e6e2da;--dim:#9a958c;--amber:#ffb02e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
@@ -616,18 +629,18 @@ footer{position:fixed;left:0;right:0;bottom:0;background:#0d0c0fee;border-top:1p
 footer .go{background:var(--amber);color:#121114;border:0;font-weight:700}
 #out{display:none;width:100%;height:70px;background:#0d0c0f;color:var(--text)}
 </style></head><body><main>
-<h1>Pick the D sound, round 4</h1>
-<p>A (Pop burst) and S (Squash hit) are settled. Pick D (cymbals) for each track: five soft, wet cuts to replace the
-blade zing, each in three slight variants played in turn. The game has #/*INSTALLED*/ until you pick. <b>&#9654; on the
-track</b> plays 12 s of the music with A, S and D on their drums; <b>&#9654; fast run</b> plays five in quick succession.
-You can also press A, S, D yourself. Choices are saved in this browser; end with <b>Copy my picks</b>.</p>
+<h1>Pick the W sound, round 5</h1>
+<p>A, S and D are settled. Pick W, the fourth string, for each track: five soft cuts like D's at a note of their own,
+each in three slight variants played in turn. The game has #/*INSTALLED*/ until you pick. <b>&#9654; on the track</b>
+plays 12 s of the music with a key on each hit, W on every fourth; <b>&#9654; fast run</b> plays five in quick succession.
+You can also press W, A, S, D yourself. Choices are saved in this browser; end with <b>Copy my picks</b>.</p>
 <div id="list"></div></main>
 <footer><button class="go" id="copy">Copy my picks</button><button id="stop">Stop</button>
 <label>Music <input type="range" id="music" min="0" max="1" step="0.05" value="0.45"></label>
 <label>Keys <input type="range" id="keys" min="0" max="1" step="0.05" value="0.85"></label>
 <span id="count"></span><textarea id="out" readonly></textarea></footer>
 <script>
-const DATA=/*DATA*/, KEY="stealth-rhythm-key-picks-4", INSTALLED=/*INSTALLED*/;
+const DATA=/*DATA*/, KEY="stealth-rhythm-key-picks-5", INSTALLED=/*INSTALLED*/;
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const el=(t,p={},...c)=>{const n=Object.assign(document.createElement(t),p);n.append(...c);return n};
 let ctx=null,musicGain,keyGain,playing=[],current=DATA[0];
@@ -679,7 +692,7 @@ for(const track of DATA){
 document.addEventListener("keydown",e=>{const k=current.keys.find(k=>k.key===e.key.toUpperCase());
   if(k&&!e.repeat&&!e.ctrlKey&&!e.metaKey){audio();play(next(sounds(k,heard(current,k))),keyGain,0)}});
 music.oninput=keys.oninput=volumes;stop.onclick=stopAll;
-copy.onclick=async()=>{const t="Rhythm key picks (D): "+DATA.map(tr=>tr.id+"="+tr.keys.filter(k=>!k.settled).map(k=>picked(tr,k)||"-").join(",")).join(" ");
+copy.onclick=async()=>{const t="Rhythm key picks (W): "+DATA.map(tr=>tr.id+"="+tr.keys.filter(k=>!k.settled).map(k=>picked(tr,k)||"-").join(",")).join(" ");
   out.value=t;out.style.display="block";out.select();
   let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{ok=document.execCommand("copy")}catch(_){}}
   copy.textContent=ok?"Copied":"Select the text and copy";setTimeout(()=>copy.textContent="Copy my picks",2000)};
@@ -692,11 +705,11 @@ def install(picks):
     chosen = dict(part.split("=") for part in picks.split())
     for track in TRACKS:
         number = chosen.pop(track, "")
-        d = D_INSTALLED if number in ("", "-") else int(number)
+        w = W_INSTALLED if number in ("", "-") else int(number)
         for key, name, _, _ in KEYS:
-            for v in range(VARIANTS if key == "D" else 1):
+            for v in range(VARIANTS if key in CUT_KEYS else 1):
                 path = os.path.join(AUDIO, "key_%s_%s%s.wav" % (track, name, "_%d" % (v + 1) if v else ""))
-                save(path, wav_bytes(take(track, key, d if key == "D" else SETTLED[key], v)[1]))
+                save(path, wav_bytes(take(track, key, w if key == "W" else settled(track, key), v)[1]))
                 print(path)
     if chosen:
         sys.exit("unknown track: " + ", ".join(chosen))

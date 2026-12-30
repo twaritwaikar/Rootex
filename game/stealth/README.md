@@ -42,15 +42,11 @@ the enemy to sleep; losing restarts the level.
 | Key | In a fight |
 | --- | --- |
 | W / S, Enter or Space, 1 - 6 | Choose a skill |
-| A S D (also W and Space when no music plays) | Your blows: press each note as it reaches the star |
-| Q or Space | Dodge |
-| E or F | Parry (tighter window; parry every hit to counter) |
+| W A S D | Your blows, and the guard against the enemy's: press each key as it crosses its socket |
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
-Dodge and parry timing is shown beside the enemy, to the right: a shard flies out of them towards you (`battle/lane.lua`)
-and lands in its hollow slot at the moment of impact; it glows while a press counts. The camera breathes
-with you (debug panel "Combat camera breathing").
+The camera breathes with you (debug panel "Combat camera breathing").
 
 Each boss is fought on a stage of its own: the Waking Ward in a circle of rune stones, Ysolde in her
 study of experiments, Tamsin in the burnt training yard and Balthazar in the Diamond's vault. The set
@@ -74,29 +70,36 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 
 ### Rhythm combat
 
-The fight runs on the music's time (without a track, on a steady beat of its own):
+The fight runs on the music's time (without a track, on a steady beat of its own). Four strings cross the
+middle of the screen, one for each of W, A, S and D, and the beat star jumps from the end of the health bar to
+the sockets where they end. Keys slide in along them on the drum hits of the music; within 50 ms is perfect,
+110 ms good. A key bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead of the
+sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
-- A chosen skill is a run of keys which slide across the middle of the screen into a star, one on each coming
-  drum hit of the music: A for the kick (amber square), S for the snare (green diamond), D for cymbals and
-  hats (small blue diamond). Press each as it arrives: within 50 ms is perfect, 110 ms good. The blow does
-  60% of its damage with every note missed, about 99% all good, 125% all perfect.
-- Enemy blows fall on those hits too; dodge and parry windows are in `battle/data.lua`.
-- Idle clips keep the beat, and the star turns a step on each one.
+- A skill does its damage times the share of its keys hit, times 1.2 for every perfect, compounding. With every
+  key missed it fails: nothing lands, no AP is gained, and the AP spent stays spent. Veil's healing follows the
+  same rule.
+- Every enemy move has its own pattern (`battle/data.lua`), longer for the harder ones. A perfect key parries its
+  share of the damage, a good one dodges it, anything else is taken; a move answered all in perfects is countered.
+  AP is gained for each gesture parried whole.
+- Melee moves (Lantern Cleave, Feigned Cleave, Ward Slam, Yard Combo, Riposte) close in, and their keys spring
+  out near the sockets with little time to react. The rest are cast from a distance, a gesture at a time.
 
-| Skill | Notes (the last, or last two for Blood Thorn, land the blow) |
+| Skill | Keys (the last, or last two for Blood Thorn, land the blow) |
 | --- | --- |
-| Strike, Shadow Strike | 2 |
-| Veil | 3 |
-| Blood Thorn | 4 |
-| Umbral Fang, Snuff | 5 |
-| Eclipse | 8 |
+| Strike, Shadow Strike | A D |
+| Veil | S S W |
+| Blood Thorn | A D A D |
+| Umbral Fang | W A S D W |
+| Snuff | D W A S W |
+| Eclipse | W W A D A D S W |
 
-A hit note also sounds its drum in the key of the track: A and S a thick burst with a boom under it, D a short,
-soft, wet cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five
-takes of D and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2 ..."`
-with the picks writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
+A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
+cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W
+and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2 ..."` with the picks
+writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
 
-Note counts are in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
+Skill patterns are in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
 slow screen or keyboard (the sound device's own delay is already counted). Beat and hit times come from
 `battle/beatmaps.lua`: after changing a combat track, run `python game/stealth/tools/gen_beatmaps.py`
 (add `--clicks <dir>` for copies with a click on every hit, a sound per band, to check by ear, and

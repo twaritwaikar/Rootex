@@ -14,7 +14,7 @@ local Entrance = dofile(folder .. "entrance.lua")
 local Victory = dofile(folder .. "victory.lua")
 
 local DESCRIPTIONS = {
-	strike = "Steel. Gains 1 AP.",
+	strike = "Steel. A hit gains 1 AP.",
 	umbral_fang = "Shadow. Heavy Break.",
 	veil = "Heal. Wider guard next attack.",
 	snuff = "Void. The target loses a turn.",
@@ -266,7 +266,7 @@ function View.create(opts)
 		hud = opts.hud, ui = opts.ui, sfx = opts.sfx, fx = opts.fx, boss = opts.boss,
 		timers = {}, tweens = {}, stage = 0, realClock = 0, hitStop = 0, slow = 1, slowLeft = 0,
 		trauma = 0, roll = 0, selected = 1, commandAge = 0, shotAge = 0, shotName = "wide",
-		rings = {}, side = 1, sequences = {}, owners = {}, Anim = Anim,
+		side = 1, sequences = {}, owners = {}, Anim = Anim,
 	}, View)
 	self.rhythm = RhythmView.create(opts)
 	self.battle = Rules.new(Data, {
@@ -766,6 +766,12 @@ end
 function Handlers.attack(self, e)
 	self.enemyAction = e
 	e.heavy = e.hits == 1
+	-- a spell is cast from where the enemy stands: it never closes in
+	if e.magic then
+		self.ui:splash(e.name, "enemy")
+		self:shot(e.camera, 5)
+		return
+	end
 	if self:beat("enemy_attack", { name = e.name, camera = e.camera, ["end"] = e.duration }) then
 		return
 	end
@@ -784,18 +790,47 @@ function Handlers.attack(self, e)
 	end)
 end
 
+-- One gesture of a spell: gathered in the enemy's hands, then thrown across to land as its notes do.
+-- The gestures differ in turn: a raised cast, a wide sweep, a crouched thrust
+local GESTURES = {
+	{ lean = -0.35, hop = 0.45, color = { 0.6, 0.2, 1.0 }, spell = "spell_fang" },
+	{ lean = 0.4, hop = 0, color = { 1.0, 0.45, 0.1 }, spell = "snuff_smoke" },
+	{ lean = -0.55, hop = 0.15, color = { 0.4, 0.72, 1.0 }, spell = "spell_fang" },
+}
+
+function View:cast(hit, lead)
+	local foe, hero = self.foe, self.hero
+	local gesture = GESTURES[(hit - 1) % #GESTURES + 1]
+	if Anim.has("cast") then
+		Anim.once(foe.model, "cast", 0.12, Anim.duration(foe.model, "cast") * 0.6 / math.max(lead, 0.2))
+	end
+	self:effect("aura", foe, 1.5, { color = gesture.color, scale = 0.7 })
+	self:lean(foe, gesture.lean, math.max(lead - 0.1, 0.05))
+	if gesture.hop > 0 then
+		self:hop(foe, gesture.hop, math.max(lead, 0.3))
+	end
+	self:after(lead - 0.3, function()
+		self:lean(foe, -gesture.lean * 0.6, 0.35)
+		self.sfx:play("spell")
+		local from, to = self:chest(foe), self:chest(hero)
+		self.fx:play(gesture.spell, to, { from = from, impactAt = 0.3,
+			dir = { x = to.x - from.x, y = 0, z = to.z - from.z } })
+	end)
+end
+
 function Handlers.tell(self, e)
 	local lead = e.impactAt - self.battle.clock
-	self.rings[#self.rings + 1] = { kind = "dodge", impactAt = e.impactAt, start = self.battle.clock,
-		early = e.dodge.early, late = e.dodge.late }
 	local foe = self.foe
-	self:reach(foe, lead)
 	local impact = IMPACTS[self.enemyAction.attack]
 	if impact then
 		self:after(lead, function()
 			self.sfx:play(impact)
 		end)
 	end
+	if self.enemyAction.magic then
+		return self:cast(e.hit, lead)
+	end
+	self:reach(foe, lead)
 	local swoosh = (self.enemyAction.heavy and not impact) and "enemy_heavy" or "swing"
 	if self:beat("enemy_tell", { impact = lead, swoosh = swoosh, windEnd = math.max(lead - 0.12, 0.05),
 		clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack" }) then
@@ -852,7 +887,11 @@ function Handlers.press(self, e)
 			return
 		end
 		self.sfx:play(e.result == "good" and "perfect" or "missed")
+	-- quick keys come faster than the body can answer each
+	elseif self.realClock - (self.defended or -1) < 0.3 then
+		return
 	elseif e.kind == "dodge" then
+		self.defended = self.realClock
 		-- the hop shows the press itself, good or not
 		self.dodgeSide = -(self.dodgeSide or 1)
 		if self:beat("press_dodge", { side = self.dodgeSide }) then
@@ -870,6 +909,7 @@ function Handlers.press(self, e)
 			stance(hero, 0.2)
 		end)
 	elseif e.kind == "parry" then
+		self.defended = self.realClock
 		if self:beat("press_parry", {}) then
 			return
 		end
@@ -886,18 +926,14 @@ function Handlers.press(self, e)
 	end
 end
 
-function Handlers.dodge(self)
-	if self:beat("dodge", {}) then
-		return
-	end
-	self.ui:splash("DODGE", "dodge")
+-- the strings say PARRY, DODGE or HIT; nothing more is slammed on the screen
+function Handlers.dodge()
 end
 
 function Handlers.parry(self, e)
-	if self:beat("parry", { splash = e.splash }) then
+	if self:beat("parry", {}) then
 		return
 	end
-	self.ui:splash(e.splash, "parry")
 	self.sfx:play("parry")
 	local hero, foe = self.hero, self.foe
 	self.fx:play("parry_spark", self:aside({ x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.4), y = 1.25,
@@ -976,6 +1012,13 @@ end
 
 function Handlers.gauge() end
 function Handlers.ap() end
+
+-- every key of a move was missed: nothing comes of it
+function Handlers.fail(self, e)
+	local f = e.target == "player" and self.hero or self.foe
+	self:number(f, "MISS", "miss")
+	self.sfx:play("missed")
+end
 
 Handlers["break"] = function(self, e)
 	if self:beat("break", {}) then
@@ -1058,7 +1101,6 @@ end
 function Handlers.victory(self, e)
 	self.menuOpen = false
 	self.ui:menu(nil)
-	self.ui:timing(nil)
 	self.xpGained = e.xp
 	self.ending, self.endAge = "won", 0
 	self.sfx:music("none")
@@ -1127,7 +1169,9 @@ function View:input(input)
 		local options = battle:options()
 		-- the list shrinks when Eclipse goes
 		self.selected = math.min(self.selected, #options)
-		local move = (input("RaidBack") or input("RaidDown")) and 1 or ((input("RaidForward") or input("RaidUp")) and -1 or 0)
+		-- W and S are keys of the strings too: one still being struck does not move the menu
+		local move = self.commandAge > 0.35
+			and ((input("RaidBack") or input("RaidDown")) and 1 or ((input("RaidForward") or input("RaidUp")) and -1 or 0)) or 0
 		if move ~= 0 then
 			self.selected = (self.selected - 1 + move) % #options + 1
 			self.sfx:play("ui_move")
@@ -1158,8 +1202,8 @@ end
 
 local CONTROLS = {
 	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
-	player = "Press  W A S D / SPACE  as each key reaches the star",
-	enemy = "Q or SPACE dodge  -  E parry (tighter; parry every hit to COUNTER)",
+	player = "Press  W A S D  as each key crosses its socket  -  perfect hits multiply the damage",
+	enemy = "W A S D as each key crosses its socket  -  perfect parries, good dodges (all perfect: COUNTER)",
 	won = "ENTER continue",
 }
 
@@ -1186,69 +1230,8 @@ function View:updateHud()
 		ui:menu(items, self.selected)
 	end
 
-	-- The nearest ring still open
-	local clock = battle.clock
-	while self.rings[1] and clock > self.rings[1].impactAt + self.rings[1].late do
-		table.remove(self.rings, 1)
-	end
-	local ring = self.rings[1]
-	if ring and clock >= ring.start and not self.ending then
-		local total = ring.impactAt + ring.late - ring.start
-		ui:timing(ring.kind, (clock - ring.start) / total, clamp01((ring.impactAt - ring.early - ring.start) / total), 1,
-			self:lane(ring))
-		self.timing = true
-	elseif self.timing then
-		ui:timing(nil)
-		self.timing = false
-	end
 
 	self.hud:text("hint", CONTROLS[battle.phase] or "")
-end
-
--- Where a ring's shard flies on screen (fractions): out of the enemy's side and towards us, to a gate
--- on the right of the picture, so that nothing lies over what the enemy is doing
-function View:lane(ring)
-	local foe = self.foe
-	local height = 1.2 * foe.scale / 0.9
-	local chest = { x = foe.x + foe.ox, y = height + foe.y, z = foe.z + foe.oz }
-	local ex, ey = self:project(chest.x, chest.y, chest.z)
-	local side = self:aside(chest, 0.6 * foe.scale / 0.9)
-	local half = math.max(0.05, math.abs(self:project(side.x, side.y, side.z) - ex))
-	local ax, ay = math.min(0.74, ex + half + 0.02), math.max(0.36, math.min(0.56, ey))
-	local bx = math.min(0.9, math.max(ax + 0.2, 0.76))
-	local by = ay + 0.12
-	-- the camera glides between shots; the lane follows it without trembling
-	local lane = self.laneData
-	if not lane or lane.ring ~= ring then
-		lane = { ring = ring, ax = ax, ay = ay, bx = bx, by = by }
-		self.laneData = lane
-	else
-		local k = 0.2
-		lane.ax, lane.ay = lerp(lane.ax, ax, k), lerp(lane.ay, ay, k)
-		lane.bx, lane.by = lerp(lane.bx, bx, k), lerp(lane.by, by, k)
-	end
-	local clock = self.battle.clock
-	lane.impact = (ring.impactAt - ring.start) / (ring.impactAt + ring.late - ring.start)
-	lane.others = {}
-	local coming = 0
-	for i = 2, #self.rings do
-		local other = self.rings[i]
-		if clock >= other.start and #lane.others < 2 then
-			lane.others[#lane.others + 1] = (clock - other.start) / (other.impactAt - other.start)
-			coming = coming + 1
-		end
-	end
-	local waiting = 0
-	local attack = self.battle.attack
-	if attack then
-		for _, hit in ipairs(attack.hits) do
-			if not hit.done and hit.impactAt > ring.impactAt + 0.001 then
-				waiting = waiting + 1
-			end
-		end
-	end
-	lane.waiting = math.max(0, waiting - coming)
-	return lane
 end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame
@@ -1434,7 +1417,6 @@ function View:close()
 	end
 	self.fx:clear()
 	self.ui:menu(nil)
-	self.ui:timing(nil)
 	self.ui:show(false)
 end
 
@@ -1472,13 +1454,14 @@ View.PREVIEW = {
 	skill_ranged = skill("umbral_fang", "Umbral Fang", 1, "close_up", 1.0, 1.7),
 	skill_veil = skill("veil", "Veil", "player", "close_up", 0.8, 1.3),
 	enemy_attack = event({ type = "attack", name = "Twin Sparks", hits = 2, camera = "enemy_focus", duration = 2.05 }),
-	enemy_tell = event({ type = "tell", lead = 0.6, dodge = { early = 0.18, late = 0.07 } }),
+	enemy_tell = event({ type = "tell", lead = 0.6, hit = 1 }),
 	enemy_feint = event({ type = "feint", lead = 0.5 }),
 	press_attack = event({ type = "press", kind = "attack", result = "good" }),
 	press_dodge = event({ type = "press", kind = "dodge", result = "good" }),
 	press_parry = event({ type = "press", kind = "parry", result = "good" }),
 	dodge = event({ type = "dodge" }),
-	parry = event({ type = "parry", splash = "PARRY" }),
+	parry = event({ type = "parry" }),
+	fail = event({ type = "fail", target = 1 }),
 	counter = event({ type = "counter", splash = "COUNTER", camera = "low_angle" }),
 	damage_player = event({ type = "damage", target = "player", amount = 31 }),
 	damage_enemy = event({ type = "damage", target = 1, amount = 46, weak = true }),
@@ -1518,7 +1501,7 @@ function View:updatePreview(dt)
 	end
 	self.previewWait = 1.5
 	-- Back to the start of the scene
-	self.timers, self.tweens, self.owners, self.rings = {}, {}, {}, {}
+	self.timers, self.tweens, self.owners = {}, {}, {}
 	self.ending, self.result, self.slowLeft, self.hitStop = nil, nil, 0, 0
 	self.fx:clear()
 	self.ui:show(false)

@@ -39,6 +39,10 @@ def chapter_css():
     return "\n".join(css)
 
 
+# action points are blue stars in every chapter (battle/ui.lua has the same)
+AP_BLUE, AP_EMPTY = "#4fb0ff", "#3c5a78"
+
+
 def img(src, x, y, w, h, color=None, cls="", ident=""):
     st = "left:%dpx;top:%dpx;width:%dpx;height:%dpx;" % (x, y, w, h)
     if color:
@@ -95,7 +99,7 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #plag, #phpbar { left: 0px; top: 0px; height: 24px; }
         #plag { background-color: @dim@; }
         #phpbar { background-color: @text@; }
-        #aplabel { left: 62px; top: 176px; font-size: 40px; color: @sand@; }
+        #aplabel { left: 62px; top: 176px; font-size: 40px; color: #4fb0ff; }
 
         /* command menu */
         /* it bursts out of the fighter: battle/ui.lua places every piece on screen */
@@ -113,12 +117,6 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #marker { width: 80px; height: 80px; }
 
         /* timing: shards flying out of the enemy, placed on screen by battle/ui.lua */
-        #timing { width: 0px; height: 0px; }
-        .lane { left: 0px; top: 0px; }
-        #trail { width: 256px; height: 64px; transform-origin: 0% 50%; }
-        #tname { left: 0px; top: 0px; width: 600px; text-align: center; font-size: 76px; font-effect: outline(5px @shade@); }
-        #tkey { left: 0px; top: 0px; width: 140px; text-align: center; font-size: 60px; font-effect: outline(4px @shade@); }
-        #tnow { left: 0px; top: 0px; width: 600px; text-align: center; font-size: 68px; color: @amber@; font-effect: outline(5px @shade@); }
 
         /* floating numbers */
         .dmg { display: none; width: 360px; height: 150px; }
@@ -189,7 +187,7 @@ def battle():
     a('<div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>')
     a('<div class="t big" id="aplabel">AP</div>')
     for i in range(1, 9):
-        a(img("diamond", 126 + (i - 1) * 50, 174, 46, 46, P["raise"], ident="ap%d" % i))
+        a(img("ap_star", 122 + (i - 1) * 50, 166, 62, 62, AP_EMPTY, ident="ap%d" % i))
     a('</div>')
 
     a('<div id="menu" class="group">')
@@ -203,40 +201,19 @@ def battle():
         a(img("shard", 0, 0, 480, 70, P["base"], ident="m%dbg" % i))
         a(img("shard_tex", 0, 0, 480, 70, P["text"], ident="m%dtex" % i))
         a(img("diamond", 28, 17, 34, 34, P["steel"], ident="m%dico" % i))
+        a(img("ap_star", 438, 16, 34, 34, AP_BLUE, ident="m%dap" % i))
         a('<div class="t big label" id="m%dlabel"></div><div class="t mono cost" id="m%dcost"></div>'
           '<div class="head idesc" id="m%ddesc"></div></div>' % (i, i, i))
     a('</div>')
 
     a('<div id="apring" class="group">')
     for i in range(1, 9):
-        a(img("dot", 0, 0, 46, 46, P["text"], cls="orbit", ident="od%d" % i))
+        a(img("ap_star", 0, 0, 46, 46, AP_EMPTY, cls="orbit", ident="od%d" % i))
     for i in range(1, 9):
-        a(img("glow", 0, 0, 100, 100, P["sand"], cls="halo", ident="h%d" % i))
+        a(img("glow", 0, 0, 100, 100, AP_BLUE, cls="halo", ident="h%d" % i))
     for i in range(1, 9):
-        a(img("diamond", 0, 0, 46, 46, P["sand"], cls="orbit", ident="o%d" % i))
+        a(img("ap_star", 0, 0, 46, 46, AP_BLUE, cls="orbit", ident="o%d" % i))
     a('</div>')
-
-    a('<div id="timing" class="group">')
-    a(img("wedge", 0, 0, 256, 64, P["shade"], cls="lane", ident="trail"))
-
-    def shard(name, size, layers):
-        for part, src, colour in layers:
-            a(img(src, 0, 0, size, size, colour, cls="lane", ident=name + part))
-
-    # hits still to come, waiting behind the enemy
-    for i in range(1, 5):
-        shard("tpip%d" % i, 60, [("", "fang", P["rose"])])
-    # marks along the flight, and where the window opens
-    for i in range(1, 4):
-        shard("tread%d" % i, 150, [("", "fang_gate", P["steel"])])
-    shard("twin", 150, [("", "fang_gate", P["sand"])])
-    a(img("burst", 0, 0, 300, 300, P["amber"] + "c0", cls="lane", ident="tburst"))
-    shard("tgate", 150, [("shadow", "fang", P["shade"] + "b0"), ("", "fang_gate", P["text"])])
-    # the shards themselves, the next one on top
-    for i in (3, 2, 1):
-        shard("tfang%d" % i, 150, [("edge", "fang", P["text"]), ("", "fang", P["rose"]), ("core", "fang_core", P["base"])])
-    a('<div class="t big lane" id="tkey"></div><div class="t big lane" id="tname"></div>'
-      '<div class="t big lane" id="tnow">NOW!</div></div>')
 
     for i in range(1, 13):
         a('<div class="dmg group" id="d%d">%s<div class="t big dnum" id="d%dnum"></div>'
