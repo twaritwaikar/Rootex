@@ -651,6 +651,11 @@ end
 -- #s1..#s3 are set this much smaller in ui/build.py than they look: at their full size the glyphs
 -- took a long stall to rasterise, and the group is drawn at half its design size or less anyway
 local SPLASH_TEXT = 2
+-- The calls which burst out of the enemy, small, where it stands (self.callAt, set by battle/view.lua:
+-- screen fractions, and size by the distance). The others keep their places at the edges
+local BURSTS = { ambush = true, spotted = true, ["break"] = true, onemore = true, counter = true,
+	phase = true, perfect = true, weak = true, stun = true }
+local BURST, SHARDS = 0.2, 8
 
 local SPLASH = {
 	ambush = { band = P.rose, seconds = 1.5, big = true },
@@ -682,23 +687,33 @@ function Ui:splash(text, kind)
 		key = text:lower():gsub("[^a-z]", "")
 	end
 	local style = SPLASH[key] or { band = P.rose, seconds = 1.2, big = true }
-	self.splashData = { age = 0, style = style, length = #text }
+	local burst = BURSTS[key] or (not SPLASH[key] and style.big) or false
+	self.splashData = { age = 0, style = style, length = #text, burst = burst }
 	for i = 1, 3 do
 		self:text("s" .. i, text)
 	end
 	self:style("sband2", "image-color", style.band)
 	self:style("s3", "color", style.ink or P.text)
 	self:display("sburst", false)
-	self:display("stex", style.big or false)
-	self:display("sslash", style.big or false)
-	self:display("sband1", style.big or style.ribbon or false)
-	self:display("sband2", style.big or style.ribbon or false)
-	self:display("sg1", not style.ribbon)
-	self:display("sg2", not style.ribbon)
+	local banded = not burst and (style.big or style.ribbon) or false
+	self:display("stex", not burst and style.big or false)
+	self:display("sslash", not burst and style.big or false)
+	self:display("sband1", banded)
+	self:display("sband2", banded)
+	self:display("sg1", not burst and not style.ribbon)
+	self:display("sg2", not burst and not style.ribbon)
+	self:display("sburst", burst)
+	for i = 1, SHARDS do
+		self:display("sc" .. i, burst)
+		if burst then
+			self:style("sc" .. i, "image-color", i % 2 == 0 and style.band or P.text)
+		end
+	end
 	if key == "level" then
 		self.level = text
 	end
-	self.flash = math.max(self.flash, style.flash or 0)
+	-- a burst is the enemy's: the picture does not flash with it
+	self.flash = math.max(self.flash, not burst and style.flash or 0)
 end
 
 function Ui:updateSplash(dt)
@@ -733,9 +748,21 @@ function Ui:updateSplash(dt)
 	self:style("sg1", "transform", string.format("translateX(%.0fpx) scale(%.2f)", glitch == 1 and noise(tick + 5) * 200 or 0, glitch))
 	self:style("sg2", "transform", string.format("translateX(%.0fpx) scale(%.2f)", glitch == 1 and noise(tick + 9) * 200 or 0, glitch))
 	self:style("splash", "opacity", string.format("%.2f", 1 - leave))
-	-- clear of the fighters in the middle: big calls along the top, move names at the left edge,
-	-- DODGE, PARRY and the like at the right
-	if style.big then
+	-- shards thrown out of the body, the words after them
+	if d.burst then
+		for i = 1, SHARDS do
+			local angle = i / SHARDS * 2 * math.pi + noise(i * 7)
+			local far = 180 + (420 + 260 * noise(i * 3)) * easeOut(age / 0.35) + 120 * leave
+			self:style("sc" .. i, "transform", string.format(
+				"translateX(%.0fpx) translateY(%.0fpx) rotate(%.1fdeg) scale(%.3f)", math.cos(angle) * far,
+				math.sin(angle) * far * 0.55, math.deg(angle), (1 - leave) * (0.7 + 0.5 * noise(i * 5))))
+		end
+		local at = self.callAt or { x = 0.74, y = 0.3, k = 1 }
+		local out = backOut(age / 0.2)
+		self:place("splash", at.x, at.y + 0.05 * (1 - out), 1600, 900, 0.5, 0.5, 0, 0, -6,
+			BURST * at.k * (0.35 + 0.65 * out))
+	-- move names at the left edge, DODGE and the like at the right
+	elseif style.big then
 		self:place("splash", 0.5, 0.17, 1600, 900, 0.5, 0.5, 0, 0, -3, 0.5)
 	elseif style.ribbon then
 		self:place("splash", 0.14, 0.15, 1600, 900, 0.5, 0.5, 0, 0, -4, 0.28)

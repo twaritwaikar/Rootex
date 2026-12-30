@@ -1230,6 +1230,13 @@ function View:updateHud()
 		ui:menu(items, self.selected)
 	end
 
+	-- the calls burst out of the enemy, wherever it and the camera are: clear of the strings, which
+	-- take the middle, and of the bars along the top
+	local foe, view = self.foe, self.view
+	local x, y = self:project(foe.x + foe.ox, 1.05 * foe.scale / 0.9 + foe.y, foe.z + foe.oz)
+	local far = view and math.sqrt((foe.x - view.x) ^ 2 + (foe.z - view.z) ^ 2) or 5
+	ui.callAt = { x = math.max(0.72, math.min(0.86, x)), y = math.max(0.34, math.min(0.66, y)),
+		k = math.max(0.75, math.min(1.3, 5 / math.max(far, 1))) }
 
 	self.hud:text("hint", CONTROLS[battle.phase] or "")
 end

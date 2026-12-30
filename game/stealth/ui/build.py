@@ -229,6 +229,8 @@ def battle():
 
     a('<div id="splash" class="group">')
     a(img("burst", 300, -50, 1000, 1000, P["text"] + "48", ident="sburst"))
+    for i in range(1, 9):
+        a(img("shard", 570, 415, 460, 70, P["text"], ident="sc%d" % i))
     a(img("band", -300, 300, 2200, 300, cls="ink", ident="sband1"))
     a(img("band", -300, 330, 2200, 240, P["rose"], ident="sband2"))
     a(img("tex_strip", -300, 390, 2200, 110, P["shade"] + "b0", ident="stex"))
