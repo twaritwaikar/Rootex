@@ -179,28 +179,6 @@ end
 function Debug:wrap()
 	local director, debug = self.director, self
 
-	local follow, place = director.followCamera, director.placeCamera
-	director.followCamera = function(d, ...)
-		d.debugFollowing = true
-		follow(d, ...)
-		d.debugFollowing = false
-	end
-	director.placeCamera = function(d, x, y, z, yaw, pitch, ...)
-		local offset = debug.config.camera.shoulder
-		if d.debugFollowing and offset ~= 0 then
-			local fx, fz = debug.world.forward(yaw)
-			local rx, rz = -fz * offset, fx * offset
-			-- stop short of a wall beside the camera
-			local hit = debug.world.raycast(x, y, z, x + rx, y, z + rz)
-			if hit then
-				local keep = math.max(0, hit.distance - 0.2) / math.abs(offset)
-				rx, rz = rx * keep, rz * keep
-			end
-			x, z = x + rx, z + rz
-		end
-		return place(d, x, y, z, yaw, pitch, ...)
-	end
-
 	local fx = director.fx
 	for _, name in ipairs({ "play", "screen" }) do
 		local original = fx[name]
