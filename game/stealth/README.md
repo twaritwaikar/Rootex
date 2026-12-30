@@ -76,7 +76,7 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 
 The fight runs on the music's time (without a track, on a steady beat of its own):
 
-- A chosen skill is a run of keys which slide into the star at the end of the HP bar, one on each coming
+- A chosen skill is a run of keys which slide across the middle of the screen into a star, one on each coming
   drum hit of the music: A for the kick (amber square), S for the snare (green diamond), D for cymbals and
   hats (small blue diamond). Press each as it arrives: within 50 ms is perfect, 110 ms good. The blow does
   60% of its damage with every note missed, about 99% all good, 125% all perfect.
