@@ -1,4 +1,4 @@
--- Geometry helpers: walking collisions, line of sight and how visible a point is.
+-- Geometry helpers: walking collisions and line of sight.
 -- Positions are plain numbers; RTX.Vector3 is only built where the engine needs one.
 local Config, Level = ...
 
@@ -65,40 +65,6 @@ end
 
 function World.raycast(x1, y1, z1, x2, y2, z2)
 	return RTX.Raycast(World.vec(x1, y1, z1), World.vec(x2, y2, z2), World.ignore)
-end
-
-local function fade(distance, range)
-	return World.clamp((range - distance) / (range * Config.light.falloff), 0, 1)
-end
-
--- Where a warden's lantern is, matching its transform in the scene
-function World.lanternPosition(warden)
-	local fx, fz = World.forward(warden.yaw)
-	return warden.x + fx * 0.45 - fz * 0.25, 1.35, warden.z + fz * 0.45 + fx * 0.25
-end
-
--- 0 is pitch dark, 1 is fully lit
-function World.visibility(x, y, z, wardens)
-	local total = Config.light.moon
-	for _, lamp in ipairs(Level.lamps) do
-		local dx, dz = x - lamp[1], z - lamp[3]
-		local strength = fade(math.sqrt(dx * dx + dz * dz), lamp[4])
-		if strength > 0 and not World.raycast(lamp[1], lamp[2], lamp[3], x, y, z) then
-			total = total + strength
-		end
-	end
-	for _, warden in ipairs(wardens) do
-		if not warden.asleep then
-			local lx, ly, lz = World.lanternPosition(warden)
-			local dx, dz = x - lx, z - lz
-			local strength = fade(math.sqrt(dx * dx + dz * dz), Config.warden.lanternRange)
-			if strength > 0 and World.angleFrom(warden.yaw, dx, dz) <= Config.warden.lanternHalfAngle
-				and not World.raycast(lx, ly, lz, x, y, z) then
-				total = total + strength
-			end
-		end
-	end
-	return math.min(total, 1)
 end
 
 return World

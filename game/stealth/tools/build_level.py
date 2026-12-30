@@ -308,6 +308,7 @@ def check_level(level):
             assert clear_line(boxes, a, path[(i + 1) % len(path)], 0.45), "%s: patrol crosses an obstacle near %s" % (name, a)
     assert not blocked(boxes, *level["start"], 0.5), "%s: player starts inside an obstacle" % name
     assert reachable(level), "%s: the goal cannot be reached" % name
+    check_hubs(level)
     nodes = level["dialogue"]
     for node in nodes.values():
         for target in [node.get("next")] + [c["next"] for c in node.get("choices", [])]:
@@ -334,6 +335,67 @@ def cutscene(level):
                         and clear_line(tall, camera, npc) and clear_line(tall, camera, player)):
                     return {"npc": npc, "player": player, "camera": camera}
     raise AssertionError("%s: no room for the closing dialogue; give it a \"cutscene\" entry" % level["id"])
+
+
+# ---------------------------------------------------------------- combat hubs
+# A fight needs, clear of everything, this much about a hub's middle: metres behind and ahead along the way
+# the hero faces, and to their left (the camera's side, on their right, has the hub's "room")
+HUB_BEHIND, HUB_AHEAD, HUB_LEFT, HUB_ROOM = 5.0, 3.0, 2.0, 4.0
+FACES = {"n": (0, -1), "s": (0, 1), "e": (1, 0), "w": (-1, 0)}
+
+
+def check_hubs(level):
+    boxes = obstacles(level)
+    name = level["id"]
+    assert 2 <= len(level["hubs"]) <= 3, "%s: a chapter has 2 or 3 combat hubs" % name
+    for hub in level["hubs"]:
+        fx, fz = FACES[hub["face"]]
+        assert hub["room"] >= HUB_ROOM, "%s: hub %s is too narrow" % (name, hub["name"])
+        corners = [(hub["x"] + fx * along - fz * across, hub["z"] + fz * along + fx * across)
+                   for along in (-HUB_BEHIND, HUB_AHEAD) for across in (-HUB_LEFT, hub["room"])]
+        xs, zs = [x for x, _ in corners], [z for _, z in corners]
+        for bx, bz, hx, hz in boxes:
+            assert not (bx - hx < max(xs) and bx + hx > min(xs) and bz - hz < max(zs) and bz + hz > min(zs)), \
+                "%s: something at (%s, %s) stands in hub %s" % (name, bx, bz, hub["name"])
+
+
+# Floor inlay which marks a hub, by chapter: (sides of the ring, radius, material of the band, which sides
+# are broken away)
+HUB_RINGS = {
+    1: (8, 3.1, "%s_coping", ()),     # the courtyard's eight-cornered stone
+    2: (24, 2.9, "%s_coping", ()),    # a round working circle
+    3: (16, 3.0, "cut_ink", (2, 3, 9, 13)),  # a scorched ring, broken
+    4: (4, 3.3, "%s_coping", ()),     # the Diamond's own shape
+}
+
+
+def hub_dressing(level):
+    """Flat inlays on the floor: nothing to walk into, to see past or to catch the camera."""
+    sides, radius, band, broken = HUB_RINGS[level["chapter"]]
+    band = band % level["id"] if "%s" in band else band
+    found = []
+    for number, hub in enumerate(level["hubs"], 1):
+        def inlay(part, x, z, length, width, yaw, material, lift):
+            found.append(cube("Hub%d%s" % (number, part), (x, lift / 2, z), (length, lift, width), material,
+                              yaw=yaw, shadows=False))
+
+        step = math.tau / sides
+        turn = 0.0 if sides == 4 else step / 2
+        for ring, (r, width, material, lift) in enumerate(((radius, 0.32, band, 0.02), (radius - 0.55, 0.07, "iron", 0.024))):
+            side = 2 * r * math.tan(step / 2)
+            for i in range(sides):
+                if i in broken:
+                    continue
+                angle = turn + i * step + step / 2 if sides == 4 else i * step
+                inlay("Ring%d_%d" % (ring, i), hub["x"] + math.sin(angle) * r, hub["z"] + math.cos(angle) * r,
+                      side + width * math.tan(step / 2), width, angle, material, lift)
+        # studs at the four quarters, and one under the middle
+        for i in range(4):
+            angle = i * math.pi / 2
+            inlay("Stud%d" % i, hub["x"] + math.sin(angle) * radius, hub["z"] + math.cos(angle) * radius,
+                  0.4, 0.4, angle + math.pi / 4, "iron", 0.05)
+        inlay("Heart", hub["x"], hub["z"], 0.7, 0.7, math.pi / 4, "iron", 0.018)
+    return found
 
 
 # ---------------------------------------------------------------- scene
@@ -410,6 +472,7 @@ def build_scene(level):
         }))
 
     cutouts["place"](level, cut_out)
+    children.extend(hub_dressing(level))
 
     start = (level["start"][0], 0, level["start"][1])
     player_model = character("PlayerModel", MATERIALS + "/hero.anim.rmat")
@@ -628,6 +691,7 @@ def level_lua(level, levels):
         "start": level["start"],
         # x, z, radius
         "goal": level["goal"],
+        "hubs": level["hubs"],
         "chapter": level["chapter"],
         "cutscene": cutscene(level),
         "stage": stages["layout"](level),

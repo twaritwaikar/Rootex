@@ -8,10 +8,11 @@ return {
 		runSpeed = 5.4,
 		radius = 0.35,
 		turnSpeed = 12.0, -- radians per second
-		chestHeight = 1.1,
-		crouchSpeed = 1.15,
-		crouchChestHeight = 0.65, -- what lamps and wardens look for: low walls hide a crouched player
-		crouchVisibility = 0.6, -- share of the light on a crouched player which gives them away
+		chestHeight = 0.95, -- what wardens look for
+		-- Always semi-alert while exploring (posture.lua): how far the hips sink, metres, and the lean
+		-- of the back, radians
+		stanceDrop = 0.17,
+		stanceLean = 0.22,
 	},
 	camera = {
 		distance = 5.0,
@@ -30,11 +31,6 @@ return {
 	stride = { run = 3.2 },
 	-- Added to the yaw of character models, in case a model faces the other way (use math.pi)
 	modelYawOffset = 0.0,
-	light = {
-		moon = 0.08, -- visibility everywhere
-		falloff = 0.6, -- fraction of a lamp's range over which visibility fades to nothing
-		shadowThreshold = 0.3, -- below this the player is hidden
-	},
 	warden = {
 		walkSpeed = 1.0,
 		chaseSpeed = 3.3,
@@ -44,20 +40,15 @@ return {
 		turnSpeed = 2.6,
 		pause = 1.4, -- seconds spent at each waypoint
 		eyeHeight = 1.55,
-		viewDistance = 11.0,
+		viewDistance = 9.0,
 		viewHalfAngle = 0.65, -- radians
 		lanternRange = 10.0,
 		lanternHalfAngle = 0.52,
-		closeDistance = 1.8, -- always seen inside the view cone, even in the dark
-		seeNear = 0.1, -- visibility needed to be seen up close
-		seeFar = 0.55, -- and at the far end of the view distance
-		fillRate = 0.8,
+		fillRate = 0.5, -- suspicion a second, more up close; light makes no difference
 		drainRate = 0.25,
 		alertAt = 0.3, -- suspicion at which a warden stops and turns to look
 		hearRadius = 5.0, -- running players are heard inside this
 		hearRate = 0.5,
-		stepRadius = 2.2, -- walking upright is heard inside this; crouched steps are silent
-		stepRate = 0.25,
 		strikeRange = 1.8,
 		strikeBehind = -0.25, -- dot(warden forward, to player) must be below this
 		radius = 0.35,
