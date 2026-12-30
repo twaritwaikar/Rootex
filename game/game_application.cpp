@@ -75,6 +75,9 @@ void GameApplication::process(float deltaMilliseconds)
 			m_TestUpdate = sol::protected_function();
 		}
 	}
+
+	// Last, so that the screenshot is of the finished frame
+	m_Feedback.update();
 }
 
 Variant GameApplication::onExitEvent(const Event* event)
@@ -106,6 +109,7 @@ GameApplication::GameApplication()
 	InputSystem::GetSingleton()->flushSchemes();
 	InputSystem::GetSingleton()->loadSchemes(m_ApplicationSettings->getJSON()["systems"]["InputSystem"]["inputSchemes"]);
 	InputSystem::GetSingleton()->pushScheme(m_ApplicationSettings->getJSON()["systems"]["InputSystem"]["startScheme"]);
+	m_Feedback.initialize();
 	loadTestScript();
 	destroySplashWindow();
 }

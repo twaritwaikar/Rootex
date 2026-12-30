@@ -18,6 +18,8 @@ protected:
 	FrameTimer m_FrameTimer;
 	ThreadPool m_ThreadPool;
 	float m_DeltaMultiplier = 1.0f;
+	/// Total time spent suspended
+	float m_SuspendedMs = 0.0f;
 	String m_ApplicationTitle;
 	int m_CurrentSaveSlot;
 	JSON::json m_CurrentSaveData;
@@ -37,6 +39,9 @@ public:
 
 	void run();
 	virtual void process(float deltaMilliseconds);
+	/// While true no system updates, only process() runs: the game is frozen
+	virtual bool isSuspended() const { return false; }
+	float getSuspendedMs() const { return m_SuspendedMs; }
 	void end();
 
 	void createSaveSlot(int slot);

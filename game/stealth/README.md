@@ -18,10 +18,20 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | C / left Ctrl | Crouch (toggle): slower, silent, harder to see; low walls hide you |
 | Esc | Release or capture the mouse |
 | R | Restart |
+| F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
 | F1 or ` | Debug panel (mouse or keys): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
 | Enter / Space | Continue |
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
+
+## Feedback
+
+F9 works in the menu, levels and fights (not in the editor). Each save is a folder
+`feedback/<date_time>/` at the repo root (not in git) with `screenshot.png` (the frame, or the crop)
+and `feedback.md` (the text, scene, game state and crop rectangle). The code is `game/feedback.cpp`;
+`scripts/feedback_state.lua` says what game state is noted. Test scripts use `Feedback.open()`,
+`Feedback.crop(x, y, w, h)` (frame pixels), `Feedback.text(s)`, `Feedback.save()` (returns the folder,
+call it a frame or more after `open`), `Feedback.cancel()` and `Feedback.isOpen()`.
 
 ## Battles
 

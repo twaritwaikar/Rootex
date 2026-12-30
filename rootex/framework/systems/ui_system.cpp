@@ -13,7 +13,8 @@
 
 double CustomSystemInterface::GetElapsedTime()
 {
-	return Application::GetSingleton()->getAppTimer().getTimeMs() * MS_TO_S;
+	// Time suspended is left out, so that UI animations carry on where they stopped
+	return (Application::GetSingleton()->getAppTimer().getTimeMs() - Application::GetSingleton()->getSuspendedMs()) * MS_TO_S;
 }
 
 bool CustomSystemInterface::LogMessage(Rml::Log::Type type, const String& message)

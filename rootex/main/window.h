@@ -40,6 +40,16 @@ protected:
 	Variant windowResized(const Event* event);
 
 public:
+	/// Returns true to keep a message from the game's UI and input
+	typedef bool (*MessageFilter)(UINT msg, WPARAM wParam, LPARAM lParam);
+
+private:
+	static inline MessageFilter s_MessageFilter = nullptr;
+
+public:
+	static void SetMessageFilter(MessageFilter filter) { s_MessageFilter = filter; }
+	static bool IsMouseCaptureRequested() { return s_IsMouseCaptureRequested; }
+
 	Window(int xOffset, int yOffset, int width, int height, const String& title, bool isEditor, bool fullScreen, const String& icon);
 	Window(const Window&) = delete;
 	Window& operator=(const Window&) = delete;

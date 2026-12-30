@@ -227,6 +227,11 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 		break;
 	}
 
+	if (s_MessageFilter && s_MessageFilter(msg, wParam, lParam))
+	{
+		return DefWindowProc(windowHandler, msg, wParam, lParam);
+	}
+
 	InputInterface::GetSingleton()->processWindowsEvent(msg, wParam, lParam);
 	InputManager::GetSingleton()->forwardMessage({ windowHandler, msg, wParam, lParam });
 
