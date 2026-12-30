@@ -1,7 +1,7 @@
 local narrator, describe, it, assert = ...
 
 local content = [[
-  # global tag 1 
+  # global tag 1
   # global tag 2 # global tag 3
   Root line -> knot
   === knot ===
@@ -13,31 +13,31 @@ local content = [[
   A stitch line # line 3 tag
 ]]
 
-local book = narrator.parseBook(content)
-local story = narrator.initStory(book)
+local book = narrator.parse_content(content)
+local story = narrator.init_story(book)
 
 story:begin()
 
 local paragraphs = story:continue()
 
-it('Global tags.', function()  
+it('Global tags.', function()
   local expected = { 'global tag 1', 'global tag 2', 'global tag 3' }
-  assert.are.same(expected, story.globalTags)
-  
-  local globalTags = story:getTags()
-  assert.are.same(expected, globalTags)
+  assert.are.same(expected, story.global_tags)
+
+  local global_tags = story:get_tags()
+  assert.are.same(expected, global_tags)
 end)
 
 it('Knot tags.', function()
   local expected = { 'knot tag' }
-  local knotTags = story:getTags('knot')
-  assert.are.same(expected, knotTags)
+  local knot_tags = story:get_tags('knot')
+  assert.are.same(expected, knot_tags)
 end)
 
 it('Stitch tags.', function()
   local expected = { 'stitch tag' }
-  local stitchTags = story:getTags('knot.stitch')
-  assert.are.same(expected, stitchTags)
+  local stitch_tags = story:get_tags('knot.stitch')
+  assert.are.same(expected, stitch_tags)
 end)
 
 it('Paragraph tags.', function()
@@ -45,7 +45,7 @@ it('Paragraph tags.', function()
 
   local expected = { 'global tag 1', 'global tag 2', 'global tag 3', 'knot tag', 'line 1 tag' }
   assert.are.same(expected, paragraphs[1].tags)
-  
+
   local expected = { 'line 2 tag' }
   assert.are.same(expected, paragraphs[2].tags)
 end)
