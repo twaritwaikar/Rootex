@@ -157,6 +157,15 @@ mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its sc
 chapter reached are kept in `save.lua` (not in git; `RTX_SAVE_FILE` names another, and test runs use
 none without it). `scripts/settings.lua` reads and writes it.
 
+## Portraits
+
+Whoever speaks has a paper portrait (`ui/portraits.lua` places them): in a conversation the player stands
+on the left and the one they talk to on the right, the listener dimmed, and each name plate sits on its
+portrait's side; a bark has its speaker beside the plate. They are found by the speaker's name as the HUD
+shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
+`tools/gen_portrait_art.py`, which writes `ui/portraits/` (placeholders, standard library only;
+`--sheet <file>` puts them side by side).
+
 ## Enemy lines
 
 `barks.lua` holds what each enemy shouts when suspicious, alerted, searching, and at the opening,
