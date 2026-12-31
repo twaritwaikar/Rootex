@@ -143,7 +143,7 @@ A chapter:
   themselves in the global `RaidActors`; once all are there the director loads
   `scripts/levels/<scene name>.lua` and starts. States: intro, play, battle, cutscene, ending.
 - Exploring: the director moves the player and camera. `scripts/world.lua` does collision, rays from
-  the level's boxes; `wardens.lua` patrols, sight and hearing; `posture.lua` (the half crouch),
+  the level's boxes; `wardens.lua` patrols, sight and hearing;
   `sprint.lua`, `barks.lua`, `hud.lua` the rest.
 - Fighting: `battle/view.lua` stages a fight at a combat hub of the chapter (`battle/arenas.lua`, from the level's "hubs"). `battle/rules.lua` (pure
   Lua, tuned by `data.lua`) takes time and button presses and returns events, which the view turns into
