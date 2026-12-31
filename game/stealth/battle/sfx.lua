@@ -126,6 +126,12 @@ function Sfx:key(key)
 	end
 	voices.last = (voices.last or 0) % #voices + 1
 	local voice = voices[voices.last]
+	-- in a roll the tail of the key before is turned down, so that each one is heard apart
+	local now = os.clock()
+	if self.struck and self.struck ~= voice and now - self.struckAt < 0.22 then
+		self.struck:setVolume(KEY_VOLUME * 0.25 * Settings.gain("sfx"))
+	end
+	self.struck, self.struckAt = voice, now
 	voice:setVolume(KEY_VOLUME * Settings.gain("sfx"))
 	voice:play()
 	return true

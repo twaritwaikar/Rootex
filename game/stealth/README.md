@@ -77,7 +77,8 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 ### Rhythm combat
 
 The fight runs on the music's time (without a track, on a steady beat of its own). Keys slide along one lane
-across the middle of the screen into the beat star, on the drum hits of the music; within 50 ms is perfect,
+across the middle of the screen into the beat star, each on a real drum hit of the music, down to short
+rolls on the sixteenths (bosses press them closest); within 50 ms is perfect,
 110 ms good. A key bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead of the
 sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
@@ -93,12 +94,12 @@ sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, m
 
 | Skill | Keys (the last, or last two for Blood Thorn, land the blow) |
 | --- | --- |
-| Strike, Shadow Strike | A W D |
-| Veil | S S A W |
-| Blood Thorn | A D W A D |
-| Umbral Fang | W A S D A W |
-| Snuff | D W D A S W |
-| Eclipse | W W A D A D S S W |
+| Strike, Shadow Strike | Strike A W D A; Shadow Strike W A D S |
+| Veil | S S A W D |
+| Blood Thorn | A D W A D S W |
+| Umbral Fang | W A S D A D W S |
+| Snuff | D W D A S W S D |
+| Eclipse | W S W A D A D S W S A D S W |
 
 A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
 cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W

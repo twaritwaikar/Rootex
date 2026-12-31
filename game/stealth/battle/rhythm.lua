@@ -8,7 +8,9 @@
 --   grid:beatAt(clock) -> beat (a float; whole numbers are beats)
 --   grid:timeOf(beat) -> clock
 --   grid:nextHit(clock) -> clock of the next hit of the music at or after it (optional)
--- With hits, notes are put on them.
+--   grid:nextOnset(clock) -> the same among every drum hit heard, down to sixteenths (optional)
+-- With onsets, the keys are put on them, as close together as the move's `gap` allows: the music's own
+-- rhythm, rolls and syncopation included.
 local Rhythm = {}
 
 -- A press is perfect or good this close to its note (seconds). Further off, but within `reach`, it
@@ -21,8 +23,14 @@ Rhythm.PERFECT_BONUS = 1.2
 -- Faster than this (seconds a beat) a pattern is played at half time, and enemy blows get wider apart
 local FASTEST = 0.36
 local BLOW_GAP = 0.38
--- Two hits of the music this close (seconds) are one to the hands
+-- Two hits of the music this close (seconds) are one to the hands, where only the sparse hits are known
 local APART = 0.3
+-- Keys closer than QUICK come in rolls of at most ROLL, then one is let go by. Closer than ALTERNATE they
+-- are never the same key twice
+local QUICK, ROLL, ALTERNATE, REST = 0.14, 3, 0.17, 0.18
+local OTHER = { left = "right", right = "left", up = "down", down = "up" }
+-- A key meant for the second nearest note is taken for it this close (seconds)
+local CROWDED = 0.11
 
 -- Times are beats from the first note. The last `hits` notes of a skill are its blows. Dearer moves
 -- ask for more.
@@ -48,6 +56,35 @@ Rhythm.PATTERNS = {
 	eclipse = pattern(0, "up", 0.5, "up", 1.5, "left", 2, "right", 2.5, "left", 3, "right", 3.5, "down", 4, "down",
 		5, "up"),
 }
+-- The longer patterns of a dense grid: keys in order, and the closest they come (seconds)
+Rhythm.DENSE = {
+	strike = { gap = 0.17, "left", "up", "right", "left" },
+	ambush = { gap = 0.15, "up", "left", "right", "down" },
+	veil = { gap = 0.18, "down", "down", "left", "up", "right" },
+	blood_thorn = { gap = 0.14, "left", "right", "up", "left", "right", "down", "up" },
+	umbral_fang = { gap = 0.13, "up", "left", "down", "right", "left", "right", "up", "down" },
+	snuff = { gap = 0.13, "right", "up", "right", "left", "down", "up", "down", "right" },
+	eclipse = { gap = 0.1, "up", "down", "up", "left", "right", "left", "right", "down", "up", "down", "left",
+		"right", "down", "up" },
+}
+
+-- Puts keys on the grid's onsets one after the other: place(at, key, ...) -> the note, at the first onset
+-- from `at` on which the hands can follow the last one
+local function placer(grid, gap)
+	local last, lastKey, run = nil, nil, 0
+	return function(at, key, gesture)
+		if last then
+			at = math.max(at, last + (run >= ROLL and math.max(gap, REST) or gap))
+		end
+		local time = grid:nextOnset(at)
+		if last and time - last < ALTERNATE and key == lastKey then
+			key = OTHER[key]
+		end
+		run = last and time - last < QUICK and run + 1 or 0
+		last, lastKey = time, key
+		return { time = time, key = key, gesture = gesture }
+	end
+end
 
 local function period(grid, clock)
 	local beat = math.floor(grid:beatAt(clock))
@@ -73,6 +110,14 @@ end
 function Rhythm.notes(grid, id, clock, lead)
 	local keys = Rhythm.PATTERNS[id] or Rhythm.PATTERNS.strike
 	local notes = {}
+	if grid.nextOnset then
+		local dense = Rhythm.DENSE[id] or Rhythm.DENSE.strike
+		local place = placer(grid, dense.gap)
+		for i, key in ipairs(dense) do
+			notes[i] = place(clock + lead, key)
+		end
+		return notes
+	end
 	if grid.nextHit then
 		local time = grid:nextHit(clock + lead)
 		for i, note in ipairs(keys) do
@@ -91,9 +136,19 @@ end
 
 -- The notes of an enemy attack begun at `start`: each of its gestures (times as in data.lua) spawns
 -- its keys on successive hits of the music. { {time, key, gesture}, ... }
-function Rhythm.attack(grid, start, times, keys)
+function Rhythm.attack(grid, start, times, keys, gap)
 	local starts = Rhythm.blows(grid, start, times)
 	local notes, last = {}, nil
+	if grid.nextOnset then
+		local place = placer(grid, gap or 0.18)
+		for g, group in ipairs(keys) do
+			for i, key in ipairs(group) do
+				-- a gesture starts no sooner than its blow
+				notes[#notes + 1] = place(i == 1 and starts[g] or 0, key, g)
+			end
+		end
+		return notes
+	end
 	for g, group in ipairs(keys) do
 		local time = starts[g]
 		for i, key in ipairs(group) do
@@ -144,17 +199,32 @@ function Rhythm.feint(grid, start, time, firstBlow)
 	return grid:timeOf(math.min(beat, math.floor(last * 2 + 0.5) / 2))
 end
 
+-- The note a press is for: the nearest not yet judged and within reach, or, where they crowd, the next
+-- nearest if the key is its own and it is close too. Returns it and how far off the press is
+function Rhythm.aimed(notes, key, time, scale)
+	local note, best, own, ownOff
+	for _, other in ipairs(notes) do
+		local off = math.abs(time - other.time)
+		if not other.grade and off <= Rhythm.REACH * scale then
+			if not best or off < best then
+				note, best = other, off
+			end
+			if other.key == key and off <= CROWDED * scale and (not ownOff or off < ownOff) then
+				own, ownOff = other, off
+			end
+		end
+	end
+	if own then
+		return own, ownOff
+	end
+	return note, best
+end
+
 -- Judges a press of `key` at `time`. Returns the note it was spent on (now with .grade) or nil.
 -- scale widens the windows (Veil).
 function Rhythm.press(notes, key, time, scale)
 	scale = scale or 1
-	local note, best
-	for _, other in ipairs(notes) do
-		local off = math.abs(time - other.time)
-		if not other.grade and off <= Rhythm.REACH * scale and (not best or off < best) then
-			note, best = other, off
-		end
-	end
+	local note, best = Rhythm.aimed(notes, key, time, scale)
 	if not note then
 		return nil
 	end
@@ -173,13 +243,7 @@ end
 -- Returns that note or nil.
 function Rhythm.defend(notes, key, time, windows, scale)
 	scale = scale or 1
-	local note, best
-	for _, other in ipairs(notes) do
-		local off = math.abs(time - other.time)
-		if not other.grade and off <= Rhythm.REACH * scale and (not best or off < best) then
-			note, best = other, off
-		end
-	end
+	local note = Rhythm.aimed(notes, key, time, scale)
 	if not note then
 		return nil
 	end

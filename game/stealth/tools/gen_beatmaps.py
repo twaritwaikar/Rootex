@@ -27,7 +27,9 @@ The hits to play on, from three bands (low: kick and bass, mid: the crack of sna
    eighths of the bar. Mid and high onsets are rises of the spectrum, each bin against its neighbours of
    just before, so a sliding or wavering note is not an onset (as in Boeck and Widmer's SuperFlux).
 7. Pattern: per bar, the eighths with a hit, strongest first, thinned to a playable density, each given
-   to the band which carries it. Moves and enemy blows are placed on these; the band picks the key.
+   to the band which carries it. Enemy blows are placed on these.
+8. Onsets: every clear hit on a sixteenth, in any band, at its own time. The keys of a move are placed on
+   these.
 """
 import array
 import bisect
@@ -398,6 +400,29 @@ def pattern(bars, starts, weights, peaks, duration):
     return hits, chosen_bands, real / max(1, len(hits))
 
 
+def fine_onsets(beats, weights, starts, bars, peaks):
+    """Every drum hit heard on the sixteenths, for dense key patterns: (seconds, band). The time is the
+    onset's own, not the grid's; of the bands which have one there, the one carrying the section wins."""
+    sixteenths = []
+    for a, b in zip(beats, beats[1:]):
+        sixteenths += [a + (b - a) * k / 4 for k in range(4)]
+    times = [[t for t, _ in band] for band in peaks]
+    begins = [next(t for t in bars[i] if t is not None) for i in starts]
+    out = []
+    for slot in sixteenths:
+        section = max(0, bisect.bisect(begins, slot + 0.01) - 1)
+        best = None
+        for band in range(3):
+            t, v = strength_at(peaks[band], times[band], slot, 0.035)
+            score = v * max(0.25, weights[section][band])
+            # cymbals ring through everything: only a clear tick counts
+            if v >= (0.55 if band == 2 else 0.4) and (best is None or score > best[0]):
+                best = (score, t, band)
+        if best and (not out or best[1] - out[-1][0] >= 0.07):
+            out.append((best[1], best[2]))
+    return out
+
+
 def track_beats(envelope, period):
     """Beat frames which follow the music: the chain of strong onsets about a period apart which collects
     the most (Ellis's dynamic programming), then each beat put on a straight line fitted to its
@@ -602,6 +627,7 @@ def analyse(job):
     starts = sections(bars, shape)
     weights = band_weights(bars, starts, by_band, energies)
     hits, bands, real = pattern(bars, starts, weights, by_band, duration)
+    onsets = [(t, b) for t, b in fine_onsets(beats, weights, starts, bars, by_band) if 0 <= t < duration - 0.001]
     section_times = [next(t for t in bars[i] if t is not None) for i in starts]
     stats = {
         "cutoff": cutoff, "repeats": repeats, "steady": steady, "profile": profile, "agree": agree,
@@ -618,7 +644,8 @@ def analyse(job):
         plot(full, duration, beats, downbeat, by_band, energies, hits, bands, starts, bars, weights,
              "%s  %.2f BPM" % (name, 60 / beat), os.path.join(plots, name + "_bands.png"))
     return path, {"duration": duration, "bpm": 60.0 / beat, "downbeat": downbeat + 1, "beats": beats,
-                  "hits": hits, "bands": [b + 1 for b in bands]}, stats
+                  "hits": hits, "bands": [b + 1 for b in bands],
+                  "onsets": [t for t, _ in onsets], "onsetBands": [b + 1 for _, b in onsets]}, stats
 
 
 def numbers(values):
@@ -633,7 +660,10 @@ def entry(path, track):
                       "\t\tbeats = {"] + numbers(track["beats"]) + ["\t\t},", "\t\thits = {"]
                      + numbers(track["hits"]) + ["\t\t},", "\t\tbands = {"]
                      + ["\t\t\t" + ", ".join("%d" % b for b in track["bands"][i:i + 32]) + ","
-                        for i in range(0, len(track["bands"]), 32)] + ["\t\t},", "\t},"])
+                        for i in range(0, len(track["bands"]), 32)] + ["\t\t},", "\t\tonsets = {"]
+                     + numbers(track["onsets"]) + ["\t\t},", "\t\tonsetBands = {"]
+                     + ["\t\t\t" + ", ".join("%d" % b for b in track["onsetBands"][i:i + 32]) + ","
+                        for i in range(0, len(track["onsetBands"]), 32)] + ["\t\t},", "\t},"])
 
 
 def folder(flag):
@@ -664,6 +694,8 @@ def main():
                                         s["confidence"] * 100, s["agree"] * 100))
             print("    %d hits (%.2f a second), %d%% on an onset heard there" % (
                 len(track["hits"]), len(track["hits"]) / track["duration"], s["real"] * 100))
+            print("    %d onsets on sixteenths (%.2f a second)" % (
+                len(track["onsets"]), len(track["onsets"]) / track["duration"]))
             print("    hits by band low/mid/high %s; sections (from, weights low mid high): %s" % (s["keys"], s["sections"]))
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("-- Beat times, hits (seconds) and the band of each hit (1 low, 2 mid, 3 high) of the combat tracks, by path.\n"
