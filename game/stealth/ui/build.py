@@ -498,7 +498,7 @@ HUD = """<rml>
         /* the choice the pad is on */
         body div.choice.picked { image-color: @amber@; color: @base@; }
         img.glyph { display: inline-block; position: static; vertical-align: middle; }
-        #pause { top: 9%; left: 30%; width: 32%; display: none; z-index: 20; }
+        #pause { top: 4%; left: 30%; width: 32%; display: none; z-index: 20; }
         #pause h1 { font-size: 52px; margin-bottom: 8px; text-align: center; }
         .prow {
             display: block; position: relative; margin: 5px 0px; padding: 7px 18px; font-family: @font@;
@@ -539,7 +539,7 @@ HUD = """<rml>
 
 <body id="raid-hud">
     <div id="objective" class="solid"></div>
-    <div id="hint" class="solid">WASD move - Shift run - Arrows look - E surprise attack - Esc pause - R restart</div>
+    <div id="hint" class="solid">WASD move - Shift run - Mouse or arrows look - E surprise attack - Esc pause - R restart</div>
     <div id="prompt"></div>
     <div id="scraps"></div>
     <div id="card" class="panel solid">
@@ -594,6 +594,7 @@ HUD = """<rml>
         <div id="pause6" class="prow"></div>
         <div id="pause7" class="prow"></div>
         <div id="pause8" class="prow"></div>
+        <div id="pause9" class="prow"></div>
         <p id="pausekeys" class="continue"></p>
     </div>
     <div id="shutA"></div>

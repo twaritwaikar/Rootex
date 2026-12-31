@@ -55,6 +55,8 @@ local TRIGGER = 0.35
 local PUSH, LET_GO = 0.6, 0.4
 -- Radians a second with the right stick all the way, at the middle "Look speed" setting
 local YAW_RATE, PITCH_RATE = 3.0, 1.8
+-- Radians for each count the mouse moves, at the middle "Mouse speed" setting
+local MOUSE_RATE = 0.0022
 
 local function read(self)
 	local axes, buttons = {}, {}
@@ -162,6 +164,14 @@ function Input:turn(dt)
 	local x, y = self:look()
 	local sensitivity = 0.2 + Settings.look / 100 * 1.6
 	return x * YAW_RATE * sensitivity * dt, y * PITCH_RATE * sensitivity * dt
+end
+
+-- How far the mouse's movement in this frame turns and tilts the camera (right and up are positive). It is
+-- a distance already, so no time comes into it. Zero unless the mouse is captured (raid.lua)
+function Input:mouse()
+	local moved = RTX.GetMouseDelta()
+	local rate = MOUSE_RATE * (0.2 + Settings.mouse / 100 * 1.6)
+	return moved.x * rate, -moved.y * rate
 end
 
 -- low and high frequency motors, 0 to 1. Nothing happens on the keyboard

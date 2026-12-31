@@ -13,9 +13,9 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | --- | --- |
 | WASD | Walk, relative to the camera, always crouched |
 | Shift | Run (wardens within a few steps hear you) |
-| Arrows | Turn and tilt the camera (it also comes round behind you as you walk) |
+| Mouse, arrows | Turn and tilt the camera (it also comes round behind you as you walk) |
 | E | Surprise attack: behind a warden and close, in any light |
-| Esc | Pause: resume, volumes, look speed, restart, main menu (in a fight, while choosing a skill) |
+| Esc | Pause: resume, volumes, look and mouse speed, graphics, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
 | F1 or ` | Debug panel (mouse or keys; shows the cursor): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
@@ -23,8 +23,9 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
 
-The game takes no mouse: the cursor is hidden over its window and is never locked. Only feedback (F9) and the
-debug panel (F1) show it and use it.
+The mouse only moves the camera while exploring: there is no clicking or hovering. The cursor is never seen,
+and while exploring, fighting or talking it is held inside the game's window, so that a stray click can't leave
+it (in fights and talk it does nothing). Pause, cards, menus and switching to another window let go of it. Only feedback (F9) and the debug panel (F1) show it and use it.
 
 ## Game pad
 
@@ -45,7 +46,8 @@ last thing used, and keys again after a key. The buttons of each action are in `
 | RT | Run (hold) | |
 | Start | Pause: resume, volumes, look speed, restart level, main menu | In a fight, while choosing a skill |
 
-"Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera. The pad's
+"Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera,
+and "Mouse speed" how far the mouse turns it. The pad's
 glyphs are drawn by `python game/stealth/ui/gen_pad_art.py`.
 
 ## Graphics settings
@@ -271,7 +273,7 @@ turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a tes
 
 Continue (the slot saved last), New Game (pick one of three slots; a used one asks before it is
 overwritten), Load Game (the slots with chapter, level, HP, skills, fights won, time played and date, and
-"Delete a Save"), Chapters (played without saving), Settings (master, music and effects volume, look speed) and Quit,
+"Delete a Save"), Chapters (played without saving), Settings (master, music and effects volume, look speed, mouse speed) and Quit,
 with keys or a pad. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene.
 
 ## Saves
