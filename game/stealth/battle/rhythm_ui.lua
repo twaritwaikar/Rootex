@@ -55,6 +55,7 @@ end
 
 function RhythmUi:style(id, property, value)
 	local key = id .. "." .. property
+	value = self.tint and self.tint(id, property, value) or value
 	if self.cache[key] ~= value then
 		self.cache[key] = value
 		local element = self.elements[id]

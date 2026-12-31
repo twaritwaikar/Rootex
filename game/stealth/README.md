@@ -120,15 +120,38 @@ rolls on the sixteenths (bosses press them closest); within 50 ms is perfect,
 110 ms good. A key bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead of the
 sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
-- A skill does its damage times the share of its keys hit, times 1.2 for every perfect, compounding. With every
-  key missed it fails: nothing lands, no AP is gained, and the AP spent stays spent. Veil's healing follows the
-  same rule.
+- A skill does its damage times the share of its keys hit, times what the hype meter's level is worth (below).
+  With every key missed it fails: nothing lands, no AP is gained, and the AP spent stays spent. Veil's healing
+  follows the same rule.
 - Every enemy move has its own pattern (`battle/data.lua`), longer for the harder ones. Each key is dodged by
   pressing it (from 180 ms early to 70 ms late) or parried with the parry button (90 ms early to 40 ms late);
   missed or mistimed, it takes its share of the damage. A gesture parried whole gains AP; a move parried whole
   is countered.
 - Melee moves (Lantern Cleave, Feigned Cleave, Ward Slam, Yard Combo, Riposte) close in, and their keys spring
   out near the star with little time to react. The rest are cast from a distance, a gesture at a time.
+
+**Hype meter** (bottom right). Perfect timings (a parry is one) fill it, a good holds it, a miss drops it to
+the bottom and clears it, and it lasts for the fight. Each level takes one more perfect than the one before
+(`Data.hype` in `battle/data.lua`):
+
+| Level | Perfects in a row without a miss | Damage and healing |
+| --- | --- | --- |
+| BOOOOOOOO | 0 | x1 |
+| BOOOOOORING | 1 | x1.2 |
+| YAWNING | 3 | x1.4 |
+| HUH | 6 | x1.6 |
+| WOAH | 10 | x1.8 |
+| WOW | 15 | x2 |
+| HELL YEA | 21 | x2.2 |
+| METRONOME | 28 | x2.95 |
+
+A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
+half way. Each level bobs the frames behind the panels harder on the beat and sharpens the colours; METRONOME
+turns the combat UI purple and white, all but the health bars and action points, and burns purple. No text,
+number or note bobs. Rule in `battle/hype.lua` and `battle/rules.lua`, staging in `battle/hype_view.lua`; the
+levels' colours are made by `ui/build.py` (after a palette change also run `ui/gen_rhythm.py`); the fire is
+`rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl` (text with alpha 254, and images of
+`ui/img/rtx_fire.png`).
 
 | Skill | Keys (the last, or last two for Blood Thorn, land the blow) |
 | --- | --- |

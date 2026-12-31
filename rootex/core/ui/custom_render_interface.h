@@ -20,13 +20,23 @@ class CustomRenderInterface : public Rml::RenderInterface
 		VertexBuffer vertexBuffer;
 		IndexBuffer indexBuffer;
 		Rml::TextureHandle textureHandle;
+		/// Vertical bounds of the vertices, which fire climbs
+		float top, bottom;
+		/// The first vertex has the alpha which asks for fire (FIRE_ALPHA)
+		bool burning;
 
 		GeometryData(const UIVertexData* vertices, size_t verticesSize, int* indices, size_t indicesSize, Rml::TextureHandle texture);
 	};
 
 	static unsigned int s_TextureCount;
+	/// Text coloured with this alpha burns: fire_pixel_shader.hlsl reads its red, green and blue
+	static constexpr unsigned char FIRE_ALPHA = 254;
 
 	Ptr<Shader> m_Shader;
+	Ptr<Shader> m_FireShader;
+	Microsoft::WRL::ComPtr<ID3D11Buffer> m_FireBuffer;
+	/// Images of rtx_fire.png are drawn as flames
+	Rml::TextureHandle m_FlameTexture = 0;
 	HashMap<unsigned int, Ref<GPUTexture>> m_Textures;
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_ModelMatrixBuffer;
 	Matrix m_UITransform;

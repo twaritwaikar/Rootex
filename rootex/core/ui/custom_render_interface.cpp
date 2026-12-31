@@ -4,6 +4,9 @@
 #include "core/resource_files/image_resource_file.h"
 #include "renderer/rendering_device.h"
 #include "renderer/shaders/register_locations_vertex_shader.h"
+#include "renderer/shaders/register_locations_pixel_shader.h"
+
+#include <chrono>
 
 unsigned int CustomRenderInterface::s_TextureCount = 1; // 0 is reserved for white texture
 
@@ -17,11 +20,31 @@ struct PerUIVSCB
 	}
 };
 
+struct PerUIFirePSCB
+{
+	float time;
+	float flames;
+	float top;
+	float bottom;
+};
+
 void CustomRenderInterface::render(GeometryData* geometry, const Rml::Vector2f& translation)
 {
 	geometry->vertexBuffer.bind();
 	geometry->indexBuffer.bind();
-	m_Shader->bind();
+	const bool flames = m_FlameTexture && geometry->textureHandle == m_FlameTexture;
+	if (flames || geometry->burning)
+	{
+		static const auto s_Start = std::chrono::steady_clock::now();
+		const float time = std::chrono::duration<float>(std::chrono::steady_clock::now() - s_Start).count();
+		m_FireShader->bind();
+		RenderingDevice::GetSingleton()->editBuffer(PerUIFirePSCB { time, flames ? 1.0f : 0.0f, geometry->top, geometry->bottom }, m_FireBuffer.Get());
+		RenderingDevice::GetSingleton()->setPSCB(CUSTOM_PER_OBJECT_PS_CPP, 1, m_FireBuffer.GetAddressOf());
+	}
+	else
+	{
+		m_Shader->bind();
+	}
 
 	RenderingDevice::GetSingleton()->editBuffer(PerUIVSCB(Matrix::CreateTranslation(translation.x, translation.y, 0.0f) * m_UITransform * Matrix::CreateOrthographic(m_Width, m_Height, 0.0f, 10000.0f)), m_ModelMatrixBuffer.Get());
 	RenderingDevice::GetSingleton()->setVSCB(PER_OBJECT_VS_CPP, 1, m_ModelMatrixBuffer.GetAddressOf());
@@ -51,6 +74,9 @@ CustomRenderInterface::CustomRenderInterface(int width, int height, float scale)
 	format.push(VertexBufferElement::Type::ByteByteByteByte, "COLOR", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
 	format.push(VertexBufferElement::Type::FloatFloat, "TEXCOORD", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
 	m_Shader.reset(new Shader("rootex/core/renderer/shaders/ui_vertex_shader.hlsl", "rootex/core/renderer/shaders/ui_pixel_shader.hlsl", format));
+
+	m_FireShader.reset(new Shader("rootex/core/renderer/shaders/ui_fire_vertex_shader.hlsl", "rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl", format));
+	m_FireBuffer = RenderingDevice::GetSingleton()->createBuffer<PerUIFirePSCB>(PerUIFirePSCB(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 
 	m_Textures[0] = ResourceLoader::CreateImageResourceFile("rootex/assets/white.png")->getGPUTexture();
 
@@ -88,6 +114,10 @@ bool CustomRenderInterface::LoadTexture(Rml::TextureHandle& textureHandle, Rml::
 		m_Textures[textureHandle] = image->getGPUTexture();
 		textureDimensions.x = image->getWidth();
 		textureDimensions.y = image->getHeight();
+		if (source.find("rtx_fire.png") != String::npos)
+		{
+			m_FlameTexture = textureHandle;
+		}
 		s_TextureCount++;
 
 		return true;
@@ -139,5 +169,20 @@ CustomRenderInterface::GeometryData::GeometryData(const UIVertexData* vertices, 
     : vertexBuffer((const char*)vertices, verticesSize, sizeof(UIVertexData), D3D11_USAGE_IMMUTABLE, 0)
     , indexBuffer(indices, indicesSize)
     , textureHandle(texture)
+    , top(0.0f)
+    , bottom(0.0f)
+    , burning(false)
 {
+	const Rml::Vertex* list = reinterpret_cast<const Rml::Vertex*>(vertices);
+	if (verticesSize == 0)
+	{
+		return;
+	}
+	burning = list[0].colour.alpha == FIRE_ALPHA;
+	top = bottom = list[0].position.y;
+	for (size_t i = 1; i < verticesSize; i++)
+	{
+		top = std::min(top, list[i].position.y);
+		bottom = std::max(bottom, list[i].position.y);
+	}
 }

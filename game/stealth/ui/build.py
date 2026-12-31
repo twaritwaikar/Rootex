@@ -1,7 +1,9 @@
-"""Writes battle.rml and hud.rml with the colours of palette.lua.
+"""Writes battle.rml, hud.rml and hype.rml with the colours of palette.lua, and the colours of the hype
+meter's levels (hype_theme.lua, and in the style sheets; gen_rhythm.py uses the same).
 
 Run from anywhere: python game/stealth/ui/build.py (standard library only).
 """
+import colorsys
 import os
 import re
 
@@ -27,6 +29,123 @@ def fill(template):
                       lambda m: "%s: %dpx" % (m.group(1), round(int(m.group(2)) * FONT_SCALE)), template)
     names = dict(P, font=FONT, font_file=FONT_FILE)
     return re.sub(r"@(\w+)@", lambda m: names.get(m.group(1), m.group(0)), template)
+
+
+# The hype meter (battle/hype_view.lua): levels 2 to 7 sharpen the palette a step at a time, the top
+# one swaps it for purple with white accents and text
+LEVELS = 8
+TOP = dict(base="#2b0a57", raise_="#4a1c8c", shade="#14032e", text="#ffffff", dim="#e4d8ff", amber="#ffffff",
+           rose="#ffffff", steel="#8a4be0", sand="#ffffff", snare="#ffffff", cymbal="#ffffff")
+# what keeps its colours at every level: health bars, action points and the red of being hurt
+KEPT = (".track", ".elag", ".ehp", "#plag", "#phpbar", "#aplabel", "#hurtvig")
+
+
+def sharper(color, heat):
+    r, g, b = (int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, light, sat = colorsys.rgb_to_hls(r, g, b)
+    if sat < 0.5:  # strong accents only get purer: lighter, they would wash out
+        light = max(0.0, min(1.0, 0.3 + (light - 0.3) * (1 + 0.4 * heat)))
+    sat = min(1.0, sat * (1 + 0.9 * heat))
+    return "#%02x%02x%02x" % tuple(round(c * 255) for c in colorsys.hls_to_rgb(h, light, sat))
+
+
+def theme(level):
+    """The palette at a level of the hype meter."""
+    if level == LEVELS:
+        return {name: TOP.get("raise_" if name == "raise" else name, value) for name, value in P.items()}
+    return {name: sharper(value, (level - 1) / (LEVELS - 2)) for name, value in P.items()}
+
+
+def theme_map(level):
+    """What each colour of the palette and of the chapters turns into at a level."""
+    to = theme(level)
+    out = {value: to[name] for name, value in P.items()}
+    for _, base, raised, _motif in CHAPTERS:
+        out.setdefault(base, to["base"])
+        out.setdefault(raised, to["raise"])
+    return out
+
+
+def hype_css(css, body):
+    """For every level, the rules of a style sheet again in that level's colours, for body#<body>.hypeN.
+    Text outlines and shadows stay: a new colour there would rasterise the font anew mid fight."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}", "", css)
+    out = []
+    for level in range(2, LEVELS + 1):
+        colors = theme_map(level)
+        for selectors, block in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            kept = [s.strip() for s in selectors.split(",") if s.strip() not in KEPT
+                    and s.strip().split()[-1] not in KEPT]
+            found = re.findall(r"(?<![\w-])(color|background-color|image-color|border-\w+-color):\s*(#[0-9a-fA-F]{6})(\w*)",
+                               block)
+            found = [(p, colors[c], a) for p, c, a in found if c in colors]
+            if not kept or not found:
+                continue
+            root = "body#%s.hype%d" % (body, level)
+            scoped = [root + s[4:] if re.match(r"body(?![\w-])", s) else root + " " + s for s in kept]
+            out.append("        %s { %s }" % (", ".join(scoped), " ".join("%s: %s%s;" % f for f in found)))
+    return "\n".join(out) + "\n"
+
+
+def classed(rml):
+    """Moves the palette colours written on elements into classes, which a level can restyle."""
+    names = {value: name for name, value in P.items()}
+    used = {}
+
+    def tag(match):
+        text = match.group(0)
+        found = re.search(r"image-color:(#[0-9a-fA-F]{6})([0-9a-fA-F]{2})?;", text)
+        if not found or found.group(1) not in names:
+            return text
+        name = "k-%s%s" % (names[found.group(1)], "-" + found.group(2) if found.group(2) else "")
+        used[name] = found.group(1) + (found.group(2) or "")
+        text = text.replace(found.group(0), "")
+        if ' class="' in text:
+            return text.replace(' class="', ' class="%s ' % name)
+        return re.sub(r"^<(\w+)", r'<\1 class="%s"' % name, text)
+
+    rml = re.sub(r"<(?:img|div)\b[^>]*>", tag, rml)
+    return rml, "".join("        .%s { image-color: %s; }\n" % item for item in sorted(used.items()))
+
+
+def theme_lua():
+    out = ["-- Written by build.py: what each colour turns into at each level of the hype meter", "return {"]
+    for level in range(2, LEVELS + 1):
+        out.append("\t[%d] = {" % level)
+        out += ['\t\t["%s"] = "%s",' % item for item in sorted(theme_map(level).items())]
+        out.append("\t},")
+    return "\n".join(out + ["}"]) + "\n"
+
+
+def hype():
+    """The hype meter's badge: name, multiplier and a pip for each level (battle/hype_view.lua)."""
+    css = """        body { font-family: @font@; color: @text@; width: 100%; height: 100%; }
+        div { display: block; position: absolute; }
+        img { display: block; position: absolute; }
+        /* placed by its box's right bottom corner */
+        #badge { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 100% 100%; }
+        .ink { image-color: @base@f2; }
+        /* the frame and the pips punch and bob about their own middles; the words never move */
+        #hback { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 56% 66%; }
+        #hpips { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 70% 94%; }
+        #htrack { left: 206px; top: 174px; width: 216px; height: 8px; background-color: @shade@; }
+        #hfill { left: 0px; top: 0px; width: 0px; height: 8px; }
+        #hflame { left: 36px; top: -24px; width: 420px; height: 172px; }
+        #hmult { left: 0px; top: -6px; width: 422px; text-align: right; font-size: 74px; font-effect: outline(4px @shade@); }
+        #hname { left: 0px; top: 80px; width: 422px; text-align: right; font-size: 52px; font-effect: outline(4px @shade@);
+            white-space: nowrap; }
+"""
+    pips = "".join(img("diamond", 204 + 28 * i, 148, 24, 24, ident="hp%d" % (i + 1)) for i in range(LEVELS))
+    body, colors = classed('<div id="hback">' + img("shard", 40, 74, 420, 80, P["steel"])
+                           + img("shard", 52, 68, 400, 80, cls="ink") + "</div>"
+                           # the flames lie behind the words (hype_view.lua, ui_fire_pixel_shader.hlsl)
+                           + '<img id="hflame" src="img/rtx_fire.png"/>'
+                           + '<div id="hmult"></div><div id="hname"></div><div id="hpips">' + pips + "</div>"
+                           + '<div id="htrack"><div id="hfill"></div></div>')
+    sheet = fill(css) + colors
+    return ("<rml>\n<head>\n    <title>Hype</title>\n    <style>\n%s%s    </style>\n</head>\n"
+            '<body id="hype">\n<div id="badge">%s</div>\n</body>\n</rml>\n') % (sheet, hype_css(sheet, "hype"), body)
 
 
 def chapter_css():
@@ -154,7 +273,9 @@ def battle():
     a = o.append
     a('<rml>\n<head>\n    <title>Battle UI</title>')
     a(fill('    <script>\n        rmlui:LoadFontFace("@font_file@")\n    </script>\n    <style>'))
-    a(fill(BATTLE_CSS) + chapter_css())
+    sheet = fill(BATTLE_CSS) + chapter_css()
+    a(sheet)
+    head = len(o)
     a('    </style>\n</head>\n<body id="battle-ui">')
     a('<img id="vig" src="img/vignette.png"/><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>')
 
@@ -258,7 +379,8 @@ def battle():
         a('<img id="w%d" src="img/band.png" style="display:none;left:0px;top:0px;image-color:%s;"/>' % (i, P[c]))
     a('<div id="flash"></div>')
     a('</body>\n</rml>\n')
-    return "\n".join(o)
+    body, colors = classed("\n".join(o[head:]))
+    return "\n".join(o[:head] + [colors + hype_css(sheet + colors, "battle-ui") + body])
 
 
 HUD = """<rml>
@@ -483,10 +605,12 @@ HUD = """<rml>
 
 def main():
     hud = fill(HUD).replace("\n@chapters\n", "\n" + re.sub(r", body\.\w+ \.choice", "", chapter_css()) + "\n")
-    for name, text in (("battle.rml", battle()), ("hud.rml", hud)):
+    style = hud[hud.index("<style>") + 7:hud.index("    </style>")]
+    hud = hud.replace("    </style>", hype_css(style, "raid-hud") + "    </style>")
+    for name, text in (("battle.rml", battle()), ("hud.rml", hud), ("hype.rml", hype()), ("hype_theme.lua", theme_lua())):
         with open(os.path.join(HERE, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-    print("wrote battle.rml and hud.rml with %d level variants" % len(CHAPTERS))
+    print("wrote battle.rml, hud.rml, hype.rml and hype_theme.lua with %d level variants" % len(CHAPTERS))
 
 
 if __name__ == "__main__":
