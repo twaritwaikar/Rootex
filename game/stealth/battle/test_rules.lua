@@ -338,7 +338,6 @@ do
 		beatAt = function(_, t) return t * map.bpm / 60 end,
 		timeOf = function(_, beat) return beat * 60 / map.bpm end,
 		nextHit = function(_, t) return (clock:nextHit(t)) end,
-		hitOn = function(_, beat) return clock:hitAt(beat * 60 / map.bpm) end,
 		inBar = function(_, beat) return clock:inBar(beat) end,
 	}
 end
@@ -508,7 +507,7 @@ test("rhythm: damage is the share of notes hit, times what the hype level is wor
 	-- a key let pass drops the meter to the bottom before the blow lands
 	near(play("strike", { 0 }), base / 5)
 	near(play("strike", { nil, 0.08 }), base / 5)
-	near(play("umbral_fang", { 0, 0.08, 0.08 }), Data.skills.umbral_fang.damage * 1.25 * 3 / 9)
+	near(play("umbral_fang", { 0, 0.08, 0.08 }), Data.skills.umbral_fang.damage * 1.25 * 3 / 7)
 	-- two blows add up to the same formula over the whole move
 	near(play("blood_thorn", { 0, 0, 0.08, 0, 0.08, 0.08, 0.08, 0.08 }), Data.skills.blood_thorn.damage * 2 * 1.4)
 	-- the meter is kept from one move to the next; the top level is worth more than a step
@@ -585,53 +584,91 @@ test("rhythm: parry on the beat, with latency", function()
 	untilEvent(b, function(e) return e.type == "parry" end)
 end)
 
-test("rhythm: on every track, each note is on a beat", function()
+test("rhythm: on every track, each note is on a drum hit, its key the drum's", function()
 	local BeatClock = dofile(folder .. "beatclock.lua")
 	local maps = dofile(folder .. "beatmaps.lua")
+	local keyOf = { "left", "down", "right" }
 	for path, map in pairs(maps) do
 		local clock = BeatClock.create(maps)
 		clock.map = map
+		assert(clock:drummed(), path)
 		local grid = {
 			beatAt = function(_, t) return clock:beatAt(t) end,
 			timeOf = function(_, b) return clock:timeOf(b) end,
+			nextHit = function(_, t) return clock:nextHit(t) end,
+			drummed = function() return clock:drummed() end,
 			track = function() return path end,
-			hitOn = function(_, b) return clock:hitAt(clock:timeOf(b)) end,
 		}
-		local function wholeBeat(t)
-			return math.abs(clock:beatAt(t) - math.floor(clock:beatAt(t) + 0.5)) < 1e-4
+		local function drumAt(t)
+			local time, drum = clock:nextHit(t - 0.002)
+			assert(math.abs(time - t) < 1e-3, path .. ": no drum at " .. t)
+			return drum
 		end
-		-- a move waits for the drums: more of its notes are on a hit than if it did not
-		local plain = { beatAt = grid.beatAt, timeOf = grid.timeOf }
-		local struck = {}
-		for n, g in ipairs({ plain, grid }) do
-			struck[n] = 0
-			for i = 0, 200 do
-				for _, note in ipairs(Rhythm.notes(g, "strike", i * 0.73, 1.1, 2)) do
-					struck[n] = struck[n] + (clock:hitAt(note.time) and 1 or 0)
-				end
-			end
+		for i = 2, #map.hits do
+			assert(map.hits[i] - map.hits[i - 1] > 0.329, path)
 		end
-		assert(struck[2] > struck[1], path .. " " .. struck[2] .. " / " .. struck[1])
-		-- also across the loop's end
-		for _, start in ipairs({ 0, 20.3, 47.9, 101.2, map.duration - 1.2 }) do
+		-- all round the track and across the loop's end
+		for k = 0, 80 do
+			local start = k * map.duration / 80
 			for id, s in pairs(Data.skills) do
 				local notes = Rhythm.notes(grid, id, start, 1.1, 4)
 				assert(notes[1].time >= start + 1.1 - 1e-3, path)
 				for i, note in ipairs(notes) do
-					assert(wholeBeat(note.time), path .. " " .. id)
-					local apart = i > 1 and clock:beatAt(note.time) - clock:beatAt(notes[i - 1].time)
-					assert(not apart or apart > 0.99 and apart < 2.01, path .. " " .. id)
+					local drum = drumAt(note.time)
+					assert(note.key == "parry" or note.key == keyOf[drum], path .. " " .. id)
+					assert(i == 1 or note.time - notes[i - 1].time > 0.329, path .. " " .. id)
+					assert(i <= #notes - s.hits + 1 or note.time - notes[i - 1].time >= 0.75, path .. " " .. id)
+				end
+				-- folded where a fight allows two keys
+				for _, note in ipairs(Rhythm.notes(grid, id, start, 1.1, 2)) do
+					assert(note.key == "parry" or note.key == "left" or note.key == "down", path)
 				end
 			end
 			for id, a in pairs(Data.attacks) do
 				local list = Rhythm.attack(grid, id, start, a.hits[1])
 				for i, note in ipairs(list) do
-					assert(wholeBeat(note.time) and note.time >= start + a.hits[1] - 1e-3, path)
-					assert(i == 1 or clock:beatAt(note.time) - clock:beatAt(list[i - 1].time) > 1.99, path)
+					drumAt(note.time)
+					assert(note.time >= start + a.hits[1] - 1e-3, path)
+					assert(i == 1 or note.time - list[i - 1].time >= 0.75, path)
 				end
 			end
 		end
 	end
+end)
+
+test("rhythm: where the drums rest the fight waits for them, and says so", function()
+	-- a track of a minute whose drums play from 20 s to 30 s only, then one with none
+	local hits = {}
+	for t = 20, 30, 0.5 do
+		hits[#hits + 1] = t
+	end
+	local Clock = dofile(folder .. "beatclock.lua")
+	local beats = {}
+	for i = 0, 119 do
+		beats[#beats + 1] = i * 0.5
+	end
+	local function gridOf(map)
+		local clock = setmetatable({ map = map }, { __index = Clock })
+		return {
+			beatAt = function(_, t) return clock:beatAt(t) end,
+			timeOf = function(_, b) return clock:timeOf(b) end,
+			nextHit = function(_, t) return clock:nextHit(t) end,
+			drummed = function() return clock:drummed() end,
+		}
+	end
+	local b = new({ enemies = { "warden" }, opening = "spotted",
+		rhythm = { grid = gridOf({ duration = 60, beats = beats, hits = hits }), latency = 0 } })
+	local e, seen = untilEvent(b, ofType("notes"))
+	assert(count(seen, "drumwait") == 1 and e.notes[1].time >= 20)
+	for _, event in ipairs(seen) do
+		if event.type == "attack" then
+			assert(event.time > 17 and event.time < 20, "the enemy moved at " .. event.time)
+		end
+	end
+	-- with no drums at all the notes are on the beat, or the fight would never go on
+	local plain = gridOf({ duration = 60, beats = beats, hits = {} })
+	local notes = Rhythm.notes(plain, "strike", 0, 1.1, 4)
+	assert(notes[1].time == 1.5 and notes[1].key == "left" and notes[2].key == "down")
 end)
 
 test("the hype meter takes more perfects for every level, holds on a good and drops on a miss", function()

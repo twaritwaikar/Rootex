@@ -65,6 +65,8 @@
 -- next to this file, wherever the tests are run from
 local here = debug and debug.getinfo(1, "S").source:match("^@(.*[/\\])")
 local Rhythm = dofile((here or "game/stealth/battle/") .. "rhythm.lua")
+-- Longer than this (seconds) before a move or an attack could begin on the drums, and it is held back
+local HELD = 1
 local Hype = dofile((here or "game/stealth/battle/") .. "hype.lua")
 
 local Rules = {}
@@ -413,7 +415,26 @@ function Battle:act(id, target, free)
 	local action = { id = id, skill = s, target = target, blows = {} }
 	self.action = action
 	-- the first note leaves time to read the pattern
-	action.notes = Rhythm.notes(self.rhythm.grid, id, start, math.max(1.1, s.windup), self.keyLimit, self.sheet)
+	local lead = math.max(1.1, s.windup)
+	action.notes = Rhythm.notes(self.rhythm.grid, id, start, lead, self.keyLimit, self.sheet)
+	self:onCue(action.notes[1].time - lead, function()
+		self:begin(action, target)
+	end)
+end
+
+-- Runs `fn` when the drums are due: at once, or after a wait, which is said so when the drums rest
+function Battle:onCue(time, fn)
+	if time <= self.clock + HELD then
+		return fn()
+	end
+	if Rhythm.nextHit(self.rhythm.grid, self.clock) > self.clock + 1.5 then
+		self:emit("drumwait", { till = time })
+	end
+	self:at(time, fn)
+end
+
+function Battle:begin(action, target)
+	local id, s, start = action.id, action.skill, self.clock
 	local impacts = {}
 	for hit = 1, s.hits do
 		impacts[hit] = action.notes[#action.notes - s.hits + hit].time
@@ -641,8 +662,16 @@ function Battle:enemyAttack(index)
 	local attack = { who = index, parried = 0, scale = window, gestures = #a.hits }
 	self.attack = attack
 	self.phase = "enemy"
-	local grid, latency = self.rhythm.grid, self.rhythm.latency
+	local grid = self.rhythm.grid
 	attack.notes = Rhythm.attack(grid, id, start, a.hits[1], self.sheet)
+	self:onCue(attack.notes[1].time - a.hits[1], function()
+		self:beginAttack(attack, id, a, e)
+	end)
+end
+
+function Battle:beginAttack(attack, id, a, e)
+	local index, window, start = attack.who, attack.scale, self.clock
+	local grid = self.rhythm.grid
 	local sight = a.magic and self.T.magicSight or self.T.meleeSight
 	local first = {}
 	for _, note in ipairs(attack.notes) do
@@ -729,7 +758,11 @@ function Battle:endAttack(attack)
 	end
 	self.phase = "busy"
 	local grid = self.rhythm.grid
-	local blow = grid:timeOf(Rhythm.nextBeat(grid, self.clock + 0.6))
+	-- on a drum, if one is near
+	local blow = Rhythm.nextHit(grid, self.clock + 0.6)
+	if blow > self.clock + 1.5 then
+		blow = grid:timeOf(Rhythm.nextBeat(grid, self.clock + 0.6))
+	end
 	self:emit("counter", { who = "player", target = attack.who, camera = "low_angle", splash = "COUNTER",
 		impactAt = blow, slowmo = { scale = 0.25, seconds = 0.45 } })
 	self:at(blow, function()

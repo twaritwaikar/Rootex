@@ -1,16 +1,20 @@
--- Rhythm combat, the part which is only rules: the notes of each move, from patterns.lua, on the music's
--- beats, and how a press is graded. Pure Lua, used by rules.lua.
+-- Rhythm combat, the part which is only rules: the notes of each move and when they fall, and how a press
+-- is graded. Pure Lua, used by rules.lua.
 --
 -- One lane. A move of the player's is a wind-up of keys, "up" W, "left" A, "down" S, "right" D, and then
--- its connect: "parry" (the left mouse button) on the beat its blow lands. An enemy's attack is parries
--- only, one on the beat each of its hits lands. Every note is on a beat.
+-- its connect: "parry" (the left mouse button) as its blow lands. An enemy's attack is parries only, one
+-- as each of its hits lands.
+--
+-- Every note is on a drum hit of the music that plays (beatmaps.lua), and its key is that drum's: A the
+-- kick, S the snare, D another drum. patterns.lua says how many notes a move has and where it rests; the
+-- drums say when they come. Where the drums rest, the fight waits for them. Only without drums at all (no
+-- music, or a track with none) are the notes put on the beat, with the keys as patterns.lua writes them.
 --
 -- A grid turns battle clock into beats and back:
 --   grid:beatAt(clock) -> beat (a float; whole numbers are beats)
 --   grid:timeOf(beat) -> clock
---   grid:hitOn(beat) -> the drum struck on a beat: 1 kick, 2 snare, 0 if the track names none, nil when
---                       nothing is struck there (optional)
---   grid:nextHit(clock) -> clock of the next hit of the music at or after it (optional)
+--   grid:nextHit(clock) -> clock of the next drum hit at or after it and its drum (1 kick, 2 snare, 3 other,
+--                          nil where the track names none) (optional)
 --   grid:track() -> path of the music that plays (optional)
 local Rhythm = {}
 
@@ -22,10 +26,13 @@ Rhythm.REACH = 0.2
 -- Faster than this (seconds a beat) a pattern's beats are doubled, and a fake swing keeps this far ahead
 local FASTEST = 0.36
 local BLOW_GAP = 0.38
--- A move's first note waits up to this many beats for the drums to suit its keys
-local SLACK = 2
--- The drum each key stands for (beatmaps.lua's bands): A the kick, S the snare
-local DRUMS = { left = 1, down = 2 }
+-- Notes are never closer than this, nor the blows of an enemy than BLOWS (seconds)
+local GAP, BLOWS = 0.3, 0.76
+-- A phrase is whole if the drums leave no gap this many beats longer than the pattern's own
+local BREAK = 2.5
+local SOON = 1.5
+-- The key of each drum
+local KEY_OF = { "left", "down", "right" }
 
 -- Every key there is
 Rhythm.KEYS = { "up", "left", "down", "right" }
@@ -89,57 +96,112 @@ function Rhythm.allowed(sheet, key, limit)
 	return sheet.fold[key]
 end
 
--- How well `notes` ({beat, key}) fall on the drums if beat 0 is `start`: a note on a drum hit counts one,
--- and one more if the hit is its key's own drum
-local function fit(grid, start, step, notes)
-	local score = 0
-	for _, note in ipairs(notes) do
-		local drum = grid:hitOn(start + note.beat * step)
-		if drum then
-			score = score + (DRUMS[note.key] == drum and 2 or 1)
+-- The drum hits from `clock` on, as far as asked for
+local function hitsFrom(grid, clock)
+	local found, after = {}, clock
+	return function(i)
+		while #found < i do
+			local time, drum = grid:nextHit(after)
+			found[#found + 1] = { time = time, drum = drum }
+			after = time + 0.01
+		end
+		return found[i]
+	end
+end
+
+-- The drum hits for a phrase whose notes are `offsets` beats into it (the first 0), the first no earlier
+-- than `clock`: each the next hit of the drums after the one before, except that a rest of the pattern (two
+-- beats or more) is kept. The first start within SOON seconds of the drums from which they go on unbroken is
+-- taken, or failing that one with a longer break in it, so that the fight never waits much longer than the
+-- drums rest. `apart`: the least between two notes, and after the first `winding` of them two blows are
+-- BLOWS apart
+local function onDrums(grid, offsets, clock, apart, winding)
+	local hit = hitsFrom(grid, clock)
+	for _, allowed in ipairs({ BREAK, 2 * BREAK, 4 * BREAK, 1000 }) do
+		local first = 1
+		while hit(first).time <= hit(1).time + SOON do
+			local out, at = { hit(first) }, first
+			for n = 2, #offsets do
+				local last = out[n - 1]
+				local beats, one = offsets[n] - offsets[n - 1], period(grid, last.time)
+				local least = last.time
+					+ math.max(n > (winding or #offsets) + 1 and BLOWS or apart, beats >= 2 and (beats - 0.5) * one or 0)
+				repeat
+					at = at + 1
+				until hit(at).time >= least - 1e-4
+				if hit(at).time - last.time > (math.max(beats, 1) + allowed) * one then
+					break
+				end
+				out[n] = hit(at)
+			end
+			if #out == #offsets then
+				return out
+			end
+			first = first + 1
 		end
 	end
-	return score
+end
+
+-- Whether the music that plays has drums to follow: a track with hits, not the plain beat
+local function drummed(grid)
+	if not grid.nextHit then
+		return false
+	end
+	return not grid.drummed or grid:drummed()
 end
 
 -- The notes of a move chosen at `clock`: { {time, key}, ... }: its wind-up, then a "parry" for each of its
--- blows, as patterns.lua writes them. The first is at least `lead` seconds away, and up to SLACK beats
--- further if more of the keys then fall on their drums.
+-- blows. The first is at least `lead` seconds away.
 function Rhythm.notes(grid, id, clock, lead, limit, sheet)
 	sheet = sheet or Rhythm.SHEET
 	local move = forTrack(grid, sheet.moves[id] or sheet.moves.strike)
-	local start = Rhythm.nextBeat(grid, clock + lead)
-	local step = stride(grid, start)
-	local keys = {}
+	local offsets, keys = {}, {}
 	for i, note in ipairs(move.notes) do
-		keys[i] = { beat = note.beat, key = Rhythm.allowed(sheet, note.key, limit) }
-	end
-	if grid.hitOn then
-		local first, best = start, fit(grid, start, step, keys)
-		for late = 1, SLACK do
-			local score = fit(grid, first + late, step, keys) - late * 0.5
-			if score > best then
-				start, best = first + late, score
-			end
-		end
-	end
-	local notes = {}
-	for _, note in ipairs(keys) do
-		notes[#notes + 1] = { time = grid:timeOf(start + note.beat * step), key = note.key }
+		offsets[i], keys[i] = note.beat, note.key
 	end
 	for _, beat in ipairs(move.connect) do
-		notes[#notes + 1] = { time = grid:timeOf(start + beat * step), key = "parry" }
+		offsets[#offsets + 1], keys[#keys + 1] = beat, "parry"
+	end
+	local first = offsets[1]
+	for i = 1, #offsets do
+		offsets[i] = offsets[i] - first
+	end
+	local struck = drummed(grid) and onDrums(grid, offsets, clock + lead, GAP, #move.notes)
+	local start, step
+	if not struck then
+		start = Rhythm.nextBeat(grid, clock + lead)
+		step = stride(grid, start)
+	end
+	local notes = {}
+	for i, key in ipairs(keys) do
+		local time, drum
+		if struck then
+			time, drum = struck[i].time, struck[i].drum
+		else
+			time = grid:timeOf(start + (offsets[i] + first) * step)
+		end
+		if key ~= "parry" then
+			key = Rhythm.allowed(sheet, drum and KEY_OF[drum] or key, limit)
+		end
+		notes[i] = { time = time, key = key }
 	end
 	return notes
 end
 
--- Enemy blows: the first on a beat no earlier than `first` seconds after `start` (data.lua), so that its
--- warning still fits, the others as many beats after it as patterns.lua says
+-- Enemy blows: the first no earlier than `first` seconds after `start` (data.lua), so that its warning
+-- still fits, the others about as many beats after it as patterns.lua says
 function Rhythm.blows(grid, id, start, first, sheet)
 	local attack = forTrack(grid, (sheet or Rhythm.SHEET).attacks[id])
+	local out = {}
+	local struck = drummed(grid) and onDrums(grid, attack.connect, start + first, BLOWS)
+	if struck then
+		for i, hit in ipairs(struck) do
+			out[i] = hit.time
+		end
+		return out
+	end
 	local beat = Rhythm.nextBeat(grid, start + first)
 	local step = stride(grid, beat)
-	local out = {}
 	for i, offset in ipairs(attack.connect) do
 		out[i] = grid:timeOf(beat + offset * step)
 	end
@@ -158,7 +220,7 @@ end
 
 -- A fake swing peaks on a beat or half beat, well before the first real blow
 function Rhythm.feint(grid, start, time, firstBlow)
-	if grid.nextHit then
+	if drummed(grid) then
 		local hit = Rhythm.nextHit(grid, start + time)
 		if hit <= firstBlow - BLOW_GAP then
 			return hit
