@@ -13,6 +13,7 @@ Beats.register(dofile(folder .. "clips_fight.lua"))
 local Stage = dofile(folder .. "stage.lua")
 local Entrance = dofile(folder .. "entrance.lua")
 local Victory = dofile(folder .. "victory.lua")
+local DuelView = dofile(folder .. "duel_view.lua")
 
 local DESCRIPTIONS = {
 	strike = "Steel. A hit gains 1 AP.",
@@ -257,6 +258,37 @@ local function pickArena(World, list, x, z, boss, stage)
 	return { cx = spot.x, cz = spot.z, fx = fx, fz = fz, yaw = World.yawTo(fx, fz), room = spot.room }
 end
 
+-- Instrument duel -----------------------------------------------------------
+
+-- The duel's track is the sound of the fight: once it plays, only the screen's own sounds and the won or
+-- lost fight's are added to it, so that nothing is piled on a full mix
+local HEARD = { ui_move = true, ui_select = true, ui_back = true, victory = true, defeat = true, body_fall = true }
+
+local function quieted(view, sfx)
+	local function loud()
+		return not (view.duel and view.duel.playing and not view.duel.over)
+	end
+	return setmetatable({
+		play = function(_, name, opts)
+			if loud() or HEARD[name] then
+				return sfx:play(name, opts)
+			end
+		end,
+		hurt = function(_, ...)
+			return loud() and sfx:hurt(...)
+		end,
+		music = function(_, name)
+			return sfx:music((name == "battle" or name == "boss") and "none" or name)
+		end,
+		track = function()
+			return sfx:track()
+		end,
+		section = function()
+			return sfx:section()
+		end,
+	}, { __index = sfx })
+end
+
 -- Setup ---------------------------------------------------------------------
 
 -- opts: config, World, arenas (the level's name in arenas.lua), player, foe (fighter specs: name, root, model, yawOnRoot, x, z),
@@ -272,12 +304,23 @@ function View.create(opts)
 		trauma = 0, roll = 0, selected = 1, commandAge = 0, shotAge = 0, shotName = "wide",
 		side = 1, sequences = {}, owners = {}, Anim = Anim,
 	}, View)
-	self.rhythm = RhythmView.create(opts)
-	self.hype = HypeView.create(self.ui:real(), self.rhythm.ui)
-	self.battle = Rules.new(Data, {
-		chapter = opts.chapter, enemies = { opts.enemy }, opening = opts.opening,
-		level = opts.level, xp = opts.xp, rhythm = self.rhythm.rules,
-	})
+	-- the instrument duel (opts.duel, and only where DuelView.available says it can be) has rules, sound and
+	-- a HUD of its own; the stage is the same
+	self.duel = opts.duel and DuelView.create(opts, Data) or nil
+	if self.duel then
+		self.rhythm, self.battle = self.duel, self.duel.battle
+		-- the same meter, fed by the duel's run of notes
+		self.hype = HypeView.create(self.ui:real(), self.rhythm.ui)
+		self.ui:compact(DuelView.PANEL)
+		self.sfx = quieted(self, opts.sfx)
+	else
+		self.rhythm = RhythmView.create(opts)
+		self.hype = HypeView.create(self.ui:real(), self.rhythm.ui)
+		self.battle = Rules.new(Data, {
+			chapter = opts.chapter, enemies = { opts.enemy }, opening = opts.opening,
+			level = opts.level, xp = opts.xp, rhythm = self.rhythm.rules,
+		})
+	end
 
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
 		(opts.player.z + opts.foe.z) / 2, opts.boss, opts.stageRoot and opts.stage)
@@ -412,6 +455,14 @@ function View:shotFraming(name)
 		return { px + (fx * math.cos(a) + rx * math.sin(a)) * 2.6, 1.0, pz + (fz * math.cos(a) + rz * math.sin(a)) * 2.6 },
 			{ px, 1.15, pz }
 	end
+	if name == "side" then
+		-- the instrument duel's phrases: the player on the left, the enemy on the right. From where the two
+		-- stand, not where a lunge has them, so that the camera holds still
+		local bx, bz = (hero.x + foe.x) / 2, (hero.z + foe.z) / 2
+		local apart = math.sqrt((foe.x - hero.x) ^ 2 + (foe.z - hero.z) ^ 2)
+		local out = math.max(3.3, apart * 1.2) + 1.5 * e
+		return { bx - fz * out, 1.45 - 0.2 * e, bz + fx * out }, { bx, 0.6 * tall, bz }
+	end
 	-- wide
 	local drift = math.sin(self.realClock * 0.25) * 0.5
 	local out, back = 5.0 + 1.6 * e, 1.0 + drift + 0.8 * e
@@ -438,6 +489,11 @@ function View:tipUp(pos, look)
 end
 
 function View:shot(name, speed)
+	-- the instrument duel's phrases are all seen from the side, whatever happens in them
+	local step = self.duel and not self.ending and self.battle.step
+	if step and step.kind ~= "choose" then
+		name, speed = "side", 3
+	end
 	if name ~= self.shotName then
 		self.shotName, self.shotAge = name, 0
 	end
@@ -492,7 +548,7 @@ function View:updateCamera(dt)
 	local pitch = math.atan(dy / math.max(0.01, math.sqrt(dx * dx + dz * dz)))
 	local x, y, z = c.x + math.cos(yaw) * sx, c.y + sy, c.z - math.sin(yaw) * sx
 	-- breathing with her: the camera rises and draws back a little on each breath in
-	local rise = self:breath(dt)
+	local rise = self.shotName ~= "side" and self:breath(dt) or 0
 	local back = rise * 0.022
 	x, y, z = x - self.World.forward(yaw) * back, y + rise * 0.018, z - select(2, self.World.forward(yaw)) * back
 	pitch = pitch - rise * 0.0025
@@ -1258,8 +1314,10 @@ function Handlers.lost(self, e)
 	end)
 end
 
+local DUEL_HANDLERS = dofile(folder .. "duel_stage.lua")(Handlers, Data)
+
 function View:handle(e)
-	local handler = Handlers[e.type]
+	local handler = self.duel and DUEL_HANDLERS[e.type] or Handlers[e.type]
 	if handler then
 		handler(self, e)
 	end
@@ -1292,7 +1350,7 @@ function View:pointer()
 	if self.battle.phase == "player" or self.battle.phase == "enemy" then
 		return nil
 	end
-	if self.menuOpen and self.battle.phase == "command" and not self.ending then
+	if self.menuOpen and not self.picked and self.battle.phase == "command" and not self.ending then
 		return "menu"
 	end
 	return (self.stalled or self.ending) and "confirm" or nil
@@ -1300,6 +1358,10 @@ end
 
 function View:input(input)
 	local battle = self.battle
+	local duel = self.duel
+	if duel then
+		duel:input(battle, input)
+	end
 	if battle.phase == "command" and self.menuOpen then
 		local options = battle:options()
 		-- the list shrinks when Eclipse goes
@@ -1308,12 +1370,14 @@ function View:input(input)
 		local move = self.commandAge > 0.35
 			and ((input("RaidBack") or input("RaidDown")) and 1 or ((input("RaidForward") or input("RaidUp")) and -1 or 0)) or 0
 		if move ~= 0 then
+			self.picked = false
 			self.selected = (self.selected - 1 + move) % #options + 1
 			self.sfx:play("ui_move")
 		end
 		local choose
 		for i = 1, #options do
-			if input("RaidChoice" .. i) then
+			-- the duel's pad picks a skill by a button each; not one still being played on
+			if input("RaidChoice" .. i) or (duel and self.commandAge > 0.3 and input("DuelPick" .. i)) then
 				self.selected, choose = i, true
 			end
 		end
@@ -1330,14 +1394,23 @@ function View:input(input)
 				self.selected, choose = clicked, true
 			end
 		end
-		if self.commandAge > 0.2 and (input("RaidConfirm") or input("RaidSpace") or input("RaidStrike")) then
+		-- Space is also a note of the duel, and X one of its picks
+		if self.commandAge > (duel and 0.35 or 0.2)
+			and (input("RaidConfirm") or input("RaidSpace") or (not duel and input("RaidStrike"))) then
 			choose = true
 		end
 		if choose then
 			local option = options[self.selected]
 			if option.enabled and battle:choose(option.id) then
 				self.sfx:play("ui_select")
-				self.menuOpen = false
+				-- the duel's choice may be changed for as long as its step lasts
+				self.menuOpen = duel ~= nil
+				-- as a skill picked in the other fight: the list goes at once and its name is slammed on
+				if duel then
+					self.picked = true
+					self.ui:menu(nil)
+					self.ui:splash(option.name, "skill")
+				end
 			else
 				self.sfx:play("ui_back")
 				self.ui:splash(option.reason or "Not now", "denied")
@@ -1345,9 +1418,23 @@ function View:input(input)
 		end
 		return
 	end
-	self.rhythm:input(battle, input)
+	if not duel then
+		self.rhythm:input(battle, input)
+	end
 end
 
+local DUEL_CONTROLS = {
+	command = "1 - 5, or W / S and ENTER",
+	enemy = "SPACE on the beat, W off it, {mouse} to finish",
+	player = "SPACE on the beat, W off it, {mouse} to finish",
+	won = "Click or ENTER to continue",
+}
+local DUEL_PAD = {
+	command = "{x}{y}{b}{lb}{rb} or {up}{down} {a}",
+	enemy = "{rb} on the beat, {lb} off it, {rt} to finish",
+	player = "{rb} on the beat, {lb} off it, {rt} to finish",
+	won = "{a} continue",
+}
 local CONTROLS = {
 	command = "Click a skill, or W / S and ENTER  -  number keys quick pick",
 	player = "Each key as it reaches the star, then {mouse} on the beat your blow lands",
@@ -1375,11 +1462,11 @@ function View:updateHud()
 				isPlayer = false },
 		})
 	end
-	if self.menuOpen and battle.phase == "command" then
+	if self.menuOpen and not self.picked and battle.phase == "command" then
 		local items = {}
 		for i, option in ipairs(battle:options()) do
-			items[i] = { label = option.name, cost = option.cost, enabled = option.enabled,
-				desc = option.reason or DESCRIPTIONS[option.id] }
+			items[i] = { label = option.chosen and (option.name .. " - ready") or option.name, cost = option.cost,
+				enabled = option.enabled, desc = option.reason or option.desc or DESCRIPTIONS[option.id] }
 		end
 		self.selected = math.min(self.selected, #items)
 		ui:menu(items, self.selected)
@@ -1394,8 +1481,8 @@ function View:updateHud()
 		k = math.max(0.75, math.min(1.3, 5 / math.max(far, 1))) }
 
 	local phase = battle.phase
-	local keys = (CONTROLS[phase] or ""):gsub("{mouse}", RaidInput.mouse_glyph(24))
-	self.hud:text("hint", RaidInput:say(keys, PAD_CONTROLS[phase] or "", 24))
+	local keys = ((self.duel and DUEL_CONTROLS or CONTROLS)[phase] or ""):gsub("{mouse}", RaidInput.mouse_glyph(24))
+	self.hud:text("hint", RaidInput:say(keys, (self.duel and DUEL_PAD or PAD_CONTROLS)[phase] or "", 24))
 end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame
@@ -1411,7 +1498,8 @@ function View:update(dt, input)
 	self.commandAge = self.commandAge + dt
 
 	-- Between turns the rules wait for an enemy's line to be read; the stage plays on
-	local stalled = not self.previewing and not self.ending and self.reading and self.reading() > 0
+	-- the duel runs on the music, which nothing holds up
+	local stalled = not self.previewing and not self.duel and not self.ending and self.reading and self.reading() > 0
 		and (battle.phase == "intro" or battle.phase == "busy") and not (self.blowAt and battle.clock < self.blowAt)
 	self.stalled = stalled
 	-- Rhythm combat runs on the music's time, not the frame's
@@ -1576,6 +1664,7 @@ function View:close()
 	self:stopSequences()
 	self.rhythm:close()
 	self.hype:close()
+	self.ui:compact(nil)
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
 		f.model.animatedModel:clearLookTarget()
@@ -1694,4 +1783,5 @@ end
 View.Data = Data
 View.Stage = Stage
 View.Entrance = Entrance
+View.Duel = DuelView
 return View
