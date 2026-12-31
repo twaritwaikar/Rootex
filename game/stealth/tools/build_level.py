@@ -626,7 +626,7 @@ def input_bindings():
     keys = [
         ("RaidForward", 87), ("RaidLeft", 65), ("RaidBack", 83), ("RaidRight", 68),
         ("RaidRun", 129), ("RaidRunRight", 137), ("RaidStrike", 69), ("RaidRestart", 82),
-        ("RaidEscape", 0), ("RaidConfirm", 127), ("RaidSpace", 32),
+        ("RaidEscape", 0), ("RaidConfirm", 127), ("RaidSpace", 32), ("RaidParry", 70),
         ("RaidChoice1", 49), ("RaidChoice2", 50), ("RaidChoice3", 51), ("RaidChoice4", 52),
         ("RaidChoice5", 53), ("RaidChoice6", 54), ("RaidUp", 99), ("RaidDown", 100),
     ]

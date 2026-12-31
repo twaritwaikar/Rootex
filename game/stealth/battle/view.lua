@@ -886,7 +886,10 @@ function Handlers.press(self, e)
 		if self:beat("press_attack", { good = e.result == "good" }) then
 			return
 		end
-		self.sfx:play(e.result == "good" and "perfect" or "missed")
+		-- (a miss is heard at the press: rhythm_view.lua)
+		if e.result == "good" then
+			self.sfx:play("perfect")
+		end
 	-- quick keys come faster than the body can answer each
 	elseif self.realClock - (self.defended or -1) < 0.3 then
 		return
@@ -1202,8 +1205,8 @@ end
 
 local CONTROLS = {
 	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
-	player = "Press  W A S D  as each key crosses its socket  -  perfect hits multiply the damage",
-	enemy = "W A S D as each key crosses its socket  -  perfect parries, good dodges (all perfect: COUNTER)",
+	player = "Press  W A S D  as each key reaches the star  -  perfect hits multiply the damage",
+	enemy = "As each key reaches the star: press it to dodge, or F / E to parry (parry them all: COUNTER)",
 	won = "ENTER continue",
 }
 

@@ -1,13 +1,11 @@
--- The rhythm combat HUD (ui/rhythm.rml, written by ui/gen_rhythm.py): four strings across the middle
--- of the picture, W A S D from the top, along which keys slide into a column of sockets. A key is
--- pressed as its centre crosses the socket's. The star rests at the end of the player's health bar; as
--- there are keys to press it stretches and jumps to the column, hops to the string of each key pressed
--- (or else of the next one due), turns a step on every beat and flares, and afterwards jumps back.
--- Notes are drawn over it, so it hides none of them.
+-- The rhythm combat HUD (ui/rhythm.rml, written by ui/gen_rhythm.py): across the middle of the picture,
+-- keys (W A S D) slide along one lane into a stop-motion star which turns a step on every beat. A key is pressed as
+-- it reaches the star, which flares. The lane fits the gap between the two fighters and is only drawn
+-- while there is something to press or a grade to tell.
 --
 --   local ui = RhythmUi.create()
---   ui:draw{ beat, period, dt, lead, rest, notes = { {away, key, sight, blow, enemy} }, ticks = {away},
---            pressed, grade, gradeAge, defending, bursts = { {key, grade, age} } }
+--   ui:draw{ beat, period, lead, notes = { {away, key, sight, blow, enemy} }, ticks = {away}, grade, gradeAge,
+--            defending, bursts = { {key, grade, age} } }
 --   ui:hide()                     "away" is seconds until the press
 local RhythmUi = {}
 RhythmUi.__index = RhythmUi
@@ -16,29 +14,26 @@ local P = dofile("game/stealth/ui/palette.lua")
 
 local NOTES, TICKS = 20, 6
 local BURSTS, SHARDS = 6, 8
+local SPEED = 300 -- design pixels a second
+local AHEAD = 1.7 -- seconds of the lane, centred: longer would lie over the enemy
+local LABELS = { left = "A", up = "W", down = "S", right = "D" }
+local GRADES = { perfect = { "PERFECT", P.amber }, good = { "GOOD", P.text }, miss = { "MISS", P.rose } }
+local DEFENCE = { perfect = { "PARRY", P.amber }, good = { "DODGE", P.text }, miss = { "HIT", P.rose } }
+-- The stop motion, at 12 frames a second from each beat: size, and how far of the turn
+local FRAMES = { { 1.4, 0.55 }, { 1.2, 1.3 }, { 1.0, 0.95 } }
+local TURN = 22.5
+local STAR = 0.85 -- size of the star
+
+-- A note's look by its key: colour, turn of its face, size. A is a big square, S a diamond, D a small
+-- diamond and W a violet square
+local LOOKS = { left = { P.amber, 45, 1.12 }, down = { P.snare, 0, 1.0 }, right = { P.cymbal, 0, 0.86 },
+	up = { "#b678ff", 45, 1.0 } }
 -- A key bursts as it is hit, a perfect one far more brightly: seconds, shards thrown and how far, and the size of
 -- the flash and of the ring, in design pixels and as shares of their pictures
 local BOOM = {
 	good = { time = 0.2, shards = 4, reach = 62, flash = 0.62, ring = 1.5, core = 0 },
 	perfect = { time = 0.34, shards = 8, reach = 112, flash = 1.35, ring = 2.6, core = 1.25 },
 }
-local SPEED = 300 -- design pixels a second
-local AHEAD = 1.7 -- seconds of the strings, centred: longer would lie over the enemy
-local GAP = 66 -- design pixels between two strings
-local KEYS = { "up", "left", "down", "right" }
-local LABELS = { up = "W", left = "A", down = "S", right = "D" }
--- each string's colour and the turn of its notes' faces
-local LOOKS = { up = { P.text, 0 }, left = { P.amber, 45 }, down = { P.snare, 0 }, right = { P.cymbal, 45 } }
-local GRADES = { perfect = { "PERFECT", P.amber }, good = { "GOOD", P.text }, miss = { "MISS", P.rose } }
-local DEFENCE = { perfect = { "PARRY", P.amber }, good = { "DODGE", P.text }, miss = { "HIT", P.rose } }
--- The stop motion, at 12 frames a second from each beat: size, and how far of the turn
-local FRAMES = { { 1.3, 0.55 }, { 1.15, 1.3 }, { 1.0, 0.95 } }
-local TURN = 22.5
-local STAR, RESTING = 0.72, 0.55 -- size of the star on the strings and at rest
-local LEAP = 0.36 -- seconds of a jump to the strings or back
-local CROUCH = 0.22 -- the share of it spent gathering to spring
-local HOP = 0.07 -- seconds from string to string
-local HELD = 0.16 -- seconds the star stays on the string of a key pressed
 
 local function clamp(x, a, b)
 	return math.max(a, math.min(b, x))
@@ -52,8 +47,7 @@ function RhythmUi.create()
 	local context = rmlui.contexts["default"]
 	local document = context.documents["rhythm"] or context:LoadDocument("game/stealth/ui/rhythm.rml")
 	document:Show()
-	return setmetatable({ document = document, elements = {}, cache = {}, away = 0, string = 2, held = 9 },
-		RhythmUi)
+	return setmetatable({ document = document, elements = {}, cache = {} }, RhythmUi)
 end
 
 function RhythmUi:style(id, property, value)
@@ -84,18 +78,8 @@ function RhythmUi:place(id, x, y, rotate, scale)
 		x, y, rotate or 0, scale or 1))
 end
 
--- the star's two layers, stretched by `long` along the direction `along` (degrees)
-function RhythmUi:star(x, y, turn, size, along, long)
-	for id, k in pairs({ starback = 1.18, star = 1 }) do
-		self:style(id, "display", "block")
-		self:style(id, "transform", string.format(
-			"translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg) scale(%.3f, %.3f) rotate(%.1fdeg) scale(%.3f)",
-			x - 64, y - 64, along, long, 1 / math.sqrt(long), turn - along, size * k))
-	end
-end
-
--- The bursts are under the star and the keys in the document, so that the keys coming on stay in sight
-function RhythmUi:bursts(list, x, row, s)
+-- The bursts are under the keys in the document, so that the keys coming on stay in sight
+function RhythmUi:bursts(list, x, y, s)
 	for i = 1, BURSTS do
 		local burst = list[i]
 		local boom = burst and BOOM[burst.grade]
@@ -110,7 +94,7 @@ function RhythmUi:bursts(list, x, row, s)
 				self:style("bs" .. i .. "_" .. j, "display", "none")
 			end
 		else
-			local color, y = LOOKS[burst.key][1], row(burst.key)
+			local color = LOOKS[burst.key][1]
 			local out = 1 - (1 - u) ^ 3 -- fast at first
 			local fade = (1 - u) ^ 1.5
 			local function show(id, half, rotate, scale, opacity, tint)
@@ -148,7 +132,6 @@ end
 function RhythmUi:hide()
 	self.document:Hide()
 	self.front = false
-	self.away, self.held = 0, 9
 end
 
 function RhythmUi:draw(state)
@@ -159,168 +142,76 @@ function RhythmUi:draw(state)
 		self.document:PullToFront()
 	end
 	local size = rmlui.contexts["default"].dimensions
-	-- follows the screen up to 4K, so that the strings keep to the same part of the picture
+	-- follows the screen up to 4K, so that the lane keeps to the same part of the picture
 	local s = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 2.6)
-	-- the column of sockets: the strings it ends are centred
-	local x, mid = (size.x - AHEAD * SPEED * s) / 2, size.y / 2
-	local function row(i)
-		return mid + (i - 2.5) * GAP * s
-	end
-	local dt, lead = state.dt or 0, state.lead or 0
-	local grade = state.grade and state.gradeAge < 0.4
-		and (state.defending and DEFENCE or GRADES)[state.grade]
-	-- there is something to press, or its grade to tell
-	local section = #state.notes > 0 or (grade and true or false)
-
-	-- which string the star wants: that of the key just pressed, or else of the next one due
-	if state.pressed then
-		self.held = 0
-		for i, key in ipairs(KEYS) do
-			if key == state.pressed then
-				self.string = i
-			end
-		end
-	else
-		self.held = self.held + dt
-	end
-	if self.held > HELD then
-		local best
-		for _, note in ipairs(state.notes) do
-			if not best or note.away < best.away then
-				best = note
-			end
-		end
-		for i, key in ipairs(KEYS) do
-			if best and key == best.key then
-				self.string = i
-			end
-		end
-	end
-	local wanted = row(self.string)
-	self.y = self.y or wanted
-	local moved = self.y
-	self.y = self.y + clamp(wanted - self.y, -GAP * s / HOP * dt * 2, GAP * s / HOP * dt * 2)
-	local hopping = math.min(1, math.abs(self.y - moved) / math.max(1, GAP * s * 0.4))
+	-- the star's place: the lane it ends is centred
+	local x, y = (size.x - AHEAD * SPEED * s) / 2, size.y / 2
+	local grade = state.grade and state.gradeAge < 0.5 and (state.defending and DEFENCE or GRADES)[state.grade]
+	local lead = state.lead or 0
+	local busy = #state.notes > 0 or grade
 
 	local beat = math.floor(state.beat)
 	local frame = math.floor((state.beat - beat) * state.period * 12)
 	local step = FRAMES[math.min(frame + 1, #FRAMES)]
 	local angle = (beat - 1 + step[2]) * TURN
-
-	-- away: 0 at rest on the health bar, 1 on the strings
-	self.away = clamp(self.away + (section and dt or -dt) / LEAP, 0, 1)
-	local rest = state.rest
-	local a = self.away
 	local flare
 	for _, note in ipairs(state.notes) do
-		if math.abs(note.away - lead) <= 0.06 then
+		if math.abs(note.away - lead) <= 0.075 then
 			flare = note
 		end
 	end
-	local sx, sy, k, along, long = x, self.y, STAR * s * step[1], 90, 1 + 0.35 * hopping
-	if a < 1 then
-		local from, to = rest, { x = x, y = self.y }
-		if not section then
-			from, to = to, rest
-		end
-		local u = section and a or 1 - a
-		local dx, dy = to.x - from.x, to.y - from.y
-		if u <= 0 or u >= 1 then
-			sx, sy = rest.x, rest.y
-			k, long, along = RESTING * s * step[1], 1, 0
-		elseif u < CROUCH then
-			-- gathered, leaning into the way it will go
-			local g = math.sin(u / CROUCH * math.pi / 2)
-			sx, sy = from.x, from.y
-			along, long = math.deg(math.atan(dy, dx)), 1 - 0.4 * g
-			k = (section and RESTING or STAR) * s
-		else
-			local v = (u - CROUCH) / (1 - CROUCH)
-			local e = v * v * (3 - 2 * v)
-			local arc = math.sin(math.pi * v)
-			sx, sy = from.x + dx * e, from.y + dy * e - arc * 130 * s
-			local vy = dy - math.cos(math.pi * v) * math.pi * 130 * s
-			along, long = math.deg(math.atan(vy, dx)), 1 + 1.3 * arc
-			k = lerp(section and RESTING or STAR, section and STAR or RESTING, e) * s
-		end
+	local scale = step[1] * s * STAR
+	if busy then
+		self:place("starback", x - 64, y - 64, angle, scale * 1.18)
+		self:place("star", x - 64, y - 64, angle, scale)
+		self:style("star", "image-color",
+			flare and (flare.enemy and P.rose or P.amber) or (step[1] > 1 and P.text or P.sand))
+	else
+		self:style("starback", "display", "none")
+		self:style("star", "display", "none")
 	end
-	self.sx, self.sy = sx, sy
-	self:star(sx, sy, angle, k, along, long)
-	self:style("star", "image-color",
-		flare and (flare.enemy and P.rose or P.amber) or (step[1] > 1 and P.text or P.sand))
-	if flare and a >= 1 then
-		local note = flare
-		self:place("flare", x - 96, self.y - 96, -angle, s * STAR * (math.abs(note.away - lead) < 0.035 and 1.4 or 1.1))
-		self:style("flare", "image-color", note.enemy and P.rose or P.amber)
+	if flare then
+		self:place("flare", x - 96, y - 96, -angle, s * STAR * (math.abs(flare.away - lead) < 0.035 and 1.5 or 1.15))
+		self:style("flare", "image-color", flare.enemy and P.rose or P.amber)
 	else
 		self:style("flare", "display", "none")
 	end
 
-	-- the strings spread out from the column as the star nears it
-	local open = section and clamp(a * 1.6, 0, 1) or clamp(a * 1.6 - 0.6, 0, 1)
-	for i, key in ipairs(KEYS) do
-		local y = row(i)
-		if open > 0 then
-			self:style("rs" .. i, "display", "block")
-			self:style("rs" .. i, "width", math.floor(AHEAD * SPEED * s * open) .. "px")
-			self:style("rs" .. i, "height", "3px")
-			self:place("rs" .. i, x, y - 1)
-			local struck = state.pressed == key or (self.string == i and self.held < 0.1)
-			self:place("rh" .. i, x - 40, y - 40, 0, s * (struck and 1.05 or 0.82))
-			self:style("rh" .. i, "image-color", LOOKS[key][1])
-			self:text("rl" .. i, LABELS[key])
-			self:style("rl" .. i, "color", LOOKS[key][1])
-			self:place("rl" .. i, x - 80 * s - 30, y - 24, 0, s * 0.85)
-		else
-			for _, id in ipairs({ "rs" .. i, "rh" .. i, "rl" .. i }) do
-				self:style(id, "display", "none")
-			end
-		end
-	end
-	local top, tall = row(1) - GAP * s / 2, GAP * s * 4
-	if open > 0 then
-		self:style("hitbar", "height", math.floor(tall) .. "px")
-		self:place("hitbar", x - 2, top)
+	local any = #state.notes > 0
+	if any then
+		self:style("lane", "display", "block")
+		self:style("lane", "width", math.floor(AHEAD * SPEED * s) .. "px")
+		self:style("lane", "height", "3px")
+		self:place("lane", x, y - 1)
 	else
-		self:style("hitbar", "display", "none")
+		self:style("lane", "display", "none")
 	end
 	for i = 1, TICKS do
-		local away = open >= 1 and state.ticks[i] and state.ticks[i] - lead
+		local away = any and state.ticks[i] and state.ticks[i] - lead
 		if away and away >= 0 and away <= AHEAD then
-			self:style("rt" .. i, "height", math.floor(tall) .. "px")
-			self:place("rt" .. i, x + away * SPEED * s - 1, top)
+			self:place("rt" .. i, x + away * SPEED * s, y - 11, 0, 1)
 		else
 			self:style("rt" .. i, "display", "none")
 		end
 	end
-
-	self:bursts(state.bursts or {}, x, function(key)
-		for i, name in ipairs(KEYS) do
-			if name == key then
-				return row(i)
-			end
-		end
-	end, s)
-
+	self:bursts(state.bursts or {}, x, y, s)
 	local shown = 0
 	for _, note in ipairs(state.notes) do
 		local away = note.away - lead
 		if away <= math.min(AHEAD, note.sight or AHEAD) and shown < NOTES then
 			shown = shown + 1
 			local id = "rn" .. shown
+			local due = math.abs(away) <= 0.075
 			local look = LOOKS[note.key]
-			local row_
-			for i, key in ipairs(KEYS) do
-				row_ = key == note.key and row(i) or row_
-			end
-			-- a blow's notes spring out close to the face
+			-- a melee blow's keys spring out close to the face
 			local pop = note.sight and note.sight < AHEAD and 1 + clamp((away - note.sight + 0.12) / 0.12, 0, 1) * 0.7 or 1
-			local scale = (math.abs(away) <= 0.05 and 1.08 or (note.blow and 0.98 or 0.88)) * pop
-			self:place(id, x + away * SPEED * s, row_, 0, s * scale)
+			local size = (due and 1.2 or (note.blow and 1.0 or 0.85)) * look[3] * pop
+			self:place(id, x + away * SPEED * s, y, 0, s * size)
 			self:style("rf" .. shown, "image-color", look[1])
+			-- the enemy's keys are rimmed in its colour
 			self:style("rb" .. shown, "image-color", note.enemy and P.rose or P.shade)
 			local turn = string.format("rotate(%ddeg)", look[2])
-			self:style("rb" .. shown, "transform", turn .. (note.enemy and " scale(1.12)" or " scale(1)"))
+			self:style("rb" .. shown, "transform", turn .. (note.enemy and " scale(1.14)" or " scale(1)"))
 			self:style("rf" .. shown, "transform", turn)
 			self:text("rk" .. shown, LABELS[note.key])
 		end
@@ -332,8 +223,8 @@ function RhythmUi:draw(state)
 	if grade then
 		self:text("grade", grade[1])
 		self:style("grade", "color", grade[2])
-		-- its box is scaled about its middle, so it is placed by that: above the strings
-		self:place("grade", x - 150, row(1) - 70 * s - 35, -4, s * (state.gradeAge < 0.09 and 1.35 or 1))
+		-- its box is scaled about its middle, so it is placed by that: above the star
+		self:place("grade", x - 150, y - 100 * s - 35, -4, s * (state.gradeAge < 0.09 and 1.35 or 1))
 	else
 		self:style("grade", "display", "none")
 	end

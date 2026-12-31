@@ -19,7 +19,7 @@ local Level, World, Wardens
 
 local KEYS = {
 	"RaidForward", "RaidBack", "RaidLeft", "RaidRight", "RaidRun", "RaidRunRight", "RaidStrike",
-	"RaidRestart", "RaidEscape", "RaidConfirm", "RaidSpace", "RaidChoice1", "RaidChoice2",
+	"RaidRestart", "RaidEscape", "RaidConfirm", "RaidSpace", "RaidParry", "RaidChoice1", "RaidChoice2",
 	"RaidChoice3", "RaidChoice4", "RaidChoice5", "RaidChoice6", "RaidUp", "RaidDown",
 }
 local EXPLORE_HINT = "WASD move - Shift run - Mouse look - E surprise attack (from behind) - Esc mouse - R restart"
