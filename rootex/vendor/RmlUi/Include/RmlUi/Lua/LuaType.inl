@@ -39,9 +39,6 @@ void LuaType<T>::Register(lua_State* L)
     luaL_newmetatable(L, GetTClassName<T>()); //[2] = metatable named <ClassName>, referred in here by ClassMT
     int metatable = lua_gettop(L); //metatable = 2
 
-    luaL_newmetatable(L, "DO NOT TRASH"); //[3] = metatable named "DO NOT TRASH"
-    lua_pop(L,1); //remove the above metatable -> [-1 = 2]
-
     //store method table in globals so that scripts can add functions written in Lua
     lua_pushvalue(L, methods); //[methods = 1] -> [3] = copy (reference) of methods table
     lua_setglobal(L, GetTClassName<T>()); // -> <ClassName> = [3 = 1], pop top [3]
@@ -73,6 +70,15 @@ void LuaType<T>::Register(lua_State* L)
 }
 
 
+// What a userdata holds. check() reads it as a T**, so the object must stay first.
+// Ownership belongs to the userdata, not to the object's address: a freed address is reused.
+template<typename T>
+struct LuaTypeUserdata
+{
+    T* object;
+    bool owned;
+};
+
 template<typename T>
 int LuaType<T>::push(lua_State *L, T* obj, bool gc)
 {
@@ -81,37 +87,15 @@ int LuaType<T>::push(lua_State *L, T* obj, bool gc)
     luaL_getmetatable(L, GetTClassName<T>());  // lookup metatable in Lua registry ->[1] = metatable of <ClassName>
     if (lua_isnil(L, -1)) luaL_error(L, "%s missing metatable", GetTClassName<T>());
     int mt = lua_gettop(L); //mt = 1
-    T** ptrHold = (T**)lua_newuserdata(L,sizeof(T**)); //->[2] = empty userdata
+    void* memory = lua_newuserdata(L,sizeof(LuaTypeUserdata<T>)); //->[2] = empty userdata
     int ud = lua_gettop(L); //ud = 2
-    if(ptrHold != nullptr)
+    if(memory != nullptr)
     {
-        *ptrHold = obj; 
+        LuaTypeUserdata<T>* userdata = static_cast<LuaTypeUserdata<T>*>(memory);
+        userdata->object = obj;
+        userdata->owned = gc;
         lua_pushvalue(L, mt); // ->[3] = copy of [1]
         lua_setmetatable(L, -2); //[-2 = 2] -> [2]'s metatable = [3]; pop [3]
-        char name[max_pointer_string_size];
-        tostring(name, max_pointer_string_size, obj);
-        lua_getfield(L,LUA_REGISTRYINDEX,"DO NOT TRASH"); //->[3] = value returned from function
-        if(lua_isnil(L,-1) ) //if [3] hasn't been created yet, then create it
-        {
-            luaL_newmetatable(L,"DO NOT TRASH"); //[4] = the new metatable
-            lua_pop(L,1); //pop [4]
-        }
-        lua_pop(L,1); //pop [3]
-        lua_getfield(L,LUA_REGISTRYINDEX,"DO NOT TRASH"); //->[3] = value returned from function
-        if(gc == false) //if we shouldn't garbage collect it, then put the name in to [3]
-        {
-            lua_pushboolean(L,1);// ->[4] = true
-            lua_setfield(L,-2,name); //represents t[k] = v, [-2 = 3] = t -> v = [4], k = <ClassName>; pop [4]
-        }
-        else
-        {
-            //In case this is an address that has been pushed
-            //to lua before, we need to set it to nil
-            lua_pushnil(L); // ->[4] = nil
-            lua_setfield(L,-2,name); //represents t[k] = v, [-2 = 3] = t -> v = [4], k = <ClassName>; pop [4]
-        }
-
-        lua_pop(L,1); // -> pop [3]
     }
     lua_settop(L,ud); //[ud = 2] -> remove everything that is above 2, top = [2]
     lua_replace(L, mt); //[mt = 1] -> move [2] to pos [1], and pop previous [1]
@@ -163,23 +147,12 @@ void LuaType<T>::tostring(char* buff, size_t buff_size, void* obj)
 template<typename T>
 int LuaType<T>::gc_T(lua_State* L)
 {
-    T * obj = check(L,1); //[1] = this userdata
-    if(obj == nullptr)
-        return 0;
-
-    lua_getfield(L,LUA_REGISTRYINDEX,"DO NOT TRASH"); //->[2] = return value from this
-    if(lua_istable(L,-1) ) //[-1 = 2], if it is a table
+    LuaTypeUserdata<T>* userdata = static_cast<LuaTypeUserdata<T>*>(lua_touserdata(L,1));
+    if(userdata != nullptr && userdata->owned)
     {
-        char name[max_pointer_string_size];
-        tostring(name, max_pointer_string_size, obj);
-        lua_getfield(L,-1,name); //[-1 = 2] -> [3] = the value returned from if <ClassName> exists in the table to not gc
-        if(lua_isnoneornil(L,-1) ) //[-1 = 3] if it doesn't exist, then we are free to garbage collect c++ side
-		{
-			delete obj;
-			obj = nullptr;
-		}
+        delete userdata->object;
+        userdata->object = nullptr;
     }
-    lua_pop(L,3); //balance function
     return 0;
 }
 
