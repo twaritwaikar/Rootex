@@ -358,15 +358,30 @@ void RenderingDevice::initialize(HWND hWnd, int width, int height)
 	setOffScreenRTVDSV();
 }
 
+const RenderingDevice::RenderTarget& RenderingDevice::getScratchTarget(ID3D11ShaderResourceView* source)
+{
+	RenderTarget& target = m_ScratchTargets[m_ScratchTargets[0].srv && m_ScratchTargets[0].srv.Get() == source ? 1 : 0];
+	if (!target.rtv)
+	{
+		createRTVAndSRV(target.rtv, target.srv);
+	}
+	return target;
+}
+
 void RenderingDevice::createOffScreenViews(int width, int height)
 {
+	for (RenderTarget& target : m_ScratchTargets)
+	{
+		target = RenderTarget();
+	}
+
 	D3D11_TEXTURE2D_DESC textureDesc;
 	ZeroMemory(&textureDesc, sizeof(textureDesc));
 	textureDesc.Width = width;
 	textureDesc.Height = height;
 	textureDesc.MipLevels = 1;
 	textureDesc.ArraySize = 1;
-	textureDesc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+	textureDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
 	textureDesc.SampleDesc.Count = 1;
 	textureDesc.Usage = D3D11_USAGE_DEFAULT;
 	textureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
@@ -477,7 +492,7 @@ void RenderingDevice::createRTVAndSRV(Microsoft::WRL::ComPtr<ID3D11RenderTargetV
 	textureDesc.Height = std::max(1u, (unsigned int)height / downscale);
 	textureDesc.MipLevels = 1;
 	textureDesc.ArraySize = 1;
-	textureDesc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+	textureDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
 	textureDesc.SampleDesc.Count = 1;
 	textureDesc.Usage = D3D11_USAGE_DEFAULT;
 	textureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
