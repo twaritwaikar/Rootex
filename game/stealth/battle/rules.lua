@@ -102,6 +102,7 @@ function Rules.new(data, opts)
 		T = T,
 		rhythm = assert(opts.rhythm, "rules need a beat grid"),
 		rng = opts.rng or math.random,
+		sheet = opts.patterns or Rhythm.load(), -- read anew for each fight, so that edits are heard at once
 		skills = opts.skills or chapter.skills,
 		clock = 0,
 		queue = {},
@@ -123,6 +124,7 @@ function Rules.new(data, opts)
 	self.player.hp = math.min(opts.hp or self.player.maxHp, self.player.maxHp)
 
 	local ids = {}
+	local boss = false
 	for i, id in ipairs(opts.enemies or { chapter.enemies[1] }) do
 		local def = assert(data.enemies[id], "unknown enemy " .. tostring(id))
 		local scale = not def.boss and chapter.enemyScale or 1 -- later wardens are tougher
@@ -132,7 +134,11 @@ function Rules.new(data, opts)
 			hp = round(def.hp * scale), maxHp = round(def.hp * scale), scale = scale, brk = 0, breakMax = def.breakMax,
 			broken = false, stunned = false, stunGuard = false, phase = 1,
 		}
+		boss = boss or def.boss or false
 	end
+	-- how many of the four keys this fight asks for
+	local limits = self.sheet.limits[opts.chapter or 1] or self.sheet.limits[#self.sheet.limits]
+	self.keyLimit = boss and limits.boss or limits.regular
 
 	local splash = ({ ambush = "AMBUSH", spotted = "SPOTTED" })[self.opening]
 	self:emit("intro", { opening = self.opening, enemies = ids, camera = "wide", splash = splash })
@@ -407,7 +413,7 @@ function Battle:act(id, target, free)
 	local action = { id = id, skill = s, target = target, blows = {} }
 	self.action = action
 	-- the first note leaves time to read the pattern
-	action.notes = Rhythm.notes(self.rhythm.grid, id, start, math.max(1.1, s.windup), s.hits)
+	action.notes = Rhythm.notes(self.rhythm.grid, id, start, math.max(1.1, s.windup), self.keyLimit, self.sheet)
 	local impacts = {}
 	for hit = 1, s.hits do
 		impacts[hit] = action.notes[#action.notes - s.hits + hit].time
@@ -636,7 +642,7 @@ function Battle:enemyAttack(index)
 	self.attack = attack
 	self.phase = "enemy"
 	local grid, latency = self.rhythm.grid, self.rhythm.latency
-	attack.notes = Rhythm.attack(grid, start, a.hits)
+	attack.notes = Rhythm.attack(grid, id, start, a.hits[1], self.sheet)
 	local sight = a.magic and self.T.magicSight or self.T.meleeSight
 	local first = {}
 	for _, note in ipairs(attack.notes) do

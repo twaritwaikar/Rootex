@@ -53,6 +53,7 @@ Data.skills = {
 -- tell = how long before each gesture the warning shows.
 -- feints = times of fake swings, which spawn nothing. magic = cast from a distance; the rest close
 -- in and strike.
+-- The beats on which the blows after the first fall are written in patterns.lua (attacks).
 Data.attacks = {
 	-- apprentice: quick two sparks
 	quick_pair = { name = "Twin Sparks", magic = true, hits = { 0.9, 1.45 }, damage = 16, tell = 0.45, },

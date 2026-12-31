@@ -47,6 +47,7 @@ function View.create(opts)
 			end,
 			hitOn = function(_, beat) return clock:hitAt(clock:timeOf(beat)) end,
 			inBar = function(_, beat) return clock:inBar(beat) end,
+			track = function() return clock.path end,
 		},
 	}
 	return self
