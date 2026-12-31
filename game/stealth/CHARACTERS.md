@@ -87,13 +87,13 @@ Its child entities are the segments (unit cubes). It is a string of Bullet bodie
 
 ## Sprint
 
-`scripts/anim.lua` swaps the player's run for the sprint clip, breaks into it in 0.14 s and out in
-0.18 s. `scripts/sprint.lua` (run by `actor.lua` on PlayerModel) widens the view while sprinting and
+Exploring, the crouched run is the `sneak` clip (`locomotion.lua`, gait `crouchRun`). `anim.lua`'s swap of
+the run for the sprint clip only shows in fights. `scripts/sprint.lua` (run by `actor.lua` on PlayerModel) widens the view while running and
 puffs dust on each footfall. Camera bob or pull-back would belong in `raid.lua`'s follow camera.
 
 ## Hooked up and not
 
-Exploring, the player is always in a half crouch: `scripts/posture.lua` sinks the hips (`setPoseShift`,
-feet stay where the clip has them) and leans the back. The full crouch states of `locomotion.lua` are
-only used for the fight stance. Not yet used: `crouchWalk*`, the `combat*` movement
+Exploring, the player is always crouched, with no crouch button: `raid.lua` passes `crouched` to
+`locomotion.lua`, which plays `crouch` (idle), `crouchWalk` and, for Shift, `sneak` (there is no crouched run
+clip). Fights have stances of their own. Not yet used: the `combat*` movement
 clips, and weapon upgrades (`dofile("game/stealth/scripts/gear.lua").setTier(1..3)`).

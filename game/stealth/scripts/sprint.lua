@@ -1,4 +1,4 @@
--- Sells the player's speed: a wider view while sprinting and dust where the feet land.
+-- Sells the player's speed: a wider view while running (the sneak clip, locomotion.lua) and dust where the feet land.
 -- Runs from actor.lua on PlayerModel; reads the pose, so it needs nothing from the director.
 local Sprint = {}
 
@@ -42,7 +42,7 @@ function Sprint.update(entity, dt)
 	end
 	speed = speed + (now - speed) * math.min(1, dt * 10)
 
-	local sprinting = model:getCurrentAnimation() == "sprint" and speed > FAST and model.visible
+	local sprinting = model:getCurrentAnimation() == "sneak" and speed > FAST and model.visible
 	amount = amount + ((sprinting and 1 or 0) - amount) * math.min(1, dt * (sprinting and 5 or 7))
 	local view = camera()
 	if view then
