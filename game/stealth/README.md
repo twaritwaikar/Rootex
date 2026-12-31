@@ -24,8 +24,8 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | 1 - 4 | On the opening card: jump to that chapter |
 
 The mouse only moves the camera while exploring: there is no clicking or hovering. The cursor is never seen,
-and while exploring it is held inside the game's window. Pause, fights, talk, cards, menus and switching to
-another window let go of it. Only feedback (F9) and the debug panel (F1) show it and use it.
+and while exploring, fighting or talking it is held inside the game's window, so that a stray click can't leave
+it (in fights and talk it does nothing). Pause, cards, menus and switching to another window let go of it. Only feedback (F9) and the debug panel (F1) show it and use it.
 
 ## Game pad
 

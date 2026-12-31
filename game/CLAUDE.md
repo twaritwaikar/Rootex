@@ -17,8 +17,8 @@ The C++ here is thin; the game itself is Lua and data in `stealth/` (see `stealt
 
 - The mouse only turns the exploring camera. The game is otherwise mouseless (`Window::SetMouseless`): no cursor
   and no mouse messages, except while something asks with `Window::SetMouseShown` (feedback, the debug panel).
-  `Raid:holdMouse` captures the mouse (`Window::SetMouseCaptured`, raw movement) while exploring and nowhere
-  else. Don't add clicking, hovering or mouse buttons. With `RTX_NO_FOCUS` the real cursor is never touched
+  `Raid:holdMouse` captures the mouse (`Window::SetMouseCaptured`, raw movement) while exploring, fighting and
+  talking, so a stray click can't take the focus; only exploring reads it. Don't add clicking, hovering or mouse buttons. With `RTX_NO_FOCUS` the real cursor is never touched
   and only `Window::InjectMouseDelta` moves it.
 
 ## Game style

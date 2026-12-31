@@ -13,7 +13,7 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 - `pad_test.lua` plays menu, exploring, pause, a fight, the boss and dialogue with a pretend game pad; run from
   the opening scene with `RTX_MENU=1 RTX_CINEMATIC=1` and look for `[pad] RESULT PASS`
 - `mouse_test.lua` turns the exploring camera with an injected mouse and checks that the card, pause, feedback,
-  fights, talk and menu ignore it; run in `raid.scene.json` with `RTX_SAVE_DIR` set, look for `[mouse] RESULT PASS`
+  fights, talk and menu ignore it (and which of them hold the cursor); run in `raid.scene.json` with `RTX_SAVE_DIR` set, look for `[mouse] RESULT PASS`
 - `idle_test.lua` watches the legs of everyone standing, roaming and in a fight with each kind of enemy, for
   jitter; run it in each chapter's scene and look for `[idle] RESULT PASS`
 

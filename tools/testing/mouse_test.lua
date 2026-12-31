@@ -1,6 +1,7 @@
 -- Turns the exploring camera with a pretend mouse (RTX.InjectMouseDelta, test runs only) and checks that
--- nothing else does: the opening card, pause, feedback, the debug panel's cursor, a fight, a conversation
--- and the start menu. The real cursor is never touched. Run in raid.scene.json with RTX_SAVE_DIR set to an
+-- nothing else does: the mouse is held but does nothing in a fight and a conversation, and is free on the
+-- opening card, in pause and feedback, with the debug panel's cursor and in the start menu. The real cursor
+-- is never touched. Run in raid.scene.json with RTX_SAVE_DIR set to an
 -- empty folder; look for "[mouse] RESULT PASS" in the log.
 local failures = 0
 local function log(...)
@@ -38,10 +39,13 @@ local function move(x, y)
 	return d.yaw - yaw, d.pitch - pitch
 end
 
-local function still(what)
+local function ignored(what, held)
 	local yaw, pitch = move(300, -120)
-	check(not RTX.IsMouseCaptured() and yaw == 0 and pitch == 0,
-		string.format("%s: not captured, turned %.4f, tilted %.4f", what, yaw, pitch))
+	check(RTX.IsMouseCaptured() == held and yaw == 0 and pitch == 0,
+		string.format("%s: %s, turned %.4f, tilted %.4f", what, held and "held" or "free", yaw, pitch))
+end
+local function still(what)
+	ignored(what, false)
 end
 
 local function near(value, expected)
@@ -127,7 +131,7 @@ local function run()
 
 	d:startCapture()
 	frames(3)
-	still("conversation")
+	ignored("conversation", true)
 
 	d:restart()
 	waitFor(3000, "the restart", function() return RaidDirector and RaidDirector ~= d end)
@@ -136,10 +140,19 @@ local function run()
 
 	d:engage(d.wardens[1], "ambush")
 	frames(3)
-	still("going into a fight")
+	ignored("going into a fight", true)
 	waitFor(1200, "the fight", function() return d.state == "battle" end)
 	frames(60)
-	still("fight")
+	ignored("fight", true)
+	waitFor(3000, "a skill to choose", function() return d.battleView.menuOpen end)
+	d.injected.RaidEscape = true
+	frames(3)
+	check(d.pause.open, "paused in the fight")
+	still("pause menu in a fight")
+	d.injected.RaidEscape = true
+	frames(5)
+	check(not d.pause.open, "resumed the fight")
+	ignored("fight again", true)
 
 	d:load("game/stealth/scenes/menu.scene.json")
 	waitFor(3000, "the menu", function() return RaidMenu and RaidMenu.items end)

@@ -796,10 +796,13 @@ function Raid:update(entity, delta)
 	self:holdMouse()
 end
 
--- The mouse is the game's only while exploring: menus, fights and talk leave it free. Only the game asks
--- for it, not the editor's play mode
+-- The states in which the cursor is held in the window, so that a stray click can't take the focus away.
+-- Only exploring (turnCamera) reads the mouse
+local HOLDS_MOUSE = { play = true, engage = true, battle = true, cutscene = true }
+
+-- Pause, cards and menus leave the cursor free. Only the game asks for it, not the editor's play mode
 function Raid:holdMouse()
-	RTX.SetMouseCaptured(RTX.IsMouseless() and self.state == "play" and not self.pause.open)
+	RTX.SetMouseCaptured(RTX.IsMouseless() and HOLDS_MOUSE[self.state] == true and not self.pause.open)
 end
 
 function Raid:advance(entity, delta)
