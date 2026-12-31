@@ -18,7 +18,7 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | Esc | Pause: resume, volumes, look and mouse speed, graphics, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
-| F1 or ` | Debug panel, docked to the left edge and see-through (mouse or keys; shows the cursor): collage looks, resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
+| F1 or ` | Debug panel, docked to the left edge and see-through (mouse or keys; shows the cursor): collage filter sliders, resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
 | Enter / Space | Continue |
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
@@ -58,10 +58,6 @@ Menu → Settings → Graphics, or Pause → Graphics, by keys or pad: quality p
 fullscreen), resolution, VSync, frame cap, ambient occlusion, anti-aliasing (FXAA only: the engine has no
 MSAA or TAA), bloom, shadows (sun and lamps; Low halves the maps), floor reflections, collage filter and
 reset. A new display mode or resolution is applied with Enter and reverts after 12 seconds unless kept.
-
-The debug panel picks the collage look: Torn collage (the default), Woodcut, Newsprint, Torn scraps, Cut-outs,
-Photocopy or Rust print, each with an amount and three strengths of its own. `scripts/collage.lua` names them;
-the shading is in `shaders/grade_pixel_shader.hlsl` and `shaders/collage_variants.hlsli`.
 
 The settings are global, in `graphics.cfg` beside the saves (`%LOCALAPPDATA%\TheRaid`, `scripts/graphics.lua`), and
 override what every scene's camera switches on or off; scenes keep how an effect looks. Borderless and a

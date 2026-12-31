@@ -56,12 +56,10 @@ struct PostProcessingDetails
 	float gradeGrain = 0.0f;
 	/// Strength of the stylisation in the custom post processing shaders, 0 to 1
 	float gradeStylise = 0.0f;
-	/// Which stylisation they use (0 their own default) and three strengths of it, 1 as designed.
-	/// Set at run time, not saved with the scene
-	float gradeCollage = 0.0f;
-	float gradeCollageA = 1.0f;
-	float gradeCollageB = 1.0f;
-	float gradeCollageC = 1.0f;
+	/// Parts of the stylisation, 1 as designed. Set at run time, not saved with the scene
+	float gradeInk = 1.0f;
+	float gradeHalftone = 1.0f;
+	float gradePaper = 1.0f;
 	/// Mirrors the scene in the floor plane y = 0 for wet surfaces
 	bool isPlanarReflections = false;
 	/// Shadow maps for the static lamps nearest the camera

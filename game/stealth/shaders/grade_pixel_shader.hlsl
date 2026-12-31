@@ -18,7 +18,7 @@ cbuffer Grade : register(b0)
     float nearPlane;
     float farPlane;
     float stylise; // 0 to 1
-    float4 collage; // which look (0 the one below), then its three strengths, 1 as designed
+    float4 strength; // ink lines, halftone and paper, 1 as designed (debug panel)
 };
 
 cbuffer PerFrame : register(CUSTOM_PER_FRAME_PS_HLSL)
@@ -35,6 +35,8 @@ struct PixelInputType
     float2 tex : TEXCOORD;
 };
 
+// How loud the collage pass is as a whole. The strengths above are on top of this
+static const float SOFT = 0.6f;
 static const float3 INK = float3(0.016f, 0.010f, 0.018f);
 static const float3 BONE = float3(0.86f, 0.80f, 0.68f);
 
@@ -107,9 +109,6 @@ float InkLines(int2 p, int width)
     return max(silhouette, crease * 0.75f) * (1.0f - 0.7f * smoothstep(20.0f, 55.0f, z));
 }
 
-#include "collage_variants.hlsli"
-
-// The default look. collage.yzw are its ink, halftone and paper
 float3 Collage(float3 color, float2 position, bool character)
 {
     int2 p = int2(position);
@@ -117,14 +116,15 @@ float3 Collage(float3 color, float2 position, bool character)
     float luma = dot(color, float3(0.299f, 0.587f, 0.114f));
 
     // Posterised tones, like a few sheets of coloured paper. Steps are even to the eye, and soft edged
-    float tone = sqrt(saturate(luma)) * 7.0f + (Noise(position / (3.0f * scale)) - 0.5f) * 0.35f;
+    float tone = sqrt(saturate(luma)) * 7.0f + (Noise(position / (3.0f * scale)) - 0.5f) * 0.35f * SOFT;
     float stepped = (floor(tone) + smoothstep(0.38f, 0.62f, frac(tone))) / 7.0f;
     stepped *= stepped;
     float lift = min(stepped / max(luma, 1e-4f), 1.6f);
-    color *= lerp(1.0f, lift, (character ? 0.2f : 0.75f) * step(luma, 1.0f));
+    color *= lerp(1.0f, lift, (character ? 0.2f : 0.75f) * SOFT * step(luma, 1.0f));
     luma = dot(color, float3(0.299f, 0.587f, 0.114f));
 
-    float strength = character ? 0.2f : 1.0f;
+    float marks = SOFT * (character ? 0.2f : 1.0f);
+    float print = marks * strength.y;
 
     // Halftone: the deeper the shadow, the fatter the dots
     float cell = 6.0f * scale;
@@ -132,10 +132,10 @@ float3 Collage(float3 color, float2 position, bool character)
     float2 dotAt = fmod(turned + 4096.0f, cell) - cell * 0.5f;
     float shade = 1.0f - smoothstep(0.015f, 0.22f, luma);
     float dots = saturate(cell * 0.52f * shade - length(dotAt) + 0.5f);
-    color = lerp(color, color * 0.35f, dots * 0.8f * strength * collage.z);
+    color = lerp(color, color * 0.35f, dots * 0.8f * print);
     // Where it is nearly black, the paper's own print shows instead
     float empty = 1.0f - smoothstep(0.004f, 0.03f, luma);
-    color += float3(0.020f, 0.010f, 0.022f) * saturate(cell * 0.24f - length(dotAt) + 0.5f) * empty * strength * collage.z;
+    color += float3(0.020f, 0.010f, 0.022f) * saturate(cell * 0.24f - length(dotAt) + 0.5f) * empty * print;
 
     // Cross strokes through the middle shadows
     float stroke = 7.0f * scale;
@@ -143,12 +143,12 @@ float3 Collage(float3 color, float2 position, bool character)
     float line1 = saturate(1.1f * scale - abs(fmod(position.x + position.y + wobble + 4096.0f, stroke) - stroke * 0.5f));
     float band = smoothstep(0.012f, 0.04f, luma) * (1.0f - smoothstep(0.07f, 0.16f, luma));
     float patch = smoothstep(0.42f, 0.62f, Noise(position / (90.0f * scale)));
-    color *= 1.0f - line1 * band * patch * 0.55f * strength;
+    color *= 1.0f - line1 * band * patch * 0.55f * print;
 
     // A pale torn edge around whoever stands in the world, as if cut out and laid on it
     if (!character)
     {
-        float reach = (2.0f + 2.0f * Noise(position / 5.0f)) * scale;
+        float reach = (1.8f + 0.9f * Noise(position / 7.0f)) * scale;
         int r = max(int(reach + 0.5f), 1);
         float here = Distance(p);
         const int2 around[8] = { int2(1, 0), int2(-1, 0), int2(0, 1), int2(0, -1), int2(1, 1), int2(-1, 1), int2(1, -1), int2(-1, -1) };
@@ -161,26 +161,27 @@ float3 Collage(float3 color, float2 position, bool character)
                 rim = 1.0f;
             }
         }
-        color = lerp(color, BONE * 0.55f, rim * 0.75f);
+        color = lerp(color, BONE * 0.55f, rim * 0.28f);
     }
 
     int width = max(int(scale + 0.5f), 1);
     // A hand held brush wanders a little
-    int2 shake = int2(round((float2(Noise(position / 11.0f), Noise(position / 11.0f + 37.0f)) - 0.5f) * 2.0f * scale));
+    int2 shake = int2(round((float2(Noise(position / 11.0f), Noise(position / 11.0f + 37.0f)) - 0.5f) * 2.0f * SOFT * scale));
     float ink = InkLines(p + (character ? int2(0, 0) : shake), width);
-    color = lerp(color, INK, saturate(ink * (character ? 0.85f : 0.92f) * collage.y));
+    color = lerp(color, INK, saturate(ink * (character ? 0.85f : 0.92f) * SOFT * strength.x));
     // Characters are inked around the outside too, over the pale edge
     if (character && (!IsCharacter(p + int2(width + 1, 0)) || !IsCharacter(p - int2(width + 1, 0))
         || !IsCharacter(p + int2(0, width + 1)) || !IsCharacter(p - int2(0, width + 1))))
     {
-        color = lerp(color, INK, saturate(0.8f * collage.y));
+        color = lerp(color, INK, saturate(0.8f * SOFT * strength.x));
     }
 
     // Paper: fibres and soft blotches, still on the screen like the sheet the picture is glued to
     float fibre = Noise(position / (1.6f * scale)) - 0.5f;
     float blotch = Noise(position / (70.0f * scale)) - 0.5f;
-    color *= 1.0f + (fibre * 0.22f + blotch * 0.16f) * (character ? 0.35f : 1.0f) * collage.w;
-    color += max(fibre, 0.0f) * float3(0.020f, 0.016f, 0.012f) * collage.w;
+    float paper = SOFT * strength.z;
+    color *= 1.0f + (fibre * 0.22f + blotch * 0.16f) * (character ? 0.35f : 1.0f) * paper;
+    color += max(fibre, 0.0f) * float3(0.020f, 0.016f, 0.012f) * paper;
     return color;
 }
 
@@ -235,17 +236,7 @@ float4 main(PixelInputType input) : SV_TARGET
 
     if (stylise > 0.0f)
     {
-        bool character = IsCharacter(pixel.xy);
-        float3 look;
-        if (collage.x < 0.5f)
-        {
-            look = Collage(color, input.position.xy, character);
-        }
-        else
-        {
-            look = CollageVariant(collage.x, color, input.position.xy, character, collage.yzw);
-        }
-        color = lerp(color, max(look, 0.0f), stylise);
+        color = lerp(color, max(Collage(color, input.position.xy, IsCharacter(pixel.xy)), 0.0f), stylise);
     }
 
     float luma = dot(color, float3(0.299f, 0.587f, 0.114f));
@@ -259,7 +250,7 @@ float4 main(PixelInputType input) : SV_TARGET
     color += float3(0.30f, 0.02f, 0.05f) * edge * impact;
 
     float speckle = Random(input.position.xy + frac(timeMs * 0.0137f) * 917.0f) - 0.5f;
-    color += speckle * (grain + combat * 0.012f + impact * 0.07f) * (1.0f - 0.6f * luma);
+    color += speckle * (grain * SOFT * strength.z + combat * 0.012f + impact * 0.07f) * (1.0f - 0.6f * luma);
 
     return float4(saturate(color), 1.0f);
 }

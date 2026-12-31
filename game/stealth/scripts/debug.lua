@@ -53,9 +53,14 @@ local ACTIONS = {
 	{ "defaults", "Restore defaults" },
 }
 local MARKERS = 18
-local LOOKS = dofile("game/stealth/scripts/collage.lua")
--- Collage sliders: the amount, then the look's three values: lowest, highest, step
-local SLIDERS = { [0] = { 0, 1, 0.05 }, { 0, 2, 0.1 }, { 0, 2, 0.1 }, { 0, 2, 0.1 } }
+-- Collage sliders: the PostFx.collage field (saved under another name, so that values tuned against
+-- an older default don't apply), label, lowest, highest, step. 1 is the default of each
+local SLIDERS = {
+	{ "amount", "Amount", 0, 1, 0.05, saved = "filterAmount" },
+	{ "ink", "Ink line", 0, 2, 0.1, saved = "filterInk" },
+	{ "halftone", "Halftone", 0, 2, 0.1, saved = "filterHalftone" },
+	{ "paper", "Paper", 0, 2, 0.1, saved = "filterPaper" },
+}
 -- design pixels at 1080 lines; everything in debug.rml is in em of it
 local FONT = 18
 
@@ -147,46 +152,31 @@ function Debug:apply()
 		end
 		self.values[spec[1]] = value
 	end
-	local look = self.saved.collage
-	self.look = LOOKS[type(look) == "number" and look or 0] and (type(look) == "number" and look or 0) or 0
 	self:applyDetection()
 	self:applyRender()
 end
 
--- The saved name of a slider's value: the amount is shared, the rest belong to the look
-function Debug:sliderName(slot)
-	if slot == 0 then
-		return "collageAmount"
-	end
-	return LOOKS[self.look].key .. LOOKS[self.look].values[slot][1]
+function Debug:slider(spec)
+	local value = self.saved[spec.saved]
+	return type(value) == "number" and clamp(value, spec[3], spec[4]) or 1
 end
 
-function Debug:slider(slot)
-	local value = self.saved[self:sliderName(slot)]
-	local range = SLIDERS[slot]
-	return type(value) == "number" and clamp(value, range[1], range[2]) or 1
-end
-
-function Debug:setSlider(slot, value)
-	local range = SLIDERS[slot]
-	value = round(clamp(math.floor(value / range[3] + 0.5) * range[3], range[1], range[2]))
-	if value ~= self:slider(slot) then
-		self:remember(self:sliderName(slot), value, 1)
+function Debug:setSlider(spec, value)
+	value = round(clamp(math.floor(value / spec[5] + 0.5) * spec[5], spec[3], spec[4]))
+	if value ~= self:slider(spec) then
+		self:remember(spec.saved, value, 1)
 		self:applyRender()
 	end
-end
-
-function Debug:setLook(look)
-	self.look = look % (LOOKS.count + 1)
-	self:remember("collage", self.look, 0)
-	self:applyRender()
 end
 
 -- The renderer's switches live in scripts/post.lua
 function Debug:applyRender()
 	PostFx = PostFx or { enabled = true, jolt = 0 }
 	PostFx.stylise = self.values.stylise
-	PostFx.collage = { look = self.look, amount = self:slider(0), self:slider(1), self:slider(2), self:slider(3) }
+	PostFx.collage = {}
+	for _, spec in ipairs(SLIDERS) do
+		PostFx.collage[spec[1]] = self:slider(spec)
+	end
 	-- read by battle/view.lua
 	PostFx.breathe = self.values.breathe
 	RTX.SetEnvironmentLighting(self.values.environment)
@@ -233,14 +223,12 @@ local function stepper(id)
 end
 
 function Debug:build()
-	local collage = { '<div class="head">COLLAGE</div>',
-		'<div class="row" id="r_look"><button id="minus_look">&lt;</button><span class="pick" id="v_look"></span>'
-			.. '<button id="plus_look">&gt;</button></div>' }
-	for slot = 0, 3 do
-		local range = SLIDERS[slot]
-		collage[#collage + 1] = string.format('<div class="row" id="r_slide%d"><span class="label" id="l%d">Amount</span>'
-			.. '<input type="range" id="s%d" min="%g" max="%g" step="%g" value="%g"/><span class="value" id="v_slide%d"></span></div>',
-			slot, slot, slot, range[1], range[2], range[3], self:slider(slot), slot)
+	local collage = { '<div class="head">COLLAGE</div>' }
+	for _, spec in ipairs(SLIDERS) do
+		local id = spec[1]
+		collage[#collage + 1] = string.format('<div class="row" id="r_%s"><span class="label">%s</span>'
+			.. '<input type="range" id="s_%s" min="%g" max="%g" step="%g" value="%g"/><span class="value" id="v_%s"></span></div>',
+			id, spec[2], id, spec[3], spec[4], spec[5], self:slider(spec), id)
 	end
 	self:element("collage").inner_rml = table.concat(collage)
 
@@ -284,15 +272,12 @@ function Debug:build()
 			self.selected = index
 		end)
 	end
-	add("look", "look")
-	listen("minus_look", function() self:setLook(self.look - 1) end)
-	listen("plus_look", function() self:setLook(self.look + 1) end)
-	for slot = 0, 3 do
-		add("slider", "slide" .. slot, slot)
-		listen("s" .. slot, function()
-			local value = tonumber(self:element("s" .. slot):GetAttribute("value"))
+	for _, spec in ipairs(SLIDERS) do
+		add("slider", spec[1], spec)
+		listen("s_" .. spec[1], function()
+			local value = tonumber(self:element("s_" .. spec[1]):GetAttribute("value"))
 			if self.open and value then
-				self:setSlider(slot, value)
+				self:setSlider(spec, value)
 			end
 		end, "change")
 	end
@@ -588,10 +573,8 @@ function Debug:keyboard()
 	self.selected = (self.selected - 1 + move) % #items + 1
 	local item = items[self.selected]
 	if side ~= 0 then
-		if item.kind == "look" then
-			self:setLook(self.look + side)
-		elseif item.kind == "slider" then
-			self:setSlider(item.spec, self:slider(item.spec) + SLIDERS[item.spec][3] * side)
+		if item.kind == "slider" then
+			self:setSlider(item.spec, self:slider(item.spec) + item.spec[5] * side)
 		elseif item.kind == "number" then
 			self:change(item.spec, side)
 		elseif item.kind == "toggle" then
@@ -612,19 +595,13 @@ function Debug:refresh()
 	local size = rmlui.contexts["default"].dimensions
 	-- A share of the height, so it looks the same with any Windows scaling; never so small as to be unreadable
 	self:style("panel", "font-size", math.floor(FONT * math.max(size.y / 1080, 0.7) + 0.5) .. "px")
-	local look = LOOKS[self.look]
-	self:text("v_look", look.name)
-	self:class("v_look", "changed", self.look ~= 0)
-	for slot = 0, 3 do
-		local value = self:slider(slot)
-		if slot > 0 then
-			self:text("l" .. slot, look.values[slot][2])
-		end
-		self:text("v_slide" .. slot, string.format("%.2f", value))
-		self:class("v_slide" .. slot, "changed", value ~= 1)
-		if self.cache["s" .. slot] ~= value then
-			self.cache["s" .. slot] = value
-			self:element("s" .. slot):SetAttribute("value", tostring(value))
+	for _, spec in ipairs(SLIDERS) do
+		local id, value = spec[1], self:slider(spec)
+		self:text("v_" .. id, string.format("%.2f", value))
+		self:class("v_" .. id, "changed", value ~= 1)
+		if self.cache["s_" .. id] ~= value then
+			self.cache["s_" .. id] = value
+			self:element("s_" .. id):SetAttribute("value", tostring(value))
 		end
 	end
 	for i, item in ipairs(self.items) do
