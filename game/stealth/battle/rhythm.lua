@@ -30,7 +30,7 @@ local APART = 0.3
 local QUICK, ROLL, ALTERNATE, REST = 0.14, 3, 0.17, 0.18
 local OTHER = { left = "right", right = "left", up = "down", down = "up" }
 -- A key meant for the second nearest note is taken for it this close (seconds)
-local CROWDED = 0.07
+local CROWDED = 0.11
 
 -- Times are beats from the first note. The last `hits` notes of a skill are its blows. Dearer moves
 -- ask for more.
