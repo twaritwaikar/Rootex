@@ -1276,7 +1276,7 @@ end
 
 local CONTROLS = {
 	command = "Click a skill, or W / S and ENTER  -  number keys quick pick",
-	player = "W A S D as each key reaches the star, then {mouse} on the beat your blow lands",
+	player = "Each key as it reaches the star, then {mouse} on the beat your blow lands",
 	enemy = "{mouse} (or F) as each mark reaches the star, on the beat the hit lands: parry them all to COUNTER",
 	won = "Click or ENTER to continue",
 }

@@ -18,23 +18,23 @@ end
 local NUMBERS = {
 	{ "walkSpeed", "Walk speed", "player", "walkSpeed", 0.6, 8, 0.2 },
 	{ "runSpeed", "Run speed", "player", "runSpeed", 1.2, 16, 0.4 },
-	{ "distance", "Camera distance", "camera", "distance", 1.5, 14, 0.5 },
-	{ "height", "Camera height", "camera", "targetHeight", 0.6, 5, 0.2 },
+	{ "distance", "Cam distance", "camera", "distance", 1.5, 14, 0.5 },
+	{ "height", "Cam height", "camera", "targetHeight", 0.6, 5, 0.2 },
 	{ "shoulder", "Shoulder offset", "camera", "shoulder", -2.5, 2.5, 0.25 },
-	{ "turnSpeed", "Camera turn speed", "camera", "turnSpeed", 1, 5, 0.2 },
+	{ "turnSpeed", "Turn speed", "camera", "turnSpeed", 1, 5, 0.2 },
 	{ "gameSpeed", "Game speed", "debug", "gameSpeed", 0.25, 3, 0.25 },
 	{ "latency", "Beat latency (ms)", "rhythm", "latency", -200, 200, 10, "%d" },
 }
 local TOGGLES = {
-	{ "unseen", "Wardens cannot detect you", false },
-	{ "godMode", "HP and AP stay full", false },
-	{ "effects", "Particles and screen effects", true },
-	{ "shake", "Camera shake", true },
-	{ "breathe", "Combat camera breathing", true },
-	{ "stylise", "Collage look (post process)", true },
-	{ "environment", "Environment lighting", true },
-	{ "spots", "Show combat spots", false },
-	{ "ik", "Foot IK, look-at, reach and lean", true },
+	{ "unseen", "Wardens cannot detect you", false, "Unseen" },
+	{ "godMode", "HP and AP stay full", false, "God mode" },
+	{ "effects", "Particles and screen effects", true, "Effects" },
+	{ "shake", "Camera shake", true, "Shake" },
+	{ "breathe", "Combat camera breathing", true, "Breathing" },
+	{ "stylise", "Collage look (post process)", true, "Collage" },
+	{ "environment", "Environment lighting", true, "Env light" },
+	{ "spots", "Show combat spots", false, "Spots" },
+	{ "ik", "Foot IK, look-at, reach and lean", true, "Body IK" },
 }
 local ACTIONS = {
 	{ "resume", "Resume" },
@@ -44,15 +44,25 @@ local ACTIONS = {
 	{ "chapter2", "Ch 2" },
 	{ "chapter3", "Ch 3" },
 	{ "chapter4", "Ch 4" },
-	{ "warden", "Fight nearest warden" },
-	{ "ambush", "Ambush nearest warden" },
-	{ "boss", "Fight the boss" },
+	{ "warden", "Fight warden" },
+	{ "ambush", "Ambush warden" },
+	{ "boss", "Fight boss" },
 	{ "win", "Win this fight" },
 	{ "lose", "Lose this fight" },
-	{ "refill", "Refill HP and AP" },
+	{ "refill", "Refill HP/AP" },
 	{ "defaults", "Restore defaults" },
 }
 local MARKERS = 18
+-- Collage sliders: the PostFx.collage field (saved under another name, so that values tuned against
+-- an older default don't apply), label, lowest, highest, step. 1 is the default of each
+local SLIDERS = {
+	{ "amount", "Amount", 0, 1, 0.05, saved = "filterAmount" },
+	{ "ink", "Ink line", 0, 2, 0.1, saved = "filterInk" },
+	{ "halftone", "Halftone", 0, 2, 0.1, saved = "filterHalftone" },
+	{ "paper", "Paper", 0, 2, 0.1, saved = "filterPaper" },
+}
+-- design pixels at 1080 lines; everything in debug.rml is in em of it
+local FONT = 18
 
 local function clamp(x, low, high)
 	return math.max(low, math.min(high, x))
@@ -146,10 +156,27 @@ function Debug:apply()
 	self:applyRender()
 end
 
+function Debug:slider(spec)
+	local value = self.saved[spec.saved]
+	return type(value) == "number" and clamp(value, spec[3], spec[4]) or 1
+end
+
+function Debug:setSlider(spec, value)
+	value = round(clamp(math.floor(value / spec[5] + 0.5) * spec[5], spec[3], spec[4]))
+	if value ~= self:slider(spec) then
+		self:remember(spec.saved, value, 1)
+		self:applyRender()
+	end
+end
+
 -- The renderer's switches live in scripts/post.lua
 function Debug:applyRender()
 	PostFx = PostFx or { enabled = true, jolt = 0 }
 	PostFx.stylise = self.values.stylise
+	PostFx.collage = {}
+	for _, spec in ipairs(SLIDERS) do
+		PostFx.collage[spec[1]] = self:slider(spec)
+	end
 	-- read by battle/view.lua
 	PostFx.breathe = self.values.breathe
 	RTX.SetEnvironmentLighting(self.values.environment)
@@ -190,23 +217,38 @@ local function row(id, label, control)
 	return string.format('<div class="row" id="r_%s"><span class="label">%s</span>%s</div>', id, label, control)
 end
 
+local function stepper(id)
+	return string.format('<button id="minus_%s">-</button><span class="value" id="v_%s"></span><button id="plus_%s">+</button>',
+		id, id, id)
+end
+
 function Debug:build()
-	local left = { '<div class="head">SETTINGS</div>' }
+	local collage = { '<div class="head">COLLAGE</div>' }
+	for _, spec in ipairs(SLIDERS) do
+		local id = spec[1]
+		collage[#collage + 1] = string.format('<div class="row" id="r_%s"><span class="label">%s</span>'
+			.. '<input type="range" id="s_%s" min="%g" max="%g" step="%g" value="%g"/><span class="value" id="v_%s"></span></div>',
+			id, spec[2], id, spec[3], spec[4], spec[5], self:slider(spec), id)
+	end
+	self:element("collage").inner_rml = table.concat(collage)
+
+	local settings = { '<div class="head">SETTINGS</div>' }
 	for _, spec in ipairs(NUMBERS) do
-		left[#left + 1] = row(spec[1], spec[2], string.format(
-			'<button id="minus_%s">-</button><span class="value" id="v_%s"></span><button id="plus_%s">+</button>',
-			spec[1], spec[1], spec[1]))
+		settings[#settings + 1] = row(spec[1], spec[2], stepper(spec[1]))
 	end
 	for _, spec in ipairs(TOGGLES) do
-		left[#left + 1] = row(spec[1], spec[2], string.format('<span class="value wide" id="v_%s"></span>', spec[1]))
+		settings[#settings + 1] = string.format('<div class="toggle" id="r_%s"><span id="v_%s"></span> %s</div>',
+			spec[1], spec[1], spec[4] or spec[2])
 	end
-	local right = { '<div class="head">ACTIONS</div>' }
+	self:element("settings").inner_rml = table.concat(settings)
+
+	local actions = { '<div class="head">ACTIONS</div>' }
 	for _, spec in ipairs(ACTIONS) do
-		right[#right + 1] = string.format('<div class="action %s" id="r_%s">%s</div>',
+		actions[#actions + 1] = string.format('<div class="action %s" id="r_%s">%s</div>',
 			spec[1]:match("^chapter") and "chapter" or "", spec[1], spec[2])
 	end
-	self:element("left").inner_rml = table.concat(left)
-	self:element("right").inner_rml = table.concat(right)
+	self:element("actions").inner_rml = table.concat(actions)
+
 	local marks = {}
 	for i = 1, MARKERS do
 		marks[i] = string.format('<div class="mark" id="m%d"></div>', i)
@@ -215,33 +257,42 @@ function Debug:build()
 
 	-- The cursor: every row in reading order
 	self.items = {}
-	local function listen(id, fn)
-		self:element(id):AddEventListener("click", function()
+	local function listen(id, fn, event)
+		self:element(id):AddEventListener(event or "click", function()
 			local ok, problem = pcall(fn)
 			if not ok then
 				print("Debug: " .. tostring(problem))
 			end
 		end)
 	end
-	local function add(kind, spec)
+	local function add(kind, id, spec)
 		local index = #self.items + 1
-		self.items[index] = { kind = kind, id = spec[1], spec = spec }
+		self.items[index] = { kind = kind, id = id, spec = spec }
 		-- moved onto, not merely under the cursor as the panel opens
-		self:element("r_" .. spec[1]):AddEventListener("mousemove", function()
+		self:element("r_" .. id):AddEventListener("mousemove", function()
 			self.selected = index
 		end)
 	end
+	for _, spec in ipairs(SLIDERS) do
+		add("slider", spec[1], spec)
+		listen("s_" .. spec[1], function()
+			local value = tonumber(self:element("s_" .. spec[1]):GetAttribute("value"))
+			if self.open and value then
+				self:setSlider(spec, value)
+			end
+		end, "change")
+	end
 	for _, spec in ipairs(NUMBERS) do
-		add("number", spec)
+		add("number", spec[1], spec)
 		listen("minus_" .. spec[1], function() self:change(spec, -1) end)
 		listen("plus_" .. spec[1], function() self:change(spec, 1) end)
 	end
 	for _, spec in ipairs(TOGGLES) do
-		add("toggle", spec)
+		add("toggle", spec[1], spec)
 		listen("r_" .. spec[1], function() self:flip(spec) end)
 	end
 	for _, spec in ipairs(ACTIONS) do
-		add("action", spec)
+		add("action", spec[1], spec)
 		listen("r_" .. spec[1], function() self:act(spec[1]) end)
 	end
 end
@@ -523,7 +574,9 @@ function Debug:keyboard()
 	self.selected = (self.selected - 1 + move) % #items + 1
 	local item = items[self.selected]
 	if side ~= 0 then
-		if item.kind == "number" then
+		if item.kind == "slider" then
+			self:setSlider(item.spec, self:slider(item.spec) + item.spec[5] * side)
+		elseif item.kind == "number" then
 			self:change(item.spec, side)
 		elseif item.kind == "toggle" then
 			self:flip(item.spec)
@@ -541,10 +594,17 @@ end
 
 function Debug:refresh()
 	local size = rmlui.contexts["default"].dimensions
-	local scale = math.min(size.x / 960, size.y / 660, 1.5)
-	self:style("panel", "left", math.floor((size.x - 920) / 2) .. "px")
-	self:style("panel", "top", math.floor((size.y - 620) / 2) .. "px")
-	self:style("panel", "transform", string.format("scale(%.3f)", scale))
+	-- A share of the height, so it looks the same with any Windows scaling; never so small as to be unreadable
+	self:style("panel", "font-size", math.floor(FONT * math.max(size.y / 1080, 0.7) + 0.5) .. "px")
+	for _, spec in ipairs(SLIDERS) do
+		local id, value = spec[1], self:slider(spec)
+		self:text("v_" .. id, string.format("%.2f", value))
+		self:class("v_" .. id, "changed", value ~= 1)
+		if self.cache["s_" .. id] ~= value then
+			self.cache["s_" .. id] = value
+			self:element("s_" .. id):SetAttribute("value", tostring(value))
+		end
+	end
 	for i, item in ipairs(self.items) do
 		self:class("r_" .. item.id, "selected", i == self.selected)
 		if item.kind == "number" then
@@ -553,8 +613,9 @@ function Debug:refresh()
 			self:class("v_" .. item.id, "changed", value ~= self.defaults[item.id])
 		elseif item.kind == "toggle" then
 			local value = self.values[item.id]
-			self:text("v_" .. item.id, value and "ON" or "OFF")
-			self:class("v_" .. item.id, "changed", value ~= item.spec[3])
+			self:text("v_" .. item.id, value and "[x]" or "[ ]")
+			self:class("r_" .. item.id, "on", value)
+			self:class("r_" .. item.id, "changed", value ~= item.spec[3])
 		end
 	end
 	local director = self.director
