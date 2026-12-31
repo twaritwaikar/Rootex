@@ -5,6 +5,7 @@
 -- change a volume, Esc to go back. Test scripts press keys with RaidMenu.injected.MenuDown = true.
 local Sfx = dofile("game/stealth/battle/sfx.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
+local GraphicsMenu = dofile("game/stealth/scripts/graphics_menu.lua")
 local FIRST = dofile("game/stealth/scripts/levels/raid.lua")
 
 local W, H = 1600, 900
@@ -45,6 +46,7 @@ function Menu:rows(page)
 		add("Volume", nil, "master")
 		add("Music", nil, "music")
 		add("Effects", nil, "sfx")
+		add("Graphics", function() self.graphics:show() end)
 		add("Back", function() self:open("main", "Settings") end)
 	else
 		if Settings.chapter and FIRST.chapters[Settings.chapter] then
@@ -90,7 +92,7 @@ function Menu:open(page, from)
 			self.selected = i
 		end
 	end
-	self:text("heading", page == "chapters" and "// CHOOSE A CHAPTER" or (page == "settings" and "// SOUND" or ""))
+	self:text("heading", page == "chapters" and "// CHOOSE A CHAPTER" or (page == "settings" and "// SETTINGS" or ""))
 	for i = 1, ROWS do
 		local row = self.items[i]
 		self:style("row" .. i, "display", row and "block" or "none")
@@ -196,6 +198,7 @@ function Menu:setup(entity)
 	end
 	RaidMenu = self
 	self.injected = {}
+	self.graphics = GraphicsMenu.create(self)
 	self:open("main")
 
 	for i = 1, ROWS do
@@ -223,6 +226,10 @@ function Menu:input()
 	end
 	self.injected = {}
 	if self.leaving then
+		return
+	end
+	if self.graphics.open then
+		self.graphics:input(pressed)
 		return
 	end
 	local count = #self.items
@@ -324,6 +331,7 @@ function Menu:update(entity, delta)
 	local dt = math.min(delta / 1000, 0.05)
 	self.time = self.time + dt
 	self:input()
+	self.graphics:update(delta / 1000)
 	self.sfx:update(dt)
 	if self.leaving then
 		self.leaving.time = self.leaving.time + dt

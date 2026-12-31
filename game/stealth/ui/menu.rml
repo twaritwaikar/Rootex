@@ -40,6 +40,21 @@
         .track { left: 50px; top: 29px; width: 120px; height: 14px; background-color: #645a5c80; }
         .fill { width: 0px; height: 14px; }
         .number { left: 244px; top: 12px; width: 70px; height: 50px; font-size: 44px; line-height: 50px; text-align: right; }
+        /* the graphics page, over the whole panel */
+        #gfx { display: none; left: 18px; top: 92px; width: 640px; height: 770px; background-color: #0c0b0d; }
+        #gtitle { left: 40px; top: 10px; width: 500px; height: 40px; font-size: 40px; color: #9d958d; }
+        .grow { left: 20px; width: 600px; height: 46px; }
+        .gname { left: 20px; top: 2px; width: 300px; height: 44px; font-size: 40px; line-height: 44px; white-space: nowrap; }
+        .gvalue { left: 320px; top: 2px; width: 260px; height: 44px; font-size: 40px; line-height: 44px;
+            text-align: right; white-space: nowrap; }
+        #ghint { left: 40px; top: 718px; width: 580px; height: 30px; font-size: 24px; color: #9d958d; }
+        #gask { display: none; left: 40px; top: 220px; width: 560px; height: 300px; background-color: #070608;
+            border-width: 6px; border-color: #ff4d6d; }
+        #gquestion { top: 30px; width: 560px; height: 60px; text-align: center; font-size: 54px; }
+        #gcount { top: 100px; width: 560px; height: 40px; text-align: center; font-size: 32px; color: #9d958d; }
+        .gchoice { top: 180px; width: 200px; height: 60px; text-align: center; font-size: 48px; line-height: 60px; }
+        #gkeep { left: 60px; }
+        #grevert { left: 300px; }
         #hint { left: 58px; top: 810px; width: 560px; height: 30px; font-size: 24px; color: #9d958d; }
     </style>
 </head>
@@ -119,6 +134,17 @@
                 </div>
             </div>
             <div id="hint">Up / Down to choose - Enter to take it - Esc goes back</div>
+            <div id="gfx">
+                <div id="gtitle">// GRAPHICS</div>
+                <div id="glist"></div>
+                <div id="ghint"></div>
+                <div id="gask">
+                    <div id="gquestion">Keep this display?</div>
+                    <div id="gcount"></div>
+                    <div id="gkeep" class="gchoice">Keep</div>
+                    <div id="grevert" class="gchoice">Revert</div>
+                </div>
+            </div>
         </div>
     </div>
     <div id="bar_left" class="bar"></div>

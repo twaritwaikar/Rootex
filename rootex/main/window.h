@@ -6,6 +6,15 @@
 
 #include "common/common.h"
 
+enum class DisplayMode
+{
+	Windowed,
+	/// A window without a frame which covers the monitor
+	Borderless,
+	/// Takes over the monitor and may change its resolution
+	Fullscreen
+};
+
 /// Handles window creation.
 class Window
 {
@@ -13,6 +22,7 @@ class Window
 
 	// Static because WindowsProc is, and messages arrive before the instance is reachable
 	static inline HWND s_CaptureWindow = nullptr;
+	static inline Window* s_Instance = nullptr;
 	static inline bool s_IsMouseCaptureRequested = false;
 	static inline bool s_IsMouseCaptured = false;
 	static inline Vector2 s_PendingMouseDelta;
@@ -35,6 +45,18 @@ protected:
 	int m_Height;
 	bool m_IsEditorWindow;
 	bool m_IsFullscreen;
+
+	struct DisplayRequest
+	{
+		DisplayMode mode;
+		int width;
+		int height;
+	};
+	std::optional<DisplayRequest> m_DisplayRequest;
+	DisplayMode m_DisplayMode = DisplayMode::Windowed;
+	int m_DisplayWidth = 0;
+	int m_DisplayHeight = 0;
+	void applyDisplayRequest();
 
 	WNDCLASSEX m_WindowClass = { 0 };
 	LPCSTR m_ClassName;
@@ -82,6 +104,14 @@ public:
 	void showCursor(bool enabled);
 	void clearMain(const Color& color);
 	void clearOffScreen(const Color& color);
+
+	/// Takes effect before the next frame, on the monitor which shows the window. A windowed size of 0 is a
+	/// maximised window; borderless ignores the size. The editor's window is left alone
+	void requestDisplayMode(DisplayMode mode, int width, int height);
+	/// Size of the monitor which shows the window
+	Vector2 getMonitorSize() const;
+	/// Distinct sizes of the modes of that monitor, smallest first
+	Vector<Vector2> getDisplayModes() const;
 
 	Variant toggleFullscreen(const Event* event);
 	Variant getScreenState(const Event* event) { return m_IsFullscreen; };

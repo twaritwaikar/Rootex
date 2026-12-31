@@ -4,13 +4,14 @@
 --   PostFx.setEnabled(false)   all post processing off (stays off across levels), true for on
 --   PostFx.toggle()
 --   PostFx.setStylised(false) the collage pass alone (grade and bloom stay); toggleStylised()
---   PostFx.setReflections(false), PostFx.setLampShadows(false), PostFx.setAmbientOcclusion(false)
 --   PostFx.impact(0.8)         a jolt of the given strength, 0 to 1
+--
+-- Which effects are on at all is the player's choice (scripts/graphics.lua), laid over this by the engine.
 local Post = class("PostFx")
 
 -- The debug panel may have made the table first
 PostFx = PostFx or { enabled = true, jolt = 0 }
-for _, name in ipairs({ "stylise", "reflections", "lampShadows", "ao", "aoFine" }) do
+for _, name in ipairs({ "stylise" }) do
 	if PostFx[name] == nil then
 		PostFx[name] = true
 	end
@@ -22,18 +23,6 @@ end
 
 function PostFx.toggleStylised()
 	PostFx.setStylised(not PostFx.stylise)
-end
-
-function PostFx.setReflections(on)
-	PostFx.reflections = on and true or false
-end
-
-function PostFx.setLampShadows(on)
-	PostFx.lampShadows = on and true or false
-end
-
-function PostFx.setAmbientOcclusion(on)
-	PostFx.ao = on and true or false
 end
 
 function PostFx.setEnabled(enabled)
@@ -97,11 +86,6 @@ function Post:update(entity, delta)
 
 	camera:setPostProcessing({
 		isPostProcessing = PostFx.enabled,
-		isPlanarReflections = PostFx.reflections,
-		isLampShadows = PostFx.lampShadows,
-		isASSAO = PostFx.ao,
-		-- ASSAO quality: 2 is high, 0 costs about half as much
-		assaoQualityLevel = PostFx.aoFine and 2 or 0,
 		gradeStylise = PostFx.stylise and 1 or 0,
 		gradeCombat = self.combat,
 		gradeImpact = PostFx.jolt,

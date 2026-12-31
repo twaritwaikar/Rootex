@@ -4,6 +4,9 @@
 
 #include "common/common.h"
 
+#include "application.h"
+#include "core/renderer/post_processor.h"
+
 #include "scene.h"
 #include "scene_loader.h"
 #include "ecs_factory.h"
@@ -267,6 +270,31 @@ void LuaInterpreter::registerTypes()
 			RenderSystem::GetSingleton()->setWorldFade(amount, { x1, z1 }, { x2, z2 });
 		};
 		rootex["GetLightProbeCount"] = []() { return EnvironmentLighting::GetSingleton()->getProbeCount(); };
+		sol::table graphics = rootex.create_named("Graphics");
+		// Changes the settings named in the table; see GraphicsSettings for their values
+		graphics["Set"] = [](const sol::table& t) {
+			GraphicsSettings& settings = GraphicsSettings::Get();
+			auto integer = [&](const char* key, int& value) { value = (int)t[key].get_or((double)value); };
+			integer("ambientOcclusion", settings.ambientOcclusion);
+			integer("antiAliasing", settings.antiAliasing);
+			integer("bloom", settings.bloom);
+			integer("shadows", settings.shadows);
+			integer("reflections", settings.reflections);
+			integer("stylise", settings.stylise);
+			integer("frameCap", settings.frameCap);
+			settings.vsync = t["vsync"].get_or(settings.vsync);
+		};
+		// mode: 0 windowed, 1 borderless, 2 exclusive fullscreen
+		graphics["SetDisplay"] = [](int mode, int width, int height) {
+			Application::GetSingleton()->getWindow()->requestDisplayMode((DisplayMode)std::clamp(mode, 0, 2), width, height);
+		};
+		graphics["GetDisplayModes"] = []() { return sol::as_table(Application::GetSingleton()->getWindow()->getDisplayModes()); };
+		graphics["GetMonitorSize"] = []() { return Application::GetSingleton()->getWindow()->getMonitorSize(); };
+		graphics["GetWindowSize"] = []() {
+			Window* window = Application::GetSingleton()->getWindow();
+			return Vector2((float)window->getWidth(), (float)window->getHeight());
+		};
+
 		rootex["SetMouseCaptured"] = &Window::SetMouseCaptured;
 		rootex["IsMouseCaptured"] = &Window::IsMouseCaptured;
 		rootex["GetMouseDelta"] = &Window::GetMouseDelta;

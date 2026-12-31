@@ -23,6 +23,7 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 | `RTX_SEQUENCE` | Start at one `*.seq.json` |
 | `RTX_BAKE_PROBES=1` | Bake the light probes of every scene opened, into `<scene>.probes.json` |
 | `RTX_SAVE_FILE`, `RTX_DEBUG_SETTINGS` | Other files for save and debug panel settings |
+| `RTX_GRAPHICS_FILE` | Another file for the graphics settings; test scripts otherwise run on the defaults |
 | `RTX_NO_SAVE=1` | Don't write back the `*.app.json` settings (window size) |
 | `RTX_NO_FOCUS`, `RTX_WINDOW`, `RTX_DPI_AWARE` | Window placement (set by `run.ps1`) |
 | `ALSOFT_DRIVERS` | `run.ps1` defaults it to `null` (silent) |
