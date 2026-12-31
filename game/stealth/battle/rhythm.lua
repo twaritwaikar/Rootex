@@ -1,7 +1,7 @@
 -- Rhythm combat, the part which is only rules: the key pattern of each move, where on the music's
 -- beats the notes fall, and how a press is graded. Pure Lua, used by rules.lua.
 --
--- Four keys, a string each: "up" W, "left" A, "down" S, "right" D. A skill's keys are its pattern
+-- Four keys, on one lane: "up" W, "left" A, "down" S, "right" D. A skill's keys are its pattern
 -- here; an enemy attack's are in data.lua.
 --
 -- A grid turns battle clock into beats and back:
@@ -34,18 +34,19 @@ local function pattern(...)
 	return notes
 end
 
--- The strings, top to bottom
+-- Every key there is
 Rhythm.KEYS = { "up", "left", "down", "right" }
 
 -- The keys of each skill, and the beats they take on a grid without hits
 Rhythm.PATTERNS = {
-	strike = pattern(0, "left", 1, "right"),
-	ambush = pattern(0, "up", 1, "right"),
-	veil = pattern(0, "down", 1, "down", 2, "up"),
-	blood_thorn = pattern(0, "left", 0.5, "right", 1, "left", 2, "right"),
-	umbral_fang = pattern(0, "up", 1, "left", 1.5, "down", 2, "right", 3, "up"),
-	snuff = pattern(0, "right", 0.5, "up", 1.5, "left", 2, "down", 2.5, "up"),
-	eclipse = pattern(0, "up", 1, "up", 1.5, "left", 2, "right", 2.5, "left", 3, "right", 3.5, "down", 4, "up"),
+	strike = pattern(0, "left", 0.5, "up", 1.5, "right"),
+	ambush = pattern(0, "up", 0.5, "left", 1.5, "right"),
+	veil = pattern(0, "down", 1, "down", 1.5, "left", 2.5, "up"),
+	blood_thorn = pattern(0, "left", 0.5, "right", 1, "up", 1.5, "left", 2.5, "right"),
+	umbral_fang = pattern(0, "up", 1, "left", 1.5, "down", 2, "right", 2.5, "left", 3.5, "up"),
+	snuff = pattern(0, "right", 0.5, "up", 1, "right", 2, "left", 2.5, "down", 3, "up"),
+	eclipse = pattern(0, "up", 0.5, "up", 1.5, "left", 2, "right", 2.5, "left", 3, "right", 3.5, "down", 4, "down",
+		5, "up"),
 }
 
 local function period(grid, clock)
@@ -162,6 +163,32 @@ function Rhythm.press(notes, key, time, scale)
 		note.grade = "miss"
 	else
 		note.grade = best <= Rhythm.PERFECT * scale and "perfect" or "good"
+	end
+	return note
+end
+
+-- Judges a press against an enemy's notes: `key` is a key, or "parry" for the parry button. The key of the
+-- nearest note dodges it ("good") inside windows.dodge, the parry button parries it ("perfect") inside the
+-- tighter windows.parry; either { early, late } in seconds. A wrong or mistimed press near a note spoils it.
+-- Returns that note or nil.
+function Rhythm.defend(notes, key, time, windows, scale)
+	scale = scale or 1
+	local note, best
+	for _, other in ipairs(notes) do
+		local off = math.abs(time - other.time)
+		if not other.grade and off <= Rhythm.REACH * scale and (not best or off < best) then
+			note, best = other, off
+		end
+	end
+	if not note then
+		return nil
+	end
+	note.off = time - note.time
+	local window = (key == "parry" and windows.parry) or (key == note.key and windows.dodge)
+	if window and note.off >= -window.early * scale and note.off <= window.late * scale then
+		note.grade = key == "parry" and "perfect" or "good"
+	else
+		note.grade = "miss"
 	end
 	return note
 end

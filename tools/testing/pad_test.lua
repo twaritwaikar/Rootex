@@ -16,6 +16,7 @@ local function check(ok, what)
 end
 
 local dt = 0
+local totalParried = 0
 local function frames(n)
 	for _ = 1, n or 1 do
 		coroutine.yield()
@@ -65,7 +66,7 @@ end
 local NOTE = { up = { "y", "up" }, left = { "x", "left" }, down = { "a", "down" }, right = { "b", "right" } }
 
 local function fight(d, label)
-	local turns, grades, pressed, notesShot = 0, {}, {}, false
+	local turns, grades, pressed, notesShot, parried = 0, {}, {}, false, 0
 	while d.state == "battle" do
 		local v = d.battleView
 		local b = v.battle
@@ -107,10 +108,18 @@ local function fight(d, label)
 							n = n + 1
 						end
 						local button = NOTE[note.key][n % 2 + 1]
+						-- every other enemy note is parried
+						if b.phase == "enemy" and n % 2 == 0 then
+							button = "rb"
+						end
 						pad[button] = true
 						frames(1)
 						pad[button] = nil
 						grades[note.grade or "none"] = (grades[note.grade or "none"] or 0) + 1
+						if button == "rb" and note.grade == "perfect" then
+							parried = parried + 1
+							totalParried = totalParried + 1
+						end
 					elseif not notesShot and not note.grade and note.time - b.clock < 0.6 then
 						notesShot = true
 						shot(label .. " notes")
@@ -121,7 +130,7 @@ local function fight(d, label)
 		end
 	end
 	log(label, "turns", turns, "perfect", grades.perfect or 0, "good", grades.good or 0, "miss", grades.miss or 0,
-		"none", grades.none or 0)
+		"none", grades.none or 0, "parried", parried)
 	check((grades.perfect or 0) + (grades.good or 0) > 0, label .. ": notes are hit with pad buttons")
 end
 
@@ -292,6 +301,7 @@ local function run()
 			break
 		end
 	end
+	check(totalParried > 0, "RB parries")
 	check(choiceShot, "an answer was chosen with the pad")
 	check(d.state ~= "cutscene", "the conversation ends")
 end
