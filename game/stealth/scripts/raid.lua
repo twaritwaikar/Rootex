@@ -2,6 +2,8 @@
 local folder = "game/stealth/scripts/"
 local Config = dofile(folder .. "config.lua")
 local Hud = dofile(folder .. "hud.lua")
+local Ease = dofile("game/stealth/ui/ease.lua")
+local PLATE = 0.4 -- seconds for the speaker's plate to slam home
 local Anim = dofile(folder .. "anim.lua")
 local Locomotion = dofile(folder .. "locomotion.lua")
 local View = dofile("game/stealth/battle/view.lua")
@@ -703,6 +705,20 @@ function Raid:showAnswers()
 	self.hud:text("continue", footer)
 end
 
+-- The speaker's plate slams in from their side when someone else starts talking
+function Raid:popPlate(dt)
+	local age = self.plateAge
+	if not age then
+		return
+	end
+	age = age + dt
+	local v = Ease.bang(age / PLATE)
+	local side = self.speaker == "You" and -1 or 1
+	self.hud:style("speaker", "transform", string.format("translateX(%.1fpx) rotate(-2deg) scale(%.3f)",
+		side * 90 * (1 - v), 1 + 0.45 * (1 - v)))
+	self.plateAge = age < PLATE and age or nil
+end
+
 function Raid:lineClass(name)
 	local box = self.hud.document:GetElementById("dialogue")
 	if box then
@@ -842,8 +858,12 @@ function Raid:advance(entity, delta)
 	self.shutter:update(dt)
 	if self.cue then
 		self:lineClass(self.cue)
+		if self.cue == "speaker-change" then
+			self.plateAge = 0
+		end
 		self.cue = nil
 	end
+	self:popPlate(dt)
 	-- Story sequences run alongside; a finished or waiting one costs nothing
 	for _, key in ipairs({ "card", "talk", "finale" }) do
 		if self[key] and not self[key]:update(dt) then

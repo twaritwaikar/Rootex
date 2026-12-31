@@ -3,6 +3,7 @@
 -- this.
 local folder = "game/stealth/battle/"
 local Rhythm = dofile(folder .. "rhythm.lua")
+local Ease = dofile("game/stealth/ui/ease.lua")
 local BeatClock = dofile(folder .. "beatclock.lua")
 local RhythmUi = dofile(folder .. "rhythm_ui.lua")
 local Maps = dofile(folder .. "beatmaps.lua")
@@ -128,36 +129,14 @@ function View:event(e)
 	end
 end
 
--- The bob of a beat, over the time t counted in beats, with swing: drawn back just before the beat, thrown into
--- it, carried past 1 (more on the bar's first beat) and settling back and forth below and above nought. Cubics
--- between these points, { into the beat, value, speed }, so that its speed never jumps
-local BOB = { { 0, 1, 9 }, { 0.1, 1.3, 0 }, { 0.36, -0.3, 0 }, { 0.58, 0.14, 0 }, { 0.78, -0.32, 0 }, { 1, 1, 9 } }
-
-local function ease(u)
-	u = clamp(u, 0, 1)
-	return u * u * u * (u * (u * 6 - 15) + 10)
-end
-
+-- The bob of a beat, over the time t counted in beats: it hits on the beat (harder on the bar's first), swings
+-- slowly back to the other end and speeds into the next one (Ease.beat, ui/ease.lua)
 function View.bob(clock, t)
 	local first = math.floor(t)
-	local into = t - first
-	local value = 1
-	for i = 2, #BOB do
-		local a, b = BOB[i - 1], BOB[i]
-		if into <= b[1] then
-			local long = b[1] - a[1]
-			local u = (into - a[1]) / long
-			local u2, u3 = u * u, u * u * u
-			value = (2 * u3 - 3 * u2 + 1) * a[2] + (u3 - 2 * u2 + u) * long * a[3]
-				+ (-2 * u3 + 3 * u2) * b[2] + (u3 - u2) * long * b[3]
-			break
-		end
-	end
 	local function strength(n)
 		return clock:inBar(n) == 0 and 1 or 0.7
 	end
-	local from, to = strength(first), strength(first + 1)
-	return value * (from + (to - from) * ease((into - 0.25) / 0.5))
+	return Ease.beat(t - first, strength(first), strength(first + 1))
 end
 
 -- After the stage has moved: idle clips on the beat, the HUD
