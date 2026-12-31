@@ -595,10 +595,23 @@ test("rhythm: on every track, each note is on a beat", function()
 			beatAt = function(_, t) return clock:beatAt(t) end,
 			timeOf = function(_, b) return clock:timeOf(b) end,
 			track = function() return path end,
+			hitOn = function(_, b) return clock:hitAt(clock:timeOf(b)) end,
 		}
 		local function wholeBeat(t)
 			return math.abs(clock:beatAt(t) - math.floor(clock:beatAt(t) + 0.5)) < 1e-4
 		end
+		-- a move waits for the drums: more of its notes are on a hit than if it did not
+		local plain = { beatAt = grid.beatAt, timeOf = grid.timeOf }
+		local struck = {}
+		for n, g in ipairs({ plain, grid }) do
+			struck[n] = 0
+			for i = 0, 200 do
+				for _, note in ipairs(Rhythm.notes(g, "strike", i * 0.73, 1.1, 2)) do
+					struck[n] = struck[n] + (clock:hitAt(note.time) and 1 or 0)
+				end
+			end
+		end
+		assert(struck[2] > struck[1], path .. " " .. struck[2] .. " / " .. struck[1])
 		-- also across the loop's end
 		for _, start in ipairs({ 0, 20.3, 47.9, 101.2, map.duration - 1.2 }) do
 			for id, s in pairs(Data.skills) do

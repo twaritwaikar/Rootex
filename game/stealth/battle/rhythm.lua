@@ -8,6 +8,8 @@
 -- A grid turns battle clock into beats and back:
 --   grid:beatAt(clock) -> beat (a float; whole numbers are beats)
 --   grid:timeOf(beat) -> clock
+--   grid:hitOn(beat) -> the drum struck on a beat: 1 kick, 2 snare, 0 if the track names none, nil when
+--                       nothing is struck there (optional)
 --   grid:nextHit(clock) -> clock of the next hit of the music at or after it (optional)
 --   grid:track() -> path of the music that plays (optional)
 local Rhythm = {}
@@ -20,6 +22,10 @@ Rhythm.REACH = 0.2
 -- Faster than this (seconds a beat) a pattern's beats are doubled, and a fake swing keeps this far ahead
 local FASTEST = 0.36
 local BLOW_GAP = 0.38
+-- A move's first note waits up to this many beats for the drums to suit its keys
+local SLACK = 2
+-- The drum each key stands for (beatmaps.lua's bands): A the kick, S the snare
+local DRUMS = { left = 1, down = 2 }
 
 -- Every key there is
 Rhythm.KEYS = { "up", "left", "down", "right" }
@@ -83,17 +89,43 @@ function Rhythm.allowed(sheet, key, limit)
 	return sheet.fold[key]
 end
 
+-- How well `notes` ({beat, key}) fall on the drums if beat 0 is `start`: a note on a drum hit counts one,
+-- and one more if the hit is its key's own drum
+local function fit(grid, start, step, notes)
+	local score = 0
+	for _, note in ipairs(notes) do
+		local drum = grid:hitOn(start + note.beat * step)
+		if drum then
+			score = score + (DRUMS[note.key] == drum and 2 or 1)
+		end
+	end
+	return score
+end
+
 -- The notes of a move chosen at `clock`: { {time, key}, ... }: its wind-up, then a "parry" for each of its
--- blows, as patterns.lua writes them. The first is at least `lead` seconds away.
+-- blows, as patterns.lua writes them. The first is at least `lead` seconds away, and up to SLACK beats
+-- further if more of the keys then fall on their drums.
 function Rhythm.notes(grid, id, clock, lead, limit, sheet)
 	sheet = sheet or Rhythm.SHEET
 	local move = forTrack(grid, sheet.moves[id] or sheet.moves.strike)
 	local start = Rhythm.nextBeat(grid, clock + lead)
 	local step = stride(grid, start)
+	local keys = {}
+	for i, note in ipairs(move.notes) do
+		keys[i] = { beat = note.beat, key = Rhythm.allowed(sheet, note.key, limit) }
+	end
+	if grid.hitOn then
+		local first, best = start, fit(grid, start, step, keys)
+		for late = 1, SLACK do
+			local score = fit(grid, first + late, step, keys) - late * 0.5
+			if score > best then
+				start, best = first + late, score
+			end
+		end
+	end
 	local notes = {}
-	for _, note in ipairs(move.notes) do
-		notes[#notes + 1] =
-			{ time = grid:timeOf(start + note.beat * step), key = Rhythm.allowed(sheet, note.key, limit) }
+	for _, note in ipairs(keys) do
+		notes[#notes + 1] = { time = grid:timeOf(start + note.beat * step), key = note.key }
 	end
 	for _, beat in ipairs(move.connect) do
 		notes[#notes + 1] = { time = grid:timeOf(start + beat * step), key = "parry" }

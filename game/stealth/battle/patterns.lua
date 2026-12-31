@@ -6,7 +6,9 @@
 --
 -- moves[skill id]: a move of the player's.
 --   notes    the wind-up: { beat =, key = }. key is "left" (A, the kick), "down" (S, the snare), "right" (D)
---            or "up" (W). Beat 0 is the first beat at least the move's lead (1.1 s) after it is chosen.
+--            or "up" (W). Beat 0 is the first beat at least the move's lead (1.1 s) after it is chosen,
+--            or up to two beats later, where more of the notes fall on a drum hit (left the kick, down
+--            the snare).
 --   connect  the beats of the parry note(s) on which the blows land, one for each of the skill's hits,
 --            all after the last note, two beats or more apart.
 --   tracks   optional: { ["game/assets/music/boss.wav"] = { notes = ..., connect = ... } }, which
@@ -84,7 +86,7 @@ return {
 	},
 	attacks = {
 		quick_pair = { connect = { 0, 2 } },
-		late_pair = { connect = { 0, 2 } },
+		late_pair = { connect = { 0, 3 } },
 		heavy = { connect = { 0 } },
 		feint_heavy = { connect = { 0 } },
 		rhythm = { connect = { 0, 2, 4 } },
