@@ -182,28 +182,11 @@ function View.loudness(path, position)
 	return 0
 end
 
--- After the stage has moved: idle clips on the beat, the HUD
-function View:update(view, frozen)
-	local battle, clock = view.battle, self.clock
-	local position = clock.position
-	local beat = clock:beatAt(position)
-	local period = clock:period(position)
-	-- drawn ahead like the notes, to be seen on the beat
-	local lead = self.leadFixed or math.min(MOST, QUEUED * self.frame + COMPOSED)
-	local bob = View.bob(clock, clock:beatAt(position + lead))
-	-- below nought too: what moves swings back the other way
-	-- what is heard now, and a moment earlier for each step up the AP meter
-	local levels = {}
-	for i = 1, 8 do
-		levels[i] = View.loudness(clock.path, position + lead - (i - 1) * 0.04)
-	end
-	view.ui:beat(bob, levels)
-	self:drums(position + lead, self.real)
-	local pulse = self.pulse
-
+-- The two fighters move with the music: idle clips in step with the beat, a nod, and give with every drum,
+-- more as the hype climbs. beat: beats of the track; period: seconds of one; real: seconds since last frame
+function View.sway(view, bob, pulse, beat, period, real, frozen)
 	for _, f in ipairs({ view.hero, view.foe }) do
-		local idle = false
-		local model = f.model.animatedModel
+		local idle = false		local model = f.model.animatedModel
 		local playing = RaidAnimState and RaidAnimState.current[f.model]
 		if not f.down and playing and playing ~= "blend" and playing:sub(1, 5) ~= "once:" then
 			local name = model:getCurrentAnimation()
@@ -226,12 +209,34 @@ function View:update(view, frozen)
 		end
 		-- a nod on the beat, as the clips have no accent of their own; eased in and out between clips
 		f.beatWeight = (f.beatWeight or 0)
-			+ ((idle and 1 or 0) - (f.beatWeight or 0)) * (1 - math.exp(-self.real * 8))
+			+ ((idle and 1 or 0) - (f.beatWeight or 0)) * (1 - math.exp(-real * 8))
 		-- and give with every drum, more as the hype climbs
 		f.beat = f.beatWeight * (-0.028 * bob - (0.02 + 0.035 * pulse.heat) * pulse.kick
 			+ (0.012 + 0.02 * pulse.heat) * pulse.snare)
 		f.dip = f.beatWeight * (0.012 + 0.03 * pulse.heat) * pulse.kick
 	end
+end
+
+-- After the stage has moved: idle clips on the beat, the HUD
+function View:update(view, frozen)
+	local battle, clock = view.battle, self.clock
+	local position = clock.position
+	local beat = clock:beatAt(position)
+	local period = clock:period(position)
+	-- drawn ahead like the notes, to be seen on the beat
+	local lead = self.leadFixed or math.min(MOST, QUEUED * self.frame + COMPOSED)
+	local bob = View.bob(clock, clock:beatAt(position + lead))
+	-- below nought too: what moves swings back the other way
+	-- what is heard now, and a moment earlier for each step up the AP meter
+	local levels = {}
+	for i = 1, 8 do
+		levels[i] = View.loudness(clock.path, position + lead - (i - 1) * 0.04)
+	end
+	view.ui:beat(bob, levels)
+	self:drums(position + lead, self.real)
+	local pulse = self.pulse
+
+	View.sway(view, bob, pulse, beat, period, self.real, frozen)
 
 	local notes = {}
 	for _, note in ipairs(self.notes) do

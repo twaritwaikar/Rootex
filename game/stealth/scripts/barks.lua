@@ -118,8 +118,14 @@ function Barks.inFight(view)
 		local h = math.max(0.45, math.min(2.6, math.min(size.x / 1600, size.y / 900) * 1.06))
 		keep[#keep + 1] = { 1 - 480 * h / size.x, 1 - 240 * h / size.y, 1, 1 }
 	end
-	if view.menuOpen and view.battle.phase == "command" then
+	if view.menuOpen and not view.picked and view.battle.phase == "command" then
 		keep[#keep + 1] = { 0.34, 0.2, 0.8, 0.95 }
+	end
+	if view.duel and not view.show then
+		-- the instrument duel's step strip, the move's card on the left (battle/duel_view.lua) and its lane
+		keep[#keep + 1] = { 0.3, 0, 0.7, 0.12 }
+		keep[#keep + 1] = { 0, 0.18, 0.3, 0.42 }
+		keep[#keep + 1] = { 0.3, 0.68, 0.75, 1 }
 	end
 	if view.show then
 		-- the result, down the left of the victory dance

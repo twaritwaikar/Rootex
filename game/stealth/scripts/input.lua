@@ -46,6 +46,17 @@ Input.ACTIONS = {
 	NoteDown = { "a", "down" },
 	NoteRight = { "b", "right" },
 	NoteParry = { "rb", "lb" },
+	-- the instrument duel: on the beat (right hand) and off it (left), and a button for each skill while
+	-- choosing, in the menu's order
+	DuelBeat = { "rb", "a" },
+	DuelOff = { "lb", "up" },
+	DuelPick1 = { "x" },
+	DuelPick2 = { "y" },
+	DuelPick3 = { "b" },
+	DuelPick4 = { "lb" },
+	DuelPick5 = { "rb" },
+	-- the click which ends a phrase (the left mouse button on the desk)
+	DuelClick = { "rt" },
 }
 
 -- Radial dead zones, and how far a stick counts as fully pushed
