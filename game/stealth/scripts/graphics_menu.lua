@@ -172,6 +172,10 @@ function Page:turn(row, direction)
 	elseif row.kind == "mode" then
 		self.mode = step(Graphics.VALUES.mode, self.mode + 1, direction)
 		self.width, self.height = 0, 0
+		-- back on the window as it is, so is its size: nothing is left to apply
+		if self.mode == Graphics.mode then
+			self.width, self.height = Graphics.width, Graphics.height
+		end
 	elseif row.kind == "resolution" then
 		local sizes = Graphics.resolutions(self.mode)
 		local size = step(sizes, self:sizeIndex(sizes), direction)

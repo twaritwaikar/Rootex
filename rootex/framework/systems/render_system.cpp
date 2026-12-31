@@ -311,7 +311,12 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 			const float next = lamps.size() > LampShadowMaps::COUNT ? lamps[LampShadowMaps::COUNT].distance : lamp.distance + 3.0f;
 			worldFx.lampStrength[slot] = std::clamp((next - lamp.distance) / 3.0f, 0.0f, 1.0f) * 0.85f;
 		}
-		m_ShadowMap->end();
+		// Not ShadowMap::end(): it restores what its own begin() saw, which without a directional shadow
+		// this frame is a viewport the size of a shadow map, and every later frame would keep it
+		RenderingDevice::GetSingleton()->setOffScreenRTVDSV();
+		RenderingDevice::GetSingleton()->setViewport(&viewport);
+		RenderingDevice::GetSingleton()->setCurrentRS();
+		RenderingDevice::GetSingleton()->setDSS();
 		setPerCameraVSCBs();
 		setPerFrameVSCBs(fogStart, fogEnd);
 		m_Renderer->resetCurrentShader();
