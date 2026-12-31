@@ -550,13 +550,14 @@ HUD = """<rml>
         @keyframes line-in { from { opacity: 0.1; } to { opacity: 1; } }
         #dialogue.line-change #line { animation: 0.22s cubic-out line-in; }
         @keyframes plate-left {
-            from { transform: translateX(-90px) rotate(-2deg) scale(1.45); background-color: @sand@; }
-            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @base@; } }
+            from { background-color: @sand@; }
+            to { background-color: @base@; } }
         @keyframes plate-right {
-            from { transform: translateX(90px) rotate(-2deg) scale(1.45); background-color: @rose@; }
-            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @base@; } }
-        #dialogue.speaker-change #speaker { animation: 0.34s back-out plate-right; }
-        #dialogue.hero.speaker-change #speaker { animation: 0.34s back-out plate-left; }
+            from { background-color: @rose@; }
+            to { background-color: @base@; } }
+        /* the plate's own motion is raid.lua's (ui/ease.lua) */
+        #dialogue.speaker-change #speaker { animation: 0.34s cubic-out plate-right; }
+        #dialogue.hero.speaker-change #speaker { animation: 0.34s cubic-out plate-left; }
 
         /* who is talking (ui/portraits.lua places them); before the strip, which covers their edges */
         #portrait-left, #portrait-right { display: none; }

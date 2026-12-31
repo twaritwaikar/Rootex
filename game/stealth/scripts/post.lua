@@ -84,9 +84,14 @@ function Post:update(entity, delta)
 	self.combat = self.combat + (target - self.combat) * math.min(dt * 4, 1)
 	PostFx.jolt = math.max(0, PostFx.jolt - dt * 2.4)
 
+	-- the debug panel's collage sliders
+	local collage = PostFx.collage or {}
 	camera:setPostProcessing({
 		isPostProcessing = PostFx.enabled,
-		gradeStylise = PostFx.stylise and 1 or 0,
+		gradeStylise = PostFx.stylise and (collage.amount or 1) or 0,
+		gradeInk = collage.ink or 1,
+		gradeHalftone = collage.halftone or 1,
+		gradePaper = collage.paper or 1,
 		gradeCombat = self.combat,
 		gradeImpact = PostFx.jolt,
 		bloomValue = 1.7 + 0.3 * self.combat + 0.5 * PostFx.jolt,

@@ -456,7 +456,7 @@ end
 
 test("rhythm: enemy blows and feints fall on beats, never early", function()
 	for id, a in pairs(Data.attacks) do
-		local blows = Rhythm.blows(GRID, 3, a.hits)
+		local blows = Rhythm.blows(GRID, id, 3, a.hits[1])
 		assert(onBeat(blows[1]) and blows[1] >= 3 + a.hits[1] - 1e-6, id)
 		for i = 2, #blows do
 			assert(onBeat(blows[i]) and blows[i] - blows[i - 1] >= 0.79, id)
@@ -500,19 +500,20 @@ test("rhythm: damage is the share of notes hit, times what the hype level is wor
 	local function near(a, x)
 		assert(math.abs(a - x) <= 1, a .. " is not " .. x)
 	end
-	-- three perfects reach the third level
-	near(play("strike", { 0, 0.02, 0 }), base * 1.4)
-	near(play("strike", { -0.08, 0.08, 0.08 }), base)
-	near(play("strike", { 0, 0.08, 0.08 }), base * 1.2)
+	-- a strike is four keys and the parry; five perfects stay on the third level
+	local good = { 0.08, 0.08, 0.08, 0.08, 0.08 }
+	near(play("strike", { 0, 0.02, 0, 0, 0.02 }), base * 1.4)
+	near(play("strike", good), base)
+	near(play("strike", { 0, 0.08, 0.08, 0.08, 0.08 }), base * 1.2)
 	-- a key let pass drops the meter to the bottom before the blow lands
-	near(play("strike", { 0 }), base / 3)
-	near(play("strike", { nil, 0.08 }), base / 3)
-	near(play("umbral_fang", { 0, 0.08, 0.08 }), Data.skills.umbral_fang.damage * 1.25 * 3 / 6)
+	near(play("strike", { 0 }), base / 5)
+	near(play("strike", { nil, 0.08 }), base / 5)
+	near(play("umbral_fang", { 0, 0.08, 0.08 }), Data.skills.umbral_fang.damage * 1.25 * 3 / 9)
 	-- two blows add up to the same formula over the whole move
-	near(play("blood_thorn", { 0, 0, 0.08, 0, 0.08 }), Data.skills.blood_thorn.damage * 2 * 1.4)
+	near(play("blood_thorn", { 0, 0, 0.08, 0, 0.08, 0.08, 0.08, 0.08 }), Data.skills.blood_thorn.damage * 2 * 1.4)
 	-- the meter is kept from one move to the next; the top level is worth more than a step
-	near(play("strike", { 0.08, 0.08, 0.08 }, nil, 7), base * 2.2)
-	near(play("strike", { 0.08, 0.08, 0.08 }, nil, 8), base * 2.95)
+	near(play("strike", good, nil, 7), base * 2.2)
+	near(play("strike", good, nil, 8), base * 2.95)
 	-- every key missed: no blow, no effect, and the turn and its cost are gone, with nothing earned
 	for _, skill in ipairs({ "strike", "umbral_fang", "veil" }) do
 		local damage, seen, b, ap = play(skill, {})
@@ -520,25 +521,47 @@ test("rhythm: damage is the share of notes hit, times what the hype level is wor
 		assert(b.player.ap == ap - Data.skills[skill].cost, skill .. " " .. b.player.ap)
 		assert(count(seen, "attack") == 1 and not b.player.veiled and b.enemies[1].brk == 0)
 	end
-	local wrong = play("strike", { 0, 0, 0 }, { "up", "up", "up" })
+	local wrong = play("strike", { 0, 0, 0, 0, 0 }, { "up", "up", "up", "up", "up" })
 	assert(wrong == 0)
 end)
 
 test("rhythm: a move is a wind-up of keys and a parry on each beat its blows land", function()
 	for id, s in pairs(Data.skills) do
-		local notes = Rhythm.notes(GRID, id, 3, 1.1, s.hits)
-		assert(#notes == #Rhythm.PATTERNS[id] + s.hits and notes[1].time >= 4.1 - 1e-6, id)
+		local move = Rhythm.SHEET.moves[id]
+		assert(#move.connect == s.hits, id)
+		local notes = Rhythm.notes(GRID, id, 3, 1.1, 4)
+		assert(#notes == #move.notes + s.hits and notes[1].time >= 4.1 - 1e-6, id)
 		for i, note in ipairs(notes) do
 			assert(onBeat(note.time), id)
-			assert((note.key == "parry") == (i > #Rhythm.PATTERNS[id]), id)
+			assert((note.key == "parry") == (i > #move.notes), id)
 			assert(i == 1 or note.time - notes[i - 1].time >= (i > #notes - s.hits + 1 and 0.8 or 0.4) - 1e-6, id)
 		end
 	end
 	for id, a in pairs(Data.attacks) do
-		local notes = Rhythm.attack(GRID, 3, a.hits)
+		local notes = Rhythm.attack(GRID, id, 3, a.hits[1])
 		assert(#notes == #a.hits, id)
 		for i, note in ipairs(notes) do
 			assert(note.key == "parry" and note.gesture == i and onBeat(note.time), id)
+			assert(i == 1 or note.time - notes[i - 1].time >= 0.79, id)
+		end
+	end
+end)
+
+test("rhythm: a fight asks for only as many keys as its chapter allows", function()
+	for chapter, c in ipairs(Data.chapters) do
+		local limits = Rhythm.SHEET.limits[chapter]
+		for _, fight in ipairs({ { c.enemies, limits.regular }, { { c.boss }, limits.boss } }) do
+			local b = Rules.new(Data, { chapter = chapter, enemies = fight[1], rhythm = { grid = GRID, latency = 0 } })
+			assert(b.keyLimit == fight[2], chapter)
+			local used, n = {}, 0
+			for _, skill in ipairs(c.skills) do
+				for _, note in ipairs(Rhythm.notes(GRID, skill, 3, 1.1, b.keyLimit)) do
+					if note.key ~= "parry" and not used[note.key] then
+						used[note.key], n = true, n + 1
+					end
+				end
+			end
+			assert(n <= fight[2] and n >= 2, chapter .. ": " .. n)
 		end
 	end
 end)
@@ -562,7 +585,7 @@ test("rhythm: parry on the beat, with latency", function()
 	untilEvent(b, function(e) return e.type == "parry" end)
 end)
 
-test("rhythm: on the music, every note is on a beat and the keys are the drums'", function()
+test("rhythm: on every track, each note is on a beat", function()
 	local BeatClock = dofile(folder .. "beatclock.lua")
 	local maps = dofile(folder .. "beatmaps.lua")
 	for path, map in pairs(maps) do
@@ -571,41 +594,43 @@ test("rhythm: on the music, every note is on a beat and the keys are the drums'"
 		local grid = {
 			beatAt = function(_, t) return clock:beatAt(t) end,
 			timeOf = function(_, b) return clock:timeOf(b) end,
+			track = function() return path end,
 			hitOn = function(_, b) return clock:hitAt(clock:timeOf(b)) end,
-			inBar = function(_, b) return clock:inBar(b) end,
 		}
 		local function wholeBeat(t)
 			return math.abs(clock:beatAt(t) - math.floor(clock:beatAt(t) + 0.5)) < 1e-4
 		end
-		local keys, struck = 0, 0
+		-- a move waits for the drums: more of its notes are on a hit than if it did not
+		local plain = { beatAt = grid.beatAt, timeOf = grid.timeOf }
+		local struck = {}
+		for n, g in ipairs({ plain, grid }) do
+			struck[n] = 0
+			for i = 0, 200 do
+				for _, note in ipairs(Rhythm.notes(g, "strike", i * 0.73, 1.1, 2)) do
+					struck[n] = struck[n] + (clock:hitAt(note.time) and 1 or 0)
+				end
+			end
+		end
+		assert(struck[2] > struck[1], path .. " " .. struck[2] .. " / " .. struck[1])
 		-- also across the loop's end
 		for _, start in ipairs({ 0, 20.3, 47.9, 101.2, map.duration - 1.2 }) do
 			for id, s in pairs(Data.skills) do
-				local notes = Rhythm.notes(grid, id, start, 1.1, s.hits)
+				local notes = Rhythm.notes(grid, id, start, 1.1, 4)
 				assert(notes[1].time >= start + 1.1 - 1e-3, path)
 				for i, note in ipairs(notes) do
 					assert(wholeBeat(note.time), path .. " " .. id)
 					local apart = i > 1 and clock:beatAt(note.time) - clock:beatAt(notes[i - 1].time)
 					assert(not apart or apart > 0.99 and apart < 2.01, path .. " " .. id)
-					if note.key ~= "parry" then
-						local beat = math.floor(clock:beatAt(note.time) + 0.5)
-						local band = grid:hitOn(beat)
-						keys, struck = keys + 1, struck + (band and 1 or 0)
-						if band then
-							assert(note.key == (grid:inBar(beat) == 0 and "up" or Rhythm.BAND_KEYS[band]), path)
-						end
-					end
 				end
 			end
-			for _, a in pairs(Data.attacks) do
-				local list = Rhythm.attack(grid, start, a.hits)
+			for id, a in pairs(Data.attacks) do
+				local list = Rhythm.attack(grid, id, start, a.hits[1])
 				for i, note in ipairs(list) do
 					assert(wholeBeat(note.time) and note.time >= start + a.hits[1] - 1e-3, path)
 					assert(i == 1 or clock:beatAt(note.time) - clock:beatAt(list[i - 1].time) > 1.99, path)
 				end
 			end
 		end
-		assert(struck >= keys * 0.8, path .. " " .. struck .. " of " .. keys .. " keys are on a drum")
 	end
 end)
 

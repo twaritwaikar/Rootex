@@ -21,6 +21,7 @@ end
 
 local Typewriter = dofile("game/stealth/ui/typewriter.lua")
 local Portraits = dofile("game/stealth/ui/portraits.lua")
+local Ease = dofile("game/stealth/ui/ease.lua")
 
 local DESIGN_W, DESIGN_H = 1600, 900
 -- All colours live in ui/palette.lua
@@ -35,10 +36,12 @@ local function easeOut(t)
 	return 1 - t * t * t
 end
 
-local function backOut(t)
-	t = clamp(t, 0, 1) - 1
-	return 1 + 2.7 * t * t * t + 1.7 * t * t
-end
+-- Seconds each thing which pops takes to slam home (ui/ease.lua). Nothing waits on any of them: keys
+-- are taken from the first frame.
+local POPS = { panel = 0.45, menu = 0.35, pick = 0.22, ring = 0.35, pip = 0.35, number = 0.3,
+	banner = 0.45, ribbon = 0.4, call = 0.35, turn = 0.45, result = 0.5, party = 0.5 }
+-- how far along what slides in from off the screen shows up, before it draws back
+local OUTSIDE = 0.1
 
 local function int(x)
 	return math.floor(x + 0.5)
@@ -315,13 +318,14 @@ function Ui:updateCombatants(dt)
 			local lit = i <= p.ap
 			local pop = 0
 			if lit and p.apFrom and i > p.apFrom then
-				pop = math.max(0, 1 - (t - p.apAt) / 0.5)
+				pop = 1 - Ease.bang((t - p.apAt) / POPS.pip)
 			end
-			self:style(id, "image-color", lit and (pop > 0 and AP_NEW or AP_BLUE) or AP_EMPTY)
+			local new = lit and p.apFrom and i > p.apFrom and t - p.apAt < POPS.pip
+			self:style(id, "image-color", lit and (new and AP_NEW or AP_BLUE) or AP_EMPTY)
 			self:style(id, "transform", string.format("scale(%.3f)",
 				1 + pop * 0.8 + (lit and 0 or -0.2)))
 		end
-		local intro = backOut((t - p.since) / 0.45)
+		local intro = Ease.bang((t - p.since) / POPS.panel, OUTSIDE)
 		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2)
 		-- only the frame behind shakes with a blow, and bobs with the hype meter (hype_view.lua)
 		self:style("pback", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
@@ -342,7 +346,7 @@ function Ui:updateCombatants(dt)
 			e.lag = e.lag > f and math.max(f, e.lag - dt * (t - e.hit > 0.35 and 0.8 or 0)) or f
 			local hit = math.max(0, 1 - (t - e.hit) / 0.4)
 			local broken = e.maxBrk > 0 and e.brk >= e.maxBrk
-			local intro = backOut((t - e.since) / 0.4)
+			local intro = Ease.bang((t - e.since) / POPS.panel, OUTSIDE)
 			self:text(card .. "name", (e.name or ""):upper())
 			self:text(card .. "tag", e.maxHp >= 400 and "!! BOSS" or ("ID_0" .. i))
 			self:text(card .. "num", int(e.hp) .. "/" .. int(e.maxHp))
@@ -461,7 +465,7 @@ function Ui:updateMenu()
 	end
 	local top = math.min(ay + b * 0.8 - (mid - 1) * step - total / 2, H - (count - 1) * step - total - 90 * s)
 	local above = 0
-	local pick = backOut((t - m.picked) / 0.22)
+	local pick = Ease.bang((t - m.picked) / POPS.pick)
 	local sx, sy, ex, ey, grown
 	for i = 1, 7 do
 		local id, link = "m" .. i, "lk" .. i
@@ -471,7 +475,7 @@ function Ui:updateMenu()
 		self:display(link, i <= count and not chosen)
 		if i <= count then
 			local enabled = item.enabled ~= false
-			local intro = backOut((t - m.since - (i - 1) * 0.04) / 0.3)
+			local intro = Ease.bang((t - m.since - (i - 1) * 0.04) / POPS.menu)
 			local d = count > 1 and (i - mid) / (mid - 1) or 0
 			local x = ax + b * (1.0 + 0.9 * (1 - d * d)) + (chosen and 30 * s * pick or 0)
 			x = math.min(x, W - 500 * k)
@@ -559,7 +563,7 @@ function Ui:updateAp()
 	local ax, ay, b = self:anchor()
 	local item = m and m.items[m.selected]
 	local cost = item and item.cost or 0
-	local grow = backOut((t - self.apSince) / 0.35)
+	local grow = Ease.bang((t - self.apSince) / POPS.ring)
 	local burnt = burnAge < AP_SHOW and p.burnN or 0
 	-- where slot i (which may be between two) is on the ring
 	local function at(i)
@@ -595,10 +599,11 @@ function Ui:updateAp()
 			local spent = lit and i <= cost
 			local pop = 0
 			if lit and p.apFrom and i > p.apFrom then
-				pop = math.max(0, 1 - gainAge / 0.5)
+				pop = 1 - Ease.bang(gainAge / POPS.pip)
 			end
 			local size = spent and 0.95 or 0.75
-			local color = (spent or pop > 0) and AP_NEW or AP_BLUE
+			local new = lit and p.apFrom and i > p.apFrom and gainAge < POPS.pip
+			local color = (spent or new) and AP_NEW or AP_BLUE
 			local glow = spent and "d0" or "90"
 			if burning then
 				local u = burnAge / BURN
@@ -654,7 +659,7 @@ function Ui:updateNumbers(dt)
 			self.numbers[i] = nil
 			self:display(id, false)
 		else
-			local pop = n.style.size * (1 + 1.3 * (1 - easeOut(n.age / 0.18)))
+			local pop = n.style.size * (1 + 1.3 * (1 - Ease.bang(n.age / POPS.number)))
 			local fade = clamp((1.1 - n.age) / 0.25, 0, 1)
 			self:style(id, "opacity", string.format("%.2f", fade))
 			self:place(id, n.x, n.y, 360, 150, 0.5, 0.5, n.side * 50 * easeOut(n.age), -80 * easeOut(n.age / 1.1),
@@ -746,12 +751,16 @@ function Ui:updateSplash(dt)
 		return
 	end
 	local style, age, t = d.style, d.age, self.time
-	local enter = backOut(age / 0.22)
+	-- short calls slam sooner, to be home before they go
+	local takes = style.ribbon and POPS.ribbon or (style.seconds < 1 and POPS.call or POPS.banner)
+	local enter = Ease.bang(age / takes, OUTSIDE) -- the bands, which come from off the screen
+	local stamp = Ease.bang(age / takes) -- the words, which come from large
 	local leave = clamp((age - (style.seconds - 0.2)) / 0.2, 0, 1)
 	local tick = math.floor(t * 24)
 	local glitch = (age < 0.25 or leave > 0) and 1 or 0.15
 	local fit = math.min(1, 13 / math.max(d.length, 1))
-	local size = fit * (1 + (style.ribbon and 0.5 or 1.6) * (1 - easeOut(age / 0.16))) * (1 + 0.05 * age)
+	-- a burst's words grow with the burst itself
+	local size = fit * (d.burst and 1 or 1 + (style.ribbon and 0.5 or 1.6) * (1 - stamp))
 	local offsets = { { -14, -4 }, { 14, 5 }, { 0, 0 } }
 	for i = 1, 3 do
 		self:style("s" .. i, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f) skewX(-10deg)",
@@ -774,7 +783,7 @@ function Ui:updateSplash(dt)
 				math.sin(angle) * far * 0.55, math.deg(angle), (1 - leave) * (0.7 + 0.5 * noise(i * 5))))
 		end
 		local at = self.callAt or { x = 0.74, y = 0.3, k = 1 }
-		local out = backOut(age / 0.2)
+		local out = stamp
 		self:place("splash", at.x, at.y + 0.05 * (1 - out), 1600, 900, 0.5, 0.5, 0, 0, -6,
 			BURST * at.k * (0.35 + 0.65 * out))
 	-- move names at the left edge, DODGE and the like at the right
@@ -810,8 +819,8 @@ function Ui:updateTurn(dt)
 	end
 	self:display("turn", d ~= nil)
 	if d then
-		local x = -800 * (1 - backOut(d.age / 0.3)) - 900 * clamp((d.age - 1.15) / 0.25, 0, 1) ^ 2
-		self:place("turn", 0, 0.27, 700, 130, 0, 0.5, x + 30 * d.age, 0, -5, 0.72)
+		local x = -800 * (1 - Ease.bang(d.age / POPS.turn, OUTSIDE)) - 900 * clamp((d.age - 1.15) / 0.25, 0, 1) ^ 2
+		self:place("turn", 0, 0.27, 700, 130, 0, 0.5, x + 30, 0, -5, 0.72)
 		self:style("turnmain", "transform", "skewX(-9deg)")
 	end
 end
@@ -868,10 +877,12 @@ function Ui:updateCelebrate(dt)
 		return
 	end
 	d.age = d.age + dt
-	local enter = backOut(d.age / 0.3)
-	self:style("vtitle", "transform", string.format("scale(%.3f) skewX(-10deg)", 1 + 1.2 * (1 - easeOut(d.age / 0.2))))
-	self:style("vlinebox", "transform", string.format("translateX(%.0fpx)", -700 * (1 - easeOut((d.age - 0.15) / 0.3))))
-	self:style("vxp", "transform", string.format("translateX(%.0fpx)", -700 * (1 - easeOut((d.age - 0.3) / 0.3))))
+	local enter = Ease.bang(d.age / POPS.party)
+	self:style("vtitle", "transform", string.format("scale(%.3f) skewX(-10deg)", 1 + 1.2 * (1 - enter)))
+	local line = Ease.bang((d.age - 0.15) / POPS.party, OUTSIDE)
+	local xp = Ease.bang((d.age - 0.3) / POPS.party, OUTSIDE)
+	self:style("vlinebox", "transform", string.format("translateX(%.0fpx)", -700 * (1 - line)))
+	self:style("vxp", "transform", string.format("translateX(%.0fpx)", -700 * (1 - xp)))
 	self:place("victory", 0.02, 0.06, 620, 320, 0, 0, -40 * (1 - enter), 0, -5)
 end
 
@@ -884,16 +895,18 @@ function Ui:updateResult(dt)
 	end
 	d.age = d.age + dt
 	local age, tick = d.age, math.floor(self.time * 24)
-	local enter = backOut((age - 0.1) / 0.35)
+	local enter = Ease.bang((age - 0.1) / POPS.result, OUTSIDE)
+	local stamp = Ease.bang((age - 0.1) / POPS.result)
 	local glitch = age < 0.6
 	for i = 1, 3 do
 		local side = i == 1 and -1 or (i == 2 and 1 or 0)
 		local shift = glitch and 14 or 8
 		self:style("r" .. i, "transform", string.format("translateX(%.1fpx) scale(%.3f) skewX(-10deg)",
-			side * shift, 1 + 2 * (1 - easeOut((age - 0.1) / 0.25))))
+			side * shift, 1 + 2 * (1 - stamp)))
 	end
 	self:style("rband1", "transform", string.format("translateX(%.0fpx)", -2200 * (1 - enter)))
-	self:style("rsubbox", "transform", string.format("translateX(%.0fpx)", 1500 * (1 - easeOut((age - 0.35) / 0.3))))
+	local sub = Ease.bang((age - 0.35) / POPS.result, OUTSIDE)
+	self:style("rsubbox", "transform", string.format("translateX(%.0fpx)", 1500 * (1 - sub)))
 	self:place("result", 0.5, 0.5, 1600, 900, 0.5, 0.5, 0, 0, -4)
 end
 

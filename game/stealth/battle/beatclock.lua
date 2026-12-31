@@ -104,12 +104,11 @@ function BeatClock:timeOf(beat)
 	return round * map.duration + from + (to - from) * (inside - i)
 end
 
--- The first hit at or after `position`, and its band (1 low, 2 mid, 3 high); a track without hits has one
+-- The first drum hit at or after `position`, and its drum (1 kick, 2 snare); a track without hits has one
 -- on every beat
-function BeatClock:nextHit(position, onsets)
+function BeatClock:nextHit(position)
 	local map = self.map
-	local hits = onsets and map.onsets or map.hits or map.beats
-	local bands = onsets and map.onsets and map.onsetBands or map.bands
+	local hits, bands = map.hits or map.beats, map.bands
 	local round = math.floor(position / map.duration)
 	local inside = position - round * map.duration - 1e-4
 	local low, high = 1, #hits + 1
@@ -127,10 +126,10 @@ function BeatClock:nextHit(position, onsets)
 	return round * map.duration + hits[low], bands and bands[low]
 end
 
--- The drum struck at `position`, give or take a twentieth of a second: its band, 0 if the map names
--- none, or nil when nothing is struck there
+-- The drum struck at `position`, give or take a twentieth of a second: 1 kick, 2 snare, 0 if the map
+-- names none, or nil when nothing is struck there
 function BeatClock:hitAt(position)
-	local time, band = self:nextHit(position - 0.05, true)
+	local time, band = self:nextHit(position - 0.05)
 	if time <= position + 0.05 then
 		return band or 0
 	end

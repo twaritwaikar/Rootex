@@ -13,6 +13,7 @@
 -- view.lua calls this.
 local Hype = dofile("game/stealth/battle/hype.lua")
 local Data = dofile("game/stealth/battle/data.lua")
+local Ease = dofile("game/stealth/ui/ease.lua")
 local THEME = dofile("game/stealth/ui/hype_theme.lua")
 local P = dofile("game/stealth/ui/palette.lua")
 
@@ -26,7 +27,7 @@ local KEPT = { phpbar = true, hurtvig = true }
 local BEHIND = { turnbg = true, sband2 = true }
 -- the name's colour at each level
 local NAMES = { P.dim, P.dim, P.text, P.sand, P.sand, P.amber, P.amber, P.text }
-local POP = 0.4 -- seconds of the change of a level
+local POP = 0.45 -- seconds for the badge to slam home on a change of level
 local BURST = 0.5 -- seconds of the burst of fire on a new level
 local BAR = 216 -- pixels of the progress bar (ui/build.py)
 -- how far the frame reaches into the screen at each level, as a share of its height (of a 16:9 height in a
@@ -219,12 +220,10 @@ function View:update(dt, hidden)
 	-- the box's right bottom corner stays by the screen's
 	self:style("badge", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f) rotate(-4deg)",
 		size.x - 470 - 24 * s, size.y - 190 - 30 * s, s))
-	-- a punch on a change, of the badge's frame and pips: large and crooked into place, a drop shakes and sags
-	local u = math.min(1, self.age / POP)
-	local punch = (1 - u) ^ 3
+	-- a punch on a change, of the badge's frame and pips: large and crooked into place, a drop sags
+	local punch = 1 - Ease.bang(self.age / POP)
 	local x, y, turn, scale = 0, -lift * 1.3, -3 * heat * pulse, 1 + 0.07 * heat * pulse
 	if self.fell then
-		x = math.sin(self.age * 70) * 16 * punch
 		y = y + 30 * punch
 		turn = turn + 10 * punch
 		scale = scale * (1 - 0.2 * punch)

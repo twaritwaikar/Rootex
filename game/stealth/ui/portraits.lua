@@ -17,7 +17,7 @@ local PICTURES = {
 }
 
 local ASPECT = 600 / 720 -- of the pictures
-local ENTER, LEAVE = 0.28, 0.16 -- seconds
+local ENTER, LEAVE = 0.45, 0.16 -- seconds
 local TEXT = 0.046 -- the strip's text, as a share of the height of a 16:9 picture
 
 local function clamp(x, low, high)
@@ -29,10 +29,7 @@ local function easeOut(t)
 	return 1 - t * t * t
 end
 
-local function backOut(t)
-	t = clamp(t, 0, 1) - 1
-	return 1 + 2.7 * t * t * t + 1.7 * t * t
-end
+local Ease = dofile("game/stealth/ui/ease.lua")
 
 local Portraits = {}
 Portraits.__index = Portraits
@@ -85,7 +82,7 @@ local function move(document, slot, want, speaking, box, turn, dt)
 	local goal = speaking and 1 or 0
 	slot.lit = slot.lit + clamp(goal - slot.lit, -dt * 8, dt * 8)
 	box = slot.box
-	local lit, inPlace = slot.lit, slot.leaving and easeOut(slot.shown) or backOut(slot.shown)
+	local lit, inPlace = slot.lit, slot.leaving and easeOut(slot.shown) or Ease.bang(slot.shown, 0.2)
 	local away = (1 - inPlace) * box.width * 0.7 * slot.side
 	local scale = 0.93 + 0.07 * lit
 	set(element, slot, "display", "block")
