@@ -171,7 +171,11 @@ the bottom and clears it, and it lasts for the fight. Each level takes one more 
 A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
 half way. Each level bobs the frames behind the panels harder on the beat and sharpens the colours; METRONOME
 turns the combat UI purple and white, all but the health bars and action points, and burns purple. No text,
-number or note bobs. Rule in `battle/hype.lua` and `battle/rules.lua`, staging in `battle/hype_view.lua`; the
+number or note bobs. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
+UI and closes in a step with every level (2.6% of the screen's height at the bottom level, 10.7% at HELL YEA).
+At METRONOME it draws back out and the fight's soft vignette turns purple in its place. It eases, falls back on a miss
+and leaves with the fight (`battle/hype_view.lua`, art by `ui/gen_art.py`; `TOP_FRAME` in `ui/build.py` brings
+the frame back at METRONOME, in purple). Rule in `battle/hype.lua` and `battle/rules.lua`, staging in `battle/hype_view.lua`; the
 levels' colours are made by `ui/build.py` (after a palette change also run `ui/gen_rhythm.py`); the fire is
 `rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl` (text with alpha 254, and images of
 `ui/img/rtx_fire.png`).
@@ -207,6 +211,33 @@ attacks of the mix, as the tracks' tempo creeps; beat and downbeat come from the
 where a kick or a snare strikes clearly on it: held notes are taken out of the spectrum first, and hats and
 cymbals are not counted. It prints what is heard on the beats, and how far the attacks are from the grid. A downbeat heard elsewhere
 than found is moved with `DOWNBEAT_SHIFT` in that script.
+
+### Beat Editor
+
+The editor edits `battle/patterns.lua` over the music: `tools\testing\build.ps1 -Target Editor`, run
+`build\editor\Release\Editor.exe` from the repository root, then View > Windows > Beat Editor.
+
+1. Pick the **Pattern** (your moves, and each enemy's attacks) and the **Music**. Without the local tracks,
+   there is the committed victory loop, or a plain click on each beat.
+2. The timeline has the waveform, the rise of loudness, the drum hits the game reads and the beat grid (strong
+   lines are bars). Click a lane to add a note, drag to move it in time or to another key, right click to
+   delete, or select it and press W A S D. **Connect** (or **Parry**) is the left click. Ctrl+Z and Ctrl+Y
+   undo and redo. Wheel scrolls, Ctrl+wheel zooms.
+3. **Play** (Space) plays from the playhead (click above the notes to move it), looping the pattern with a tick
+   on each note; a pitch for each key. **First beat the pattern may start on** moves it along the track.
+   For your moves, **Start where a fight would** places it as the game does: up to two beats later, where
+   more of its keys land on the drums.
+4. **Play it** loops the pattern while you press W A S D and click the timeline on the connects, and lists how
+   early or late each note was. "Take that as my latency" corrects for your sound device and keyboard (it
+   stays in the editor; the game's is "Beat latency" in F1).
+5. **Save** (Ctrl+S) rewrites only the patterns you changed. It refuses what the fight could not play (the
+   wrong number of blows, blows under two beats apart, notes under half a beat apart); gaps the rules tests
+   dislike and keys a chapter folds into others are noted. No restart: a running game reads the file at the
+   start of each fight. **Save and fight in game** starts the game (build it first) in a fight with that
+   enemy and attack, or with your move to pick.
+
+**Heard as** plays the pattern with a chapter's limit of keys. **This music has its own version** writes a
+pattern under `tracks` for that track alone.
 
 ## Being noticed
 

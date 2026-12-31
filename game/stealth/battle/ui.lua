@@ -38,7 +38,7 @@ end
 
 -- Seconds each thing which pops takes to slam home (ui/ease.lua). Nothing waits on any of them: keys
 -- are taken from the first frame.
-local POPS = { panel = 0.45, menu = 0.35, pick = 0.22, ring = 0.35, pip = 0.35, number = 0.3,
+local POPS = { panel = 0.45, menu = 0.45, pick = 0.22, ring = 0.35, pip = 0.35, number = 0.3,
 	banner = 0.45, ribbon = 0.4, call = 0.35, turn = 0.45, result = 0.5, party = 0.5 }
 -- how far along what slides in from off the screen shows up, before it draws back
 local OUTSIDE = 0.1
@@ -188,6 +188,8 @@ end
 function Ui:prewarm()
 	self:show(true)
 	self.document.style.opacity = "0.01"
+	-- loads the hype meter's frame, which first shows in the middle of a fight
+	self:display("iron", true)
 	-- half the points held, so that the ring draws both its shapes, and a Broken enemy for its badge
 	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, ap = 1, maxAp = 2, isPlayer = true },
 		{ id = 1, name = "Foe", hp = 1, maxHp = 1, brk = 1, maxBrk = 1, isPlayer = false } })
@@ -238,7 +240,7 @@ function Ui:show(visible)
 		self.playerData, self.turnData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil, nil
 		self.party = nil
 		self.hurt, self.flash, self.level = 0, 0, nil
-		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "victory", "dim", "flash", "hurtvig" }) do
+		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "victory", "dim", "flash", "hurtvig", "iron" }) do
 			self:display(id, false)
 		end
 		for i = 1, 12 do
@@ -421,7 +423,8 @@ function Ui:strip(id, x1, y1, x2, y2, length, height, grown)
 		x1, y1 - height / 2, math.deg(math.atan(dy, dx)), d / length, self.scale))
 end
 
--- The commands burst out of the fighter and fan around the body, below the face
+-- The commands are fired out of the fighter's chest and fan around the body, below the face. Each is tied
+-- to the chest all the way: its banner carries the other end of its chain
 function Ui:updateMenu()
 	local m = self.menuData
 	self:display("menu", m ~= nil)
@@ -464,7 +467,7 @@ function Ui:updateMenu()
 	local top = math.min(ay + b * 0.8 - (mid - 1) * step - total / 2, H - (count - 1) * step - total - 90 * s)
 	local above = 0
 	local pick = Ease.bang((t - m.picked) / POPS.pick)
-	local sx, sy, ex, ey, grown
+	local sx, sy, ex, ey
 	for i = 1, 7 do
 		local id, link = "m" .. i, "lk" .. i
 		local item = m.items[i]
@@ -513,9 +516,10 @@ function Ui:updateMenu()
 			-- the sliver which ties the command to the body; the chosen one hangs on the chain instead
 			local fromX, fromY = ax + b * 0.1, ay + b * 0.25 + d * b * 0.3
 			if chosen then
-				sx, sy, ex, ey, grown = fromX, fromY, px + 24 * k, py, intro
+				-- the chain lifts with the banner on the beat
+				sx, sy, ex, ey = fromX, fromY, px + 22 * scale, py - 8 * bob * scale
 			else
-				self:strip(link, fromX, fromY, px + 30 * k, py, 256, 64, intro)
+				self:strip(link, fromX, fromY, px + 31 * scale, py, 256, 64, 1)
 				self:style(link, "image-color", self.chapter.base)
 			end
 		end
@@ -523,7 +527,7 @@ function Ui:updateMenu()
 	self:display("mchain", sx ~= nil)
 	local glint = 0
 	if sx then
-		self:strip("mchain", sx, sy, ex, ey, 192, 40, grown)
+		self:strip("mchain", sx, sy, ex, ey, 192, 40, 1)
 		-- light runs up the iron when the choice moves, then once in a while
 		local age = (t - m.picked) % 3.2
 		if age < 0.5 then

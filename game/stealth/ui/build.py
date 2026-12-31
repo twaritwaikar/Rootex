@@ -111,6 +111,8 @@ def classed(rml):
 
 def theme_lua():
     out = ["-- Written by build.py: what each colour turns into at each level of the hype meter", "return {"]
+    out.append("\ttopFrame = %s, -- TOP_FRAME in build.py" % ("true" if TOP_FRAME else "false"))
+    out.append('\tsoft = "%s",' % SOFT)
     for level in range(2, LEVELS + 1):
         out.append("\t[%d] = {" % level)
         out += ['\t\t["%s"] = "%s",' % item for item in sorted(theme_map(level).items())]
@@ -270,16 +272,48 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
 """
 
 
+# METRONOME shows a plain soft purple vignette in place of the hype meter's frame. True brings back the frame
+# there, in purple: set it and run this script, which then draws that art too (ui/gen_art.py)
+TOP_FRAME = False
+# the colour the fight's own vignette turns at METRONOME (battle/hype_view.lua)
+SOFT = "#4a1c8c"
+
+# copies of the strip along each edge: enough for the longest screen (battle/hype_view.lua)
+TILES = 8
+
+
+def iron():
+    """The frame which closes in on a fight with the hype meter, under all the rest of the fight's UI, and which
+    battle/hype_view.lua sizes and places: ui/img/frame.png along the edges with corner.png over the corners."""
+    looks = ["", "_top"] if TOP_FRAME else [""]
+    # nothing to see: they load the pictures with the fight's opening card, not when a level first needs them
+    out = [img(name + look, 0, 0, 0, 0) for look in looks for name in ("frame", "corner")]
+    out += ['<div class="ironstrip" id="iron%s%d"></div>' % (edge, i + 1) for edge in "lrtb" for i in range(TILES)]
+    out += ['<div class="ironcorner" id="ironc%d"></div>' % (i + 1) for i in range(4)]
+    return '<div id="iron" class="group">%s</div>' % "".join(out)
+
+
+def iron_css():
+    css = """        .ironstrip { left: 0px; top: 0px; decorator: image(img/frame.png); }
+        .ironcorner { left: 0px; top: 0px; decorator: image(img/corner.png); }
+"""
+    if TOP_FRAME:
+        css += """        body#battle-ui.hype8 .ironstrip { decorator: image(img/frame_top.png); }
+        body#battle-ui.hype8 .ironcorner { decorator: image(img/corner_top.png); }
+"""
+    return css
+
+
 def battle():
     o = []
     a = o.append
     a('<rml>\n<head>\n    <title>Battle UI</title>')
     a(fill('    <script>\n        rmlui:LoadFontFace("@font_file@")\n    </script>\n    <style>'))
-    sheet = fill(BATTLE_CSS) + chapter_css()
+    sheet = fill(BATTLE_CSS) + iron_css() + chapter_css()
     a(sheet)
     head = len(o)
     a('    </style>\n</head>\n<body id="battle-ui">')
-    a('<img id="vig" src="img/vignette.png"/><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>')
+    a('<img id="vig" src="img/vignette.png"/>' + iron() + '<img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>')
 
     a('<div id="enemies" class="group">')
     for i in (1, 2, 3):
@@ -634,6 +668,9 @@ HUD = """<rml>
 
 
 def main():
+    if TOP_FRAME:
+        import gen_art
+        gen_art.frame()
     hud = fill(HUD).replace("\n@chapters\n", "\n" + re.sub(r", body\.\w+ \.choice", "", chapter_css()) + "\n")
     style = hud[hud.index("<style>") + 7:hud.index("    </style>")]
     hud = hud.replace("    </style>", hype_css(style, "raid-hud") + "    </style>")

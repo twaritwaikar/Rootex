@@ -1,5 +1,7 @@
 -- Written by build.py: what each colour turns into at each level of the hype meter
 return {
+	topFrame = false, -- TOP_FRAME in build.py
+	soft = "#4a1c8c",
 	[2] = {
 		["#030304"] = "#000000",
 		["#090d0c"] = "#080708",
