@@ -157,9 +157,9 @@ them (`SECTIONED`, `BARS`) and writes them as `sections` in `battle/beatmaps.lua
 track with `MusicComponent:setSection`, so the game needs a build with it (else the whole track plays). The beat
 editor's **Plays** picks a section or the whole track.
 
-The chosen skill's banner and chain bob out along the line from her chest; the others are still. The action points are diamonds stacked
-beside her shoulder (white dots for those not held), which double as a meter of the music: each stretches with how
-loud the track was, a moment later for each step up, and all swell on the beat. The loudness is measured ahead,
+The chosen skill's banner and chain bob out along the line from her chest; the others are still. The action points are diamonds in an
+arc beside her shoulder (white dots for those not held), riding gently up and down with how loud the track is,
+each a moment after the one below. The loudness is measured ahead,
 into `battle/loudness.lua`: after changing a combat track, also run `python game/stealth/tools/gen_loudness.py`.
 
 - Every note sits on a drum hit of the track, and its key is that drum's: A the kick, S the snare, D a tom or
@@ -194,6 +194,8 @@ the bottom and clears it, and it lasts for the fight. Each level takes one more 
 | WOW | 15 | x2 |
 | HELL YEA | 21 | x2.2 |
 | METRONOME | 28 | x2.95 |
+
+The badge names the level and shows the way to the next; the multipliers are not shown on screen.
 
 A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
 half way. Each level bobs the badge and the chosen skill harder on the beat and sharpens the colours; METRONOME
