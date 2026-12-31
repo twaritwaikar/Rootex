@@ -15,6 +15,10 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 - `idle_test.lua` watches the legs of everyone standing, roaming and in a fight with each kind of enemy, for
   jitter; run it in each chapter's scene and look for `[idle] RESULT PASS`
 
+- `graphics_test.lua` works the Graphics page by keys and pad; run from the menu scene with `RTX_MENU=1` and
+  again in a level for the pause menu, with `RTX_SAVE_DIR` set; `GFX_STEPS` picks what runs (see its head);
+  look for `[gfx] RESULT PASS`
+
 ## Environment variables
 
 | Variable | Effect |
