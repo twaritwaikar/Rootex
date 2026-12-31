@@ -1,8 +1,9 @@
--- Turns the exploring camera with a pretend mouse (RTX.InjectMouseDelta, test runs only) and checks that
--- nothing else does: the mouse is held but does nothing in a fight and a conversation, and is free on the
--- opening card, in pause and feedback, with the debug panel's cursor and in the start menu. The real cursor
--- is never touched. Run in raid.scene.json with RTX_SAVE_DIR set to an
--- empty folder; look for "[mouse] RESULT PASS" in the log.
+-- Turns the exploring camera with a pretend mouse (RTX.InjectMouseDelta), then points at and clicks every
+-- screen which takes it (RTX.InjectMouseMove and InjectMouseButton), checking what the pointer is on each:
+-- held (exploring, timed notes), a cursor kept in the window (card, conversation, choosing a skill) or free
+-- (pause, graphics, debug panel, feedback, start menu), and that a resting cursor and stray clicks do
+-- nothing. Test runs only: the real cursor is never touched. Run in raid.scene.json with RTX_SAVE_DIR set
+-- to an empty folder; look for "[mouse] RESULT PASS" in the log.
 local failures = 0
 local function log(...)
 	print("[mouse] " .. table.concat({ ... }, " "))
@@ -39,13 +40,69 @@ local function move(x, y)
 	return d.yaw - yaw, d.pitch - pitch
 end
 
-local function ignored(what, held)
-	local yaw, pitch = move(300, -120)
-	check(RTX.IsMouseCaptured() == held and yaw == 0 and pitch == 0,
-		string.format("%s: %s, turned %.4f, tilted %.4f", what, held and "held" or "free", yaw, pitch))
+-- What the pointer is, as the engine has it: "held", "window" or "free"
+local function pointer()
+	if RTX.IsMouseCaptured() then
+		return (not RTX.IsMouseShown() and not RTX.IsMouseConfined()) and "held" or "mixed"
+	end
+	if not RTX.IsMouseShown() then
+		return "hidden"
+	end
+	return RTX.IsMouseConfined() and "window" or "free"
 end
-local function still(what)
-	ignored(what, false)
+local function is(mode, what)
+	check(pointer() == mode, string.format("%s: pointer %s", what, pointer()))
+end
+
+-- Movement turns nothing
+local function ignored(what, mode)
+	local yaw, pitch = move(300, -120)
+	check(pointer() == mode and yaw == 0 and pitch == 0,
+		string.format("%s: %s, turned %.4f, tilted %.4f", what, pointer(), yaw, pitch))
+end
+local function still(what, mode)
+	ignored(what, mode or "free")
+end
+
+-- Sweeps the cursor over the window until it is moved onto what has this hit; returns where
+local function find(hit)
+	for y = 6, 1200, 14 do
+		for x = 6, 2000, 22 do
+			RTX.InjectMouseMove(x, y)
+			if RaidMouse.pendingHover == hit then
+				return x, y
+			end
+		end
+	end
+	check(false, "nothing to point at for " .. hit)
+	error("stopped")
+end
+local function press(x, y)
+	RTX.InjectMouseMove(x, y)
+	RTX.InjectMouseButton(x, y, true)
+end
+local function release(x, y)
+	RTX.InjectMouseMove(x, y)
+	RTX.InjectMouseButton(x, y, false)
+end
+local function click(x, y)
+	press(x, y)
+	release(x, y)
+	frames(3)
+end
+-- What is moved onto may shift as it is chosen, so it is looked for again
+local function settle(hit)
+	frames(2)
+	find(hit)
+	frames(20)
+	local x, y = find(hit)
+	frames(3)
+	return x, y
+end
+local function clickOn(hit)
+	local x, y = settle(hit)
+	click(x, y)
+	return x, y
 end
 
 local function near(value, expected)
@@ -56,10 +113,10 @@ local function explore()
 	waitFor(3000, "the level", function() return RaidDirector and RaidDirector.state == "intro" end)
 	local d = RaidDirector
 	frames(10)
-	still("opening card")
+	still("opening card", "window")
 	waitFor(600, "exploring", function()
 		if d.state == "intro" then
-			d.injected.RaidConfirm = true
+			click(200, 200)
 		end
 		frames(5)
 		return d.state == "play"
@@ -73,7 +130,9 @@ end
 
 local function run()
 	local d = explore()
-	check(RTX.IsMouseCaptured(), "exploring captures the mouse")
+	is("held", "exploring")
+	click(300, 300)
+	check(d.state == "play" and not d.pause.open, "a click while exploring does nothing")
 	local rate = 0.0022 * (0.2 + RaidSettings.mouse / 100 * 1.6)
 
 	local yaw, pitch = move(100, 0)
@@ -110,28 +169,118 @@ local function run()
 	frames(3)
 	check(d.pause.open, "paused")
 	still("pause menu")
-	d.injected.RaidEscape = true
-	from = d.yaw
-	frames(5)
-	check(not d.pause.open and RTX.IsMouseCaptured() and d.yaw == from, "resumed without a jump")
 
-	RTX.SetMouseShown(true)
-	still("cursor shown (debug panel)")
-	RTX.SetMouseShown(false)
-	from = d.yaw
+	-- pointing, resting, and the arrows of a setting
+	local x, y = find("pause:4")
 	frames(3)
-	check(RTX.IsMouseCaptured() and d.yaw == from, "captured again without a jump")
+	check(d.pause.selected == 4, "moving onto a row chooses it: " .. d.pause.selected)
+	d.injected.RaidDown = true
+	frames(3)
+	RTX.InjectMouseMove(x, y)
+	RTX.InjectMouseMove(x + 1, y)
+	frames(5)
+	check(d.pause.selected == 5, "a resting cursor leaves the keys their row: " .. d.pause.selected)
+	local volume = RaidSettings.master
+	clickOn("less:2")
+	check(RaidSettings.master == volume - 10, "the left arrow lowers the volume: " .. RaidSettings.master)
+	clickOn("more:2")
+	check(RaidSettings.master == volume, "the right arrow raises it again")
+
+	-- the graphics page
+	clickOn("pause:7")
+	check(d.pause.graphics.open, "Graphics opens by a click")
+	local Graphics = dofile("game/stealth/scripts/graphics.lua")
+	x, y = find("gfx:4")
+	frames(3)
+	check(d.pause.graphics.selected == 4, "moving onto a graphics row chooses it")
+	local vsync = Graphics.vsync
+	clickOn("gfxmore:4")
+	check(Graphics.vsync ~= vsync, "an arrow changes VSync")
+	clickOn("gfx:4")
+	check(Graphics.vsync == vsync, "a click on the row changes it back")
+	clickOn("gfx:13")
+	check(not d.pause.graphics.open and d.pause.open, "Back returns to pause")
+
+	from = d.yaw
+	clickOn("pause:1")
+	check(not d.pause.open and d.state == "play", "Resume by a click")
+	is("held", "resumed")
+	check(d.yaw == from, "resumed without a jump")
+
+	-- pressed on one screen, let go on another
+	d.injected.RaidEscape = true
+	frames(3)
+	x, y = find("pause:9")
+	frames(2)
+	press(x, y)
+	d.injected.RaidEscape = true
+	frames(3)
+	d.injected.RaidEscape = true
+	frames(3)
+	release(x, y)
+	frames(3)
+	check(d.pause.open and d.state == "play", "a press from before the menu closed takes nothing")
+
+	-- the debug panel
+	d.injected.RaidEscape = true
+	frames(3)
+	d.injected.RaidDebug = true
+	frames(3)
+	check(d.debug.open, "debug panel open")
+	still("debug panel")
+	click(x, y)
+	press(x, y)
+	d.injected.RaidDebug = true
+	frames(3)
+	release(x, y)
+	frames(3)
+	check(not d.debug.open and not d.pause.open and d.state == "play", "clicks in the debug panel do nothing else")
+	is("held", "debug panel closed")
 
 	Feedback.open()
 	frames(3)
 	still("feedback")
+	press(x, y)
 	Feedback.cancel()
 	frames(3)
-	check(RTX.IsMouseCaptured(), "captured after feedback")
+	release(x, y)
+	frames(3)
+	check(d.state == "play" and not d.pause.open, "a click in feedback does nothing else")
+	is("held", "after feedback")
 
 	d:startCapture()
 	frames(3)
-	ignored("conversation", true)
+	ignored("conversation", "window")
+	local choices = 0
+	local lines = 0
+	for _ = 1, 40 do
+		if d.state ~= "cutscene" then
+			break
+		end
+		local node = d.node
+		if node.choices then
+			choices = choices + 1
+			local hit = "choice:" .. #node.choices
+			-- the replies come up after the line has rolled out
+			waitFor(900, "the line", function() return not d.ui:typing() end)
+			frames(5)
+			x, y = find(hit)
+			frames(3)
+			check(d.pointed == #node.choices, "moving onto a reply marks it")
+			click(x, y)
+			if d.node == node then
+				click(x, y)
+			end
+			check(d.node ~= node or d.state ~= "cutscene", "a reply is picked by a click")
+			break
+		end
+		click(400, 150)
+		if d.node ~= node then
+			lines = lines + 1
+		end
+		frames(10)
+	end
+	check(lines > 0 and choices > 0, "clicks go through the conversation: " .. lines .. " lines")
 
 	d:restart()
 	waitFor(3000, "the restart", function() return RaidDirector and RaidDirector ~= d end)
@@ -140,24 +289,85 @@ local function run()
 
 	d:engage(d.wardens[1], "ambush")
 	frames(3)
-	ignored("going into a fight", true)
+	ignored("going into a fight", "held")
 	waitFor(1200, "the fight", function() return d.state == "battle" end)
-	frames(60)
-	ignored("fight", true)
 	waitFor(3000, "a skill to choose", function() return d.battleView.menuOpen end)
+	frames(60)
+	local view = d.battleView
+	ignored("choosing a skill", "window")
+	local x, y = find("cmd:2")
+	frames(3)
+	check(view.selected == 2, "moving onto a skill chooses it: " .. view.selected)
+	d.injected.RaidUp = true
+	frames(3)
+	RTX.InjectMouseMove(x, y)
+	frames(5)
+	check(view.selected == 1, "a resting cursor leaves the keys their skill: " .. view.selected)
+	click(100, 100)
+	check(view.menuOpen, "a click on nothing chooses nothing")
 	d.injected.RaidEscape = true
 	frames(3)
 	check(d.pause.open, "paused in the fight")
 	still("pause menu in a fight")
-	d.injected.RaidEscape = true
-	frames(5)
-	check(not d.pause.open, "resumed the fight")
-	ignored("fight again", true)
+	clickOn("pause:1")
+	check(not d.pause.open and view.menuOpen, "Resume takes no skill with it")
+	x, y = settle("cmd:1")
+	press(x, y)
+	release(100, 100)
+	frames(3)
+	check(view.menuOpen, "let go elsewhere, no skill is taken")
+	click(x, y)
+	check(not view.menuOpen, "a click takes the skill")
+	waitFor(600, "the notes", function() return view.battle.phase == "player" end)
+	ignored("timed notes", "held")
 
 	d:load("game/stealth/scenes/menu.scene.json")
 	waitFor(3000, "the menu", function() return RaidMenu and RaidMenu.items end)
+	local menu = RaidMenu
+	frames(150)
+	is("free", "start menu")
+	local function row(label)
+		for i, item in ipairs(menu.items) do
+			if item.label == label then
+				return i
+			end
+		end
+	end
+	clickOn("row:" .. row("Settings"))
+	check(menu.page == "settings", "Settings by a click")
+	frames(40)
+	local volume = RaidSettings.music
+	clickOn("less:2")
+	check(RaidSettings.music == volume - 10, "- lowers the music")
+	clickOn("more:2")
+	check(RaidSettings.music == volume, "+ raises it again")
+	x, y = find("row:1")
+	frames(3)
+	check(menu.selected == 1, "moving onto a row chooses it")
+	menu.injected.MenuDown = true
 	frames(30)
-	check(not RTX.IsMouseCaptured(), "the start menu leaves the mouse free")
+	check(menu.selected == 2, "a resting cursor leaves the keys their row: " .. menu.selected)
+	clickOn("row:" .. row("Graphics"))
+	check(menu.graphics.open, "Graphics from the menu")
+	clickOn("gfx:13")
+	check(not menu.graphics.open, "and back")
+	clickOn("row:" .. row("Back"))
+	check(menu.page == "main", "Back by a click")
+	frames(40)
+	clickOn("row:" .. row("New Game"))
+	check(menu.page == "new", "New Game shows the slots")
+	frames(40)
+	clickOn("row:" .. row("Back"))
+	check(menu.page == "main", "and back again")
+	frames(40)
+	clickOn("row:" .. row("Chapters"))
+	frames(40)
+	clickOn("row:2")
+	waitFor(3000, "chapter 2", function()
+		return RaidDirector and RaidDirector ~= d and RaidDirector.state == "intro"
+	end)
+	frames(10)
+	is("window", "the card of a chapter picked by a click")
 end
 
 local routine = coroutine.create(run)

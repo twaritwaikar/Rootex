@@ -105,7 +105,7 @@ GameApplication::GameApplication()
 		}
 	}
 
-	// The game is played with the keyboard or a pad. Feedback (F9) and the debug panel (F1) ask for the mouse
+	// The game's scripts say when there is a pointer (scripts/mouse.lua), as do feedback (F9) and the debug panel
 	Window::SetMouseless(true);
 	GameRenderSystem::GetSingleton()->initialize({});
 	DebugSystem::GetSingleton()->initialize(m_ApplicationSettings->getJSON()["systems"]["DebugSystem"]);

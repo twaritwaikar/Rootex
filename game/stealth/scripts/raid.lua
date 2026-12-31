@@ -16,6 +16,7 @@ local Shutter = dofile(folder .. "shutter.lua")
 local Ink = dofile(folder .. "ink.lua")
 local Input = dofile(folder .. "input.lua")
 local Pause = dofile(folder .. "pause.lua")
+local Mouse = dofile(folder .. "mouse.lua")
 -- The current chapter and the modules which read it, loaded once the scene's name is known
 local Level, World, Wardens
 
@@ -119,6 +120,7 @@ function Raid:setup(entity)
 	self.hud:text("objective", Level.objective)
 	self.hud:text("hint", exploreHint())
 	self.pause = Pause.create(self)
+	Mouse:reset()
 	self.state = "intro"
 	-- a loaded game goes back to where it was; otherwise this saves the start of the chapter
 	self.bossDown = false
@@ -504,7 +506,11 @@ end
 
 function Raid:updateBattle(dt)
 	local view = self.battleView
-	view:update(dt, function(name) return self:pressed(name) end)
+	-- where a click anywhere goes on, it is a confirm
+	local clicked = view:pointer() == "confirm" and Mouse.clicked ~= nil
+	view:update(dt, function(name)
+		return self:pressed(name) or (clicked and name == "RaidConfirm")
+	end)
 	local result = view:over()
 	if not result then
 		return
@@ -671,8 +677,8 @@ function Raid:showLine(node)
 	self.cue = changed and "speaker-change" or "line-change"
 	self.hud:text("speaker", node.speaker)
 	self.hud:text("line", node.line)
-	-- the choice the pad is on
-	self.picked = 1
+	-- the choice the pad is on, and the one the mouse was moved to
+	self.picked, self.pointed = 1, nil
 	self:showAnswers()
 end
 
@@ -685,15 +691,16 @@ function Raid:showAnswers()
 		self.hud:text("choice" .. i, choice and (mark .. choice.text) or "")
 		local element = self.hud.document:GetElementById("choice" .. i)
 		if element then
-			element:SetClass("picked", pad and i == self.picked)
+			element:SetClass("picked", (pad and i == self.picked) or (not pad and i == self.pointed))
 		end
 		self.hud:show("choice" .. i, choice ~= nil)
 	end
-	local footer = Input:say("Press Enter", "Press {a}")
+	local footer = Input:say("Click or press Enter", "Press {a}")
 	if node.choices then
-		footer = Input:say(node.choices[2] and "Press 1 or 2" or "Press 1", "{up}{down} choose   {a} answer")
+		footer = Input:say(node.choices[2] and "Click a reply, or press 1 or 2" or "Click the reply, or press 1",
+			"{up}{down} choose   {a} answer")
 	elseif not node.next then
-		footer = Input:say("To be continued - press Enter", "To be continued - press {a}")
+		footer = Input:say("To be continued - click or press Enter", "To be continued - press {a}")
 	end
 	self.hud:text("continue", footer)
 end
@@ -722,7 +729,13 @@ end
 
 function Raid:updateCapture()
 	local node = self.node
-	if self:skipTyping(self:confirmed() or self:pressed("RaidChoice1") or self:pressed("RaidChoice2")) then
+	if Mouse.hovered then
+		self.pointed = Mouse.number(Mouse.hovered, "choice")
+		self.picked = self.pointed or self.picked
+	end
+	local clicked = Mouse.number(Mouse.clicked, "choice")
+	if self:skipTyping(self:confirmed() or self:pressed("RaidChoice1") or self:pressed("RaidChoice2")
+		or Mouse.clicked ~= nil) then
 		return
 	end
 	self:showAnswers()
@@ -738,13 +751,13 @@ function Raid:updateCapture()
 			end
 		end
 		for i = 1, 2 do
-			if node.choices[i] and self:pressed("RaidChoice" .. i) then
+			if node.choices[i] and (self:pressed("RaidChoice" .. i) or clicked == i) then
 				table.insert(self.said, node.choices[i].text)
 				self:follow(node.choices[i].next)
 				return
 			end
 		end
-	elseif self:confirmed() then
+	elseif self:confirmed() or Mouse.clicked then
 		if node.ink then
 			self:showInk(self.ink:next())
 		elseif node.next then
@@ -793,16 +806,26 @@ end
 
 function Raid:update(entity, delta)
 	self:advance(entity, delta)
-	self:holdMouse()
+	local mode = self.pause and self:pointerMode()
+	if mode then
+		Mouse:set(mode)
+	end
 end
 
--- The states in which the cursor is held in the window, so that a stray click can't take the focus away.
--- Only exploring (turnCamera) reads the mouse
-local HOLDS_MOUSE = { play = true, engage = true, battle = true, cutscene = true }
-
--- Pause, cards and menus leave the cursor free. Only the game asks for it, not the editor's play mode
-function Raid:holdMouse()
-	RTX.SetMouseCaptured(RTX.IsMouseless() and HOLDS_MOUSE[self.state] == true and not self.pause.open)
+-- What the pointer is (mouse.lua): held while exploring and while notes are timed, a cursor kept in the
+-- window wherever something can be clicked, free in pause and the debug panel
+function Raid:pointerMode()
+	if self.pause.open or (self.debug and self.debug.open) then
+		return "free"
+	end
+	local state = self.state
+	if state == "intro" or state == "cutscene" or state == "ending" then
+		return "window"
+	elseif state == "battle" then
+		return self.battleView:pointer() and "window" or "held"
+	elseif state == "play" or state == "engage" then
+		return "held"
+	end
 end
 
 function Raid:advance(entity, delta)
@@ -816,6 +839,7 @@ function Raid:advance(entity, delta)
 	end
 	local dt = math.min(delta / 1000, 0.05)
 	self:readKeys()
+	Mouse:update()
 	if self.debug then
 		dt = self.debug:update(dt)
 		if not dt then
@@ -830,9 +854,10 @@ function Raid:advance(entity, delta)
 	if self.state == "intro" or self.state == "play" then
 		self.hud:text("hint", exploreHint())
 	end
-	self.hud:text("cardkeys", Input:say("&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter", "&gt;&gt; Press {a}"))
+	self.hud:text("cardkeys", Input:say("&gt;&gt; Click or press Enter - 1 to 4 picks a chapter", "&gt;&gt; Press {a}"))
 	self.hud:text("endingkeys",
-		Input:say("Press Enter to play again from the first chapter", "Press {a} to play again from the first chapter"))
+		Input:say("Click or press Enter to play again from the first chapter",
+			"Press {a} to play again from the first chapter"))
 	Save.tick(dt)
 	self.shutter:update(dt)
 	if self.cue then
@@ -860,7 +885,7 @@ function Raid:advance(entity, delta)
 				return
 			end
 		end
-		if self:confirmed() and not self:skipTyping(true) then
+		if (self:confirmed() or Mouse.clicked) and not self:skipTyping(true) then
 			if self.card then
 				self.card:resume()
 				self.card:update(0)
@@ -888,7 +913,7 @@ function Raid:advance(entity, delta)
 		self:updateCapture()
 		return
 	elseif self.state == "ending" then
-		if self:confirmed() and not self:skipTyping(true) then
+		if (self:confirmed() or Mouse.clicked) and not self:skipTyping(true) then
 			self:load(Level.firstScene)
 		end
 		return
@@ -909,9 +934,8 @@ function Raid:destroy(entity)
 	if self.fx then
 		self.fx:clear()
 	end
-	RTX.SetMouseCaptured(false)
 	-- the debug panel may have gone with the level
-	RTX.SetMouseShown(false)
+	Mouse:release()
 end
 
 return Raid

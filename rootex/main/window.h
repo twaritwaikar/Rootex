@@ -30,13 +30,18 @@ class Window
 	static inline Vector2 s_MouseDelta;
 	static inline bool s_IsMouseless = false;
 	static inline bool s_IsMouseShown = false;
+	static inline bool s_IsMouseConfineRequested = false;
+	static inline bool s_IsMouseClipped = false;
+	static inline bool s_IsInjectingMouse = false;
 
 	static bool IsMouseBlocked() { return s_IsMouseless && !s_IsMouseShown; }
 	/// A test run (RTX_NO_FOCUS): it must leave the user's mouse alone
 	static bool IsTestRun() { return std::getenv("RTX_NO_FOCUS"); }
 	static void ApplyCursor();
 	static void UpdateMouseCapture();
+	static void UpdateMouseConfinement();
 	static void ReleaseMouse();
+	static void ReleaseMouseConfinement();
 	static void AccumulateRawMouseInput(LPARAM lParam);
 
 	/// Keys and mouse buttons which went down here and have not come up yet. Keys keep the lParam of the press
@@ -86,13 +91,18 @@ private:
 public:
 	static void SetMessageFilter(MessageFilter filter) { s_MessageFilter = filter; }
 	static bool IsMouseCaptureRequested() { return s_IsMouseCaptureRequested; }
-	/// For a game played without a mouse: no cursor over the window, and no mouse messages for the UI
-	/// and input, except while SetMouseShown asks for them. The cursor is never locked or clipped by this:
-	/// SetMouseCaptured does that, for a game which reads the mouse's movement.
+	/// For a game which says itself when there is a pointer: no cursor over the window, and no mouse
+	/// messages for the UI and input, except while SetMouseShown asks for them. A click which gives the
+	/// window its focus back is then swallowed. The cursor is never locked or clipped by this:
+	/// SetMouseCaptured and SetMouseConfined do that.
 	static void SetMouseless(bool mouseless);
 	static bool IsMouseless() { return s_IsMouseless; }
 	static void SetMouseShown(bool shown);
 	static bool IsMouseShown() { return s_IsMouseShown; }
+	/// Keeps a visible cursor inside the client area while the window is in the foreground. In a test run
+	/// the cursor is left alone and only the request is kept.
+	static void SetMouseConfined(bool enabled);
+	static bool IsMouseConfined() { return s_IsMouseConfineRequested; }
 
 	Window(int xOffset, int yOffset, int width, int height, const String& title, bool isEditor, bool fullScreen, const String& icon);
 	Window(const Window&) = delete;
@@ -107,6 +117,10 @@ public:
 	static Vector2 GetMouseDelta() { return s_IsMouseCaptured ? s_MouseDelta : Vector2(); }
 	/// Stands in for the mouse in a test run: counts as movement in the next frame, if captured
 	static void InjectMouseDelta(float x, float y);
+	/// Stand in for the pointer in a test run, which ignores the real one: goes through the same handling as
+	/// a real message. x, y are client pixels.
+	static void InjectMouseMove(int x, int y);
+	static void InjectMouseButton(int x, int y, bool down);
 
 	void show();
 	std::optional<int> processMessages();

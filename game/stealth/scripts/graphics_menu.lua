@@ -1,5 +1,5 @@
 -- The Graphics page, shared by the start menu (menu.lua) and the pause menu (pause.lua): a list on an iron
--- panel in its own document (ui/graphics.rml), worked by keys or the pad.
+-- panel in its own document (ui/graphics.rml), worked by keys, the pad or the mouse.
 --
 --   local page = GraphicsMenu.create(sfx, x, y)   -- the panel's corner on a 1600 x 900 stage
 --   page:show()   page:update(seconds)   page:input(pressed)   page:destroy()
@@ -11,6 +11,7 @@
 -- unless the player keeps it in time.
 local Graphics = dofile("game/stealth/scripts/graphics.lua")
 local Input = dofile("game/stealth/scripts/input.lua")
+local Mouse = dofile("game/stealth/scripts/mouse.lua")
 
 local DOCUMENT = "game/stealth/ui/graphics.rml"
 local W, H = 1600, 900
@@ -76,8 +77,10 @@ function Page:load()
 	self.elements, self.cache = {}, {}
 	local parts = {}
 	for i, row in ipairs(ROWS) do
-		parts[i] = string.format('<div id="g%d" class="grow" style="top: %dpx;"><div class="gname">%s</div>'
-			.. '<div id="gv%d" class="gvalue"></div></div>', i, 66 + (i - 1) * 48, row.label, i)
+		parts[i] = string.format('<div id="g%d" class="grow" hit="gfx:%d" style="top: %dpx;"><div class="gname">%s</div>'
+			.. '<div id="gl%d" class="garrow gless" hit="gfxless:%d">&lt;</div><div id="gv%d" class="gvalue"></div>'
+			.. '<div id="gm%d" class="garrow gmore" hit="gfxmore:%d">&gt;</div></div>',
+			i, i, 66 + (i - 1) * 48, row.label, i, i, i, i, i)
 	end
 	self:element("glist").inner_rml = table.concat(parts)
 	self:style("gfx", "left", self.x .. "px")
@@ -200,7 +203,45 @@ function Page:accept(row)
 	end
 end
 
+-- The mouse chooses what it moves over; a click on a row takes it, on an arrow changes it
+function Page:mouse()
+	local hovered, clicked = Mouse.hovered, Mouse.clicked
+	if self.asking then
+		local keep = { gfxkeep = true, gfxrevert = false }
+		if keep[hovered] ~= nil then
+			self.asking.keep = keep[hovered]
+		end
+		if keep[clicked] ~= nil then
+			self:answer(keep[clicked])
+		end
+		return
+	end
+	local over = Mouse.number(hovered, "gfx") or Mouse.number(hovered, "gfxless") or Mouse.number(hovered, "gfxmore")
+	if over and over ~= self.selected then
+		self.selected = over
+		self.sfx:play("ui_move")
+	end
+	for hit, direction in pairs({ gfxless = -1, gfxmore = 1 }) do
+		local i = Mouse.number(clicked, hit)
+		if i then
+			self.selected = i
+			self:turn(ROWS[i], direction)
+			return
+		end
+	end
+	local i = Mouse.number(clicked, "gfx")
+	if i then
+		self.selected = i
+		self:accept(ROWS[i])
+	end
+end
+
 function Page:input(pressed)
+	self:mouse()
+	-- the click may have been on Back
+	if not self.open then
+		return
+	end
 	local up, down = pressed.MenuUp or pressed.MenuW, pressed.MenuDown or pressed.MenuS
 	local left, right = pressed.MenuLeft or pressed.MenuA, pressed.MenuRight or pressed.MenuD
 	local confirm = pressed.MenuConfirm or pressed.MenuSpace
@@ -259,8 +300,8 @@ function Page:draw()
 		self:style("g" .. i, "background-color", chosen and "#c9a97a" or "transparent")
 		self:style("g" .. i, "color", chosen and "#0c0b0d" or "#ece6da")
 		local value = self:value(row)
-		if value and chosen then
-			value = "&lt; " .. value .. " &gt;"
+		for _, arrow in ipairs({ "gl", "gm" }) do
+			self:style(arrow .. i, "display", value and chosen and "block" or "none")
 		end
 		if (row.kind == "mode" and self.mode ~= Graphics.mode)
 			or (row.kind == "resolution" and (self.width ~= Graphics.width or self.height ~= Graphics.height)) then

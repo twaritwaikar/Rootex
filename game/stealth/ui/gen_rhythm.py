@@ -56,7 +56,7 @@ def rml():
         + "".join('<img class="shard" id="bs%d_%d" src="img/rhythm_note.png"/>' % (i, j) for j in range(1, SHARDS + 1))
         + '<img class="core" id="bc%d" src="img/rhythm_star.png"/>' % i for i in range(1, BURSTS + 1))
     css = """
-        body { font-family: %(font)s; color: %(text)s; width: 100%%; height: 100%%; }
+        body { font-family: %(font)s; color: %(text)s; width: 100%%; height: 100%%; pointer-events: none; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
         img.glyph { display: inline-block; position: static; vertical-align: middle; }

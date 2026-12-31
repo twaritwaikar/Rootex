@@ -4,12 +4,13 @@
 -- New Game, Load Game and Continue work on the three save slots (save.lua).
 --
 -- Up/Down or W/S or the d-pad to choose, Enter/Space or A to take it, Left/Right or A/D to
--- change a volume, Esc or B to go back. Test scripts press keys with RaidMenu.injected.MenuDown = true.
+-- change a volume, Esc or B to go back; or point and click (mouse.lua). Test scripts press keys with RaidMenu.injected.MenuDown = true.
 local Sfx = dofile("game/stealth/battle/sfx.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
 local Save = dofile("game/stealth/scripts/save.lua")
 local Data = dofile("game/stealth/battle/data.lua")
 local Input = dofile("game/stealth/scripts/input.lua")
+local Mouse = dofile("game/stealth/scripts/mouse.lua")
 local GraphicsMenu = dofile("game/stealth/scripts/graphics_menu.lua")
 local FIRST = dofile("game/stealth/scripts/levels/raid.lua")
 
@@ -317,11 +318,31 @@ function Menu:setup(entity)
 	self.injected = {}
 	self.graphics = GraphicsMenu.create(self.sfx, 88, 92)
 	Input:update()
+	Mouse:reset()
+	Mouse:set("free")
 	self:open("main")
+end
+
+-- What the pointer is over is chosen as it moves there; a click takes it
+function Menu:mouse()
+	local hovered, clicked = Mouse.hovered, Mouse.clicked
+	local row = Mouse.number(hovered, "row") or Mouse.number(hovered, "less") or Mouse.number(hovered, "more")
+	if row and self.items[row] then
+		self:choose(row)
+	end
+	if Mouse.number(clicked, "row") then
+		self:accept(Mouse.number(clicked, "row"))
+	elseif Mouse.number(clicked, "less") then
+		self:turn(Mouse.number(clicked, "less"), -1)
+	elseif Mouse.number(clicked, "more") then
+		self:turn(Mouse.number(clicked, "more"), 1)
+	end
 end
 
 function Menu:input()
 	Input:update()
+	Mouse:set("free")
+	Mouse:update()
 	local pressed = {}
 	for name, was in pairs(self.keys) do
 		local now = RTX.Input.IsPressed(name)
@@ -336,6 +357,7 @@ function Menu:input()
 		self.graphics:input(pressed)
 		return
 	end
+	self:mouse()
 	local count = #self.items
 	if pressed.MenuUp or pressed.MenuW then
 		self:choose((self.selected - 2) % count + 1)
@@ -417,7 +439,7 @@ function Menu:draw(dt)
 		end
 	end
 
-	self:text("hint", Input:say("Up / Down to choose - Enter to take it - Esc goes back",
+	self:text("hint", Input:say("Click, or Up / Down and Enter - Esc goes back",
 		"{up}{down} choose   {left}{right} change   {a} take   {b} back", 22))
 
 	local frame = math.floor(self.time * 12)
@@ -455,6 +477,7 @@ function Menu:destroy(entity)
 		self.graphics:destroy()
 	end
 	RaidMenu = nil
+	Mouse:release()
 end
 
 return Menu

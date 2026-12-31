@@ -1186,6 +1186,21 @@ end
 
 -- Input and HUD -------------------------------------------------------------
 
+-- What the mouse can do now: "menu" point at and click a command, "confirm" click anywhere to go on,
+-- nil nothing (notes are timed, or the stage is moving)
+function View:pointer()
+	if self.entry then
+		return self.entry.seen and "confirm" or nil
+	end
+	if self.show then
+		return "confirm"
+	end
+	if self.menuOpen and self.battle.phase == "command" and not self.ending then
+		return "menu"
+	end
+	return (self.stalled or self.ending) and "confirm" or nil
+end
+
 function View:input(input)
 	local battle = self.battle
 	if battle.phase == "command" and self.menuOpen then
@@ -1203,6 +1218,19 @@ function View:input(input)
 		for i = 1, #options do
 			if input("RaidChoice" .. i) then
 				self.selected, choose = i, true
+			end
+		end
+		local mouse = RaidMouse
+		if mouse then
+			local over = mouse.number(mouse.hovered, "cmd")
+			if over and options[over] and over ~= self.selected then
+				self.selected = over
+				self.sfx:play("ui_move")
+			end
+			local clicked = mouse.number(mouse.clicked, "cmd")
+			-- a parry's click still on its way must not pick a command
+			if clicked and options[clicked] and self.commandAge > 0.35 then
+				self.selected, choose = clicked, true
 			end
 		end
 		if self.commandAge > 0.2 and (input("RaidConfirm") or input("RaidSpace") or input("RaidStrike")) then
@@ -1224,10 +1252,10 @@ function View:input(input)
 end
 
 local CONTROLS = {
-	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
+	command = "Click a skill, or W / S and ENTER  -  number keys quick pick",
 	player = "Press  W A S D  as each key reaches the star  -  perfect hits multiply the damage",
 	enemy = "As each key reaches the star: press it to dodge, or F / E to parry (parry them all: COUNTER)",
-	won = "ENTER continue",
+	won = "Click or ENTER to continue",
 }
 -- the same for the pad, with its buttons drawn
 local PAD_CONTROLS = {
@@ -1287,6 +1315,7 @@ function View:update(dt, input)
 	-- Between turns the rules wait for an enemy's line to be read; the stage plays on
 	local stalled = not self.previewing and not self.ending and self.reading and self.reading() > 0
 		and (battle.phase == "intro" or battle.phase == "busy") and not (self.blowAt and battle.clock < self.blowAt)
+	self.stalled = stalled
 	-- Rhythm combat runs on the music's time, not the frame's
 	local rhythm = not self.previewing and self.rhythm
 	local beats = rhythm and rhythm:advance(battle, stalled)

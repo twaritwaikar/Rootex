@@ -171,6 +171,10 @@ void Window::SetMouseless(bool mouseless)
 
 void Window::SetMouseShown(bool shown)
 {
+	if (s_IsMouseShown == shown)
+	{
+		return;
+	}
 	s_IsMouseShown = shown;
 	UpdateMouseCapture();
 	ApplyCursor();
@@ -199,18 +203,56 @@ void Window::SetMouseCaptured(bool enabled)
 	UpdateMouseCapture();
 }
 
+void Window::SetMouseConfined(bool enabled)
+{
+	s_IsMouseConfineRequested = enabled;
+	UpdateMouseConfinement();
+}
+
+void Window::UpdateMouseConfinement()
+{
+	// capture clips the cursor to a point of its own
+	if (IsTestRun() || s_IsMouseCaptured)
+	{
+		return;
+	}
+	if (!s_IsMouseConfineRequested || GetForegroundWindow() != s_CaptureWindow || IsIconic(s_CaptureWindow))
+	{
+		ReleaseMouseConfinement();
+		return;
+	}
+
+	// Redone every time as the window may have moved or been resized
+	RECT clip;
+	GetClientRect(s_CaptureWindow, &clip);
+	MapWindowPoints(s_CaptureWindow, nullptr, (POINT*)&clip, 2);
+	ClipCursor(&clip);
+	s_IsMouseClipped = true;
+}
+
+void Window::ReleaseMouseConfinement()
+{
+	if (s_IsMouseClipped)
+	{
+		s_IsMouseClipped = false;
+		ClipCursor(nullptr);
+	}
+}
+
 void Window::UpdateMouseCapture()
 {
 	const bool inFront = IsTestRun() || (GetForegroundWindow() == s_CaptureWindow && !IsIconic(s_CaptureWindow));
 	if (!s_IsMouseCaptureRequested || s_IsMouseShown || !inFront)
 	{
 		ReleaseMouse();
+		UpdateMouseConfinement();
 		return;
 	}
 
 	if (!s_IsMouseCaptured)
 	{
 		s_IsMouseCaptured = true;
+		s_IsMouseClipped = false;
 		s_PendingMouseDelta = Vector2();
 		s_MouseDelta = Vector2();
 		if (!IsTestRun())
@@ -253,6 +295,26 @@ void Window::InjectMouseDelta(float x, float y)
 	if (IsTestRun() && s_IsMouseCaptured)
 	{
 		s_PendingMouseDelta += Vector2(x, y);
+	}
+}
+
+void Window::InjectMouseMove(int x, int y)
+{
+	if (IsTestRun())
+	{
+		s_IsInjectingMouse = true;
+		SendMessage(s_CaptureWindow, WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
+		s_IsInjectingMouse = false;
+	}
+}
+
+void Window::InjectMouseButton(int x, int y, bool down)
+{
+	if (IsTestRun())
+	{
+		s_IsInjectingMouse = true;
+		SendMessage(s_CaptureWindow, down ? WM_LBUTTONDOWN : WM_LBUTTONUP, down ? MK_LBUTTON : 0, MAKELPARAM(x, y));
+		s_IsInjectingMouse = false;
 	}
 }
 
@@ -420,6 +482,12 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 
 LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+	// The user's mouse, passing over a test run's window, is not part of the test
+	if (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST && !s_IsInjectingMouse && IsTestRun())
+	{
+		return DefWindowProc(windowHandler, msg, wParam, lParam);
+	}
+
 	TrackHeldInput(msg, wParam, lParam);
 
 	// Ahead of ImGui, which sets a cursor of its own
@@ -456,14 +524,23 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 			AccumulateRawMouseInput(lParam);
 		}
 		break;
+	case WM_MOUSEACTIVATE:
+		// The click which brings the window back does nothing else
+		if (s_IsMouseless && LOWORD(lParam) == HTCLIENT)
+		{
+			return MA_ACTIVATEANDEAT;
+		}
+		break;
 	case WM_KILLFOCUS:
 		ReleaseMouse();
+		ReleaseMouseConfinement();
 		ReleaseHeldInput(windowHandler);
 		break;
 	case WM_ACTIVATE:
 		if (LOWORD(wParam) == WA_INACTIVE)
 		{
 			ReleaseMouse();
+			ReleaseMouseConfinement();
 			ReleaseHeldInput(windowHandler);
 		}
 		break;
