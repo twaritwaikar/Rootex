@@ -1,7 +1,7 @@
 -- The paper portraits of whoever is talking (tools/gen_portrait_art.py draws them). It only reads what
--- the HUD shows (the speaker's and the barker's name), so it doesn't matter where the lines come from.
---   conversations: the player on the left, whoever they talk to on the right, the listener dimmed
---   barks: beside the right end of the bark plate
+-- the HUD shows (the speaker's name), so it doesn't matter where the lines come from: the player on the
+-- left, whoever they talk to on the right, the listener dimmed. It also sizes the strip's text, to grow
+-- with the screen as the pictures do. (Enemies' shouts in the world are scraps: ui/scraps.lua.)
 local PLAYER = "You"
 
 -- speaker name as the HUD shows it -> picture in ui/portraits. A name which isn't here has none
@@ -18,6 +18,7 @@ local PICTURES = {
 
 local ASPECT = 600 / 720 -- of the pictures
 local ENTER, LEAVE = 0.28, 0.16 -- seconds
+local TEXT = 0.046 -- the strip's text, as a share of the height of a 16:9 picture
 
 local function clamp(x, low, high)
 	return x < low and low or (x > high and high or x)
@@ -42,7 +43,7 @@ function Portraits.create()
 		return { id = id, side = side, shown = 0, lit = 1, style = {} }
 	end
 	return setmetatable({
-		left = slot("portrait-left", -1), right = slot("portrait-right", 1), bark = slot("portrait-bark", 1),
+		left = slot("portrait-left", -1), right = slot("portrait-right", 1), font = { style = {} },
 	}, Portraits)
 end
 
@@ -113,6 +114,10 @@ end
 function Portraits:update(document, dt)
 	local screen = rmlui.contexts["default"].dimensions
 	local panel = document:GetElementById("dialogue")
+	if panel then
+		local size = math.floor(math.min(screen.y, screen.x * 9 / 16) * TEXT + 0.5) .. "px"
+		set(panel, self.font, "font-size", size)
+	end
 	local talking = visible(panel) and panel.offset_width > 0
 	local speaker = talking and document:GetElementById("speaker").inner_rml or nil
 	if not talking then
@@ -133,25 +138,6 @@ function Portraits:update(document, dt)
 		{ x = math.min(math.max(right - overlap, (right + screen.x) * 0.5 - width * 0.5 - overlap), screen.x - width * 0.97),
 			y = screen.y - height,
 			width = width, height = height }, 1.5, dt)
-
-	local plate = document:GetElementById("bark")
-	local barking = visible(plate) and plate.offset_width > 0
-	local box
-	if barking then
-		-- also held to the plate, whose text doesn't grow with the screen
-		height = math.min(screen.y * (document:IsClassSet("battle") and 0.19 or 0.25),
-			math.max(plate.offset_height * 3.5, screen.y * 0.16))
-		width = height * ASPECT
-		box = { x = plate.offset_left + plate.offset_width - width * 0.1,
-			y = math.max(0, plate.offset_top + plate.offset_height * 0.5 - height * 0.5), width = width, height = height }
-		-- while exploring, the objective hangs above that end of the plate: stand below it
-		local objective = document:GetElementById("objective")
-		if not document:IsClassSet("battle") and objective.inner_rml ~= "" and visible(objective, true)
-			and box.x + width > objective.offset_left then
-			box.y = math.max(box.y, objective.offset_top + objective.offset_height + screen.y * 0.02)
-		end
-	end
-	move(document, self.bark, barking and document:GetElementById("barkname").inner_rml or nil, true, box, 2.5, dt)
 end
 
 return Portraits
