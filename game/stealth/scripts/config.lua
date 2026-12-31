@@ -1,22 +1,18 @@
 -- Gameplay tuning. Level geometry, lamp positions and patrol routes live in tools/build_level.py.
 return {
 	player = {
-		-- An unhurried walk whose feet don't slide: the steps keep pace with the ground, so speed and
-		-- stride set the cadence (about 0.64 cycles a second)
-		walkSpeed = 1.3,
-		walkStride = 1.25, -- longer steps than the clip's
-		runSpeed = 5.4,
+		-- The player is always crouched (locomotion.lua). The steps keep pace with the ground, so speed
+		-- and stride set the cadence: about 0.8 cycles a second walking, 1 running
+		walkSpeed = 1.5,
+		runSpeed = 4.0, -- wardens chase at 3.3
+		runStride = 1.15, -- longer steps than the sneak clip's
 		radius = 0.35,
 		turnSpeed = 12.0, -- radians per second
 		chestHeight = 0.95, -- what wardens look for
-		-- Always semi-alert while exploring (posture.lua): how far the hips sink, metres, and the lean
-		-- of the back, radians
-		stanceDrop = 0.17,
-		stanceLean = 0.22,
 	},
 	camera = {
 		distance = 5.0,
-		targetHeight = 1.6,
+		targetHeight = 1.4, -- the player is crouched
 		sensitivity = 0.0028, -- radians per pixel
 		startPitch = -0.25,
 		minPitch = -1.0,
