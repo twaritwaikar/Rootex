@@ -26,7 +26,7 @@ local Input = dofile("game/stealth/scripts/input.lua")
 local GRADES = { perfect = { "PERFECT", P.amber }, good = { "GOOD", P.text }, miss = { "MISS", P.rose } }
 local DEFENCE = { perfect = { "PARRY", P.amber }, good = { "DODGE", P.text }, miss = { "HIT", P.rose } }
 local TURN = 22.5
-local STAR, RESTING = 0.85, 0.55 -- size of the star on the lane and at rest
+local STAR, RESTING = 0.85, 0.715 -- size of the star on the lane and at rest
 local LEAP = 0.36 -- seconds of a jump to the lane or back
 local CROUCH = 0.22 -- the share of it spent gathering to spring
 
