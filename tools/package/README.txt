@@ -44,6 +44,7 @@ FEEDBACK
   zip that folder and send it back if you want to.
 
 YOUR PROGRESS
-  Volumes and the chapter reached are kept in game\stealth\save.lua inside this folder.
+  Three save slots and the volumes are kept in %LOCALAPPDATA%\TheRaid (paste that into
+  Explorer's address bar). The game saves as a chapter starts and after each won fight.
 
 See CREDITS.txt for who made what.

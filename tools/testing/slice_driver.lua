@@ -133,7 +133,10 @@ function update(deltaMilliseconds)
 		if t - stepAt > 12 then director:leave() end
 	elseif director == RaidMenu then
 		once("menu")
-		if t - stepAt > 6 then
+		if director.page == "new" then
+			-- New Game asks which slot; a test run's are all empty
+			director:accept(1)
+		elseif t - stepAt > 6 then
 			for i, row in ipairs(director.items) do
 				if tostring(row.label or row.text or ""):lower():find("new") then director:accept(i) end
 			end

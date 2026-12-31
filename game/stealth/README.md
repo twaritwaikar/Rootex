@@ -206,10 +206,32 @@ turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a tes
 
 ## Start menu
 
-New Game, Continue, Chapters, Settings (master, music and effects volume) and Quit, with keys or the
-mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene. Volumes and the
-chapter reached are kept in `save.lua` (not in git; `RTX_SAVE_FILE` names another, and test runs use
-none without it). `scripts/settings.lua` reads and writes it.
+Continue (the slot saved last), New Game (pick one of three slots; a used one asks before it is
+overwritten), Load Game (the slots with chapter, level, HP, skills, fights won, time played and date, and
+"Delete a Save"), Chapters (played without saving), Settings (master, music and effects volume) and Quit,
+with keys or the mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene.
+
+## Saves
+
+`scripts/save.lua` keeps `slot1.sav` to `slot3.sav` and `settings.cfg` in `%LOCALAPPDATA%\TheRaid`, each
+written beside itself and then swapped in. A slot has the chapter, level and XP, fights won, time played,
+replies picked, Ink variables and whether the game was finished. It saves as a chapter starts and after
+every won fight, with a small "SAVING" mark.
+
+Loading a slot puts you, after the chapter's opening card:
+
+- at the chapter's start, if no fight has been won in it;
+- else where the last fight you won began, with every warden where they were then and the beaten ones asleep;
+- else, with the boss beaten, at the start of the closing conversation.
+
+R and losing a fight restart the chapter (XP is kept), and save that. The card's 1 - 4 and the debug
+panel's chapter jumps stop saving until a slot is picked again from the menu.
+
+A damaged file, or one of a later version, is shown as such and can be deleted or written over. The single
+`save.lua` of earlier versions becomes slot 1 the first time the game runs from the folder which has it.
+
+`RTX_SAVE_DIR` names another save folder. Without it, test runs (`RTX_TEST_SCRIPT`) read and write none,
+and `RTX_NO_SAVE=1` reads but never writes.
 
 ## Portraits
 
