@@ -122,7 +122,7 @@ def theme_lua():
 
 def hype():
     """The hype meter's badge: name, multiplier and a pip for each level (battle/hype_view.lua)."""
-    css = """        body { font-family: @font@; color: @text@; width: 100%; height: 100%; }
+    css = """        body { font-family: @font@; color: @text@; width: 100%; height: 100%; pointer-events: none; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
         /* placed by its box's right bottom corner */
@@ -182,7 +182,9 @@ def motif(x, y, w, h, color, ident=""):
         ' id="%s"' % ident if ident else "", x, y, w, h, color)
 
 
-BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @text@; width: 100%; height: 100%; }
+BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @text@; width: 100%; height: 100%; pointer-events: none; }
+        /* the mouse takes the commands only (scripts/mouse.lua) */
+        .item { pointer-events: auto; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
         .group { display: none; left: 0px; top: 0px; transform-origin: 0px 0px; }
@@ -353,7 +355,7 @@ def battle():
     a('<img id="mchain" src="img/chain_iron.png"/>')
     a(img("glint", 0, 0, 64, 64, P["text"], ident="mglint"))
     for i in range(1, 8):
-        a('<div class="item" id="m%d">' % i)
+        a('<div class="item" id="m%d" hit="cmd:%d">' % (i, i))
         a(img("shard", 10, 8, 480, 70, P["shade"], ident="m%dshadow" % i))
         a(img("shard", 0, 0, 480, 70, P["base"], ident="m%dbg" % i))
         a(img("shard_tex", 0, 0, 480, 70, P["text"], ident="m%dtex" % i))
@@ -428,7 +430,9 @@ HUD = """<rml>
         rmlui:LoadFontFace("@font_file@")
     </script>
     <style>
-        body { font-family: @font@; font-size: 22px; color: @text@; width: 100%; height: 100%; }
+        body { font-family: @font@; font-size: 22px; color: @text@; width: 100%; height: 100%; pointer-events: none; }
+        /* what the mouse can take (scripts/mouse.lua) */
+        .choice, #pause { pointer-events: auto; }
         div, p, h1 { display: block; }
         img { display: block; position: absolute; }
         .motif { display: block; position: absolute; decorator: image(img/motif_ward.png); }
@@ -544,7 +548,12 @@ HUD = """<rml>
             border-left-color: @amber@;
         }
         body div.prow.picked { background-color: @amber@; color: @shade@; border-left-color: @rose@; }
-        .prow .amount { display: block; position: absolute; right: 16px; top: 7px; }
+        .prow .less, .prow .value, .prow .more {
+            display: none; position: absolute; top: 0px; bottom: 0px; padding-top: 7px; text-align: center;
+        }
+        .prow .less { right: 100px; width: 40px; }
+        .prow .value { right: 48px; width: 52px; }
+        .prow .more { right: 8px; width: 40px; }
         #pause .continue { text-align: center; margin-top: 12px; }
 
         /* the player's own lines: name on the left, as their portrait is, in the calm accent */
@@ -590,7 +599,7 @@ HUD = """<rml>
         <p id="card2"></p>
         <p id="card3"></p>
         <p id="card4"></p>
-        <p class="continue" id="cardkeys">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
+        <p class="continue" id="cardkeys">&gt;&gt; Click or press Enter - 1 to 4 picks a chapter</p>
     </div>
     <img id="portrait-left"/>
     <img id="portrait-right"/>
@@ -603,8 +612,9 @@ HUD = """<rml>
         <img class="pin" id="pinright" src="img/pin.png"/>
         <div id="speaker"></div>
         <div id="line"></div>
-        <div id="choice1" class="choice"></div>
-        <div id="choice2" class="choice"></div>
+        <div id="choice1" class="choice" hit="choice:1"></div>
+        <div id="choice2" class="choice" hit="choice:2"></div>
+        <div id="choice3" class="choice" hit="choice:3"></div>
         <div id="continue"></div>
         <img id="advance" src="img/shackle.png"/>
     </div>
@@ -621,19 +631,37 @@ HUD = """<rml>
         <div class="grain"></div>
         <h1 id="ending_title">THE END</h1>
         <p id="ending_text">The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
-        <p class="continue" id="endingkeys">Press Enter to play again from the first chapter</p>
+        <p class="continue" id="endingkeys">Click or press Enter to play again from the first chapter</p>
     </div>
     <div id="pause" class="panel solid">
         <h1>PAUSED</h1>
-        <div id="pause1" class="prow"></div>
-        <div id="pause2" class="prow"></div>
-        <div id="pause3" class="prow"></div>
-        <div id="pause4" class="prow"></div>
-        <div id="pause5" class="prow"></div>
-        <div id="pause6" class="prow"></div>
-        <div id="pause7" class="prow"></div>
-        <div id="pause8" class="prow"></div>
-        <div id="pause9" class="prow"></div>
+        <div id="pause1" class="prow" hit="pause:1"><span id="pausel1"></span>
+            <div id="pauseless1" class="less" hit="less:1">&lt;</div><div id="pausev1" class="value"></div>
+            <div id="pausemore1" class="more" hit="more:1">&gt;</div></div>
+        <div id="pause2" class="prow" hit="pause:2"><span id="pausel2"></span>
+            <div id="pauseless2" class="less" hit="less:2">&lt;</div><div id="pausev2" class="value"></div>
+            <div id="pausemore2" class="more" hit="more:2">&gt;</div></div>
+        <div id="pause3" class="prow" hit="pause:3"><span id="pausel3"></span>
+            <div id="pauseless3" class="less" hit="less:3">&lt;</div><div id="pausev3" class="value"></div>
+            <div id="pausemore3" class="more" hit="more:3">&gt;</div></div>
+        <div id="pause4" class="prow" hit="pause:4"><span id="pausel4"></span>
+            <div id="pauseless4" class="less" hit="less:4">&lt;</div><div id="pausev4" class="value"></div>
+            <div id="pausemore4" class="more" hit="more:4">&gt;</div></div>
+        <div id="pause5" class="prow" hit="pause:5"><span id="pausel5"></span>
+            <div id="pauseless5" class="less" hit="less:5">&lt;</div><div id="pausev5" class="value"></div>
+            <div id="pausemore5" class="more" hit="more:5">&gt;</div></div>
+        <div id="pause6" class="prow" hit="pause:6"><span id="pausel6"></span>
+            <div id="pauseless6" class="less" hit="less:6">&lt;</div><div id="pausev6" class="value"></div>
+            <div id="pausemore6" class="more" hit="more:6">&gt;</div></div>
+        <div id="pause7" class="prow" hit="pause:7"><span id="pausel7"></span>
+            <div id="pauseless7" class="less" hit="less:7">&lt;</div><div id="pausev7" class="value"></div>
+            <div id="pausemore7" class="more" hit="more:7">&gt;</div></div>
+        <div id="pause8" class="prow" hit="pause:8"><span id="pausel8"></span>
+            <div id="pauseless8" class="less" hit="less:8">&lt;</div><div id="pausev8" class="value"></div>
+            <div id="pausemore8" class="more" hit="more:8">&gt;</div></div>
+        <div id="pause9" class="prow" hit="pause:9"><span id="pausel9"></span>
+            <div id="pauseless9" class="less" hit="less:9">&lt;</div><div id="pausev9" class="value"></div>
+            <div id="pausemore9" class="more" hit="more:9">&gt;</div></div>
         <p id="pausekeys" class="continue"></p>
     </div>
     <div id="shutA"></div>
