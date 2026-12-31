@@ -320,10 +320,37 @@ def shine():
     field("glint", 64, 64, glint)
 
 
+def baked(name, w, h, ink, marks, shade, steel):
+    """Marks in steel over an ink silhouette in shade, as one picture: half the overdraw of two tinted layers.
+    Clear pixels keep the ink's colour, so that filtering draws no fringe."""
+    low, high = ([int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (shade, steel))
+    alpha, colors = [], []
+    for a, m in zip(ink, marks):
+        a, m = min(a, 1.0), min(m, 1.0)
+        out = m + a * (1 - m)
+        share = m / out if out > 0 else 0.0
+        alpha.append(out)
+        colors.append(tuple(int(l + (h_ - l) * share + 0.5) for l, h_ in zip(low, high)))
+    png(name, w, h, alpha, colors)
+
+
 def frame():
+    """The frame in the colours it has below METRONOME and, with build.py's TOP_FRAME, in the purple ones."""
+    import build
+
+    # one picture for levels 1 to 7, whose colours barely differ: level 4's
+    looks = [("", build.theme(4))] + ([("_top", build.theme(build.LEVELS))] if build.TOP_FRAME else [])
+    ink, marks, w, h = strip()
+    corner, corner_marks, n = gusset()
+    for suffix, colors in looks:
+        baked("frame" + suffix, w, h, ink, marks, colors["shade"], colors["steel"])
+        baked("corner" + suffix, n, n, corner, corner_marks, colors["shade"], colors["steel"])
+
+
+def strip():
     """The collage which closes in round a fight as the hype meter climbs (battle/hype_view.lua): a strip
     for each edge of the screen, which repeats along it, and a gusset for each corner. Each is an ink
-    silhouette with a separate layer of marks, so that the two can be tinted apart. The strip's top row
+    silhouette with a layer of marks, which frame() colours. The strip's top row
     lies outermost and only its bottom shows at first: thorns and halftone, then the torn edge, the chain
     and the rivets."""
     rng = random.Random(31)
@@ -469,9 +496,7 @@ def frame():
                 ny = v / r * k if r > 0 else 0.0
                 lit = max(0.0, -ny * 0.75 + math.sqrt(1 - k * k) * 0.66)
                 marks[i] = marks[i] * (1 - edge) + edge * min(1.0, 0.18 + 0.85 * lit ** 1.5)
-    png("frame_ink", w, h, ink)
-    png("frame_marks", w, h, marks)
-    gusset()
+    return ink, marks, w, h
 
 
 def gusset():
@@ -514,8 +539,7 @@ def gusset():
                     m = smooth(12.8, 11.2, q) * (0.2 + 0.8 * lit)
             ink[y * n + x] = a
             marks[y * n + x] = m * a
-    png("corner_ink", n, n, ink)
-    png("corner_marks", n, n, marks)
+    return ink, marks, n
 
 
 def chain_iron(w=192, h=40):
