@@ -91,6 +91,13 @@
             position: relative; margin: 6px 0px; padding: 7px 18px; font-size: 29px; color: #ece6da;
             background-color: #262226; border-left-width: 8px; border-left-color: #ffb02e;
         }
+        body div.choice.picked { background-color: #ffb02e; color: #030304; border-left-color: #ff4d6d; }
+        img.glyph { display: inline-block; position: static; vertical-align: middle; }
+        #pause { top: 9%; left: 30%; width: 32%; display: none; z-index: 20; }
+        #pause h1 { font-size: 69px; margin-bottom: 8px; text-align: center; }
+        #pause .choice { font-size: 29px; margin: 5px 0px; }
+        #pause .amount { display: block; position: absolute; right: 16px; top: 7px; }
+        #pause .continue { text-align: center; margin-top: 12px; }
         #advance { right: 14px; bottom: 8px; width: 34px; height: 34px; image-color: #ffb02e;
             animation: 0.8s sine-in-out infinite alternate nudge; }
         @keyframes nudge { from { transform: translateY(-3px); } to { transform: translateY(2px); } }
@@ -143,7 +150,7 @@
 
 <body id="raid-hud">
     <div id="objective" class="solid"></div>
-    <div id="hint" class="solid">WASD move - Shift run - Mouse look - E surprise attack - Esc mouse - R restart</div>
+    <div id="hint" class="solid">WASD move - Shift run - Arrows look - E surprise attack - Esc pause - R restart</div>
     <div id="prompt"></div>
     <img id="portrait-bark"/>
     <div id="bark" class="solid">
@@ -159,7 +166,7 @@
         <p id="card2"></p>
         <p id="card3"></p>
         <p id="card4"></p>
-        <p class="continue">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
+        <p class="continue" id="cardkeys">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
     </div>
     <img id="portrait-left"/>
     <img id="portrait-right"/>
@@ -187,7 +194,18 @@
         <div class="grain"></div>
         <h1 id="ending_title">THE END</h1>
         <p id="ending_text">The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
-        <p class="continue">Press Enter to play again from the first chapter</p>
+        <p class="continue" id="endingkeys">Press Enter to play again from the first chapter</p>
+    </div>
+    <div id="pause" class="panel solid">
+        <h1>PAUSED</h1>
+        <div id="pause1" class="choice"></div>
+        <div id="pause2" class="choice"></div>
+        <div id="pause3" class="choice"></div>
+        <div id="pause4" class="choice"></div>
+        <div id="pause5" class="choice"></div>
+        <div id="pause6" class="choice"></div>
+        <div id="pause7" class="choice"></div>
+        <p id="pausekeys" class="continue"></p>
     </div>
     <div id="shutA"></div>
     <div id="shutB"></div>

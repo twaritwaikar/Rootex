@@ -1,10 +1,11 @@
 -- The start menu: a black iron panel on chains over moving paper collage. Sits on the root of
 -- scenes/menu.scene.json (tools/build_menu.py); the layout is ui/menu.rml.
 --
--- Up/Down or W/S or the mouse to choose, Enter/Space or a click to take it, Left/Right or A/D to
+-- Up/Down or W/S or the d-pad to choose, Enter/Space or A to take it, Left/Right or A/D to
 -- change a volume, Esc to go back. Test scripts press keys with RaidMenu.injected.MenuDown = true.
 local Sfx = dofile("game/stealth/battle/sfx.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
+local Input = dofile("game/stealth/scripts/input.lua")
 local FIRST = dofile("game/stealth/scripts/levels/raid.lua")
 
 local W, H = 1600, 900
@@ -14,6 +15,9 @@ local LEAVE_SECONDS = 0.9
 
 local KEYS = { "MenuUp", "MenuDown", "MenuLeft", "MenuRight", "MenuW", "MenuS", "MenuA", "MenuD",
 	"MenuConfirm", "MenuSpace", "MenuBack" }
+-- the pad's action for each (scripts/input.lua)
+local PAD = { MenuUp = "RaidUp", MenuDown = "RaidDown", MenuLeft = "NavLeft", MenuRight = "NavRight",
+	MenuConfirm = "RaidConfirm", MenuBack = "PadBack" }
 
 local Menu = class("Menu")
 
@@ -45,6 +49,7 @@ function Menu:rows(page)
 		add("Volume", nil, "master")
 		add("Music", nil, "music")
 		add("Effects", nil, "sfx")
+		add("Look speed", nil, "look")
 		add("Back", function() self:open("main", "Settings") end)
 	else
 		if Settings.chapter and FIRST.chapters[Settings.chapter] then
@@ -174,7 +179,6 @@ function Menu:setup(entity)
 	self.sfx = Sfx.create(entity)
 	self.sfx:music("explore")
 	self.time, self.selectedShown = 0, 1
-	RTX.SetMouseCaptured(false)
 
 	-- The moving pieces: pose="x y w h turn(deg) drift(px) period(s) swing(deg)", by their centre
 	self.pieces = {}
@@ -196,29 +200,16 @@ function Menu:setup(entity)
 	end
 	RaidMenu = self
 	self.injected = {}
+	Input:update()
 	self:open("main")
-
-	for i = 1, ROWS do
-		local function listen(id, event, fn)
-			self:element(id):AddEventListener(event, function()
-				local ok, problem = pcall(fn)
-				if not ok then
-					print("ERROR: menu: " .. tostring(problem))
-				end
-			end)
-		end
-		listen("row" .. i, "mouseover", function() self:choose(i) end)
-		listen("row" .. i, "click", function() self:accept(i) end)
-		listen("less" .. i, "click", function() self:turn(i, -1) end)
-		listen("more" .. i, "click", function() self:turn(i, 1) end)
-	end
 end
 
 function Menu:input()
+	Input:update()
 	local pressed = {}
 	for name, was in pairs(self.keys) do
 		local now = RTX.Input.IsPressed(name)
-		pressed[name] = (now and not was) or self.injected[name] or false
+		pressed[name] = (now and not was) or Input:pressed(PAD[name]) or self.injected[name] or false
 		self.keys[name] = now
 	end
 	self.injected = {}
@@ -305,6 +296,9 @@ function Menu:draw(dt)
 			self:text("number" .. i, tostring(Settings[row.value]))
 		end
 	end
+
+	self:text("hint", Input:say("Up / Down to choose - Enter to take it - Esc goes back",
+		"{up}{down} choose   {left}{right} change   {a} take   {b} back", 22))
 
 	local frame = math.floor(self.time * 12)
 	self:style("grain", "transform", string.format("translateX(%dpx) translateY(%dpx)",

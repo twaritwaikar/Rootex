@@ -13,15 +13,40 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | --- | --- |
 | WASD | Walk, relative to the camera, always in a semi-alert half crouch |
 | Shift | Run (wardens within a few steps hear you) |
-| Mouse | Look |
+| Arrows | Turn and tilt the camera (it also comes round behind you as you walk) |
 | E | Surprise attack: behind a warden and close, in any light |
-| Esc | Release or capture the mouse |
+| Esc | Pause: resume, volumes, look speed, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
-| F1 or ` | Debug panel (mouse or keys): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
+| F1 or ` | Debug panel (mouse or keys; shows the cursor): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
 | Enter / Space | Continue |
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
+
+The game takes no mouse: the cursor is hidden over its window and is never locked. Only feedback (F9) and the
+debug panel (F1) show it and use it.
+
+## Game pad
+
+XInput pads (Xbox and compatible) work everywhere the keyboard does, and can be plugged in or out at any
+time; pulling out the pad in use pauses. Prompts and the notes of a fight show the pad's buttons while it was the
+last thing used, and keys again after a key. The buttons of each action are in `scripts/input.lua`.
+
+| Button | Exploring | Menus, dialogue, fights |
+| --- | --- | --- |
+| Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose (menus, skills, answers) |
+| Right stick | Look | |
+| D-pad | | Choose and change; notes |
+| A | | Confirm, continue, skip; note on the S key |
+| B | | Back, resume; note on the D key |
+| X | Surprise attack | Note on the A key |
+| Y | | Note on the W key |
+| RB / LB | | Parry (where the fight has it) |
+| RT | Run (hold) | |
+| Start | Pause: resume, volumes, look speed, restart level, main menu | In a fight, while choosing a skill |
+
+"Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera. The pad's
+glyphs are drawn by `python game/stealth/ui/gen_pad_art.py`.
 
 ## Feedback
 
@@ -206,8 +231,8 @@ turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a tes
 
 ## Start menu
 
-New Game, Continue, Chapters, Settings (master, music and effects volume) and Quit, with keys or the
-mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene. Volumes and the
+New Game, Continue, Chapters, Settings (master, music and effects volume, look speed) and Quit, with keys or a
+pad. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene. Volumes and the
 chapter reached are kept in `save.lua` (not in git; `RTX_SAVE_FILE` names another, and test runs use
 none without it). `scripts/settings.lua` reads and writes it.
 

@@ -114,7 +114,7 @@ function Entrance.create(view, opts)
 		view:place(f)
 	end
 	view.cam = { x = self.pos[1], y = self.pos[2], z = self.pos[3], tx = mx, ty = 1.15, tz = mz }
-	view.hud:text("hint", self.seen and "ENTER / SPACE  skip" or "")
+	view.hud:text("hint", self.seen and RaidInput:say("ENTER / SPACE  skip", "{a} skip", 24) or "")
 	return self
 end
 

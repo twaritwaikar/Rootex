@@ -26,7 +26,15 @@ local SPEED = 300 -- design pixels a second
 local AHEAD = 1.7 -- seconds of the strings, centred: longer would lie over the enemy
 local GAP = 66 -- design pixels between two strings
 local KEYS = { "up", "left", "down", "right" }
-local LABELS = { up = "W", left = "A", down = "S", right = "D" }
+local LETTERS = { up = "W", left = "A", down = "S", right = "D" }
+-- On the pad the strings are named by the d-pad and the notes carry the face buttons
+local ARROWS = { up = "up", left = "left", down = "down", right = "right" }
+local FACES = { up = "y", left = "x", down = "a", right = "b" }
+local Input = dofile("game/stealth/scripts/input.lua")
+
+local function label(key, glyphs)
+	return Input.device == "pad" and Input.glyph(glyphs[key], 46) or LETTERS[key]
+end
 -- each string's colour and the turn of its notes' faces
 local LOOKS = { up = { P.text, 0 }, left = { P.amber, 45 }, down = { P.snare, 0 }, right = { P.cymbal, 45 } }
 local GRADES = { perfect = { "PERFECT", P.amber }, good = { "GOOD", P.text }, miss = { "MISS", P.rose } }
@@ -268,7 +276,7 @@ function RhythmUi:draw(state)
 			local struck = state.pressed == key or (self.string == i and self.held < 0.1)
 			self:place("rh" .. i, x - 40, y - 40, 0, s * (struck and 1.05 or 0.82))
 			self:style("rh" .. i, "image-color", LOOKS[key][1])
-			self:text("rl" .. i, LABELS[key])
+			self:text("rl" .. i, label(key, ARROWS))
 			self:style("rl" .. i, "color", LOOKS[key][1])
 			self:place("rl" .. i, x - 80 * s - 30, y - 24, 0, s * 0.85)
 		else
@@ -322,7 +330,7 @@ function RhythmUi:draw(state)
 			local turn = string.format("rotate(%ddeg)", look[2])
 			self:style("rb" .. shown, "transform", turn .. (note.enemy and " scale(1.12)" or " scale(1)"))
 			self:style("rf" .. shown, "transform", turn)
-			self:text("rk" .. shown, LABELS[note.key])
+			self:text("rk" .. shown, label(note.key, FACES))
 		end
 	end
 	for i = shown + 1, NOTES do

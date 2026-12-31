@@ -26,6 +26,7 @@ changing anything. How the scripts connect is in "The game" section of the root 
 | `tools/gen_rhythm_sfx.py --install` | `audio/key_*.wav` |
 | `tools/gen_beatmaps.py` (needs the local music for its entries) | `battle/beatmaps.lua` |
 | `ui/gen_combat_art.py` | `ui/img/` timing shards |
+| `ui/gen_pad_art.py` | `ui/img/pad_*.png` |
 | `fx/effekseer/gen_efk.py` | `fx/effekseer/` |
 | `tools/gen_audio.py`, `tools/gen_music.py` at the repo root | `audio/*.wav` |
 
@@ -49,6 +50,8 @@ changing anything. How the scripts connect is in "The game" section of the root 
 - `battle/victory.lua` keeps each jingle's beat and onset times (`TRACKS`) and places the hands by
   `tools/gen_guitar.py`'s coordinates; change them together with the music or the guitar.
 - A change to a level's layout must keep its combat hubs clear (`build_level.py` asserts it).
+- Input goes through `scripts/input.lua` as well as the scenes' key schemes: give a new key a pad button and a
+  pad prompt (`Input:say`) too. `tools/testing/pad_test.lua` plays with a pretend pad.
 - `0.45` contact fraction in attack sequences and `scripts/anim.lua` go together.
 - Test scripts and the editor preview drive the game through `RaidDirector`, `RaidMenu` and `RaidOpening`
   (`injected`, `held`); keep those names working.

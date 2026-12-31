@@ -6,7 +6,8 @@ if RaidSettings then
 	return RaidSettings
 end
 
-local Settings = { master = 100, music = 100, sfx = 100 }
+-- look: how fast the right stick turns the camera, 50 the middle
+local Settings = { master = 100, music = 100, sfx = 100, look = 50 }
 RaidSettings = Settings
 
 local FILE = os.getenv("RTX_SAVE_FILE")
@@ -15,7 +16,7 @@ if not FILE and not os.getenv("RTX_TEST_SCRIPT") then
 end
 -- chapter nil: nothing to continue
 -- intros: which chapters' boss entrances have been seen, one bit each
-local KEYS = { "master", "music", "sfx", "chapter", "level", "xp", "intros" }
+local KEYS = { "master", "music", "sfx", "look", "chapter", "level", "xp", "intros" }
 
 local file = FILE and io.open(FILE, "r")
 if file then

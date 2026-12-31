@@ -355,6 +355,13 @@ HUD = """<rml>
             position: relative; margin: 6px 0px; padding: 7px 18px; font-size: 22px; color: @text@;
             background-color: @raise@; border-left-width: 8px; border-left-color: @amber@;
         }
+        body div.choice.picked { background-color: @amber@; color: @shade@; border-left-color: @rose@; }
+        img.glyph { display: inline-block; position: static; vertical-align: middle; }
+        #pause { top: 9%; left: 30%; width: 32%; display: none; z-index: 20; }
+        #pause h1 { font-size: 52px; margin-bottom: 8px; text-align: center; }
+        #pause .choice { font-size: 22px; margin: 5px 0px; }
+        #pause .amount { display: block; position: absolute; right: 16px; top: 7px; }
+        #pause .continue { text-align: center; margin-top: 12px; }
         #advance { right: 14px; bottom: 8px; width: 34px; height: 34px; image-color: @amber@;
             animation: 0.8s sine-in-out infinite alternate nudge; }
         @keyframes nudge { from { transform: translateY(-3px); } to { transform: translateY(2px); } }
@@ -392,7 +399,7 @@ HUD = """<rml>
 
 <body id="raid-hud">
     <div id="objective" class="solid"></div>
-    <div id="hint" class="solid">WASD move - Shift run - Mouse look - E surprise attack - Esc mouse - R restart</div>
+    <div id="hint" class="solid">WASD move - Shift run - Arrows look - E surprise attack - Esc pause - R restart</div>
     <div id="prompt"></div>
     <img id="portrait-bark"/>
     <div id="bark" class="solid">
@@ -408,7 +415,7 @@ HUD = """<rml>
         <p id="card2"></p>
         <p id="card3"></p>
         <p id="card4"></p>
-        <p class="continue">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
+        <p class="continue" id="cardkeys">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
     </div>
     <img id="portrait-left"/>
     <img id="portrait-right"/>
@@ -436,7 +443,18 @@ HUD = """<rml>
         <div class="grain"></div>
         <h1 id="ending_title">THE END</h1>
         <p id="ending_text">The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
-        <p class="continue">Press Enter to play again from the first chapter</p>
+        <p class="continue" id="endingkeys">Press Enter to play again from the first chapter</p>
+    </div>
+    <div id="pause" class="panel solid">
+        <h1>PAUSED</h1>
+        <div id="pause1" class="choice"></div>
+        <div id="pause2" class="choice"></div>
+        <div id="pause3" class="choice"></div>
+        <div id="pause4" class="choice"></div>
+        <div id="pause5" class="choice"></div>
+        <div id="pause6" class="choice"></div>
+        <div id="pause7" class="choice"></div>
+        <p id="pausekeys" class="continue"></p>
     </div>
     <div id="shutA"></div>
     <div id="shutB"></div>
