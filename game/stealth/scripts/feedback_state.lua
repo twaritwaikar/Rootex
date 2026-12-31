@@ -12,6 +12,9 @@ function FeedbackState()
 		add("where", "chapter scene " .. tostring(director.name))
 		add("state", director.state)
 		add("player", string.format("x %.1f, z %.1f, yaw %.2f", player.x, player.z, player.yaw))
+		if RaidSave and RaidSave.active then
+			add("save slot", RaidSave.active)
+		end
 		if RaidProgress then
 			add("level and xp", RaidProgress.level .. ", " .. RaidProgress.xp)
 		end

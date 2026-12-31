@@ -13,15 +13,53 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | --- | --- |
 | WASD | Walk, relative to the camera, always crouched |
 | Shift | Run (wardens within a few steps hear you) |
-| Mouse | Look |
+| Arrows | Turn and tilt the camera (it also comes round behind you as you walk) |
 | E | Surprise attack: behind a warden and close, in any light |
-| Esc | Release or capture the mouse |
+| Esc | Pause: resume, volumes, look speed, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
-| F1 or ` | Debug panel (mouse or keys): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
+| F1 or ` | Debug panel (mouse or keys; shows the cursor): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
 | Enter / Space | Continue |
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
+
+The game takes no mouse: the cursor is hidden over its window and is never locked. Only feedback (F9) and the
+debug panel (F1) show it and use it.
+
+## Game pad
+
+XInput pads (Xbox and compatible) work everywhere the keyboard does, and can be plugged in or out at any
+time; pulling out the pad in use pauses. Prompts and the notes of a fight show the pad's buttons while it was the
+last thing used, and keys again after a key. The buttons of each action are in `scripts/input.lua`.
+
+| Button | Exploring | Menus, dialogue, fights |
+| --- | --- | --- |
+| Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose (menus, skills, answers) |
+| Right stick | Look | |
+| D-pad | | Choose and change; notes |
+| A | | Confirm, continue, skip; note on the S key |
+| B | | Back, resume; note on the D key |
+| X | Surprise attack | Note on the A key |
+| Y | | Note on the W key |
+| RB / LB | | Parry an enemy's note (F or E on the keyboard) |
+| RT | Run (hold) | |
+| Start | Pause: resume, volumes, look speed, restart level, main menu | In a fight, while choosing a skill |
+
+"Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera. The pad's
+glyphs are drawn by `python game/stealth/ui/gen_pad_art.py`.
+
+## Graphics settings
+
+Menu → Settings → Graphics, or Pause → Graphics, by keys or pad: quality preset (Low, Medium, High), display (windowed, borderless, exclusive
+fullscreen), resolution, VSync, frame cap, ambient occlusion, anti-aliasing (FXAA only: the engine has no
+MSAA or TAA), bloom, shadows (sun and lamps; Low halves the maps), floor reflections, collage filter and
+reset. A new display mode or resolution is applied with Enter and reverts after 12 seconds unless kept.
+
+The settings are global, in `graphics.cfg` beside the saves (`%LOCALAPPDATA%\TheRaid`, `scripts/graphics.lua`), and
+override what every scene's camera switches on or off; scenes keep how an effect looks. Borderless and a
+maximised window draw at the screen's size (the engine has no render scale). Test runs keep it only in
+`RTX_SAVE_DIR`; with `RTX_WINDOW` set the saved window is not applied.
+The page is its own document (`ui/graphics.rml`), shared by the two menus.
 
 ## Feedback
 
@@ -77,7 +115,8 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 ### Rhythm combat
 
 The fight runs on the music's time (without a track, on a steady beat of its own). Keys slide along one lane
-across the middle of the screen into the beat star, on the drum hits of the music; within 50 ms is perfect,
+across the middle of the screen into the beat star, each on a real drum hit of the music, down to short
+rolls on the sixteenths (bosses press them closest); within 50 ms is perfect,
 110 ms good. A key bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead of the
 sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
@@ -116,12 +155,12 @@ levels' colours are made by `ui/build.py` (after a palette change also run `ui/g
 
 | Skill | Keys (the last, or last two for Blood Thorn, land the blow) |
 | --- | --- |
-| Strike, Shadow Strike | A W D |
-| Veil | S S A W |
-| Blood Thorn | A D W A D |
-| Umbral Fang | W A S D A W |
-| Snuff | D W D A S W |
-| Eclipse | W W A D A D S S W |
+| Strike, Shadow Strike | Strike A W D A; Shadow Strike W A D S |
+| Veil | S S A W D |
+| Blood Thorn | A D W A D S W |
+| Umbral Fang | W A S D A D W S |
+| Snuff | D W D A S W S D |
+| Eclipse | W S W A D A D S W S A D S W |
 
 A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
 cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W
@@ -230,10 +269,32 @@ turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a tes
 
 ## Start menu
 
-New Game, Continue, Chapters, Settings (master, music and effects volume) and Quit, with keys or the
-mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene. Volumes and the
-chapter reached are kept in `save.lua` (not in git; `RTX_SAVE_FILE` names another, and test runs use
-none without it). `scripts/settings.lua` reads and writes it.
+Continue (the slot saved last), New Game (pick one of three slots; a used one asks before it is
+overwritten), Load Game (the slots with chapter, level, HP, skills, fights won, time played and date, and
+"Delete a Save"), Chapters (played without saving), Settings (master, music and effects volume, look speed) and Quit,
+with keys or a pad. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene.
+
+## Saves
+
+`scripts/save.lua` keeps `slot1.sav` to `slot3.sav` and `settings.cfg` in `%LOCALAPPDATA%\TheRaid`, each
+written beside itself and then swapped in. A slot has the chapter, level and XP, fights won, time played,
+replies picked, Ink variables and whether the game was finished. It saves as a chapter starts and after
+every won fight, with a small "SAVING" mark.
+
+Loading a slot puts you, after the chapter's opening card:
+
+- at the chapter's start, if no fight has been won in it;
+- else where the last fight you won began, with every warden where they were then and the beaten ones asleep;
+- else, with the boss beaten, at the start of the closing conversation.
+
+R and losing a fight restart the chapter (XP is kept), and save that. The card's 1 - 4 and the debug
+panel's chapter jumps stop saving until a slot is picked again from the menu.
+
+A damaged file, or one of a later version, is shown as such and can be deleted or written over. The single
+`save.lua` of earlier versions becomes slot 1 the first time the game runs from the folder which has it.
+
+`RTX_SAVE_DIR` names another save folder. Without it, test runs (`RTX_TEST_SCRIPT`) read and write none,
+and `RTX_NO_SAVE=1` reads but never writes.
 
 ## Portraits
 
@@ -284,12 +345,12 @@ ALUT reads WAV only, so convert MP3s with ffmpeg.
 - Murky water stands in the grooves between tiles and in cracks, only on floors at height 0 whose material
   has `wetness` above 0. `gen_textures.py` marks where water can stand in the alpha of a floor's specular
   map (`Sheet.floor`); `basic_pixel_shader.hlsl` decides from the world position which stretches are full.
-  Only water mirrors the sky, the lamps and (debug panel "Floor reflections") a blurred, silted image of the
+  Only water mirrors the sky, the lamps and (graphics setting "Floor reflections") a blurred, silted image of the
   world; the rest of the floor is dry and matte.
 - `shaders/night_sky_pixel_shader.hlsl` draws the sky; `textures/night.dds` is only for reflections.
 - `shaders/grade_pixel_shader.hlsl` is the grade per chapter, vignette, grain and colour split.
   `scripts/post.lua` drives it: stronger in fights, a jolt on each blow. `PostFx.toggle()`,
   `PostFx.setEnabled(false)` and `PostFx.impact(0.8)` work from Lua.
 - Ambient occlusion (ASSAO, settings in `post_processing` of `tools/build_level.py`) runs before bloom and the
-  grade, and grounds figures and props. Debug panel "Ambient occlusion", or `PostFx.setAmbientOcclusion(false)`;
-  turning "Fine occlusion" off about halves its cost.
+  grade, and grounds figures and props. Whether it runs, and at which quality (Low costs about half), is the
+  player's graphics setting.

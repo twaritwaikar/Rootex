@@ -15,10 +15,13 @@ class ShadowMap
 	D3D11_VIEWPORT m_Viewport;
 	D3D11_VIEWPORT m_PreviousViewport;
 
+	unsigned int m_Resolution;
+
 public:
 	static constexpr unsigned int RESOLUTION = 2048;
 
-	ShadowMap();
+	ShadowMap(unsigned int resolution = RESOLUTION);
+	unsigned int getResolution() const { return m_Resolution; }
 	ShadowMap(const ShadowMap&) = delete;
 	ShadowMap& operator=(const ShadowMap&) = delete;
 	~ShadowMap() = default;
@@ -47,9 +50,11 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_SRV;
 	Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_RasterizerState;
 	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_DepthStencilState;
+	unsigned int m_Resolution;
 
 public:
-	LampShadowMaps();
+	LampShadowMaps(unsigned int resolution = RESOLUTION);
+	unsigned int getResolution() const { return m_Resolution; }
 
 	/// Makes a lamp's tile the only render target, clearing all tiles for the first. Restore with ShadowMap::end()
 	void begin(unsigned int slot);

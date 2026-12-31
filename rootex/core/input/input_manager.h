@@ -70,6 +70,8 @@ class InputManager
 
 	unsigned int m_Width;
 	unsigned int m_Height;
+	/// GetTickCount64() at which the pads stop shaking, 0 when they are still
+	ULONGLONG m_RumbleEnd;
 
 	InputManager();
 	InputManager(InputManager&) = delete;
@@ -80,13 +82,15 @@ class InputManager
 	friend class Window;
 
 	unsigned int getNextID(int device, int button);
+	bool hasFocus() const;
+	void setPadMotors(float low, float high);
 	void buildBindings();
 
 public:
 	static InputManager* GetSingleton();
 	static void SetEnabled(bool enabled) { GetSingleton()->setEnabled(enabled); };
 	static void MapBool(const Event::Type& action, Device device, DeviceButtonID button) { GetSingleton()->mapBool(action, device, button); };
-	static void MapFloat(const Event::Type& action, Device device, DeviceButtonID button) { GetSingleton()->mapBool(action, device, button); };
+	static void MapFloat(const Event::Type& action, Device device, DeviceButtonID button) { GetSingleton()->mapFloat(action, device, button); };
 	static bool IsPressed(const Event::Type& action) { return GetSingleton()->isPressed(action); };
 	static bool HasPressed(const Event::Type& action) { return GetSingleton()->hasPressed(action); };
 	static bool WasPressed(const Event::Type& action) { return GetSingleton()->wasPressed(action); };
@@ -94,6 +98,11 @@ public:
 	static float GetFloatDelta(const Event::Type& action) { return GetSingleton()->getFloatDelta(action); };
 	static void Unmap(const Event::Type& action) { GetSingleton()->unmap(action); };
 	static Vector2 GetMousePosition() { return GetSingleton()->getMousePosition(); };
+	static bool IsPadConnected() { return GetSingleton()->isPadConnected(); };
+	static bool IsPadDown(DeviceButtonID button) { return GetSingleton()->isPadDown(button); };
+	static float GetPadAxis(DeviceButtonID axis) { return GetSingleton()->getPadAxis(axis); };
+	static bool IsAnyKeyDown() { return GetSingleton()->isAnyKeyDown(); };
+	static void Rumble(float low, float high, float seconds) { GetSingleton()->rumble(low, high, seconds); };
 
 	void initialize(unsigned int width, unsigned int height);
 
@@ -119,6 +128,17 @@ public:
 	float getFloatDelta(const Event::Type& action);
 
 	Vector2 getMousePosition();
+
+	/// The pad functions read both pads as one, without any mapping. Nothing is read while
+	/// another program's window is in front.
+	bool isPadConnected();
+	bool isPadDown(DeviceButtonID button);
+	/// Raw stick (-1 to 1, up is positive) or trigger (0 to 1) value, the further pushed of the two pads
+	float getPadAxis(DeviceButtonID axis);
+	/// Any keyboard key
+	bool isAnyKeyDown();
+	/// Shakes the pads: low and high frequency motors, 0 to 1
+	void rumble(float low, float high, float seconds);
 
 	void update();
 	void setDisplaySize(const Vector2& newSize);

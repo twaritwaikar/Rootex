@@ -6,6 +6,15 @@
 
 #include "common/common.h"
 
+enum class DisplayMode
+{
+	Windowed,
+	/// A window without a frame which covers the monitor
+	Borderless,
+	/// Takes over the monitor and may change its resolution
+	Fullscreen
+};
+
 /// Handles window creation.
 class Window
 {
@@ -13,11 +22,16 @@ class Window
 
 	// Static because WindowsProc is, and messages arrive before the instance is reachable
 	static inline HWND s_CaptureWindow = nullptr;
+	static inline Window* s_Instance = nullptr;
 	static inline bool s_IsMouseCaptureRequested = false;
 	static inline bool s_IsMouseCaptured = false;
 	static inline Vector2 s_PendingMouseDelta;
 	static inline Vector2 s_MouseDelta;
+	static inline bool s_IsMouseless = false;
+	static inline bool s_IsMouseShown = false;
 
+	static bool IsMouseBlocked() { return s_IsMouseless && !s_IsMouseShown; }
+	static void ApplyCursor();
 	static void UpdateMouseCapture();
 	static void ReleaseMouse();
 	static void AccumulateRawMouseInput(LPARAM lParam);
@@ -35,6 +49,18 @@ protected:
 	int m_Height;
 	bool m_IsEditorWindow;
 	bool m_IsFullscreen;
+
+	struct DisplayRequest
+	{
+		DisplayMode mode;
+		int width;
+		int height;
+	};
+	std::optional<DisplayRequest> m_DisplayRequest;
+	DisplayMode m_DisplayMode = DisplayMode::Windowed;
+	int m_DisplayWidth = 0;
+	int m_DisplayHeight = 0;
+	void applyDisplayRequest();
 
 	WNDCLASSEX m_WindowClass = { 0 };
 	LPCSTR m_ClassName;
@@ -57,6 +83,11 @@ private:
 public:
 	static void SetMessageFilter(MessageFilter filter) { s_MessageFilter = filter; }
 	static bool IsMouseCaptureRequested() { return s_IsMouseCaptureRequested; }
+	/// For a game played without a mouse: no cursor over the window, and no mouse messages for the UI
+	/// and input, except while SetMouseShown asks for them. The cursor is never locked or clipped by this.
+	static void SetMouseless(bool mouseless);
+	static void SetMouseShown(bool shown);
+	static bool IsMouseShown() { return s_IsMouseShown; }
 
 	Window(int xOffset, int yOffset, int width, int height, const String& title, bool isEditor, bool fullScreen, const String& icon);
 	Window(const Window&) = delete;
@@ -82,6 +113,14 @@ public:
 	void showCursor(bool enabled);
 	void clearMain(const Color& color);
 	void clearOffScreen(const Color& color);
+
+	/// Takes effect before the next frame, on the monitor which shows the window. A windowed size of 0 is a
+	/// maximised window; borderless ignores the size. The editor's window is left alone
+	void requestDisplayMode(DisplayMode mode, int width, int height);
+	/// Size of the monitor which shows the window
+	Vector2 getMonitorSize() const;
+	/// Distinct sizes of the modes of that monitor, smallest first
+	Vector<Vector2> getDisplayModes() const;
 
 	Variant toggleFullscreen(const Event* event);
 	Variant getScreenState(const Event* event) { return m_IsFullscreen; };

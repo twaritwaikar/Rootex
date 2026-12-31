@@ -15,6 +15,9 @@ The C++ here is thin; the game itself is Lua and data in `stealth/` (see `stealt
 
 - `Feedback::update()` must stay last in `GameApplication::process`, so the screenshot is of the finished frame.
 
+- The game is mouseless (`Window::SetMouseless`): no cursor and no mouse messages, except while something asks
+  with `Window::SetMouseShown` (feedback, the debug panel). Don't add mouse controls or capture the cursor.
+
 ## Game style
 
 - Black, textured collage look with iron and chain motifs. At most three accent colors; bright ones only

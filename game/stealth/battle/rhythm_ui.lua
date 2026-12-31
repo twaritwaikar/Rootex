@@ -16,7 +16,10 @@ local NOTES, TICKS = 20, 6
 local BURSTS, SHARDS = 6, 8
 local SPEED = 300 -- design pixels a second
 local AHEAD = 1.7 -- seconds of the lane, centred: longer would lie over the enemy
-local LABELS = { left = "A", up = "W", down = "S", right = "D" }
+local LETTERS = { left = "A", up = "W", down = "S", right = "D" }
+-- On the pad the notes carry the face buttons
+local FACES = { left = "x", up = "y", down = "a", right = "b" }
+local Input = dofile("game/stealth/scripts/input.lua")
 local GRADES = { perfect = { "PERFECT", P.amber }, good = { "GOOD", P.text }, miss = { "MISS", P.rose } }
 local DEFENCE = { perfect = { "PARRY", P.amber }, good = { "DODGE", P.text }, miss = { "HIT", P.rose } }
 -- The stop motion, at 12 frames a second from each beat: size, and how far of the turn
@@ -214,7 +217,8 @@ function RhythmUi:draw(state)
 			local turn = string.format("rotate(%ddeg)", look[2])
 			self:style("rb" .. shown, "transform", turn .. (note.enemy and " scale(1.14)" or " scale(1)"))
 			self:style("rf" .. shown, "transform", turn)
-			self:text("rk" .. shown, LABELS[note.key])
+			self:text("rk" .. shown,
+				Input.device == "pad" and Input.glyph(FACES[note.key], 46) or LETTERS[note.key])
 		end
 	end
 	for i = shown + 1, NOTES do

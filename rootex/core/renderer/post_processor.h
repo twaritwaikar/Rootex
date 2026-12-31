@@ -62,6 +62,30 @@ struct PostProcessingDetails
 	bool isLampShadows = false;
 };
 
+/// The player's graphics choices, which override what a scene's camera switches on or off. The scene keeps
+/// how an effect looks (radius, strength). -1 leaves the scene's choice, as in the editor
+struct GraphicsSettings
+{
+	/// 0 off, 1 low, 2 high
+	int ambientOcclusion = -1;
+	/// 0 off, 1 FXAA
+	int antiAliasing = -1;
+	int bloom = -1;
+	/// 0 off, 1 low (smaller maps), 2 high
+	int shadows = -1;
+	/// Mirror image in the floor: 0 off, 1 on
+	int reflections = -1;
+	/// 0 drops the stylisation of the custom post processing shaders
+	int stylise = -1;
+	bool vsync = false;
+	/// Frames per second, 0 for no limit
+	int frameCap = 0;
+
+	static GraphicsSettings& Get();
+
+	void apply(PostProcessingDetails& details) const;
+};
+
 class PostProcess
 {
 public:

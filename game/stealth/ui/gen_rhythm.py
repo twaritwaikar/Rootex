@@ -59,6 +59,7 @@ def rml():
         body { font-family: %(font)s; color: %(text)s; width: 100%%; height: 100%%; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
+        img.glyph { display: inline-block; position: static; vertical-align: middle; }
         #lane, .tick { display: none; left: 0px; top: 0px; background-color: %(sand)s90; transform-origin: 0px 0px; }
         .tick { width: 3px; height: 22px; }
         .note { display: none; left: 0px; top: 0px; width: 0px; height: 0px; }

@@ -633,7 +633,7 @@ function Battle:enemyAttack(index)
 	self.attack = attack
 	self.phase = "enemy"
 	local grid, latency = self.rhythm.grid, self.rhythm.latency
-	attack.notes = Rhythm.attack(grid, start, a.hits, a.keys)
+	attack.notes = Rhythm.attack(grid, start, a.hits, a.keys, a.gap)
 	local sight = a.magic and self.T.magicSight or self.T.meleeSight
 	-- each gesture's damage, shared among its notes
 	local share, first = {}, {}

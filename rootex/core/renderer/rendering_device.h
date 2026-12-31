@@ -87,7 +87,11 @@ public:
 	void createOffScreenViews(int width, int height);
 	/// Create resources which depend on window height and width
 	void createSwapChainAndRTVs(int width, int height, const HWND& hWnd);
-	void setScreenState(bool fullscreen);
+	/// False if it could not change, as when another window has the focus
+	bool setScreenState(bool fullscreen);
+	bool isExclusiveFullscreen();
+	/// Changes the monitor's mode while in exclusive fullscreen
+	void setFullscreenMode(int width, int height);
 
 	ID3D11Device* getDevice();
 	ID3D11DeviceContext* getContext();

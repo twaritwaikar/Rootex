@@ -36,12 +36,160 @@ std::optional<int> Window::processMessages()
 		DispatchMessage(&msg);
 	}
 
+	applyDisplayRequest();
+
 	// Latched once per frame so that every read within a frame agrees
 	s_MouseDelta = s_PendingMouseDelta;
 	s_PendingMouseDelta = Vector2();
 	UpdateMouseCapture();
 
 	return {};
+}
+
+void Window::requestDisplayMode(DisplayMode mode, int width, int height)
+{
+	if (!m_IsEditorWindow)
+	{
+		m_DisplayRequest = DisplayRequest { mode, width, height };
+	}
+}
+
+Vector2 Window::getMonitorSize() const
+{
+	MONITORINFO monitor = { sizeof(MONITORINFO) };
+	GetMonitorInfo(MonitorFromWindow(m_WindowHandle, MONITOR_DEFAULTTONEAREST), &monitor);
+	return { (float)(monitor.rcMonitor.right - monitor.rcMonitor.left), (float)(monitor.rcMonitor.bottom - monitor.rcMonitor.top) };
+}
+
+Vector<Vector2> Window::getDisplayModes() const
+{
+	// Asked of Windows rather than DXGI: on laptops the rendering adapter often has no output of its own
+	MONITORINFOEX monitor = {};
+	monitor.cbSize = sizeof(monitor);
+	GetMonitorInfo(MonitorFromWindow(m_WindowHandle, MONITOR_DEFAULTTONEAREST), &monitor);
+
+	Vector<Vector2> sizes;
+	DEVMODE mode = {};
+	mode.dmSize = sizeof(mode);
+	for (DWORD i = 0; EnumDisplaySettings(monitor.szDevice, i, &mode); i++)
+	{
+		const Vector2 size((float)mode.dmPelsWidth, (float)mode.dmPelsHeight);
+		if (std::find(sizes.begin(), sizes.end(), size) == sizes.end())
+		{
+			sizes.push_back(size);
+		}
+	}
+	std::sort(sizes.begin(), sizes.end(), [](const Vector2& a, const Vector2& b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+	return sizes;
+}
+
+void Window::applyDisplayRequest()
+{
+	if (!m_DisplayRequest)
+	{
+		return;
+	}
+	const DisplayRequest request = *m_DisplayRequest;
+	m_DisplayRequest.reset();
+	m_DisplayMode = request.mode;
+	m_DisplayWidth = request.width;
+	m_DisplayHeight = request.height;
+
+	RenderingDevice* device = RenderingDevice::GetSingleton();
+	if (device->isExclusiveFullscreen())
+	{
+		device->setScreenState(false);
+	}
+	m_IsFullscreen = false;
+
+	MONITORINFO monitor = { sizeof(MONITORINFO) };
+	GetMonitorInfo(MonitorFromWindow(m_WindowHandle, MONITOR_DEFAULTTONEAREST), &monitor);
+	// Test runs must not take the focus from the user
+	const bool noFocus = std::getenv("RTX_NO_FOCUS");
+	const UINT flags = SWP_FRAMECHANGED | (noFocus ? SWP_NOACTIVATE : 0);
+	const DWORD visible = GetWindowLong(m_WindowHandle, GWL_STYLE) & WS_VISIBLE;
+	if (IsZoomed(m_WindowHandle) || IsIconic(m_WindowHandle))
+	{
+		ShowWindow(m_WindowHandle, noFocus ? SW_SHOWNOACTIVATE : SW_RESTORE);
+	}
+
+	if (request.mode == DisplayMode::Windowed)
+	{
+		const DWORD style = WS_CAPTION | WS_BORDER | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU | WS_SIZEBOX;
+		SetWindowLong(m_WindowHandle, GWL_STYLE, style | visible);
+		const RECT& work = monitor.rcWork;
+		RECT frame = { 0, 0, request.width, request.height };
+		AdjustWindowRect(&frame, style, FALSE);
+		int width = frame.right - frame.left;
+		int height = frame.bottom - frame.top;
+		int x = work.left + (work.right - work.left - width) / 2;
+		// The title bar stays on the screen even when the window is larger than it
+		int y = std::max<int>(work.top, work.top + (work.bottom - work.top - height) / 2);
+		if (request.width <= 0 || request.height <= 0)
+		{
+			x = work.left;
+			y = work.top;
+			width = work.right - work.left;
+			height = work.bottom - work.top;
+		}
+		SetWindowPos(m_WindowHandle, HWND_NOTOPMOST, x, y, width, height, flags);
+		if ((request.width <= 0 || request.height <= 0) && !noFocus)
+		{
+			ShowWindow(m_WindowHandle, SW_MAXIMIZE);
+		}
+	}
+	else
+	{
+		const RECT& screen = monitor.rcMonitor;
+		SetWindowLong(m_WindowHandle, GWL_STYLE, WS_POPUP | visible);
+		SetWindowPos(m_WindowHandle, HWND_TOP, screen.left, screen.top, screen.right - screen.left, screen.bottom - screen.top, flags);
+		// Where exclusive fullscreen is refused, the borderless window stands in for it
+		if (request.mode == DisplayMode::Fullscreen && device->setScreenState(true))
+		{
+			m_IsFullscreen = true;
+			if (request.width > 0 && request.height > 0)
+			{
+				device->setFullscreenMode(request.width, request.height);
+			}
+		}
+	}
+
+	// The flip model needs new buffers after a change of screen state, even at an unchanged size
+	RECT client;
+	GetClientRect(m_WindowHandle, &client);
+	if (client.right > 0 && client.bottom > 0)
+	{
+		EventManager::GetSingleton()->call(RootexEvents::WindowResized, Vector2((float)client.right, (float)client.bottom));
+	}
+}
+
+void Window::SetMouseless(bool mouseless)
+{
+	s_IsMouseless = mouseless;
+	ApplyCursor();
+}
+
+void Window::SetMouseShown(bool shown)
+{
+	s_IsMouseShown = shown;
+	ApplyCursor();
+}
+
+void Window::ApplyCursor()
+{
+	// the shape otherwise changes only when the mouse next moves
+	POINT cursor;
+	RECT client;
+	if (!s_CaptureWindow || GetForegroundWindow() != s_CaptureWindow || !GetCursorPos(&cursor))
+	{
+		return;
+	}
+	ScreenToClient(s_CaptureWindow, &cursor);
+	GetClientRect(s_CaptureWindow, &client);
+	if (PtInRect(&client, cursor))
+	{
+		SetCursor(IsMouseBlocked() ? nullptr : LoadCursor(nullptr, IDC_ARROW));
+	}
 }
 
 void Window::SetMouseCaptured(bool enabled)
@@ -253,6 +401,13 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 {
 	TrackHeldInput(msg, wParam, lParam);
 
+	// Ahead of ImGui, which sets a cursor of its own
+	if (msg == WM_SETCURSOR && LOWORD(lParam) == HTCLIENT && IsMouseBlocked())
+	{
+		SetCursor(nullptr);
+		return TRUE;
+	}
+
 	if (ImGui_ImplWin32_WndProcHandler(windowHandler, msg, wParam, lParam))
 	{
 		return true;
@@ -291,6 +446,12 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 			ReleaseHeldInput(windowHandler);
 		}
 		break;
+	case WM_ACTIVATEAPP:
+		if (wParam && s_Instance && s_Instance->m_DisplayMode == DisplayMode::Fullscreen)
+		{
+			s_Instance->requestDisplayMode(DisplayMode::Fullscreen, s_Instance->m_DisplayWidth, s_Instance->m_DisplayHeight);
+		}
+		break;
 	case WM_SYSCOMMAND:
 		// Alt on its own, as left over from Alt+Tab, would open the window menu: its modal loop stops
 		// the game while the cursor is still hidden and clipped
@@ -302,6 +463,13 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 	}
 
 	if (s_MessageFilter && s_MessageFilter(msg, wParam, lParam))
+	{
+		return DefWindowProc(windowHandler, msg, wParam, lParam);
+	}
+
+	// Button releases still pass, so that nothing stays pressed
+	const bool isButtonUp = msg == WM_LBUTTONUP || msg == WM_RBUTTONUP || msg == WM_MBUTTONUP;
+	if (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST && !isButtonUp && IsMouseBlocked())
 	{
 		return DefWindowProc(windowHandler, msg, wParam, lParam);
 	}
@@ -368,6 +536,7 @@ Window::Window(int xOffset, int yOffset, int width, int height, const String& ti
 	}
 
 	s_CaptureWindow = m_WindowHandle;
+	s_Instance = this;
 
 	// Generic desktop mouse, delivered as WM_INPUT to whichever window has focus
 	RAWINPUTDEVICE rawMouse = { 0x01, 0x02, 0, nullptr };

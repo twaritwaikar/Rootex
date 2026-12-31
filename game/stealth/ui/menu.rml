@@ -9,6 +9,7 @@
         body { font-family: Teko Light; color: #ece6da; width: 100%; height: 100%; }
         div { display: block; position: absolute; left: 0px; top: 0px; }
         img { display: block; position: absolute; left: 0px; top: 0px; }
+        img.glyph { display: inline-block; position: static; vertical-align: middle; }
         #black, #fade { width: 100%; height: 100%; background-color: #070608; }
         #fade, #grain, .bar { pointer-events: none; }
         #stage { width: 1600px; height: 900px; }
@@ -29,11 +30,15 @@
         #ink { left: -20px; top: 108px; width: 700px; height: 240px; image-color: #0c0b0d; transform: rotate(-4deg); }
         #title { left: 30px; top: 138px; width: 620px; height: 170px; text-align: center; font-size: 180px;
             line-height: 170px; color: #ece6da; font-effect: shadow(8px 7px #ff4d6d); }
-        #heading { left: 58px; top: 328px; width: 500px; height: 30px; font-size: 28px; color: #9d958d; }
+        #heading { left: 58px; top: 340px; width: 500px; height: 30px; font-size: 28px; color: #9d958d; }
         #cursor { left: 6px; width: 670px; height: 70px; decorator: image(img/band.png); image-color: #c9a97a; }
         #shackle { left: 34px; width: 34px; height: 34px; image-color: #0c0b0d; }
         .row { left: 66px; width: 560px; height: 70px; }
         .label { left: 24px; top: 6px; width: 320px; height: 62px; font-size: 56px; line-height: 62px; white-space: nowrap; }
+        /* a save slot: its chapter, with its figures on two small lines beside it */
+        .slot .label { font-size: 34px; }
+        .note { left: 278px; top: 10px; width: 300px; font-size: 20px; line-height: 24px; white-space: nowrap; display: none; }
+        .slot .note { display: block; }
         .volume { left: 236px; width: 330px; height: 70px; display: none; }
         .step { width: 42px; height: 52px; top: 10px; text-align: center; font-size: 54px; line-height: 50px; }
         .more { left: 188px; }
@@ -75,6 +80,7 @@
             <img id="shackle" src="img/shackle.png"/>
             <div id="row1" class="row" style="top: 372px;">
                 <div id="label1" class="label"></div>
+                <div id="note1" class="note"></div>
                 <div id="volume1" class="volume">
                     <div id="less1" class="step less">-</div>
                     <div class="track"><div id="fill1" class="fill"></div></div>
@@ -82,8 +88,9 @@
                     <div id="number1" class="number"></div>
                 </div>
             </div>
-            <div id="row2" class="row" style="top: 450px;">
+            <div id="row2" class="row" style="top: 442px;">
                 <div id="label2" class="label"></div>
+                <div id="note2" class="note"></div>
                 <div id="volume2" class="volume">
                     <div id="less2" class="step less">-</div>
                     <div class="track"><div id="fill2" class="fill"></div></div>
@@ -91,8 +98,9 @@
                     <div id="number2" class="number"></div>
                 </div>
             </div>
-            <div id="row3" class="row" style="top: 528px;">
+            <div id="row3" class="row" style="top: 512px;">
                 <div id="label3" class="label"></div>
+                <div id="note3" class="note"></div>
                 <div id="volume3" class="volume">
                     <div id="less3" class="step less">-</div>
                     <div class="track"><div id="fill3" class="fill"></div></div>
@@ -100,8 +108,9 @@
                     <div id="number3" class="number"></div>
                 </div>
             </div>
-            <div id="row4" class="row" style="top: 606px;">
+            <div id="row4" class="row" style="top: 582px;">
                 <div id="label4" class="label"></div>
+                <div id="note4" class="note"></div>
                 <div id="volume4" class="volume">
                     <div id="less4" class="step less">-</div>
                     <div class="track"><div id="fill4" class="fill"></div></div>
@@ -109,13 +118,24 @@
                     <div id="number4" class="number"></div>
                 </div>
             </div>
-            <div id="row5" class="row" style="top: 684px;">
+            <div id="row5" class="row" style="top: 652px;">
                 <div id="label5" class="label"></div>
+                <div id="note5" class="note"></div>
                 <div id="volume5" class="volume">
                     <div id="less5" class="step less">-</div>
                     <div class="track"><div id="fill5" class="fill"></div></div>
                     <div id="more5" class="step more">+</div>
                     <div id="number5" class="number"></div>
+                </div>
+            </div>
+            <div id="row6" class="row" style="top: 722px;">
+                <div id="label6" class="label"></div>
+                <div id="note6" class="note"></div>
+                <div id="volume6" class="volume">
+                    <div id="less6" class="step less">-</div>
+                    <div class="track"><div id="fill6" class="fill"></div></div>
+                    <div id="more6" class="step more">+</div>
+                    <div id="number6" class="number"></div>
                 </div>
             </div>
             <div id="hint">Up / Down to choose - Enter to take it - Esc goes back</div>

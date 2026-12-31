@@ -39,6 +39,13 @@ public:
 	Vector3 getAbsolutePosition() { return getTransformComponent()->getAbsoluteTransform().Translation(); }
 
 	PostProcessingDetails getPostProcessingDetails() const { return m_PostProcessingDetails; }
+	/// What is drawn: the scene's details with the player's graphics settings over them
+	PostProcessingDetails getRenderedPostProcessingDetails() const
+	{
+		PostProcessingDetails details = m_PostProcessingDetails;
+		GraphicsSettings::Get().apply(details);
+		return details;
+	}
 	void setPostProcessingDetails(const PostProcessingDetails& details) { m_PostProcessingDetails = details; }
 
 	bool setupData() override;

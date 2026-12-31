@@ -1,19 +1,29 @@
 -- The start menu: a black iron panel on chains over moving paper collage. Sits on the root of
 -- scenes/menu.scene.json (tools/build_menu.py); the layout is ui/menu.rml.
 --
--- Up/Down or W/S or the mouse to choose, Enter/Space or a click to take it, Left/Right or A/D to
--- change a volume, Esc to go back. Test scripts press keys with RaidMenu.injected.MenuDown = true.
+-- New Game, Load Game and Continue work on the three save slots (save.lua).
+--
+-- Up/Down or W/S or the d-pad to choose, Enter/Space or A to take it, Left/Right or A/D to
+-- change a volume, Esc or B to go back. Test scripts press keys with RaidMenu.injected.MenuDown = true.
 local Sfx = dofile("game/stealth/battle/sfx.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
+local Save = dofile("game/stealth/scripts/save.lua")
+local Data = dofile("game/stealth/battle/data.lua")
+local Input = dofile("game/stealth/scripts/input.lua")
+local GraphicsMenu = dofile("game/stealth/scripts/graphics_menu.lua")
 local FIRST = dofile("game/stealth/scripts/levels/raid.lua")
 
 local W, H = 1600, 900
-local ROWS = 5
-local ROW_TOP, ROW_HEIGHT = 372, 78
+local ROWS = 6
+local ROW_TOP, ROW_HEIGHT = 372, 70
+local NUMERALS = { "I", "II", "III", "IV" }
 local LEAVE_SECONDS = 0.9
 
 local KEYS = { "MenuUp", "MenuDown", "MenuLeft", "MenuRight", "MenuW", "MenuS", "MenuA", "MenuD",
 	"MenuConfirm", "MenuSpace", "MenuBack" }
+-- the pad's action for each (scripts/input.lua)
+local PAD = { MenuUp = "RaidUp", MenuDown = "RaidDown", MenuLeft = "NavLeft", MenuRight = "NavRight",
+	MenuConfirm = "RaidConfirm", MenuBack = "PadBack" }
 
 local Menu = class("Menu")
 
@@ -27,35 +37,119 @@ local function chapterName(number)
 	return name and dofile("game/stealth/scripts/levels/" .. name .. ".lua").title
 end
 
--- Every page is a list of rows: label, and go() or a volume key
-function Menu:rows(page)
+local function playTime(seconds)
+	local minutes = math.floor(seconds / 60)
+	if minutes < 60 then
+		return minutes .. " min"
+	end
+	return string.format("%d h %02d min", math.floor(minutes / 60), minutes % 60)
+end
+
+-- A slot's two lines: what it is, and its figures
+local function describe(slot, state, data)
+	if state == "empty" then
+		return slot .. " - Empty", "Nothing saved here"
+	elseif state == "newer" then
+		return slot .. " - Newer save", "Made by a later version of the game"
+	elseif state ~= "ok" then
+		return slot .. " - Damaged save", "Can't be read. Delete it or start over it"
+	end
+	local chapter = Data.chapters[data.chapter]
+	-- a fight is fought at the chapter's level at least
+	local level = math.max(chapter.level, data.level)
+	local hp = Data.tuning.player.hp + (level - 1) * Data.tuning.player.hpPerLevel
+	local title = slot .. " - " .. NUMERALS[data.chapter] .. ". " .. (chapterName(data.chapter) or "?")
+	local stats = string.format("Lv %d, HP %d, %d skills, %d won%s", level, hp, #chapter.skills, data.fights,
+		data.completed and ", FINISHED" or "")
+	return title, stats .. "<br/>" .. playTime(data.playtime) .. " played, " .. os.date("%d %b %Y %H:%M", data.saved)
+end
+
+-- Every page is a list of rows: label, and go() or a volume key; a slot's row has a note too.
+-- Returns them, the heading, and what Back does.
+function Menu:rows(page, slot)
 	local rows = {}
-	local function add(label, go, value)
-		rows[#rows + 1] = { label = label, go = go, value = value }
+	local function add(label, go, value, note)
+		rows[#rows + 1] = { label = label, go = go, value = value, note = note }
+	end
+	local function back(to, from)
+		local go = function() self:open(to, from) end
+		add("Back", go)
+		return go
+	end
+	local function slots(choose)
+		for i = 1, Save.SLOTS do
+			local state, data = Save.read(i)
+			local label, note = describe(i, state, data)
+			add(label, choose(i, state), nil, note)
+		end
 	end
 	if page == "chapters" then
-		for i, numeral in ipairs({ "I", "II", "III", "IV" }) do
+		for i, numeral in ipairs(NUMERALS) do
 			local title = chapterName(i)
 			if title then
-				add(numeral .. ".  " .. title, function() self:start(i, 1, 0) end)
+				add(numeral .. ".  " .. title, function() self:start(i) end)
 			end
 		end
-		add("Back", function() self:open("main", "Chapters") end)
+		return rows, "// CHOOSE A CHAPTER - NOT SAVED", back("main", "Chapters")
 	elseif page == "settings" then
 		add("Volume", nil, "master")
 		add("Music", nil, "music")
 		add("Effects", nil, "sfx")
-		add("Back", function() self:open("main", "Settings") end)
-	else
-		if Settings.chapter and FIRST.chapters[Settings.chapter] then
-			add("Continue", function() self:start(Settings.chapter, Settings.level or 1, Settings.xp or 0) end)
+		add("Look speed", nil, "look")
+		add("Graphics", function() self.graphics:show() end)
+		return rows, "// SETTINGS", back("main", "Settings")
+	elseif page == "new" then
+		slots(function(i, state)
+			return function()
+				if state == "empty" then
+					self:newGame(i)
+				else
+					self:open("overwrite", nil, i)
+				end
+			end
+		end)
+		return rows, "// NEW GAME - PICK A SLOT", back("main", "New Game")
+	elseif page == "load" then
+		slots(function(i, state)
+			return state == "ok" and function() self:continue(i) end or nil
+		end)
+		add("Delete a Save", function() self:open("delete") end)
+		return rows, "// LOAD GAME", back("main", "Load Game")
+	elseif page == "delete" then
+		slots(function(i, state)
+			return state ~= "empty" and function() self:open("erase", nil, i) end or nil
+		end)
+		return rows, "// DELETE WHICH SAVE?", back("load", "Delete a Save")
+	elseif page == "overwrite" or page == "erase" then
+		local from = page == "overwrite" and "new" or "delete"
+		local no = function()
+			self:open(from)
+			self:choose(slot)
 		end
-		add("New Game", function() self:start(1, 1, 0) end)
-		add("Chapters", function() self:open("chapters") end)
-		add("Settings", function() self:open("settings") end)
-		add("Quit", function() self:start(nil) end)
+		-- the harmless answer is the one already chosen
+		add("No, keep it", no)
+		if page == "overwrite" then
+			add("Yes, overwrite", function() self:newGame(slot) end)
+			return rows, "// SLOT " .. slot .. " IS IN USE. OVERWRITE IT?", no
+		end
+		add("Yes, delete", function()
+			Save.delete(slot)
+			self:open("load")
+		end)
+		return rows, "// DELETE SLOT " .. slot .. " FOR GOOD?", no
 	end
-	return rows
+	local latest = Save.latest()
+	if latest then
+		add("Continue", function() self:continue(latest) end)
+	end
+	add("New Game", function() self:open("new") end)
+	if Save.hasAny() then
+		add("Load Game", function() self:open("load") end)
+	end
+	add("Chapters", function() self:open("chapters") end)
+	add("Settings", function() self:open("settings") end)
+	add("Quit", function() self:start(nil) end)
+	return rows, ""
 end
 
 function Menu:element(id)
@@ -83,19 +177,23 @@ function Menu:text(id, value)
 	end
 end
 
-function Menu:open(page, from)
-	self.page, self.items, self.selected, self.pageAge = page, self:rows(page), 1, 0
+function Menu:open(page, from, slot)
+	local heading
+	self.items, heading, self.back = self:rows(page, slot)
+	self.page, self.selected, self.pageAge = page, 1, 0
 	for i, row in ipairs(self.items) do
 		if row.label == from then
 			self.selected = i
 		end
 	end
-	self:text("heading", page == "chapters" and "// CHOOSE A CHAPTER" or (page == "settings" and "// SOUND" or ""))
+	self:text("heading", heading)
 	for i = 1, ROWS do
 		local row = self.items[i]
 		self:style("row" .. i, "display", row and "block" or "none")
 		if row then
+			self:element("row" .. i):SetClass("slot", row.note ~= nil)
 			self:text("label" .. i, row.label)
+			self:text("note" .. i, row.note or "")
 			self:style("volume" .. i, "display", row.value and "block" or "none")
 		end
 	end
@@ -105,8 +203,29 @@ function Menu:open(page, from)
 	self.opened = true
 end
 
--- chapter nil: quit
-function Menu:start(chapter, level, xp)
+function Menu:newGame(slot)
+	Save.new(slot)
+	self:depart(1, 1, 0)
+end
+
+-- Plays on from a slot
+function Menu:continue(slot)
+	local data = Save.load(slot)
+	if not data then
+		-- it has gone or broken since the page was drawn
+		self:open("main")
+		return
+	end
+	self:depart(data.chapter, data.level, data.xp)
+end
+
+-- A chapter from the list, without a slot; chapter nil: quit
+function Menu:start(chapter)
+	Save.detach()
+	self:depart(chapter, 1, 0)
+end
+
+function Menu:depart(chapter, level, xp)
 	if self.leaving then
 		return
 	end
@@ -174,7 +293,6 @@ function Menu:setup(entity)
 	self.sfx = Sfx.create(entity)
 	self.sfx:music("explore")
 	self.time, self.selectedShown = 0, 1
-	RTX.SetMouseCaptured(false)
 
 	-- The moving pieces: pose="x y w h turn(deg) drift(px) period(s) swing(deg)", by their centre
 	self.pieces = {}
@@ -196,33 +314,25 @@ function Menu:setup(entity)
 	end
 	RaidMenu = self
 	self.injected = {}
+	self.graphics = GraphicsMenu.create(self.sfx, 88, 92)
+	Input:update()
 	self:open("main")
-
-	for i = 1, ROWS do
-		local function listen(id, event, fn)
-			self:element(id):AddEventListener(event, function()
-				local ok, problem = pcall(fn)
-				if not ok then
-					print("ERROR: menu: " .. tostring(problem))
-				end
-			end)
-		end
-		listen("row" .. i, "mouseover", function() self:choose(i) end)
-		listen("row" .. i, "click", function() self:accept(i) end)
-		listen("less" .. i, "click", function() self:turn(i, -1) end)
-		listen("more" .. i, "click", function() self:turn(i, 1) end)
-	end
 end
 
 function Menu:input()
+	Input:update()
 	local pressed = {}
 	for name, was in pairs(self.keys) do
 		local now = RTX.Input.IsPressed(name)
-		pressed[name] = (now and not was) or self.injected[name] or false
+		pressed[name] = (now and not was) or Input:pressed(PAD[name]) or self.injected[name] or false
 		self.keys[name] = now
 	end
 	self.injected = {}
 	if self.leaving then
+		return
+	end
+	if self.graphics.open then
+		self.graphics:input(pressed)
 		return
 	end
 	local count = #self.items
@@ -236,9 +346,9 @@ function Menu:input()
 		self:turn(self.selected, 1)
 	elseif pressed.MenuConfirm or pressed.MenuSpace then
 		self:accept(self.selected)
-	elseif pressed.MenuBack and self.page ~= "main" then
+	elseif pressed.MenuBack and self.back then
 		self.sfx:play("ui_back")
-		self.items[count].go()
+		self.back()
 	end
 end
 
@@ -306,6 +416,9 @@ function Menu:draw(dt)
 		end
 	end
 
+	self:text("hint", Input:say("Up / Down to choose - Enter to take it - Esc goes back",
+		"{up}{down} choose   {left}{right} change   {a} take   {b} back", 22))
+
 	local frame = math.floor(self.time * 12)
 	self:style("grain", "transform", string.format("translateX(%dpx) translateY(%dpx)",
 		-((frame * 37) % 59), -((frame * 23) % 53)))
@@ -323,6 +436,7 @@ function Menu:update(entity, delta)
 	end
 	local dt = math.min(delta / 1000, 0.05)
 	self.time = self.time + dt
+	self.graphics:update(delta / 1000)
 	self:input()
 	self.sfx:update(dt)
 	if self.leaving then
@@ -336,6 +450,9 @@ function Menu:update(entity, delta)
 end
 
 function Menu:destroy(entity)
+	if self.graphics then
+		self.graphics:destroy()
+	end
 	RaidMenu = nil
 end
 

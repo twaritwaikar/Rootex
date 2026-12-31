@@ -333,10 +333,24 @@ local function decide(b, bot, rng)
 	return "strike", target
 end
 
+-- The fights of the balance runs are played on the battle track's drum hits, as in the game
+local DRUMS
+do
+	local Clock = dofile(folder .. "beatclock.lua")
+	local map = dofile(folder .. "beatmaps.lua")["game/assets/music/battle.wav"]
+	local clock = setmetatable({ map = map }, { __index = Clock })
+	DRUMS = {
+		beatAt = function(_, t) return t * map.bpm / 60 end,
+		timeOf = function(_, beat) return beat * 60 / map.bpm end,
+		nextHit = function(_, t) return (clock:nextHit(t)) end,
+		nextOnset = function(_, t) return (clock:nextOnset(t)) end,
+	}
+end
+
 local function fight(opts, bot, seed)
 	local rng = random(seed * 977 + 13)
 	opts.rng = random(seed)
-	opts.rhythm = { grid = GRID, latency = 0 }
+	opts.rhythm = { grid = DRUMS, latency = 0 }
 	local b = Rules.new(Data, opts)
 	local presses = {}
 	local function press(at, fn)
@@ -512,6 +526,52 @@ test("rhythm: damage is the share of keys hit, times what the hype level is wort
 	end
 	local wrong = play("strike", { 0, 0, 0 }, { "down", "down", "down" })
 	assert(wrong == 0)
+end)
+
+test("rhythm: dense keys sit on the track's drum hits, apart enough to press", function()
+	local Clock = dofile(folder .. "beatclock.lua")
+	for path, map in pairs(dofile(folder .. "beatmaps.lua")) do
+		local clock = setmetatable({ map = map }, { __index = Clock })
+		local grid = {
+			nextHit = function(_, t) return (clock:nextHit(t)) end,
+			nextOnset = function(_, t) return (clock:nextOnset(t)) end,
+		}
+		local heard = {}
+		for _, t in ipairs(map.onsets) do
+			heard[string.format("%.3f", t)] = true
+		end
+		local function check(notes, gap, id)
+			local run = 0
+			for i, note in ipairs(notes) do
+				assert(heard[string.format("%.3f", note.time % map.duration)], path .. " " .. id)
+				if i > 1 then
+					local apart = note.time - notes[i - 1].time
+					assert(apart >= gap - 1e-6, id)
+					assert(apart >= 0.17 or note.key ~= notes[i - 1].key, id .. " repeats a key in a roll")
+					run = apart < 0.14 and run + 1 or 0
+					assert(run <= 3, id .. " rolls on")
+				end
+			end
+		end
+		for start = 1, map.duration - 15, 7 do
+			for id, a in pairs(Data.attacks) do
+				check(Rhythm.attack(grid, start, a.hits, a.keys, a.gap), a.gap, id)
+			end
+			for id, dense in pairs(Rhythm.DENSE) do
+				check(Rhythm.notes(grid, id, start, 1.1), dense.gap, id)
+			end
+		end
+	end
+end)
+
+test("rhythm: where keys crowd, a press goes to the close one which has its key", function()
+	local notes = { { time = 1.0, key = "left" }, { time = 1.1, key = "right" } }
+	local note = Rhythm.press(notes, "right", 1.04)
+	assert(note == notes[2] and note.grade == "good" and not notes[1].grade)
+	-- too far off to be meant: the nearest is spoiled
+	notes = { { time = 1.0, key = "left" }, { time = 1.15, key = "right" } }
+	note = Rhythm.press(notes, "right", 1.02)
+	assert(note == notes[1] and note.grade == "miss")
 end)
 
 test("rhythm: every attack has its own pattern, simple ones use one or two keys", function()

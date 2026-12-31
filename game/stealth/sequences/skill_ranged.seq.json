@@ -23,9 +23,8 @@
             "params": {
                 "clip": "cast",
                 "fade": 0.2,
-                "fitFactor": 0.6,
-                "fitFloor": 0.2,
-                "fitSeconds": "$impact",
+                "contact": 0.6,
+                "strikeIn": "$impact",
                 "role": "hero"
             },
             "track": "hero",

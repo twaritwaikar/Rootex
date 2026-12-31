@@ -101,7 +101,8 @@ function Barks:explore(chapter, enemies, wardens, dt)
 end
 
 -- In a fight: the enemy's head, and the screen rectangles (left, top, right, bottom as fractions) which a
--- scrap stays off: the controls, both cards, the strings, the commands and the player
+-- scrap stays off: the controls, both cards, the strings, the commands, the hype
+-- meter and the player
 function Barks.inFight(view)
 	local foe, hero = view.foe, view.hero
 	local size = rmlui.contexts["default"].dimensions
@@ -112,6 +113,11 @@ function Barks.inFight(view)
 		{ 0, 1 - 260 * s / size.y, 620 * s / size.x, 1 },
 		{ 0.28, 0.34, 0.72, 0.66 },
 	}
+	if not view.show then
+		-- the hype meter, bottom right, which grows with the screen further than the panels (hype_view.lua)
+		local h = math.max(0.45, math.min(2.6, math.min(size.x / 1600, size.y / 900) * 1.06))
+		keep[#keep + 1] = { 1 - 480 * h / size.x, 1 - 240 * h / size.y, 1, 1 }
+	end
 	if view.menuOpen and view.battle.phase == "command" then
 		keep[#keep + 1] = { 0.34, 0.2, 0.8, 0.95 }
 	end
