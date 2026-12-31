@@ -1,5 +1,5 @@
 -- Rhythm combat on stage: runs the battle's clock from the music, passes the keys to the rules, keeps
--- the fighters' idle clips in step with the beat and draws the star and the strings. view.lua calls
+-- the fighters' idle clips in step with the beat and draws the star and the key lane. view.lua calls
 -- this.
 local folder = "game/stealth/battle/"
 local Rhythm = dofile(folder .. "rhythm.lua")
@@ -21,6 +21,11 @@ local KEYS = {
 -- card is what takes the time) and the compositor's. The notes are drawn that far ahead of the music, so
 -- that the eye sees one in its socket as it is due. Seconds
 local QUEUED, COMPOSED, MOST = 3, 0.01, 0.12
+-- The same, and the parry
+local DEFENCE_KEYS = { { "parry", "RaidParry", "RaidStrike" } }
+for _, key in ipairs(KEYS) do
+	DEFENCE_KEYS[#DEFENCE_KEYS + 1] = key
+end
 -- Clips which travel keep their own pace, or the feet would slide
 local GAITS = { "walk", "run", "sprint", "sneak" }
 
@@ -83,14 +88,18 @@ function View:input(battle, input)
 	if battle.phase ~= "player" and battle.phase ~= "enemy" then
 		return
 	end
-	for _, key in ipairs(KEYS) do
+	-- against an enemy, the parry button (F, or E as ever) besides the keys
+	local keys = battle.phase == "enemy" and DEFENCE_KEYS or KEYS
+	for _, key in ipairs(keys) do
 		if input(key[2]) or (key[3] and input(key[3])) then
-			-- the star goes to the string, note or no note
-			self.pressed = key[1]
-			local grade = battle:press(key[1], self.ahead)
-			-- a note which was hit sounds its drum
+			local grade, noteKey = battle:press(key[1], self.ahead)
+			-- every press which meets a note is heard: a hit sounds its drum, a spoilt one the miss
 			if grade == "perfect" or grade == "good" then
-				self.sfx:key(key[1])
+				if not self.sfx:key(noteKey or key[1]) then
+					self.sfx:play("perfect")
+				end
+			elseif grade == "miss" then
+				self.sfx:play("missed")
 			end
 		end
 	end
@@ -210,15 +219,9 @@ function View:update(view, frozen)
 	if view.ending or view.show then
 		self.ui:hide()
 	else
-		-- where the star rests: past the end of the player's health bar (battle/ui.lua's scale and place)
-		local size = rmlui.contexts["default"].dimensions
-		local u = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 1.6)
-		self.ui:draw({ beat = beat, period = period, dt = self.real, notes = notes, ticks = ticks,
-			lead = lead,
-			rest = { x = 590 * u, y = size.y - 134 * u }, pressed = self.pressed, grade = self.grade,
+		self.ui:draw({ beat = beat, period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
 			gradeAge = self.gradeAge, defending = self.defending, bursts = self.bursts })
 	end
-	self.pressed = nil
 end
 
 function View:close()

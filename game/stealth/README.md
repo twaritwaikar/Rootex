@@ -41,7 +41,8 @@ the enemy to sleep; losing restarts the level.
 | Key | In a fight |
 | --- | --- |
 | W / S, Enter or Space, 1 - 6 | Choose a skill |
-| W A S D | Your blows, and the guard against the enemy's: press each key as it crosses its socket |
+| W A S D | Your blows: press each key as it reaches the star. Against the enemy's, the same keys dodge |
+| F or E | Parry the key reaching the star (tighter; parry a whole move to counter) |
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
@@ -75,29 +76,29 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 
 ### Rhythm combat
 
-The fight runs on the music's time (without a track, on a steady beat of its own). Four strings cross the
-middle of the screen, one for each of W, A, S and D, and the beat star jumps from the end of the health bar to
-the sockets where they end. Keys slide in along them on the drum hits of the music; within 50 ms is perfect,
+The fight runs on the music's time (without a track, on a steady beat of its own). Keys slide along one lane
+across the middle of the screen into the beat star, on the drum hits of the music; within 50 ms is perfect,
 110 ms good. A key bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead of the
 sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
 - A skill does its damage times the share of its keys hit, times 1.2 for every perfect, compounding. With every
   key missed it fails: nothing lands, no AP is gained, and the AP spent stays spent. Veil's healing follows the
   same rule.
-- Every enemy move has its own pattern (`battle/data.lua`), longer for the harder ones. A perfect key parries its
-  share of the damage, a good one dodges it, anything else is taken; a move answered all in perfects is countered.
-  AP is gained for each gesture parried whole.
+- Every enemy move has its own pattern (`battle/data.lua`), longer for the harder ones. Each key is dodged by
+  pressing it (from 180 ms early to 70 ms late) or parried with the parry button (90 ms early to 40 ms late);
+  missed or mistimed, it takes its share of the damage. A gesture parried whole gains AP; a move parried whole
+  is countered.
 - Melee moves (Lantern Cleave, Feigned Cleave, Ward Slam, Yard Combo, Riposte) close in, and their keys spring
-  out near the sockets with little time to react. The rest are cast from a distance, a gesture at a time.
+  out near the star with little time to react. The rest are cast from a distance, a gesture at a time.
 
 | Skill | Keys (the last, or last two for Blood Thorn, land the blow) |
 | --- | --- |
-| Strike, Shadow Strike | A D |
-| Veil | S S W |
-| Blood Thorn | A D A D |
-| Umbral Fang | W A S D W |
-| Snuff | D W A S W |
-| Eclipse | W W A D A D S W |
+| Strike, Shadow Strike | A W D |
+| Veil | S S A W |
+| Blood Thorn | A D W A D |
+| Umbral Fang | W A S D A W |
+| Snuff | D W D A S W |
+| Eclipse | W W A D A D S S W |
 
 A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
 cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W

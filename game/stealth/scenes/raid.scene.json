@@ -68,6 +68,11 @@
                     },
                     {
                         "device": 1,
+                        "button": 70,
+                        "inputEvent": "RaidParry"
+                    },
+                    {
+                        "device": 1,
                         "button": 49,
                         "inputEvent": "RaidChoice1"
                     },

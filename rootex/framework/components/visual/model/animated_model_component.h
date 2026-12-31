@@ -189,6 +189,8 @@ public:
 	/// The clip playing, or the one with the most weight in a blend
 	String getCurrentAnimationName() const { return m_CurrentAnimationName; }
 	float getCurrentTime() const { return m_CurrentTimePosition; }
+	/// Seeks the clip playing, in seconds from its start
+	void setCurrentTime(float seconds) { m_CurrentTimePosition = seconds; }
 
 	bool checkCurrentAnimationExists();
 	Vector<String> getAnimationNames();
