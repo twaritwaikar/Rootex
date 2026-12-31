@@ -558,6 +558,7 @@ function Raid:showLine(node)
 	for i = 1, 2 do
 		local choice = node.choices and node.choices[i]
 		self.hud:text("choice" .. i, choice and (i .. ".  " .. choice.text) or "")
+		self.hud:show("choice" .. i, choice ~= nil)
 	end
 	local footer = "Press Enter"
 	if node.choices then

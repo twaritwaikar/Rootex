@@ -237,9 +237,11 @@ none without it). `scripts/settings.lua` reads and writes it.
 
 ## Portraits
 
-Whoever speaks has a paper portrait (`ui/portraits.lua` places them): in a conversation the player stands
-on the left and the one they talk to on the right, the listener dimmed, and each name plate sits on its
-portrait's side; a bark has its speaker beside the plate. They are found by the speaker's name as the HUD
+A conversation's line is a strip torn from a page (bone paper, ink type, sized by the screen), pinned up
+on two chains with the speaker's name cut in iron; replies are dark strips under it, picked with 1 and 2.
+Whoever speaks has a paper cut-out (`ui/portraits.lua` places them and sizes the text): the player stands
+on the left and the one they talk to on the right, the listener dimmed, and each name sits on its
+portrait's side. They are found by the speaker's name as the HUD
 shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 `tools/gen_portrait_art.py`, which writes `ui/portraits/` (placeholders, standard library only;
 `--sheet <file>` puts them side by side).
@@ -247,8 +249,10 @@ shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 ## Enemy lines
 
 `barks.lua` holds what each enemy shouts when suspicious, alerted, searching, and at the opening,
-low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight and
-types them out on the HUD's bark plate.
+low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight, and
+`ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
+speaker's head and hold still there, clear of the strings, the commands, the cards and the player. Nothing
+waits for them.
 
 ## Needed locally
 
