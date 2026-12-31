@@ -184,7 +184,7 @@ function View:update(dt, hidden)
 	local level = self.level
 	local heat = (level - 1) / (#Hype.LEVELS - 1)
 	self.age = self.age + dt
-	local pulse = self.ui.pulse or 0 -- 1 on the beat, falling to 0
+	local pulse = self.ui.pulse or 0 -- swings about 1 on the beat and below 0 between (rhythm_view.lua)
 	-- the frames behind the panels and the chosen command's banner jump on the beat, harder with every level;
 	-- the words on them stay where they are
 	local lift = 12 * heat * pulse

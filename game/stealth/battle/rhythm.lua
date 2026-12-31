@@ -1,16 +1,17 @@
 -- Rhythm combat, the part which is only rules: the key pattern of each move, where on the music's
 -- beats the notes fall, and how a press is graded. Pure Lua, used by rules.lua.
 --
--- Four keys, on one lane: "up" W, "left" A, "down" S, "right" D. A skill's keys are its pattern
--- here; an enemy attack's are in data.lua.
+-- One lane. A move of the player's is a wind-up of keys, "up" W, "left" A, "down" S, "right" D, and then
+-- its connect: "parry" (the left mouse button) on the beat its blow lands. An enemy's attack is parries
+-- only, one on the beat each of its hits lands. Every note is on a beat.
 --
 -- A grid turns battle clock into beats and back:
 --   grid:beatAt(clock) -> beat (a float; whole numbers are beats)
 --   grid:timeOf(beat) -> clock
+--   grid:hitOn(beat) -> the drum struck on a beat: 1 low (kick), 2 mid (snare), 3 high (cymbals), 0 if
+--                       the track says none, nil when nothing is struck there (optional)
+--   grid:inBar(beat) -> 0 to 3, 0 the bar's first beat (optional)
 --   grid:nextHit(clock) -> clock of the next hit of the music at or after it (optional)
---   grid:nextOnset(clock) -> the same among every drum hit heard, down to sixteenths (optional)
--- With onsets, the keys are put on them, as close together as the move's `gap` allows: the music's own
--- rhythm, rolls and syncopation included.
 local Rhythm = {}
 
 -- A press is perfect or good this close to its note (seconds). Further off, but within `reach`, it
@@ -18,71 +19,27 @@ local Rhythm = {}
 Rhythm.PERFECT = 0.05
 Rhythm.GOOD = 0.11
 Rhythm.REACH = 0.2
--- Faster than this (seconds a beat) a pattern is played at half time, and enemy blows get wider apart
+-- Faster than this (seconds a beat) notes come on every other beat, and a fake swing keeps this far ahead
 local FASTEST = 0.36
 local BLOW_GAP = 0.38
--- Two hits of the music this close (seconds) are one to the hands, where only the sparse hits are known
-local APART = 0.3
--- Keys closer than QUICK come in rolls of at most ROLL, then one is let go by. Closer than ALTERNATE they
--- are never the same key twice
-local QUICK, ROLL, ALTERNATE, REST = 0.14, 3, 0.17, 0.18
-local OTHER = { left = "right", right = "left", up = "down", down = "up" }
--- A key meant for the second nearest note is taken for it this close (seconds)
-local CROWDED = 0.11
+-- Beats between two connects, so that each swing is seen to land
+local CONNECTS = 2
 
--- Times are beats from the first note. The last `hits` notes of a skill are its blows. Dearer moves
--- ask for more.
-local function pattern(...)
-	local notes = {}
-	for i = 1, select("#", ...), 2 do
-		notes[#notes + 1] = { beat = select(i, ...), key = select(i + 1, ...) }
-	end
-	return notes
-end
-
+-- The keys of the drums, low to high; the bar's first beat is W
+Rhythm.BAND_KEYS = { "left", "down", "right" }
 -- Every key there is
 Rhythm.KEYS = { "up", "left", "down", "right" }
 
--- The keys of each skill, and the beats they take on a grid without hits
+-- The keys of each skill's wind-up: how many, and what they are where the music doesn't say
 Rhythm.PATTERNS = {
-	strike = pattern(0, "left", 0.5, "up", 1.5, "right"),
-	ambush = pattern(0, "up", 0.5, "left", 1.5, "right"),
-	veil = pattern(0, "down", 1, "down", 1.5, "left", 2.5, "up"),
-	blood_thorn = pattern(0, "left", 0.5, "right", 1, "up", 1.5, "left", 2.5, "right"),
-	umbral_fang = pattern(0, "up", 1, "left", 1.5, "down", 2, "right", 2.5, "left", 3.5, "up"),
-	snuff = pattern(0, "right", 0.5, "up", 1, "right", 2, "left", 2.5, "down", 3, "up"),
-	eclipse = pattern(0, "up", 0.5, "up", 1.5, "left", 2, "right", 2.5, "left", 3, "right", 3.5, "down", 4, "down",
-		5, "up"),
+	strike = { "left", "down" },
+	ambush = { "right", "left" },
+	veil = { "down", "down", "up" },
+	blood_thorn = { "left", "right", "up" },
+	umbral_fang = { "up", "left", "down", "right", "left" },
+	snuff = { "right", "up", "left", "down", "right" },
+	eclipse = { "up", "down", "left", "right", "up", "down", "left", "right", "up" },
 }
--- The longer patterns of a dense grid: keys in order, and the closest they come (seconds)
-Rhythm.DENSE = {
-	strike = { gap = 0.17, "left", "up", "right", "left" },
-	ambush = { gap = 0.15, "up", "left", "right", "down" },
-	veil = { gap = 0.18, "down", "down", "left", "up", "right" },
-	blood_thorn = { gap = 0.14, "left", "right", "up", "left", "right", "down", "up" },
-	umbral_fang = { gap = 0.13, "up", "left", "down", "right", "left", "right", "up", "down" },
-	snuff = { gap = 0.13, "right", "up", "right", "left", "down", "up", "down", "right" },
-	eclipse = { gap = 0.1, "up", "down", "up", "left", "right", "left", "right", "down", "up", "down", "left",
-		"right", "down", "up" },
-}
-
--- Puts keys on the grid's onsets one after the other: place(at, key, ...) -> the note, at the first onset
--- from `at` on which the hands can follow the last one
-local function placer(grid, gap)
-	local last, lastKey, run = nil, nil, 0
-	return function(at, key, gesture)
-		if last then
-			at = math.max(at, last + (run >= ROLL and math.max(gap, REST) or gap))
-		end
-		local time = grid:nextOnset(at)
-		if last and time - last < ALTERNATE and key == lastKey then
-			key = OTHER[key]
-		end
-		run = last and time - last < QUICK and run + 1 or 0
-		last, lastKey = time, key
-		return { time = time, key = key, gesture = gesture }
-	end
-end
 
 local function period(grid, clock)
 	local beat = math.floor(grid:beatAt(clock))
@@ -103,82 +60,58 @@ function Rhythm.nextHit(grid, clock)
 	return grid:timeOf(Rhythm.nextBeat(grid, clock))
 end
 
--- The notes of a move chosen at `clock`: { {time, key}, ... }. The first is at least `lead` seconds
--- away. With hits, note n is on the nth hit from there; without, on the pattern's beats.
-function Rhythm.notes(grid, id, clock, lead)
-	local keys = Rhythm.PATTERNS[id] or Rhythm.PATTERNS.strike
+-- Whole beats between two notes at least
+local function stride(grid, beat)
+	return period(grid, grid:timeOf(beat)) < FASTEST and 2 or 1
+end
+
+-- The notes of a move chosen at `clock`: { {time, key}, ... }: its wind-up, then a "parry" for each of its
+-- `blows`. The first is at least `lead` seconds away. A beat with nothing struck is let go by (one at
+-- most, so that a pattern holds together); a key is that of the drum struck.
+function Rhythm.notes(grid, id, clock, lead, blows)
+	local pattern = Rhythm.PATTERNS[id] or Rhythm.PATTERNS.strike
+	local beat = Rhythm.nextBeat(grid, clock + lead)
+	local step = stride(grid, beat)
 	local notes = {}
-	if grid.nextOnset then
-		local dense = Rhythm.DENSE[id] or Rhythm.DENSE.strike
-		local place = placer(grid, dense.gap)
-		for i, key in ipairs(dense) do
-			notes[i] = place(clock + lead, key)
+	for i, key in ipairs(pattern) do
+		local band
+		if grid.hitOn then
+			band = grid:hitOn(beat)
+			if not band and i > 1 then
+				beat = beat + step
+				band = grid:hitOn(beat)
+			end
+			key = grid:inBar(beat) == 0 and "up" or Rhythm.BAND_KEYS[band] or key
 		end
-		return notes
+		notes[#notes + 1] = { time = grid:timeOf(beat), key = key }
+		beat = beat + step
 	end
-	if grid.nextHit then
-		local time = grid:nextHit(clock + lead)
-		for i, note in ipairs(keys) do
-			notes[i] = { time = time, key = note.key }
-			time = grid:nextHit(time + APART)
-		end
-		return notes
-	end
-	local first = Rhythm.nextBeat(grid, clock + lead)
-	local unit = period(grid, grid:timeOf(first)) < FASTEST and 2 or 1
-	for i, note in ipairs(keys) do
-		notes[i] = { time = grid:timeOf(first + note.beat * unit), key = note.key }
+	for i = 1, blows or 1 do
+		notes[#notes + 1] = { time = grid:timeOf(beat), key = "parry" }
+		beat = beat + CONNECTS * step
 	end
 	return notes
 end
 
--- The notes of an enemy attack begun at `start`: each of its gestures (times as in data.lua) spawns
--- its keys on successive hits of the music. { {time, key, gesture}, ... }
-function Rhythm.attack(grid, start, times, keys, gap)
-	local starts = Rhythm.blows(grid, start, times)
-	local notes, last = {}, nil
-	if grid.nextOnset then
-		local place = placer(grid, gap or 0.18)
-		for g, group in ipairs(keys) do
-			for i, key in ipairs(group) do
-				-- a gesture starts no sooner than its blow
-				notes[#notes + 1] = place(i == 1 and starts[g] or 0, key, g)
-			end
-		end
-		return notes
-	end
-	for g, group in ipairs(keys) do
-		local time = starts[g]
-		for i, key in ipairs(group) do
-			if last and (i > 1 or time < last + APART) then
-				time = Rhythm.nextHit(grid, math.max(time, last + APART))
-			end
-			notes[#notes + 1] = { time = time, key = key, gesture = g }
-			last = time
-		end
+-- The notes of an enemy attack begun at `start`: a "parry" where each of its hits lands.
+-- { {time, key, gesture}, ... }
+function Rhythm.attack(grid, start, times)
+	local notes = {}
+	for g, time in ipairs(Rhythm.blows(grid, start, times)) do
+		notes[g] = { time = time, key = "parry", gesture = g }
 	end
 	return notes
 end
 
--- Enemy blows: `times` seconds after `start` as in data.lua, moved onto beats and half beats. The
--- first is never earlier than written, so its warning still fits; the gaps keep their shape.
+-- Enemy blows: `times` seconds after `start` as in data.lua, moved onto beats. The first is never earlier
+-- than written, so its warning still fits; the gaps keep their shape, of CONNECTS beats at least.
 function Rhythm.blows(grid, start, times)
-	if grid.nextHit then
-		local out = { Rhythm.nextHit(grid, start + times[1]) }
-		for i = 2, #times do
-			-- about the written gap, to the nearest hit not much sooner
-			local gap = math.max(APART, times[i] - times[i - 1] - 0.15)
-			out[i] = Rhythm.nextHit(grid, out[i - 1] + gap)
-		end
-		return out
-	end
 	local beat = Rhythm.nextBeat(grid, start + times[1])
 	local seconds = period(grid, grid:timeOf(beat))
-	local closest = math.ceil(BLOW_GAP / seconds * 2) / 2
+	local closest = CONNECTS * stride(grid, beat)
 	local out = { grid:timeOf(beat) }
 	for i = 2, #times do
-		local gap = math.floor((times[i] - times[i - 1]) / seconds * 2 + 0.5) / 2
-		beat = beat + math.max(closest, gap)
+		beat = beat + math.max(closest, math.floor((times[i] - times[i - 1]) / seconds + 0.5))
 		out[i] = grid:timeOf(beat)
 	end
 	return out
@@ -197,32 +130,24 @@ function Rhythm.feint(grid, start, time, firstBlow)
 	return grid:timeOf(math.min(beat, math.floor(last * 2 + 0.5) / 2))
 end
 
--- The note a press is for: the nearest not yet judged and within reach, or, where they crowd, the next
--- nearest if the key is its own and it is close too. Returns it and how far off the press is
-function Rhythm.aimed(notes, key, time, scale)
-	local note, best, own, ownOff
+-- The note a press is for: the nearest not yet judged and within reach. Returns it and how far off the
+-- press is
+function Rhythm.aimed(notes, time, scale)
+	local note, best
 	for _, other in ipairs(notes) do
 		local off = math.abs(time - other.time)
-		if not other.grade and off <= Rhythm.REACH * scale then
-			if not best or off < best then
-				note, best = other, off
-			end
-			if other.key == key and off <= CROWDED * scale and (not ownOff or off < ownOff) then
-				own, ownOff = other, off
-			end
+		if not other.grade and off <= Rhythm.REACH * scale and (not best or off < best) then
+			note, best = other, off
 		end
-	end
-	if own then
-		return own, ownOff
 	end
 	return note, best
 end
 
--- Judges a press of `key` at `time`. Returns the note it was spent on (now with .grade) or nil.
--- scale widens the windows (Veil).
+-- Judges a press of `key` (a key, or "parry") in the player's own move at `time`. Returns the note it was
+-- spent on (now with .grade) or nil. scale widens the windows (Veil).
 function Rhythm.press(notes, key, time, scale)
 	scale = scale or 1
-	local note, best = Rhythm.aimed(notes, key, time, scale)
+	local note, best = Rhythm.aimed(notes, time, scale)
 	if not note then
 		return nil
 	end
@@ -235,23 +160,20 @@ function Rhythm.press(notes, key, time, scale)
 	return note
 end
 
--- Judges a press against an enemy's notes: `key` is a key, or "parry" for the parry button. The key of the
--- nearest note dodges it ("good") inside windows.dodge, the parry button parries it ("perfect") inside the
--- tighter windows.parry; either { early, late } in seconds. A wrong or mistimed press near a note spoils it.
--- Returns that note or nil.
-function Rhythm.defend(notes, key, time, windows, scale)
+-- Judges a parry against an enemy's notes. Inside windows.parry it parries ("perfect"); further off but
+-- inside the wider windows.dodge the blow is only got clear of ("good"); either { early, late } in seconds.
+-- Anything else near a note spoils it. Returns that note or nil.
+function Rhythm.defend(notes, time, windows, scale)
 	scale = scale or 1
-	local note = Rhythm.aimed(notes, key, time, scale)
+	local note = Rhythm.aimed(notes, time, scale)
 	if not note then
 		return nil
 	end
 	note.off = time - note.time
-	local window = (key == "parry" and windows.parry) or (key == note.key and windows.dodge)
-	if window and note.off >= -window.early * scale and note.off <= window.late * scale then
-		note.grade = key == "parry" and "perfect" or "good"
-	else
-		note.grade = "miss"
+	local function inside(window)
+		return note.off >= -window.early * scale and note.off <= window.late * scale
 	end
+	note.grade = inside(windows.parry) and "perfect" or inside(windows.dodge) and "good" or "miss"
 	return note
 end
 

@@ -13,17 +13,13 @@ View.__index = View
 -- Events are shown on the frame after their time has passed, half a frame late on average: the battle
 -- is run this much ahead of the music
 local LEAD = 0.008
--- each string's action (scripts/raid.lua makes it of its keys and buttons)
-local KEYS = { { "up", "NoteUp" }, { "left", "NoteLeft" }, { "down", "NoteDown" }, { "right", "NoteRight" } }
+-- each key's action (scripts/raid.lua makes it of its keys and buttons), and the connect's
+local KEYS = { { "up", "NoteUp" }, { "left", "NoteLeft" }, { "down", "NoteDown" }, { "right", "NoteRight" },
+	{ "parry", "NoteParry" } }
 -- How long after a frame is drawn it is seen: the frames queued for the screen (three, when the graphics
 -- card is what takes the time) and the compositor's. The notes are drawn that far ahead of the music, so
 -- that the eye sees one in its socket as it is due. Seconds
 local QUEUED, COMPOSED, MOST = 3, 0.01, 0.12
--- The same, and the parry
-local DEFENCE_KEYS = { { "parry", "NoteParry" } }
-for _, key in ipairs(KEYS) do
-	DEFENCE_KEYS[#DEFENCE_KEYS + 1] = key
-end
 -- Clips which travel keep their own pace, or the feet would slide
 local GAITS = { "walk", "run", "sprint", "sneak" }
 
@@ -49,10 +45,8 @@ function View.create(opts)
 				local time, band = clock:nextHit(t + self.offset)
 				return time - self.offset, band
 			end,
-			nextOnset = function(_, t)
-				local time = clock:nextOnset(t + self.offset)
-				return time - self.offset
-			end,
+			hitOn = function(_, beat) return clock:hitAt(clock:timeOf(beat)) end,
+			inBar = function(_, beat) return clock:inBar(beat) end,
 		},
 	}
 	return self
@@ -90,14 +84,14 @@ function View:input(battle, input)
 	if battle.phase ~= "player" and battle.phase ~= "enemy" then
 		return
 	end
-	-- against an enemy, the parry button (F, or E as ever) besides the keys
-	local keys = battle.phase == "enemy" and DEFENCE_KEYS or KEYS
-	for _, key in ipairs(keys) do
+	-- against an enemy the rules take the parry alone
+	for _, key in ipairs(KEYS) do
 		if input(key[2]) then
 			local grade, noteKey = battle:press(key[1], self.ahead)
 			-- every press which meets a note is heard: a hit sounds its drum, a spoilt one the miss
 			if grade == "perfect" or grade == "good" then
-				if not self.sfx:key(noteKey or key[1]) then
+				-- a parry has its own ring (view.lua)
+				if (noteKey or key[1]) ~= "parry" and not self.sfx:key(noteKey or key[1]) then
 					self.sfx:play("perfect")
 				end
 				RaidInput:rumble(0, grade == "perfect" and 0.35 or 0.15, 0.06)
@@ -111,19 +105,17 @@ end
 function View:event(e)
 	if e.type == "notes" then
 		self.notes = {}
-		local blows = self.blows or 1
 		for i, note in ipairs(e.notes) do
 			self.notes[i] = { time = note.time, key = note.key, sight = note.sight, enemy = e.enemy,
-				blow = not e.enemy and i > #e.notes - blows }
+				blow = not e.enemy and note.key == "parry" }
 		end
 		self.defending = e.enemy
 	elseif e.type == "action" then
-		self.blows = e.action == "blood_thorn" and 2 or 1
 		self.notes = {}
 	elseif e.type == "note" then
 		local note = self.notes[e.index]
 		if note then
-			note.done = true
+			note.done, note.grade = true, e.grade
 			if e.grade ~= "miss" then
 				-- the newest first; rhythm_ui.lua shows as many as it has room for
 				table.insert(self.bursts, 1, { key = note.key, grade = e.grade, age = 0 })
@@ -136,10 +128,10 @@ function View:event(e)
 	end
 end
 
--- The bob of a beat, over the time t counted in beats: up to 1 on the beat (more on the bar's first), a little
--- below nought as it settles, and lower still just before the next, as a head is drawn back. It stands still at
--- each of these and eases between them, so its speed never jumps.
-local BOB = { { 0, 1 }, { 0.38, -0.12 }, { 0.56, 0 }, { 0.76, -0.16 }, { 1, 1 } }
+-- The bob of a beat, over the time t counted in beats, with swing: drawn back just before the beat, thrown into
+-- it, carried past 1 (more on the bar's first beat) and settling back and forth below and above nought. Cubics
+-- between these points, { into the beat, value, speed }, so that its speed never jumps
+local BOB = { { 0, 1, 9 }, { 0.1, 1.3, 0 }, { 0.36, -0.3, 0 }, { 0.58, 0.14, 0 }, { 0.78, -0.32, 0 }, { 1, 1, 9 } }
 
 local function ease(u)
 	u = clamp(u, 0, 1)
@@ -153,7 +145,11 @@ function View.bob(clock, t)
 	for i = 2, #BOB do
 		local a, b = BOB[i - 1], BOB[i]
 		if into <= b[1] then
-			value = a[2] + (b[2] - a[2]) * ease((into - a[1]) / (b[1] - a[1]))
+			local long = b[1] - a[1]
+			local u = (into - a[1]) / long
+			local u2, u3 = u * u, u * u * u
+			value = (2 * u3 - 3 * u2 + 1) * a[2] + (u3 - 2 * u2 + u) * long * a[3]
+				+ (-2 * u3 + 3 * u2) * b[2] + (u3 - u2) * long * b[3]
 			break
 		end
 	end
@@ -173,7 +169,8 @@ function View:update(view, frozen)
 	-- drawn ahead like the notes, to be seen on the beat
 	local lead = self.leadFixed or math.min(MOST, QUEUED * self.frame + COMPOSED)
 	local bob = View.bob(clock, clock:beatAt(position + lead))
-	view.ui:beat(math.max(0, bob))
+	-- below nought too: what moves swings back the other way
+	view.ui:beat(bob)
 
 	for _, f in ipairs({ view.hero, view.foe }) do
 		local idle = false
@@ -212,6 +209,11 @@ function View:update(view, frozen)
 				enemy = note.enemy }
 		end
 	end
+	-- the whole pattern of the move, for the row of key caps
+	local pattern = {}
+	for i, note in ipairs(self.notes) do
+		pattern[i] = { key = note.key, grade = note.grade }
+	end
 	local ticks = {}
 	for i = 1, 6 do
 		ticks[i] = clock:timeOf(math.floor(beat) + i) - position
@@ -222,7 +224,10 @@ function View:update(view, frozen)
 	if view.ending or view.show then
 		self.ui:hide()
 	else
-		self.ui:draw({ beat = beat, period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
+		-- where the star rests: past the end of the player's health bar (battle/ui.lua's scale and place)
+		local size = rmlui.contexts["default"].dimensions
+		local u = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 1.6)
+		self.ui:draw({ pattern = pattern, bob = bob, dt = self.real, rest = { x = 590 * u, y = size.y - 134 * u }, beat = beat, period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
 			gradeAge = self.gradeAge, defending = self.defending, bursts = self.bursts })
 	end
 end
