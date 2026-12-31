@@ -1,5 +1,5 @@
--- Turns the exploring camera with a pretend mouse (RTX.InjectMouseDelta, test runs only) and checks that
--- nothing else does: the mouse is held but does nothing in a fight and a conversation, and is free on the
+-- Turns the exploring camera with a pretend mouse (RTX.InjectMouseDelta, test runs only), clicks it
+-- (RTX.InjectMouseClick), and checks that nothing else does: the mouse is held but does nothing in a fight and a conversation, and is free on the
 -- opening card, in pause and feedback, with the debug panel's cursor and in the start menu. The real cursor
 -- is never touched. Run in raid.scene.json with RTX_SAVE_DIR set to an
 -- empty folder; look for "[mouse] RESULT PASS" in the log.
@@ -50,6 +50,13 @@ end
 
 local function near(value, expected)
 	return math.abs(value - expected) < 1e-4
+end
+
+-- Clicks, and tells whether the game got the click
+local function click()
+	RTX.InjectMouseClick()
+	frames(1)
+	return RTX.WasMouseClicked()
 end
 
 local function explore()
@@ -145,13 +152,28 @@ local function run()
 	frames(60)
 	ignored("fight", true)
 	waitFor(3000, "a skill to choose", function() return d.battleView.menuOpen end)
+	check(click(), "a click in the fight is the parry")
+	frames(1)
+	check(not RTX.WasMouseClicked(), "a click lasts one frame")
 	d.injected.RaidEscape = true
 	frames(3)
 	check(d.pause.open, "paused in the fight")
 	still("pause menu in a fight")
+	check(not click(), "no parry from a click in pause")
 	d.injected.RaidEscape = true
 	frames(5)
 	check(not d.pause.open, "resumed the fight")
+	check(not RTX.WasMouseClicked(), "the click in pause is not kept")
+	RTX.SetMouseShown(true)
+	frames(2)
+	check(not click(), "no parry from a click on the debug panel")
+	RTX.SetMouseShown(false)
+	frames(2)
+	Feedback.open()
+	frames(3)
+	check(not click(), "no parry from a click in feedback")
+	Feedback.cancel()
+	frames(3)
 	ignored("fight again", true)
 
 	d:load("game/stealth/scenes/menu.scene.json")
