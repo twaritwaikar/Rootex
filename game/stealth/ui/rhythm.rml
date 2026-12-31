@@ -8,6 +8,7 @@
         img.glyph { display: inline-block; position: static; vertical-align: middle; }
         #lane, .tick { display: none; left: 0px; top: 0px; background-color: #c9a97a90; transform-origin: 0px 0px; }
         .tick { width: 3px; height: 22px; }
+        .hold { display: none; left: 0px; top: 0px; width: 10px; height: 26px; }
         #lglow { display: none; left: 0px; top: 0px; background-color: #c9a97a; transform-origin: 0px 0px; }
         .note { display: none; left: 0px; top: 0px; width: 0px; height: 0px; }
         .note .back { left: -40px; top: -40px; width: 80px; height: 80px; image-color: #030304; }
@@ -77,6 +78,7 @@
     <img id="lflash" src="img/rhythm_beam_h.png"/>
     <div id="lglow"></div>
     <div id="lane"></div><div class="tick" id="rt1"></div><div class="tick" id="rt2"></div><div class="tick" id="rt3"></div><div class="tick" id="rt4"></div><div class="tick" id="rt5"></div><div class="tick" id="rt6"></div>
+    <div class="hold" id="rh1"></div><div class="hold" id="rh2"></div><div class="hold" id="rh3"></div><div class="hold" id="rh4"></div><div class="hold" id="rh5"></div><div class="hold" id="rh6"></div><div class="hold" id="rh7"></div><div class="hold" id="rh8"></div>
     <img id="starback" src="img/rhythm_star.png"/>
     <img id="star" src="img/rhythm_star.png"/>
     <img id="flare" src="img/rhythm_flare.png"/>

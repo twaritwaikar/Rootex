@@ -35,6 +35,7 @@
 #include "components/audio/short_music_component.h"
 #include "components/audio/music_component.h"
 #include "components/audio/audio_listener_component.h"
+#include "core/audio/layered_audio.h"
 #include "components/space/transform_animation_component.h"
 #include "components/visual/camera_component.h"
 #include "components/visual/effect/fog_component.h"
@@ -327,6 +328,33 @@ void LuaInterpreter::registerTypes()
 		rootex["InjectMouseDelta"] = &Window::InjectMouseDelta;
 		rootex["WasMouseClicked"] = &Window::WasMouseClicked;
 		rootex["InjectMouseClick"] = &Window::InjectMouseClick;
+	}
+	{
+		sol::usertype<LayeredAudio> layered = rootex.new_usertype<LayeredAudio>(
+		    "LayeredAudio", sol::constructors<LayeredAudio()>());
+		layered["load"] = [](LayeredAudio& stream, const sol::table& paths) {
+			Vector<String> files;
+			for (size_t i = 1; i <= paths.size(); i++)
+			{
+				files.push_back(paths.get<String>(i));
+			}
+			return stream.load(files);
+		};
+		layered["schedule"] = [](LayeredAudio& stream, double at, double from, double length, const sol::table& gains) {
+			Vector<float> levels;
+			for (size_t i = 1; i <= gains.size(); i++)
+			{
+				levels.push_back(gains.get<float>(i));
+			}
+			stream.schedule(at, from, length, levels);
+		};
+		layered["setMaster"] = &LayeredAudio::setMaster;
+		layered["play"] = &LayeredAudio::play;
+		layered["stop"] = &LayeredAudio::stop;
+		layered["keepAlive"] = &LayeredAudio::keepAlive;
+		layered["getPosition"] = &LayeredAudio::getPosition;
+		layered["getPeak"] = &LayeredAudio::getPeak;
+		layered["getClipped"] = &LayeredAudio::getClipped;
 	}
 	RegisterSequencerTypes(rootex);
 	{

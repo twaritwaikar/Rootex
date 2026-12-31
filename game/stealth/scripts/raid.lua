@@ -31,9 +31,12 @@ local KEYS = {
 local NOTES = {
 	NoteUp = { "RaidForward", "RaidUp" }, NoteLeft = { "RaidLeft" }, NoteDown = { "RaidBack", "RaidDown" },
 	NoteRight = { "RaidRight" }, NoteParry = { "RaidParry", "RaidStrike" },
+	-- the instrument duel's two notes: on the beat and off it
+	DuelBeat = { "RaidSpace" }, DuelOff = { "RaidForward" }, DuelClick = {},
 }
 -- Actions only the pad has, which no input scheme maps
-local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true }
+local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true, DuelPick1 = true, DuelPick2 = true,
+	DuelPick3 = true, DuelPick4 = true, DuelPick5 = true }
 
 local function exploreHint()
 	return Input:say("WASD move - Shift run - Mouse or arrows look - E surprise attack (from behind) - Esc pause - R restart",
@@ -219,17 +222,24 @@ function Raid:readKeys()
 	end
 	for name, sources in pairs(NOTES) do
 		local pressed = Input:pressed(name)
+		-- held, for the duel's long notes
+		local down = Input:down(name)
 		for _, source in ipairs(sources) do
 			-- the pad's share of the source is for menus: notes take their own buttons
 			local key = self.keys[source]
 			pressed = pressed or (key and key.pressed and not Input:pressed(source)) or false
+			down = down or (key and key.down) or false
 		end
 		-- the left mouse button parries. The game holds the cursor in a fight, and not while paused, in a
 		-- menu or with the feedback or debug panel up, so no click of theirs gets here
 		if name == "NoteParry" then
 			pressed = pressed or RTX.WasMouseClicked()
 		end
-		self.keys[name] = { down = Input:down(name), pressed = pressed }
+		-- the duel's closing click; test scripts inject it by its name
+		if name == "DuelClick" then
+			pressed = pressed or RTX.WasMouseClicked() or self.injected[name] or false
+		end
+		self.keys[name] = { down = down, pressed = pressed }
 	end
 	self.injected = {}
 end
@@ -484,7 +494,17 @@ function Raid:startBattle(warden, opening)
 	self.reach = nil
 	-- the fight is staged at a spot of its own; both go back to where it started
 	self.origin = { player.x, player.z, warden and warden.x, warden and warden.z }
+	-- the instrument duel (the debug panel's toggle, or director.duel from a test script): a regular fight
+	-- is then the Warden's, and Balthazar's is a duel too
+	local duel = false
+	if self.duel then
+		local wanted = warden and "warden" or enemy
+		if View.Duel.available(wanted) then
+			duel, enemy = true, wanted
+		end
+	end
 	self.battleView = View.create({
+		duel = duel,
 		config = Config, World = World, arenas = self.name, chapter = Level.chapter, enemy = enemy, opening = opening,
 		boss = not warden, level = math.max(chapter.level, RaidProgress.level), xp = RaidProgress.xp,
 		stage = Level.stage, stageRoot = actors.BossStage,
@@ -503,7 +523,10 @@ function Raid:updateBattle(dt)
 	local view = self.battleView
 	-- where a click anywhere goes on, it is a confirm
 	local clicked = view:pointer() == "confirm" and Mouse.clicked ~= nil
-	view:update(dt, function(name)
+	view:update(dt, function(name, what)
+		if what == "down" then
+			return self.keys[name].down
+		end
 		return self:pressed(name) or (clicked and name == "RaidConfirm")
 	end)
 	local result = view:over()

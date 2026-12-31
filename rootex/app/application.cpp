@@ -1,5 +1,7 @@
 #include "application.h"
 
+#include "core/audio/layered_audio.h"
+
 #include "framework/scene_loader.h"
 #include "framework/ecs_factory.h"
 #include "core/resource_loader.h"
@@ -187,6 +189,7 @@ Application::Application(const String& appTitle, const String& settingsFile)
 Application::~Application()
 {
 	SceneLoader::GetSingleton()->destroyAllScenes();
+	LayeredAudio::StopAll();
 	AudioSystem::GetSingleton()->shutDown();
 	UISystem::GetSingleton()->shutDown();
 	ResourceLoader::Destroy();

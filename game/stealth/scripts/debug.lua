@@ -35,6 +35,8 @@ local TOGGLES = {
 	{ "environment", "Environment lighting", true, "Env light" },
 	{ "spots", "Show combat spots", false, "Spots" },
 	{ "ik", "Foot IK, look-at, reach and lean", true, "Body IK" },
+	-- needs the stems on this machine; without them fights stay as they are (battle/duel_view.lua)
+	{ "duel", "Instrument duel (Warden, Balthazar)", false, "Duel" },
 }
 local ACTIONS = {
 	{ "resume", "Resume" },
@@ -152,6 +154,8 @@ function Debug:apply()
 		end
 		self.values[spec[1]] = value
 	end
+	-- read by raid.lua as a fight starts
+	self.director.duel = self.values.duel
 	self:applyDetection()
 	self:applyRender()
 end
@@ -405,6 +409,9 @@ end
 function Debug:flip(spec)
 	local id = spec[1]
 	self.values[id] = not self.values[id]
+	if id == "duel" then
+		self.director.duel = self.values.duel
+	end
 	if id == "unseen" then
 		self:applyDetection()
 	end

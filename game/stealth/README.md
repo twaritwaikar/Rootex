@@ -244,6 +244,30 @@ prints each track's stretches without drums. The grid of beats, which only moves
 patterns, is followed from the sharp attacks of the mix; a downbeat heard elsewhere than found is moved with
 `DOWNBEAT_SHIFT` in that script.
 
+### Instrument duel (a first slice, off by default)
+
+A second fight design, played on the same stage with the same HUD. Turn it on with F1 → Toggles →
+"Instrument duel"; a regular fight is then the duel against a Warden (340 HP), and Balthazar's fight
+(Chapter 4) is a duel too. It needs the track's stems in `game/assets/music/stems/<boss|boss_final>/`
+(drums, bass, guitar, piano, other, vocals: 16 bit WAV). They are made from licensed music and are
+local only; without them fights stay as they are.
+
+A turn is five two-bar slices of the track: CHOOSE a skill, LISTEN to the enemy's phrase, ECHO it (the
+defence), then ATTACK twice on the chosen skill's instrument. The echo and the attack each end on a click,
+which finishes the spell.
+
+| | Keyboard and mouse | Pad |
+| --- | --- | --- |
+| On the beat / off the beat (hold the long ones) | Space / W | RB or A / LB or d-pad up |
+| The closing click | Left button | RT |
+| Strike, Blood Thorn, Umbral Fang, Snuff, Veil | 1 - 5 | X, Y, B, LB, RB |
+| Move and confirm | W / S, Enter | d-pad or stick, A |
+
+Notes in a row raise the hype meter, a level for every four, which is also what multiplies the damage
+(x1.25 from HUH, x1.5 from WOW, x1.75 at METRONOME from 28). A miss drops to the bottom. Numbers and moves:
+`battle/duel_data.lua`; rules: `battle/duel_rules.lua`; note times: `battle/duel_charts.lua`, written by
+`tools/gen_duel_charts.py`. Tests: `texlua game/stealth/battle/test_duel.lua`.
+
 ### Beat Editor
 
 The editor edits `battle/patterns.lua` over the music: `tools\testing\build.ps1 -Target Editor`, run

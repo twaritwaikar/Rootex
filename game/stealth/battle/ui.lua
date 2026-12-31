@@ -328,7 +328,7 @@ function Ui:updateCombatants(dt)
 			self:style(id, "transform", string.format("scale(%.3f)", 1 + pop * 0.8))
 		end
 		local intro = Ease.bang((t - p.since) / POPS.panel, OUTSIDE)
-		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2)
+		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2, self.playerScale)
 		-- only the frame behind shakes with a blow
 		self:style("pback", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
 			noise(math.floor(t * 40)) * 16 * hit, noise(math.floor(t * 40) + 3) * 10 * hit))
@@ -400,6 +400,13 @@ function Ui:menu(items, selected)
 		m.selected, m.picked = selected, self.time
 	end
 	m.items = items
+end
+
+-- The instrument duel's layout. share: the player's panel is drawn at this share of its size, to leave the
+-- note lane room (nil: as usual). The action points then stay up beside the fighter with the commands
+-- closed
+function Ui:compact(share)
+	self.playerScale = share
 end
 
 -- Where the fighter is on screen: its chest, and the chest-to-head distance which sizes everything
@@ -570,7 +577,7 @@ function Ui:updateAp()
 	local t = self.time
 	local burnAge = p and p.burnAt and t - p.burnAt or 99
 	local gainAge = p and t - p.apAt or 99
-	local show = p and not self.resultData and (m ~= nil or burnAge < AP_SHOW or gainAge < AP_SHOW)
+	local show = p and not self.resultData and (m ~= nil or self.playerScale or burnAge < AP_SHOW or gainAge < AP_SHOW)
 	self:display("apring", show and true or false)
 	if not show then
 		self.apSince = nil
