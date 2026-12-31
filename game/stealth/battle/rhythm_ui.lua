@@ -36,9 +36,14 @@ local LOOKS = { left = { P.amber, 45, 1.1 }, down = { P.snare, 45, 1.1 }, right 
 	up = { "#b678ff", 45, 1.1 }, parry = { "#f4ecdc", 0, 1.3 } }
 -- A key bursts as it is hit, a perfect one far more brightly: seconds, shards thrown and how far, and the size of
 -- the flash and of the ring, in design pixels and as shares of their pictures
+-- beam: height of the strike of light through the star; lane: thickness of the flash along the lane
 local BOOM = {
-	good = { time = 0.2, shards = 4, reach = 62, flash = 0.62, ring = 1.5, core = 0 },
-	perfect = { time = 0.34, shards = 8, reach = 112, flash = 1.35, ring = 2.6, core = 1.25 },
+	good = { time = 0.22, shards = 4, reach = 74, flash = 0.8, ring = 1.9, core = 0, beam = 200, wide = 0.55,
+		lane = 20, ring2 = 0 },
+	perfect = { time = 0.36, shards = 8, reach = 140, flash = 1.7, ring = 3.0, core = 1.5, beam = 470, wide = 1,
+		lane = 44, ring2 = 4.6 },
+	miss = { time = 0.4, shards = 8, reach = 120, flash = 1.35, ring = 2.4, core = 0, beam = 0, wide = 0,
+		lane = 40, ring2 = 0 },
 }
 
 local function clamp(x, a, b)
@@ -113,7 +118,7 @@ function RhythmUi:bursts(list, x, y, s)
 		local boom = burst and BOOM[burst.grade]
 		local u = boom and burst.age / boom.time
 		local shown = u and u < 1
-		local ids = { "be" .. i, "bg" .. i, "bc" .. i }
+		local ids = { "be" .. i, "bg" .. i, "bc" .. i, "br" .. i, "bb" .. i }
 		if not shown then
 			for _, id in ipairs(ids) do
 				self:style(id, "display", "none")
@@ -122,7 +127,10 @@ function RhythmUi:bursts(list, x, y, s)
 				self:style("bs" .. i .. "_" .. j, "display", "none")
 			end
 		else
-			local color = LOOKS[burst.key][1]
+			local missed = burst.grade == "miss"
+			local color = missed and P.rose or LOOKS[burst.key][1]
+			-- the mouse's, which lands on someone, is the biggest
+			local big = burst.smash and not missed and 1.35 or 1
 			local out = 1 - (1 - u) ^ 3 -- fast at first
 			local fade = (1 - u) ^ 1.5
 			local function show(id, half, rotate, scale, opacity, tint)
@@ -130,8 +138,24 @@ function RhythmUi:bursts(list, x, y, s)
 				self:style(id, "image-color", tint)
 				self:style(id, "opacity", string.format("%.2f", opacity))
 			end
-			show(ids[1], 96, 45 * out, boom.flash * (0.45 + 0.55 * out), fade, color)
-			show(ids[2], 40, 0, lerp(0.8, boom.ring, out), fade, color)
+			show(ids[1], 96, missed and 45 or 45 * out, big * boom.flash * (0.45 + 0.55 * out), fade, color)
+			show(ids[2], 40, 0, big * lerp(0.8, boom.ring, out), fade, color)
+			if boom.ring2 > 0 then
+				show(ids[4], 40, 0, big * lerp(1.2, boom.ring2, out), 0.8 * fade, "#ffffff")
+			else
+				self:style(ids[4], "display", "none")
+			end
+			-- a strike of light through the star, thinning fast
+			local v = math.min(1, u * 1.6)
+			if boom.beam > 0 and v < 1 then
+				self:style(ids[5], "display", "block")
+				self:style(ids[5], "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f, %.3f)",
+					x - 32, y - 256, s * boom.wide * big * (1 - 0.8 * v), s * boom.beam * big / 512 * (0.7 + 0.3 * out)))
+				self:style(ids[5], "image-color", color)
+				self:style(ids[5], "opacity", string.format("%.2f", (1 - v) ^ 0.7))
+			else
+				self:style(ids[5], "display", "none")
+			end
 			if boom.core > 0 and u < 0.45 then
 				show(ids[3], 64, -30 * out, boom.core * (1 - u), 1 - u / 0.45, "#ffffff")
 			else
@@ -141,17 +165,64 @@ function RhythmUi:bursts(list, x, y, s)
 				local id = "bs" .. i .. "_" .. j
 				if j <= boom.shards then
 					local angle = (j - 1) * 360 / boom.shards + (boom.shards == 4 and 45 or 12)
+					-- what a missed note breaks into drops away
+					local fall = missed and 90 * u * u * s or 0
 					local long = burst.grade == "perfect" and j % 2 == 1
 					self:style(id, "display", "block")
 					self:style(id, "transform", string.format(
 						"translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg) translateX(%.1fpx) scale(%.3f, %.3f)",
-						x - 40, y - 40, angle, s * (18 + boom.reach * out * (long and 1 or 0.8)),
-						s * (long and 0.75 or 0.45) * (1 - 0.6 * u), s * 0.16 * (1 - u)))
+						x - 40, y - 40 + fall, angle, s * big * (18 + boom.reach * out * (long and 1 or 0.8)),
+						s * big * (long and 0.75 or 0.45) * (1 - 0.6 * u), s * 0.18 * (1 - u)))
 					self:style(id, "image-color", (burst.grade == "perfect" and j % 2 == 0) and "#ffffff" or color)
 					self:style(id, "opacity", string.format("%.2f", fade))
 				else
 					self:style(id, "display", "none")
 				end
+			end
+		end
+	end
+end
+
+-- The lane flares end to end in the colour of the last note judged, and the drums light the sides of the
+-- picture, more as the hype climbs
+function RhythmUi:flash(list, drums, x, y, s, any)
+	local burst = list[1]
+	local boom = burst and BOOM[burst.grade]
+	local u = boom and burst.age / 0.2
+	if any and u and u < 1 then
+		local height = math.floor(boom.lane * (burst.smash and 1.4 or 1) * s * (1 - 0.6 * u))
+		self:style("lflash", "display", "block")
+		self:style("lflash", "width", math.floor(AHEAD * SPEED * s) .. "px")
+		self:style("lflash", "height", height .. "px")
+		self:style("lflash", "image-color", burst.grade == "miss" and P.rose or LOOKS[burst.key][1])
+		self:style("lflash", "opacity", string.format("%.2f", 0.8 * (1 - u) ^ 1.5))
+		self:place("lflash", x, y - height / 2)
+	else
+		self:style("lflash", "display", "none")
+	end
+	local heat = drums and drums.heat or 0
+	local size = rmlui.contexts["default"].dimensions
+	for _, side in ipairs({ { "edgel", "edger", "kick", P.amber }, { "snarel", "snarer", "snare", P.sand } }) do
+		local hit = drums and drums[side[3]] or 0
+		-- the snare only joins in once the fight has warmed
+		local strength = hit * (side[3] == "kick" and 0.14 + 0.44 * heat or 0.5 * heat)
+		local colour = side[4]
+		-- a miss stains the same sides, whatever the drums do
+		if side[3] == "kick" and u and burst.grade == "miss" and burst.age < 0.3 then
+			strength, colour = 0.7 * (1 - burst.age / 0.3), P.rose
+		end
+		local width = math.floor(size.x * (0.05 + 0.07 * heat))
+		for k = 1, 2 do
+			local id = side[k]
+			if strength > 0.02 then
+				self:style(id, "display", "block")
+				self:style(id, "width", width .. "px")
+				self:style(id, "height", math.floor(size.y) .. "px")
+				self:style(id, "image-color", colour)
+				self:style(id, "opacity", string.format("%.2f", math.min(0.7, strength)))
+				self:place(id, k == 1 and 0 or size.x - width, 0, k == 1 and 0 or 180)
+			else
+				self:style(id, "display", "none")
 			end
 		end
 	end
@@ -219,7 +290,9 @@ function RhythmUi:draw(state)
 	local into = state.beat - beat
 	local angle = (beat + Ease.beat(into, 0, 1)) % (360 / TURN) * TURN
 	local bob = state.bob or 0
-	local pulse = 1 + 0.3 * bob
+	local drums = state.drums
+	local thud = drums and math.max(drums.kick, drums.snare * 0.7) or 0
+	local pulse = 1 + 0.3 * bob + 0.18 * thud
 
 	-- away: 0 at rest on the health bar, 1 at the lane's end
 	local dt = state.dt or 0
@@ -279,13 +352,15 @@ function RhythmUi:draw(state)
 		self:style("lane", "display", "block")
 		self:style("lane", "width", math.floor(AHEAD * SPEED * s) .. "px")
 		-- swells on every beat, more on the bar's first, and thins as it swings back
-		local thick = (3 + 6 * bob) * s
+		-- and on every drum, more as the hype climbs
+		local heat = drums and drums.heat or 0
+		local thick = (3 + 6 * bob + (5 + 9 * heat) * thud) * s
 		self:style("lane", "height", string.format("%.1fpx", thick))
 		self:place("lane", x, y - thick / 2)
 		self:style("lglow", "display", "block")
 		self:style("lglow", "width", math.floor(AHEAD * SPEED * s) .. "px")
 		self:style("lglow", "height", string.format("%dpx", math.floor(62 * s)))
-		self:style("lglow", "opacity", string.format("%.2f", math.min(1, 0.04 + 0.22 * math.max(0, bob) ^ 2)))
+		self:style("lglow", "opacity", string.format("%.2f", math.min(1, 0.04 + 0.22 * math.max(0, bob) ^ 2 + (0.12 + 0.25 * heat) * thud)))
 		self:place("lglow", x, y - math.floor(62 * s) / 2)
 	else
 		self:style("lane", "display", "none")
@@ -299,6 +374,7 @@ function RhythmUi:draw(state)
 			self:style("rt" .. i, "display", "none")
 		end
 	end
+	self:flash(state.bursts or {}, drums, x, y, s, any)
 	self:bursts(state.bursts or {}, x, y, s)
 	local shown = 0
 	for _, note in ipairs(state.notes) do

@@ -88,6 +88,9 @@ local function fighter(spec, x, z, yaw)
 	}
 end
 
+-- the fight's key light, which jumps with the drums
+local KEY_LIGHT = 5.5
+
 function View:place(f)
 	local x, z = f.x + f.ox, f.z + f.oz
 	f.root.transform:setPosition(vec(x, 0, z))
@@ -101,7 +104,7 @@ function View:place(f)
 	end
 	self:lookAt(f)
 	local jitter = f.shudder * 0.07 * math.sin(self.realClock * 95)
-	f.model.transform:setPosition(vec(jitter, f.y, 0))
+	f.model.transform:setPosition(vec(jitter, f.y - (f.dip or 0), 0))
 end
 
 -- Fighters keep their eyes on each other
@@ -298,7 +301,7 @@ function View.create(opts)
 	-- A warm key light from the camera's side
 	local rx, rz = -arena.fz, arena.fx
 	self.light.transform:setPosition(vec(arena.cx + rx * 2.2, 2.9, arena.cz + rz * 2.2))
-	self.light.pointLight:setDiffuseIntensity(5.5)
+	self.light.pointLight:setDiffuseIntensity(KEY_LIGHT)
 
 	self.sfx:music(opts.boss and "boss" or "battle")
 	if self.set then
@@ -966,6 +969,22 @@ function Handlers.press(self, e)
 	end
 end
 
+-- A mouse note met: the parry's clash, or the click which lands the player's blow. The picture stops for an
+-- instant and jolts; the notes run on the music's time and are not held
+function Handlers.note(self, e)
+	if e.key ~= "parry" or e.grade == "miss" then
+		return
+	end
+	local perfect = e.grade == "perfect"
+	local heat = e.hype and (e.hype.level - 1) / 7 or 0
+	local hero, foe = self.hero, self.foe
+	local share = self.battle.phase == "enemy" and 0.45 or 1 -- the clash is between them
+	self:impulse(0, (perfect and 0.07 or 0.035) + 0.02 * heat)
+	foe.shudder = math.max(foe.shudder, perfect and 0.8 or 0.4)
+	self.fx:play("note_hit", { x = lerp(hero.x + hero.ox, foe.x + foe.ox, share), y = 1.2,
+		z = lerp(hero.z + hero.oz, foe.z + foe.oz, share) }, { perfect = perfect, heat = heat })
+end
+
 -- the strings say PARRY, DODGE or HIT; nothing more is slammed on the screen
 function Handlers.dodge()
 end
@@ -1415,6 +1434,9 @@ function View:update(dt, input)
 
 	if rhythm then
 		rhythm:update(self, self.frozen)
+		local pulse = rhythm.pulse
+		self.light.pointLight:setDiffuseIntensity(KEY_LIGHT * (1 + (0.12 + 0.45 * pulse.heat) * pulse.kick
+			+ (0.08 + 0.3 * pulse.heat) * pulse.snare))
 	end
 	self.hype:update(dt, self.ending or self.show)
 	self:updateCamera(dt)
