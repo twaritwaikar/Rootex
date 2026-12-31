@@ -104,6 +104,7 @@ function Rules.new(data, opts)
 		T = T,
 		rhythm = assert(opts.rhythm, "rules need a beat grid"),
 		rng = opts.rng or math.random,
+		parries = opts.parries ~= false, -- enemies may parry
 		sheet = opts.patterns or Rhythm.load(), -- read anew for each fight, so that edits are heard at once
 		skills = opts.skills or chapter.skills,
 		clock = 0,
@@ -135,6 +136,7 @@ function Rules.new(data, opts)
 			id = id, def = def, name = def.name, boss = def.boss or false,
 			hp = round(def.hp * scale), maxHp = round(def.hp * scale), scale = scale, brk = 0, breakMax = def.breakMax,
 			broken = false, stunned = false, stunGuard = false, phase = 1,
+			level = chapter.enemyLevels[id] or level,
 		}
 		boss = boss or def.boss or false
 	end
@@ -505,9 +507,51 @@ function Battle:begin(action, target)
 			self:after(self.T.phaseSeconds, function()
 				self:endAction()
 			end)
+		elseif action.parried == s.hits and self.enemies[action.target].hp > 0 then
+			self.pendingOneMore = false
+			self:enemyCounter(action)
 		else
 			self:endAction()
 		end
+	end)
+end
+
+-- The chance that an enemy parries one blow (data.lua, tuning.guard)
+function Battle:parryChance(e, perfect)
+	local g = self.T.guard
+	local above = e.level - self.player.level
+	local chance = above < 0 and g.lower or math.min(g.most, g.equal + above * g.perLevel)
+	return perfect and chance * g.perfect or chance
+end
+
+-- Every blow of `action` was parried: its target strikes back at once, harder, and then the move ends
+function Battle:enemyCounter(action)
+	local c, index = self.T.enemyCounter, action.target
+	local e = self.enemies[index]
+	local heaviest, magic = 0, false
+	for _, choice in ipairs(e.def.phases[e.phase]) do
+		local a = self.data.attacks[choice.id]
+		if a.damage * #a.hits > heaviest then
+			heaviest, magic = a.damage * #a.hits, a.magic or false
+		end
+	end
+	local blows = action.skill.hits + c.extra
+	local a = { name = "Counter", magic = magic, tell = c.tell, hits = {},
+		damage = math.ceil(heaviest * c.damage / blows) }
+	local first, last = action.notes[1].time, action.notes[#action.notes].time
+	local times = Rhythm.volley(self.rhythm.grid, self.clock + c.lead, blows, c.apart,
+		(last - first) / math.max(1, #action.notes - 1) * c.tighter)
+	local attack = { who = index, parried = 0, scale = 1, gestures = blows, notes = {},
+		resume = function() self:endAction() end }
+	for i, time in ipairs(times) do
+		a.hits[i] = time - times[1] + c.lead
+		attack.notes[i] = { time = time, key = "parry", gesture = i }
+	end
+	self.attack = attack
+	self.phase = "enemy"
+	self:emit("turn", { who = index, camera = "enemy_focus", counter = true })
+	self:onCue(times[1] - c.lead, function()
+		self:beginAttack(attack, "enemy_counter", a, e)
 	end)
 end
 
@@ -572,14 +616,21 @@ function Battle:resolvePlayerHit(action, hit)
 		return
 	end
 	action.dealt = (action.dealt or 0) + amount
+	local parried = self.parries and not s.finisher and action.id ~= "ambush" and not broken and not e.stunned
+		and self.rng() < self:parryChance(e, perfect)
+	if parried then
+		action.parried = (action.parried or 0) + 1
+		amount = math.max(1, round(amount * self.T.guard.chip))
+		self:emit("parried", { who = action.target, hit = hit })
+	end
 	local phaseBefore = e.phase
 	self:hurtEnemy(action.target, amount, {
-		hit = hit, weak = weak, perfect = perfect or false, broken = broken,
+		parried = parried or nil, hit = hit, weak = weak, perfect = perfect or false, broken = broken,
 		shake = s.finisher and 1.0 or (perfect and 0.5 or 0.25),
 		hitStop = s.finisher and 0.25 or (perfect and 0.1 or 0.05),
 		splash = perfect and "PERFECT" or (weak and "WEAK" or nil),
 	})
-	if e.hp <= 0 or e.phase ~= phaseBefore then
+	if parried or e.hp <= 0 or e.phase ~= phaseBefore then
 		return
 	end
 	if s.finisher then
@@ -776,18 +827,19 @@ function Battle:endAttack(attack)
 		if self:finished() then
 			return
 		end
-		if self.pendingPhase then
-			self.pendingPhase = false
-			self.phase = "busy"
-			self:after(self.T.phaseSeconds, function()
+		-- after a counter the player's move goes on to its end
+		local function on()
+			if attack.resume then
+				self.phase = "player"
+				attack.resume()
+			else
 				self:nextTurn(attack.who + 1)
-			end)
-		else
-			self.phase = "busy"
-			self:after(self.T.turnGap, function()
-				self:nextTurn(attack.who + 1)
-			end)
+			end
 		end
+		local wait = self.pendingPhase and self.T.phaseSeconds or self.T.turnGap
+		self.pendingPhase = false
+		self.phase = "busy"
+		self:after(wait, on)
 	end
 	if attack.parried < #attack.notes then
 		return done()
