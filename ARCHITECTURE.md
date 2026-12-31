@@ -155,8 +155,9 @@ A chapter:
 - `scripts/post.lua` drives the grade (`shaders/grade_pixel_shader.hlsl`), `debug.lua` is the F1 panel.
 - UI is RmlUi (`ui/*.rml`) on `UIComponent` entities.
 
-Data carried between scenes: the global `RaidProgress` (level, xp); `save.lua` (volumes, chapter reached)
-and `debug_settings.lua`, both ignored by git.
+Data carried between scenes: the global `RaidProgress` (level, xp) and `RaidSave`, the save slot being
+played (`scripts/save.lua`; slots and volumes in `%LOCALAPPDATA%\TheRaid`). `debug_settings.lua` is
+ignored by git.
 
 ## Generated files
 
