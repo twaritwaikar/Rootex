@@ -245,7 +245,7 @@ void BeatEditorDock::selectEntry(int index)
 void BeatEditorDock::selectTrack(const String& track)
 {
 	stop();
-	m_Delay = 0;
+	m_GameNotes.clear();
 	m_Track = track;
 	if (!m_Preview.load(track))
 	{
@@ -327,9 +327,25 @@ float BeatEditorDock::lastBeat()
 	return last;
 }
 
+float BeatEditorDock::loopEnd()
+{
+	const float end = patternTime(lastBeat() + 2.0f);
+	return m_GameNotes.empty() ? end : std::max(end, m_GameNotes.back().time + 0.8f);
+}
+
 Vector<BeatEditorDock::Target> BeatEditorDock::makeTargets()
 {
 	Vector<Target> targets;
+	// as a fight would: on the drums, with the drums' keys
+	for (const Played& note : m_GameNotes)
+	{
+		const int lane = note.key == "parry" ? s_ParryLane : LaneOfKey(note.key);
+		targets.push_back({ note.time, patternBeat(note.time), lane });
+	}
+	if (!m_GameNotes.empty())
+	{
+		return targets;
+	}
 	for (const Note& note : pattern().notes)
 	{
 		const int lane = LaneOfKey(Allowed(m_Sheet, note.key, keyLimit()));
@@ -345,19 +361,23 @@ Vector<BeatEditorDock::Target> BeatEditorDock::makeTargets()
 
 void BeatEditorDock::place()
 {
-	// held still while a note is dragged, or the grid would move from under the mouse
+	// held still while a note is dragged, or the notes would move from under the mouse
 	if (m_IsDragging)
 	{
 		return;
 	}
-	const int delay = m_AsGame && entry().isMove
-	    ? GameDelay(m_Sheet, pattern(), m_Track, m_StartBeat, stride(), info().lead, keyLimit())
-	    : 0;
-	if (delay == m_Delay)
+	Vector<Played> played;
+	if (m_AsGame)
+	{
+		played = GameNotes(m_Sheet, pattern(), entry().isMove, m_Track, m_StartBeat, info().lead, keyLimit());
+	}
+	const bool same = std::equal(played.begin(), played.end(), m_GameNotes.begin(), m_GameNotes.end(),
+	    [](const Played& a, const Played& b) { return a.time == b.time && a.key == b.key; });
+	if (same)
 	{
 		return;
 	}
-	m_Delay = delay;
+	m_GameNotes = played;
 	if (m_IsPlayingAlong)
 	{
 		m_Targets = makeTargets();
@@ -834,11 +854,11 @@ void BeatEditorDock::drawTransport()
 			m_Targets = makeTargets();
 		}
 	}
-	if (entry().isMove)
+	ImGui::Checkbox("Play as a fight would", &m_AsGame);
+	if (!m_GameNotes.empty())
 	{
-		ImGui::Checkbox("Start where a fight would", &m_AsGame);
 		ImGui::SameLine();
-		ImGui::Text(m_Delay ? "(%d beat(s) later here, to land on the drums)" : "(no later here)", m_Delay);
+		ImGui::Text("(on the drums, the rings: %.2f s to %.2f s)", m_GameNotes.front().time, m_GameNotes.back().time);
 	}
 	ImGui::Text("%.2f s  |  %.0f BPM%s%s", patternTime(0.0f), 60.0f / (timeOfBeat(m_StartBeat + 1.0f) - timeOfBeat((float)m_StartBeat)),
 	    stride() == 2 ? ", fast: every pattern beat is two of the music's" : "",
@@ -1010,6 +1030,13 @@ void BeatEditorDock::drawTimeline()
 	for (int i = 0; i < (int)pattern().connect.size(); i++)
 	{
 		drawNote(true, i, pattern().connect[i], "");
+	}
+
+	// where a fight would put them: a ring on each drum hit used, in its key's lane
+	for (const Played& note : m_GameNotes)
+	{
+		const int lane = note.key == "parry" ? s_ParryLane : LaneOfKey(note.key);
+		draw->AddCircle({ xOf(note.time), yOf(lane) }, s_NoteRadius + 5.0f, s_LaneColors[lane], 0, 2.0f);
 	}
 
 	// how the presses went: a bar where the press came, joined to its note

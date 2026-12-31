@@ -124,9 +124,11 @@ def rml():
         .boom { width: 192px; height: 192px; }
         .ring, .shard { width: 80px; height: 80px; }
         .core { width: 128px; height: 128px; image-color: #ffffff; }
+        #drumwait { display: none; left: 0px; top: 0px; width: 400px; text-align: center; font-size: %(wait)dpx;
+            font-effect: outline(3px %(shade)s); transform-origin: 50%% 50%%; }
         #grade { display: none; left: 0px; top: 0px; width: 300px; text-align: center; font-size: %(grade)dpx;
             font-effect: outline(4px %(shade)s); transform-origin: 50%% 50%%; }
-""" % dict(P, font=FONT, key=font(42), half=font(42) // 2 + 2, grade=font(44))
+""" % dict(P, font=FONT, key=font(42), half=font(42) // 2 + 2, grade=font(44), wait=font(24))
     css += hype_css(css, "rhythm")
     return """<rml>
 <head>
@@ -146,6 +148,7 @@ def rml():
     %s
     %s
     <div id="grade"></div>
+    <div id="drumwait">Waiting for the drums</div>
 </body>
 </rml>
 """ % (css, ticks, bursts, notes, slots)
