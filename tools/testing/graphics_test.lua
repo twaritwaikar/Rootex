@@ -122,11 +122,15 @@ local function openPage()
 			tap("back")
 		end
 		check(RaidDirector.pause.open, "the pause menu opens")
-		for _ = 1, 10 do
-			if RaidDirector.pause.selected == 6 then
+		-- Graphics is third from the end: go to the top row, then up round the list
+		for _ = 1, 20 do
+			if RaidDirector.pause.selected == 1 then
 				break
 			end
 			tap("down")
+		end
+		for _ = 1, 3 do
+			tap("up")
 		end
 		tap("take")
 	end
