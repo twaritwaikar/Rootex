@@ -214,7 +214,8 @@ String BeatEditorDock::defaultTrack() const
 {
 	const Info& about = m_Game.info.at(m_Sheet.entries[m_Entry].id);
 	const bool fourth = !about.chapters.empty() && about.chapters.front() == 4;
-	const String wanted = !about.boss ? "battle" : fourth ? "boss_final" : "boss";
+	const String wanted = !about.boss ? "battle" : fourth ? "boss_final"
+	                                                      : "boss";
 	for (const String& name : { wanted, String("battle") })
 	{
 		const String path = MUSIC_DIRECTORY "/" + name + ".wav";
@@ -590,7 +591,8 @@ void BeatEditorDock::judge(int lane)
 	if (defending)
 	{
 		auto inside = [&](const Window& window) { return off >= -window.early && off <= window.late; };
-		aimed->grade = inside(m_Game.parry) ? 3 : inside(m_Game.dodge) ? 2 : 1;
+		aimed->grade = inside(m_Game.parry) ? 3 : inside(m_Game.dodge) ? 2
+		                                                               : 1;
 	}
 	else if (aimed->lane != lane || std::abs(off) > m_Game.good)
 	{
@@ -610,7 +612,8 @@ void BeatEditorDock::fightInGame()
 		return;
 	}
 	const Info& about = info();
-	const int chapter = m_Chapter ? m_Chapter : about.chapters.empty() ? 1 : about.chapters.front();
+	const int chapter = m_Chapter ? m_Chapter : about.chapters.empty() ? 1
+	                                                                   : about.chapters.front();
 	static const char* scenes[] = { "raid", "study", "ch3_weak_island", "ch4_diamond" };
 	const String scene = SCENE_DIRECTORY + String(scenes[std::max(1, std::min(chapter, 4)) - 1]) + ".scene.json";
 
@@ -947,7 +950,8 @@ void BeatEditorDock::drawTimeline()
 			}
 			const int band = i < m_Map->bands.size() ? m_Map->bands[i] : 0;
 			draw->AddCircleFilled({ x, hitTop + s_HitHeight * 0.5f }, 4.0f,
-			    band == 1 ? s_LaneColors[1] : band == 2 ? s_LaneColors[2] : s_LaneColors[3]);
+			    band == 1 ? s_LaneColors[1] : band == 2 ? s_LaneColors[2]
+			                                            : s_LaneColors[3]);
 		}
 	}
 
