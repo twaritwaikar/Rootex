@@ -1037,6 +1037,21 @@ function Handlers.parry(self, e)
 	self.roll = 0.04
 end
 
+-- The enemy parries a blow of hers
+function Handlers.parried(self)
+	local hero, foe = self.hero, self.foe
+	self.sfx:play("parry")
+	if Anim.has("parry") then
+		Anim.once(foe.model, "parry", 0.05, 2)
+	end
+	self.fx:play("parry_spark", self:aside({ x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.6), y = 1.3,
+		z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.6) }))
+	self:number(foe, "PARRY", "miss")
+	self:lean(foe, -0.35, 0.3)
+	self:lean(hero, 0.45, 0.35)
+	self:impulse(0.4, 0.06)
+end
+
 function Handlers.counter(self, e)
 	-- the rules say which beat it lands on; a previewed counter has none
 	local blow = e.impactAt and e.impactAt - self.battle.clock or 0.55
@@ -1073,6 +1088,11 @@ function Handlers.damage(self, e)
 		return
 	end
 	local foe = self.foe
+	-- turned aside: only the chip shows (Handlers.parried has the clash)
+	if e.parried then
+		self:number(foe, e.amount, false)
+		return
+	end
 	local action = self.actionInfo
 	local finisher = action and action.finisher and self.battle.action
 	local big = e.weak or e.perfect or e.broken or finisher

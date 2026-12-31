@@ -19,6 +19,15 @@ Data.tuning = {
 	-- contact `first` after the wait begins, one every `gap`, each seen coming for `windup`, none closer than
 	-- `clear` to the end of the wait
 	rest = { damage = 5, first = 1.3, gap = 2.2, windup = 0.9, clear = 0.9 },
+	-- An enemy may parry each blow of a move. The chance goes by its level less the player's: `lower` when it is
+	-- below, `equal` when level, `perLevel` more for each above, never over `most`; times `perfect` for a move
+	-- played without a fault. A parried blow still does `chip` of its damage, and no Break or stun. Not one which
+	-- is Broken or stunned, nor the free strike from the shadows
+	guard = { lower = 0.15, equal = 0.5, perLevel = 0.1, most = 0.7, perfect = 2 / 3, chip = 0.25 },
+	-- An enemy which parried every blow of a move counters at once: `extra` more blows than the move had, on drum
+	-- hits at least `apart` seconds apart and, where the drums allow, no further than `tighter` of the move's mean
+	-- note spacing; all of them together `damage` times its heaviest attack
+	enemyCounter = { extra = 2, apart = 0.3, tighter = 0.75, damage = 1.25, lead = 0.8, tell = 0.45 },
 	veilDodgeScale = 1.5, -- both windows during the attack after Veil
 	-- seconds a note of a melee blow is in sight before it is due: it appears close to the player's
 	-- face, where a spell's notes travel the whole lane
@@ -117,12 +126,17 @@ Data.hype = {
 	multipliers = { 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.95 },
 }
 
--- skills = everything the player knows in that chapter; level = what a player usually has there
+-- skills = everything the player knows in that chapter; level = what a player usually has there; enemyLevels =
+-- what its enemies are (tuning.guard), its boss above the player
 Data.chapters = {
-	{ level = 1, skills = { "strike", "umbral_fang", "veil" }, enemies = { "apprentice", "warden" }, boss = "waking_ward" },
-	{ level = 3, enemyScale = 1.15, skills = { "strike", "umbral_fang", "veil", "snuff" }, enemies = { "apprentice", "warden", "caster" }, boss = "ysolde" },
-	{ level = 5, enemyScale = 1.35, skills = { "strike", "umbral_fang", "veil", "snuff", "blood_thorn" }, enemies = { "warden", "caster" }, boss = "tamsin" },
-	{ level = 6, enemyScale = 1.5, skills = { "strike", "umbral_fang", "veil", "snuff", "blood_thorn" }, enemies = { "apprentice", "warden", "caster" }, boss = "balthazar" },
+	{ level = 1, enemyLevels = { apprentice = 1, warden = 1, waking_ward = 2 },
+		skills = { "strike", "umbral_fang", "veil" }, enemies = { "apprentice", "warden" }, boss = "waking_ward" },
+	{ level = 3, enemyLevels = { apprentice = 2, warden = 3, caster = 3, ysolde = 5 },
+		enemyScale = 1.15, skills = { "strike", "umbral_fang", "veil", "snuff" }, enemies = { "apprentice", "warden", "caster" }, boss = "ysolde" },
+	{ level = 5, enemyLevels = { warden = 5, caster = 5, tamsin = 7 },
+		enemyScale = 1.35, skills = { "strike", "umbral_fang", "veil", "snuff", "blood_thorn" }, enemies = { "warden", "caster" }, boss = "tamsin" },
+	{ level = 6, enemyLevels = { apprentice = 5, warden = 6, caster = 6, balthazar = 8 },
+		enemyScale = 1.5, skills = { "strike", "umbral_fang", "veil", "snuff", "blood_thorn" }, enemies = { "apprentice", "warden", "caster" }, boss = "balthazar" },
 }
 
 return Data

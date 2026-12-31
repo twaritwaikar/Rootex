@@ -218,6 +218,37 @@ function Rhythm.attack(grid, id, start, first, sheet)
 	return notes
 end
 
+-- `n` drum hits running from `from`, at least `apart` seconds from one to the next and, if such a run is near,
+-- none further than `most` (an enemy's counter). Without drums, half beats
+function Rhythm.volley(grid, from, n, apart, most)
+	if not drummed(grid) then
+		local beat = Rhythm.nextBeat(grid, from)
+		local step = period(grid, grid:timeOf(beat)) / 2 >= apart and 0.5 or 1
+		local out = {}
+		for i = 1, n do
+			out[i] = grid:timeOf(beat + (i - 1) * step)
+		end
+		return out
+	end
+	local best, widest
+	for _ = 1, 32 do
+		local out, wide = { Rhythm.nextHit(grid, from) }, 0
+		for i = 2, n do
+			out[i] = Rhythm.nextHit(grid, out[i - 1] + apart)
+			wide = math.max(wide, out[i] - out[i - 1])
+		end
+		if not widest or wide < widest then
+			best, widest = out, wide
+		end
+		-- not worth a long wait
+		if wide <= most or out[1] - best[1] > 4 then
+			break
+		end
+		from = out[1] + 0.01
+	end
+	return best
+end
+
 -- A fake swing peaks on a beat or half beat, well before the first real blow
 function Rhythm.feint(grid, start, time, firstBlow)
 	if drummed(grid) then

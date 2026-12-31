@@ -29,6 +29,7 @@ local GRID = {
 local function new(opts)
 	opts.rng = opts.rng or random(7)
 	opts.rhythm = opts.rhythm or { grid = GRID, latency = 0 }
+	opts.parries = opts.parries or false -- chance: only the tests of it want it
 	return Rules.new(Data, opts)
 end
 
@@ -345,8 +346,13 @@ end
 local function fight(opts, bot, seed)
 	local rng = random(seed * 977 + 13)
 	opts.rng = random(seed)
+	-- the first numbers of a small seed are all near 0
+	for _ = 1, 4 do
+		opts.rng()
+	end
 	opts.rhythm = { grid = DRUMS, latency = 0 }
 	local b = Rules.new(Data, opts)
+	local blows, turned, countered = 0, 0, 0
 	local presses = {}
 	local function press(at, fn)
 		presses[#presses + 1] = { at = math.max(at, b.clock), fn = fn }
@@ -355,6 +361,12 @@ local function fight(opts, bot, seed)
 	while b.phase ~= "won" and b.phase ~= "lost" do
 		assert(b.clock < 900, "fight does not end")
 		for _, e in ipairs(b:update(DT)) do
+			if e.type == "damage" and e.target ~= "player" and b.action and b.phase == "player" then
+				blows = blows + 1
+				turned = turned + (e.parried and 1 or 0)
+			elseif e.type == "turn" and e.counter then
+				countered = countered + 1
+			end
 			if e.type == "notes" then
 				for _, note in ipairs(e.notes) do
 					if rng() < bot.ring then
@@ -394,6 +406,7 @@ local function fight(opts, bot, seed)
 			assert(b:choose(decide(b, bot, rng)))
 		end
 	end
+	stats.blows, stats.turned, stats.countered = blows, turned, countered
 	stats.won, stats.seconds, stats.hp = b.phase == "won", b.clock, b.player.hp / b.player.maxHp
 	return stats
 end
@@ -405,8 +418,10 @@ local function report(chapter, enemies, opening, level)
 	local line = string.format("ch%d %-22s %-7s L%d", chapter, table.concat(enemies, "+"), opening, level)
 	for _, name in ipairs({ "poor", "average", "good" }) do
 		local wins, turns, seconds, breaks, shots = 0, 0, 0, 0, 0
+		local blows, turned, countered = 0, 0, 0
 		for seed = 1, RUNS do
 			local s = fight({ chapter = chapter, enemies = enemies, opening = opening, level = level }, SKILL[name], seed)
+			blows, turned, countered = blows + s.blows, turned + s.turned, countered + s.countered
 			wins = wins + (s.won and 1 or 0)
 			shots = shots + (s.oneShots > 0 and 1 or 0)
 			turns, seconds, breaks = turns + s.turns, seconds + s.seconds, breaks + s.breaks
@@ -417,6 +432,7 @@ local function report(chapter, enemies, opening, level)
 		rates[name] = wins / RUNS
 		line = line .. string.format(" | %s %3.0f%% %4.1ft %3.0fs %.1fbrk", name:sub(1, 4), 100 * wins / RUNS,
 			turns / RUNS, seconds / RUNS, breaks / RUNS)
+		line = line .. string.format(" land %.0f%% ctr %.1f", 100 * (1 - turned / math.max(1, blows)), countered / RUNS)
 	end
 	print(line)
 	return rates
@@ -784,6 +800,79 @@ test("free swings while the drums rest: light, not to be parried, spaced, over b
 	end
 	b = run(nil, 8)
 	assert(b.player.hp == 1 and b.phase == "player")
+end)
+
+test("an enemy parries by level, less a faultless move", function()
+	local b = new({ enemies = { "warden" } })
+	local e = b.enemies[1]
+	local function chance(above, perfect)
+		e.level = b.player.level + above
+		return b:parryChance(e, perfect)
+	end
+	assert(chance(-2) == 0.15 and chance(0) == 0.5 and chance(1) == 0.6 and chance(9) == 0.7)
+	assert(math.abs(chance(0, true) - 1 / 3) < 1e-9)
+	for chapter, c in ipairs(Data.chapters) do
+		assert(c.enemyLevels[c.boss] > c.level, chapter)
+		for _, id in ipairs(c.enemies) do
+			assert(c.enemyLevels[id] <= c.level, chapter .. " " .. id)
+		end
+	end
+end)
+
+test("a move parried whole does a chip and is countered, harder than it was", function()
+	local tried = 0
+	for id, skill in pairs(Data.skills) do
+		if skill.damage and not skill.finisher and id ~= "ambush" then
+			local b = new({ chapter = 4, enemies = { "warden" }, parries = true, rng = function() return 0 end })
+			local seen = {}
+			untilEvent(b, ofType("command"), seen)
+			b.skills, b.player.ap, b.player.hp = { id }, 6, 1000
+			local hp = b.enemies[1].hp
+			assert(b:choose(id))
+			local move = b.action.notes
+			seen = {}
+			local counter = untilEvent(b, function(e) return e.type == "attack" end, seen)
+			assert(count(seen, "parried") == skill.hits and count(seen, "break") == 0 and count(seen, "stun") == 0)
+			assert(hp - b.enemies[1].hp <= skill.damage * 2 * skill.hits and b.enemies[1].brk == 0, id)
+			assert(counter.hits >= skill.hits + 1, id)
+			local notes = b.attack.notes
+			local function mean(list)
+				return (list[#list].time - list[1].time) / (#list - 1)
+			end
+			assert(mean(notes) < mean(move), id .. " " .. mean(notes) .. " " .. mean(move))
+			local total = 0
+			for _, note in ipairs(notes) do
+				total = total + note.damage
+			end
+			assert(total > Data.attacks.feint_heavy.damage * b.enemies[1].scale, id)
+			seen = {}
+			untilEvent(b, ofType("turn"), seen) -- the move ends and the enemy takes its own turn
+			assert(count(seen, "damage") == #notes, id)
+			tried = tried + 1
+		end
+	end
+	assert(tried >= 4)
+end)
+
+test("a counter parried whole is answered, and no parry from the Broken or the unaware", function()
+	local b = new({ enemies = { "warden" }, parries = true, rng = function() return 0 end })
+	local seen = {}
+	untilEvent(b, ofType("command"), seen)
+	assert(b:choose("strike"))
+	local e = untilEvent(b, ofType("notes"), {})
+	e = untilEvent(b, function(x) return x.type == "notes" and x.enemy end, {})
+	seen = {}
+	defend(b, e.notes, seen, 0)
+	assert(count(seen, "parry") == #e.notes and count(seen, "counter") == 1)
+	b.enemies[1].broken, b.enemies[1].hp = true, 200
+	assert(b:choose("strike"))
+	seen = {}
+	untilEvent(b, ofType("damage"), seen)
+	assert(count(seen, "parried") == 0)
+	local c = new({ enemies = { "warden" }, parries = true, opening = "ambush", rng = function() return 0 end })
+	seen = {}
+	untilEvent(c, ofType("command"), seen)
+	assert(count(seen, "parried") == 0)
 end)
 
 test("the hype meter takes more perfects for every level, holds on a good and drops on a miss", function()

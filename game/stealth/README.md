@@ -145,6 +145,12 @@ fight's key light, the fighters and the sides of the screen, more as the hype cl
 else may call its `hit(band)`). They are drawn a few frames ahead
 of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
+Enemies parry too. Each blow of a move may be turned aside, more often the higher the enemy's level is above the
+player's (15% from one below, 50% level, up to 70%; two thirds of that for a faultless move), for a quarter of the
+damage and no Break or stun. A move parried whole is countered at once: two blows more than the move had, close
+together on the drums, to be parried like any other. Bosses are always above the expected level. The numbers are
+`tuning.guard`, `tuning.enemyCounter` and each chapter's `enemyLevels` in `battle/data.lua`.
+
 A boss fight plays its whole track. Any other fight loops one of the battle track's sections (30 to 36 s of it,
 whole bars with drums from the first beat; picked at random, not the same twice running). `gen_beatmaps.py` chooses
 them (`SECTIONED`, `BARS`) and writes them as `sections` in `battle/beatmaps.lua`; the engine loops a stretch of a
