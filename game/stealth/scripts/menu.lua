@@ -353,6 +353,8 @@ function Menu:input()
 	end
 end
 
+local Ease = dofile("game/stealth/ui/ease.lua")
+
 local function easeOut(t)
 	t = 1 - math.max(0, math.min(1, t))
 	return 1 - t * t * t
@@ -376,7 +378,6 @@ function Menu:draw(dt)
 		end
 	end
 
-	local rise = easeOut(self.time / 1.6)
 	for i, piece in ipairs(self.pieces) do
 		local wave = self.time * 6.2832 / piece.period + piece.phase
 		-- the collage is dealt into place when the menu opens
@@ -389,14 +390,15 @@ function Menu:draw(dt)
 	-- the rays turn all the way round
 	self:style("rays", "transform", string.format("translateX(580px) translateY(-250px) rotate(%.2fdeg)", self.time * 4 % 360))
 
-	-- The panel drops in on its chains and keeps swaying a little
-	local bounce = math.exp(-self.time * 3.2) * math.cos(self.time * 9)
+	-- The panel slams down on its chains and keeps swaying a little
+	local rise = Ease.bang(self.time / 0.8, 0.1)
 	local leaving = self.leaving and easeOut(self.leaving.time / LEAVE_SECONDS) or 0
 	self:style("hanging", "transform", string.format("translateY(%.1fpx) rotate(%.3fdeg)",
-		-900 * (1 - rise) - 40 * bounce * rise, 0.25 * math.sin(self.time * 0.9) + 1.2 * bounce))
+		-900 * (1 - rise), 0.25 * math.sin(self.time * 0.9)))
+	-- the title is stamped on once the panel is home
 	self:style("title", "transform", string.format("rotate(-4deg) scale(%.3f)",
-		1 + 1.4 * (1 - easeOut((self.time - 0.7) / 0.4))))
-	self:style("title", "opacity", string.format("%.2f", easeOut((self.time - 0.7) / 0.4)))
+		1 + 1.4 * (1 - Ease.bang((self.time - 0.7) / 0.5))))
+	self:style("title", "opacity", string.format("%.2f", easeOut((self.time - 0.7) / 0.2)))
 
 	-- The plate behind the chosen row slides to it
 	self.pageAge = self.pageAge + dt
@@ -407,7 +409,7 @@ function Menu:draw(dt)
 		12 * math.sin(self.time * 4)))
 
 	for i, row in ipairs(self.items) do
-		local slide = (1 - easeOut((self.pageAge - (i - 1) * 0.05) / 0.3)) * -90
+		local slide = (1 - Ease.bang((self.pageAge - (i - 1) * 0.05) / 0.35)) * -90
 		self:style("row" .. i, "transform", string.format("translateX(%.1fpx)", slide + (i == self.selected and 26 or 0)))
 		self:style("row" .. i, "color", i == self.selected and "#0c0b0d" or "#ece6da")
 		if row.value then

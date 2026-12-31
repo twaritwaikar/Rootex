@@ -10,9 +10,11 @@
 local Scraps = {}
 Scraps.__index = Scraps
 
+local Ease = dofile("game/stealth/ui/ease.lua")
+
 local TEXT = 0.043 -- font size as a share of the height of a 16:9 picture
 local WIDEST = 9 -- ems of words in a row
-local BURST, STEPS = 0.18, 3 -- seconds to fly out, in stop motion
+local BURST = 0.35 -- seconds to slam into place
 local STAGGER = 0.045 -- seconds from one scrap to the next
 local SLACK = 0.03 -- of the screen's height: the head moves this far before the note follows
 -- the papers of the words in turn
@@ -197,9 +199,9 @@ function Scraps:update(dt)
 
 	local edge = math.max(2, note.font * 0.07)
 	for i, piece in ipairs(note.pieces) do
-		local t = clamp((note.age - (i - 1) * STAGGER) / BURST, 0, 1)
-		t = math.ceil(t * STEPS) / STEPS
-		local shown = t > 0 and "visible" or "hidden"
+		local since = note.age - (i - 1) * STAGGER
+		local t = Ease.bang(since / BURST)
+		local shown = since > 0 and "visible" or "hidden"
 		local px = math.floor(x + (left + piece.x - x) * t + 0.5)
 		local py = math.floor(y + (top + piece.y - y) * t + 0.5)
 		if t >= 1 then

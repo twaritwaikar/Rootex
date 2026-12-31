@@ -131,13 +131,14 @@
         @keyframes line-in { from { opacity: 0.1; } to { opacity: 1; } }
         #dialogue.line-change #line { animation: 0.22s cubic-out line-in; }
         @keyframes plate-left {
-            from { transform: translateX(-90px) rotate(-2deg) scale(1.45); background-color: #c9a97a; }
-            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: #0c0b0d; } }
+            from { background-color: #c9a97a; }
+            to { background-color: #0c0b0d; } }
         @keyframes plate-right {
-            from { transform: translateX(90px) rotate(-2deg) scale(1.45); background-color: #ff4d6d; }
-            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: #0c0b0d; } }
-        #dialogue.speaker-change #speaker { animation: 0.34s back-out plate-right; }
-        #dialogue.hero.speaker-change #speaker { animation: 0.34s back-out plate-left; }
+            from { background-color: #ff4d6d; }
+            to { background-color: #0c0b0d; } }
+        /* the plate's own motion is raid.lua's (ui/ease.lua) */
+        #dialogue.speaker-change #speaker { animation: 0.34s cubic-out plate-right; }
+        #dialogue.hero.speaker-change #speaker { animation: 0.34s cubic-out plate-left; }
 
         /* who is talking (ui/portraits.lua places them); before the strip, which covers their edges */
         #portrait-left, #portrait-right { display: none; }
