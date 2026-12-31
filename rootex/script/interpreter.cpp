@@ -914,6 +914,15 @@ void LuaInterpreter::registerTypes()
 			flag("isToneMap", p.isToneMap);
 			flag("isGaussianBlur", p.isGaussianBlur);
 			flag("isASSAO", p.isASSAO);
+			auto integer = [&](const char* key, int& value) { value = (int)t[key].get_or((double)value); };
+			integer("assaoQualityLevel", p.assaoQualityLevel);
+			integer("assaoBlurPassCount", p.assaoBlurPassCount);
+			number("assaoRadius", p.assaoRadius);
+			number("assaoShadowMultiplier", p.assaoShadowMultiplier);
+			number("assaoShadowPower", p.assaoShadowPower);
+			number("assaoShadowClamp", p.assaoShadowClamp);
+			number("assaoHorizonAngleThreshold", p.assaoHorizonAngleThreshold);
+			number("assaoDetailShadowStrength", p.assaoDetailShadowStrength);
 			number("bloomThreshold", p.bloomThreshold);
 			number("bloomSize", p.bloomSize);
 			number("bloomBrightness", p.bloomBrightness);
