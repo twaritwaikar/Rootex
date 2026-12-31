@@ -638,14 +638,14 @@ function View:lunge(f, lead, windup)
 		Locomotion.advance(f.model, "run", 1.4, 0.08)
 		self:slide(f, ox, oz, travel, "into")
 	end)
-	-- the strike itself, timed so its middle is the impact
+	-- the strike itself, timed so its contact is the impact
 	local clip = windup or "attack"
-	local duration = Anim.duration(f.model, clip)
 	local swing = math.min(0.4, lead)
+	if Anim.has(clip) then
+		self:strikeAt(f, clip, lead, 0.1)
+	end
 	self:after(lead - swing, function()
-		if Anim.has(clip) then
-			Anim.once(f.model, clip, 0.1, math.max(0.6, duration * 0.45 / math.max(swing, 0.1)))
-		else
+		if not Anim.has(clip) then
 			Anim.once(f.model, "jump", 0.08, 1.5)
 			self:hop(f, 0.45, swing + 0.1)
 		end
@@ -654,6 +654,21 @@ function View:lunge(f, lead, windup)
 	self:after(lead - 0.09, function()
 		self:lean(f, -0.55, 0.32)
 	end)
+end
+
+-- The blow of a clip lands `lead` seconds from now, at an unhurried pace (scripts/anim.lua)
+function View:strikeAt(f, clip, lead, fade, contact)
+	local delay, speed, start = self.Anim.timing(f.model, clip, lead, contact)
+	local function swing()
+		if not f.down then
+			self.Anim.strike(f.model, clip, fade, speed, start)
+		end
+	end
+	if delay > 0.01 then
+		self:after(delay, swing)
+	else
+		swing()
+	end
 end
 
 -- Events --------------------------------------------------------------------
@@ -731,7 +746,7 @@ function Handlers.action(self, e)
 		self:effect("veil", hero, 0.9)
 		self:hop(hero, 0.2, lead)
 	elseif RANGED[e.action] then
-		Anim.once(hero.model, "cast", 0.2, Anim.duration(hero.model, "cast") * 0.6 / math.max(lead, 0.2))
+		self:strikeAt(hero, "cast", lead, 0.2, 0.6)
 		self:effect("aura", hero, 0.2, { color = { 0.6, 0.2, 1.0 } })
 		self:lean(hero, 0.25, lead)
 		self:after(lead - 0.3, function()
@@ -802,7 +817,7 @@ function View:cast(hit, lead)
 	local foe, hero = self.foe, self.hero
 	local gesture = GESTURES[(hit - 1) % #GESTURES + 1]
 	if Anim.has("cast") then
-		Anim.once(foe.model, "cast", 0.12, Anim.duration(foe.model, "cast") * 0.6 / math.max(lead, 0.2))
+		self:strikeAt(foe, "cast", lead, 0.12, 0.6)
 	end
 	self:effect("aura", foe, 1.5, { color = gesture.color, scale = 0.7 })
 	self:lean(foe, gesture.lean, math.max(lead - 0.1, 0.05))
@@ -842,12 +857,13 @@ function Handlers.tell(self, e)
 		foe.punch = 0.35 * t
 	end)
 	local ox, oz = self:reachOffset(foe)
+	local clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack"
+	if Anim.has(clip) then
+		self:strikeAt(foe, clip, lead, 0.08)
+	end
 	self:after(lead - 0.3, function()
 		self.sfx:play(swoosh)
-		local clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack"
-		if Anim.has(clip) then
-			Anim.once(foe.model, clip, 0.08, Anim.duration(foe.model, clip) * 0.45 / 0.3)
-		else
+		if not Anim.has(clip) then
 			Anim.once(foe.model, "jump", 0.1, 1.6)
 		end
 	end)

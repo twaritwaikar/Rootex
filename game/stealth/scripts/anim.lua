@@ -156,6 +156,37 @@ function Anim.once(entity, name, fade, speed)
 	entity.animatedModel:setSpeedMultiplier(speed or 1)
 end
 
+-- A blow is played at its own pace, never rushed: between SLOWEST and FASTEST, NATURAL when there is time
+local NATURAL, FASTEST, SLOWEST = 1.15, 1.5, 0.9
+
+-- How to have a blow land `lead` seconds from now: the seconds to wait before the clip starts, the speed to play
+-- it at, and how far into it to start (a long wind-up is cut short rather than hurried). contact: the share of
+-- the clip at which the blow lands, for clips which are no weapon's strike
+function Anim.timing(entity, name, lead, contact)
+	local found = strike(entity, name)
+	local length = entity.animatedModel:getAnimationDuration(resolve(entity, name))
+	local reach = (found and found[2] or contact or CALLERS_CONTACT) * length
+	lead = math.max(lead, 0.05)
+	if reach / NATURAL <= lead then
+		return lead - reach / NATURAL, NATURAL, 0
+	end
+	local speed = math.max(SLOWEST, math.min(FASTEST, reach / lead))
+	return math.max(0, lead - reach / speed), speed, math.max(0, reach - speed * lead)
+end
+
+-- Plays a blow once from `start` seconds into its clip, at exactly `speed` (both from Anim.timing)
+function Anim.strike(entity, name, fade, speed, start)
+	local found = strike(entity, name)
+	-- Anim.once rescales a weapon's strike to the callers' contact: undone here
+	Anim.once(entity, name, fade, found and speed * CALLERS_CONTACT / found[2] or speed)
+	local model = entity.animatedModel
+	-- an older build cannot seek: the blow is then late by what was to be cut
+	if start > 0 and model.setCurrentTime then
+		model:setCurrentTime(start)
+		acted[entity] = (model:getAnimationDuration(resolve(entity, name)) - start) / speed
+	end
+end
+
 -- How long the one-off clip started since the last call lasts, or nil
 function Anim.acted(entity)
 	local length = acted[entity]
