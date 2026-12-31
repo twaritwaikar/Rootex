@@ -48,6 +48,19 @@ last thing used, and keys again after a key. The buttons of each action are in `
 "Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera. The pad's
 glyphs are drawn by `python game/stealth/ui/gen_pad_art.py`.
 
+## Graphics settings
+
+Menu → Settings → Graphics, or Pause → Graphics, by keys or pad: quality preset (Low, Medium, High), display (windowed, borderless, exclusive
+fullscreen), resolution, VSync, frame cap, ambient occlusion, anti-aliasing (FXAA only: the engine has no
+MSAA or TAA), bloom, shadows (sun and lamps; Low halves the maps), floor reflections, collage filter and
+reset. A new display mode or resolution is applied with Enter and reverts after 12 seconds unless kept.
+
+The settings are global, in `graphics.cfg` beside the saves (`%LOCALAPPDATA%\TheRaid`, `scripts/graphics.lua`), and
+override what every scene's camera switches on or off; scenes keep how an effect looks. Borderless and a
+maximised window draw at the screen's size (the engine has no render scale). Test runs keep it only in
+`RTX_SAVE_DIR`; with `RTX_WINDOW` set the saved window is not applied.
+The page is its own document (`ui/graphics.rml`), shared by the two menus.
+
 ## Feedback
 
 F9 works in the menu, levels and fights (not in the editor). Each save is a folder
@@ -309,12 +322,12 @@ ALUT reads WAV only, so convert MP3s with ffmpeg.
 - Murky water stands in the grooves between tiles and in cracks, only on floors at height 0 whose material
   has `wetness` above 0. `gen_textures.py` marks where water can stand in the alpha of a floor's specular
   map (`Sheet.floor`); `basic_pixel_shader.hlsl` decides from the world position which stretches are full.
-  Only water mirrors the sky, the lamps and (debug panel "Floor reflections") a blurred, silted image of the
+  Only water mirrors the sky, the lamps and (graphics setting "Floor reflections") a blurred, silted image of the
   world; the rest of the floor is dry and matte.
 - `shaders/night_sky_pixel_shader.hlsl` draws the sky; `textures/night.dds` is only for reflections.
 - `shaders/grade_pixel_shader.hlsl` is the grade per chapter, vignette, grain and colour split.
   `scripts/post.lua` drives it: stronger in fights, a jolt on each blow. `PostFx.toggle()`,
   `PostFx.setEnabled(false)` and `PostFx.impact(0.8)` work from Lua.
 - Ambient occlusion (ASSAO, settings in `post_processing` of `tools/build_level.py`) runs before bloom and the
-  grade, and grounds figures and props. Debug panel "Ambient occlusion", or `PostFx.setAmbientOcclusion(false)`;
-  turning "Fine occlusion" off about halves its cost.
+  grade, and grounds figures and props. Whether it runs, and at which quality (Low costs about half), is the
+  player's graphics setting.

@@ -1,0 +1,45 @@
+<rml>
+<head>
+    <!-- The Graphics page over the start menu or the pause menu; scripts/graphics_menu.lua fills it. -->
+    <title>Graphics</title>
+    <script>
+        rmlui:LoadFontFace("game/stealth/ui/fonts/Teko-SemiBold.ttf")
+    </script>
+    <style>
+        body { font-family: Teko Light; color: #ece6da; width: 100%; height: 100%; z-index: 30; }
+        div { display: block; position: absolute; left: 0px; top: 0px; }
+        img.glyph { display: inline-block; position: static; vertical-align: middle; }
+        #gstage { width: 1600px; height: 900px; }
+        /* the panel */
+        #gfx { width: 640px; height: 770px; background-color: #0c0b0d; }
+        #gtitle { left: 40px; top: 10px; width: 500px; height: 40px; font-size: 40px; color: #9d958d; }
+        .grow { left: 20px; width: 600px; height: 46px; }
+        .gname { left: 20px; top: 2px; width: 300px; height: 44px; font-size: 40px; line-height: 44px; white-space: nowrap; }
+        .gvalue { left: 320px; top: 2px; width: 260px; height: 44px; font-size: 40px; line-height: 44px;
+            text-align: right; white-space: nowrap; }
+        #ghint { left: 40px; top: 718px; width: 580px; height: 30px; font-size: 24px; color: #9d958d; }
+        #gask { display: none; left: 40px; top: 220px; width: 560px; height: 300px; background-color: #070608;
+            border-width: 6px; border-color: #ff4d6d; }
+        #gquestion { top: 30px; width: 560px; height: 60px; text-align: center; font-size: 54px; }
+        #gcount { top: 100px; width: 560px; height: 40px; text-align: center; font-size: 32px; color: #9d958d; }
+        .gchoice { top: 180px; width: 200px; height: 60px; text-align: center; font-size: 48px; line-height: 60px; }
+        #gkeep { left: 60px; }
+        #grevert { left: 300px; }
+    </style>
+</head>
+<body id="gbody">
+    <div id="gstage">
+        <div id="gfx">
+            <div id="gtitle">// GRAPHICS</div>
+            <div id="glist"></div>
+            <div id="ghint"></div>
+            <div id="gask">
+                <div id="gquestion">Keep this display?</div>
+                <div id="gcount"></div>
+                <div id="gkeep" class="gchoice">Keep</div>
+                <div id="grevert" class="gchoice">Revert</div>
+            </div>
+        </div>
+    </div>
+</body>
+</rml>

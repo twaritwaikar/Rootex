@@ -6,6 +6,7 @@
 #include "common/common.h"
 #include "shaders/register_locations_pixel_shader.h"
 #include "dxgi_debug_interface.h"
+#include "post_processor.h"
 
 #include "vendor/DirectXTK/Inc/DDSTextureLoader.h"
 #include "vendor/DirectXTK/Inc/WICTextureLoader.h"
@@ -40,7 +41,7 @@ Variant RenderingDevice::windowResized(const Event* event)
 	unbindRTVs();
 	unbindSRVs();
 
-	GFX_ERR_CHECK(m_SwapChain->ResizeBuffers(2, size.x, size.y, DXGI_FORMAT_UNKNOWN, 0));
+	GFX_ERR_CHECK(m_SwapChain->ResizeBuffers(2, size.x, size.y, DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH));
 
 	// Gather everything back
 	createSwapChainBufferViews();
@@ -106,9 +107,27 @@ void RenderingDevice::createDepthStencil(DXGI_SWAP_CHAIN_DESC& sd, float width, 
 	GFX_ERR_CHECK(m_Device->CreateShaderResourceView(depthStencil.Get(), &stencilSRVDesc, &m_MainStencilSRV));
 }
 
-void RenderingDevice::setScreenState(bool fullscreen)
+bool RenderingDevice::setScreenState(bool fullscreen)
 {
-	m_SwapChain->SetFullscreenState(fullscreen, nullptr);
+	return SUCCEEDED(m_SwapChain->SetFullscreenState(fullscreen, nullptr));
+}
+
+bool RenderingDevice::isExclusiveFullscreen()
+{
+	BOOL fullscreen = FALSE;
+	return SUCCEEDED(m_SwapChain->GetFullscreenState(&fullscreen, nullptr)) && fullscreen;
+}
+
+void RenderingDevice::setFullscreenMode(int width, int height)
+{
+	DXGI_MODE_DESC mode = {};
+	mode.Width = width;
+	mode.Height = height;
+	mode.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	if (FAILED(m_SwapChain->ResizeTarget(&mode)))
+	{
+		WARN("Could not change the display mode");
+	}
 }
 
 void RenderingDevice::initialize(HWND hWnd, int width, int height)
@@ -389,6 +408,7 @@ void RenderingDevice::createSwapChainAndRTVs(int width, int height, const HWND& 
 	sd.OutputWindow = hWnd;
 	sd.Windowed = true;
 	sd.SwapEffect = DXGI_SWAP_EFFECT::DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+	sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
 
 	Microsoft::WRL::ComPtr<IDXGIDevice> dxgiDevice = 0;
 	m_Device->QueryInterface(__uuidof(IDXGIDevice), (void**)&dxgiDevice);
@@ -981,7 +1001,7 @@ RenderingDevice* RenderingDevice::GetSingleton()
 
 void RenderingDevice::swapBuffers()
 {
-	GFX_ERR_CHECK(m_SwapChain->Present(0, 0));
+	GFX_ERR_CHECK(m_SwapChain->Present(GraphicsSettings::Get().vsync ? 1 : 0, 0));
 }
 
 void RenderingDevice::clearRTV(Microsoft::WRL::ComPtr<ID3D11RenderTargetView> rtv, float r, float g, float b, float a)

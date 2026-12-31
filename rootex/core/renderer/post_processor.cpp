@@ -13,6 +13,46 @@
 
 #include "Tracy.hpp"
 
+GraphicsSettings& GraphicsSettings::Get()
+{
+	static GraphicsSettings settings;
+	return settings;
+}
+
+void GraphicsSettings::apply(PostProcessingDetails& details) const
+{
+	if (ambientOcclusion >= 0)
+	{
+		details.isASSAO = ambientOcclusion > 0;
+		details.assaoQualityLevel = ambientOcclusion > 1 ? 2 : 0;
+	}
+	if (antiAliasing >= 0)
+	{
+		details.isFXAA = antiAliasing > 0;
+	}
+	if (bloom >= 0)
+	{
+		details.isBloom = bloom > 0;
+	}
+	if (shadows >= 0)
+	{
+		details.isLampShadows = shadows > 0;
+	}
+	if (reflections >= 0)
+	{
+		details.isPlanarReflections = reflections > 0;
+	}
+	if (stylise == 0)
+	{
+		details.gradeStylise = 0.0f;
+	}
+	// A scene which switches all post processing off still gets the effects asked for
+	if (ambientOcclusion > 0 || antiAliasing > 0 || bloom > 0)
+	{
+		details.isPostProcessing = true;
+	}
+}
+
 class ASSAOPostProcess : public PostProcess
 {
 	ASSAO_Effect* m_ASSAO = nullptr;
@@ -32,7 +72,7 @@ public:
 
 	void draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource) override
 	{
-		const PostProcessingDetails& postProcessingDetails = camera->getPostProcessingDetails();
+		const PostProcessingDetails& postProcessingDetails = camera->getRenderedPostProcessingDetails();
 		if (postProcessingDetails.isASSAO)
 		{
 			RenderingDevice::GetSingleton()->unbindSRVs();
@@ -131,7 +171,7 @@ public:
 
 	void draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource) override
 	{
-		const PostProcessingDetails& postProcessingDetails = camera->getPostProcessingDetails();
+		const PostProcessingDetails& postProcessingDetails = camera->getRenderedPostProcessingDetails();
 		if (postProcessingDetails.isGodRays)
 		{
 			ComponentArray<DirectionalLightComponent>& directionalLightComponents = ECSFactory::GetAllDirectionalLightComponent();
@@ -210,7 +250,7 @@ public:
 
 	void draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource) override
 	{
-		const PostProcessingDetails& postProcessingDetails = camera->getPostProcessingDetails();
+		const PostProcessingDetails& postProcessingDetails = camera->getRenderedPostProcessingDetails();
 		if (postProcessingDetails.isGaussianBlur)
 		{
 			RenderingDevice::GetSingleton()->unbindSRVs();
@@ -253,7 +293,7 @@ public:
 
 	void draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource) override
 	{
-		const PostProcessingDetails& postProcessingDetails = camera->getPostProcessingDetails();
+		const PostProcessingDetails& postProcessingDetails = camera->getRenderedPostProcessingDetails();
 		if (postProcessingDetails.isMonochrome)
 		{
 			RenderingDevice::GetSingleton()->unbindSRVs();
@@ -295,7 +335,7 @@ public:
 
 	void draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource) override
 	{
-		const PostProcessingDetails& postProcessingDetails = camera->getPostProcessingDetails();
+		const PostProcessingDetails& postProcessingDetails = camera->getRenderedPostProcessingDetails();
 		if (postProcessingDetails.isSepia)
 		{
 			RenderingDevice::GetSingleton()->unbindSRVs();
@@ -429,7 +469,7 @@ public:
 
 	void draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource) override
 	{
-		const PostProcessingDetails& details = camera->getPostProcessingDetails();
+		const PostProcessingDetails& details = camera->getRenderedPostProcessingDetails();
 		if (!details.isBloom)
 		{
 			return;
@@ -492,7 +532,7 @@ public:
 
 	void draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource) override
 	{
-		const PostProcessingDetails& postProcessingDetails = camera->getPostProcessingDetails();
+		const PostProcessingDetails& postProcessingDetails = camera->getRenderedPostProcessingDetails();
 		if (postProcessingDetails.isToneMap)
 		{
 			RenderingDevice::GetSingleton()->unbindSRVs();
@@ -579,7 +619,7 @@ public:
 
 	void draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource) override
 	{
-		const PostProcessingDetails& postProcessingDetails = camera->getPostProcessingDetails();
+		const PostProcessingDetails& postProcessingDetails = camera->getRenderedPostProcessingDetails();
 		if (postProcessingDetails.isFXAA)
 		{
 			// Convert RGBA to RGBL
@@ -663,7 +703,7 @@ CustomPostProcess::CustomPostProcess(const String& path)
 
 void CustomPostProcess::draw(CameraComponent* camera, ID3D11ShaderResourceView*& nextSource)
 {
-	const PostProcessingDetails& postProcessingDetails = camera->getPostProcessingDetails();
+	const PostProcessingDetails& postProcessingDetails = camera->getRenderedPostProcessingDetails();
 
 	Map<String, bool> customPostProcessingDetails = postProcessingDetails.customPostProcessing;
 
@@ -717,7 +757,7 @@ void PostProcessor::draw(CameraComponent* camera)
 {
 	ZoneNamedN(postProcessing, "Post Processing", true);
 
-	if (camera->getPostProcessingDetails().isPostProcessing)
+	if (camera->getRenderedPostProcessingDetails().isPostProcessing)
 	{
 		ID3D11ShaderResourceView* source = RenderingDevice::GetSingleton()->getOffScreenSRV().Get();
 		for (auto& postProcess : m_PostProcesses)

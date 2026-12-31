@@ -10,6 +10,7 @@ local Settings = dofile("game/stealth/scripts/settings.lua")
 local Save = dofile("game/stealth/scripts/save.lua")
 local Data = dofile("game/stealth/battle/data.lua")
 local Input = dofile("game/stealth/scripts/input.lua")
+local GraphicsMenu = dofile("game/stealth/scripts/graphics_menu.lua")
 local FIRST = dofile("game/stealth/scripts/levels/raid.lua")
 
 local W, H = 1600, 900
@@ -95,7 +96,8 @@ function Menu:rows(page, slot)
 		add("Music", nil, "music")
 		add("Effects", nil, "sfx")
 		add("Look speed", nil, "look")
-		return rows, "// SOUND", back("main", "Settings")
+		add("Graphics", function() self.graphics:show() end)
+		return rows, "// SETTINGS", back("main", "Settings")
 	elseif page == "new" then
 		slots(function(i, state)
 			return function()
@@ -312,6 +314,7 @@ function Menu:setup(entity)
 	end
 	RaidMenu = self
 	self.injected = {}
+	self.graphics = GraphicsMenu.create(self.sfx, 88, 92)
 	Input:update()
 	self:open("main")
 end
@@ -326,6 +329,10 @@ function Menu:input()
 	end
 	self.injected = {}
 	if self.leaving then
+		return
+	end
+	if self.graphics.open then
+		self.graphics:input(pressed)
 		return
 	end
 	local count = #self.items
@@ -429,6 +436,7 @@ function Menu:update(entity, delta)
 	end
 	local dt = math.min(delta / 1000, 0.05)
 	self.time = self.time + dt
+	self.graphics:update(delta / 1000)
 	self:input()
 	self.sfx:update(dt)
 	if self.leaving then
@@ -442,6 +450,9 @@ function Menu:update(entity, delta)
 end
 
 function Menu:destroy(entity)
+	if self.graphics then
+		self.graphics:destroy()
+	end
 	RaidMenu = nil
 end
 

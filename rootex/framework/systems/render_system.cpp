@@ -261,8 +261,9 @@ void RenderSystem::renderWorldFx(float deltaMilliseconds, float fogStart, float 
 	ID3D11ShaderResourceView* none[2] = {};
 	context->PSSetShaderResources(LAMP_SHADOW_TEXTURE_PS_CPP, 2, none);
 
-	const PostProcessingDetails details = m_Camera->getPostProcessingDetails();
+	const PostProcessingDetails details = m_Camera->getRenderedPostProcessingDetails();
 	WorldFxPSCB worldFx;
+	worldFx.lampTexelSize = 1.0f / m_LampShadows->getResolution();
 
 	UINT viewportCount = 1;
 	D3D11_VIEWPORT viewport;
@@ -596,7 +597,7 @@ void RenderSystem::setShadowPSBinds(const Optional<DirectionalShadow>& shadow)
 	{
 		shadowCB.lightViewProj = (shadow->view * shadow->projection).Transpose();
 		shadowCB.enabled = 1;
-		shadowCB.texelSize = 1.0f / ShadowMap::RESOLUTION;
+		shadowCB.texelSize = 1.0f / m_ShadowMap->getResolution();
 		shadowCB.strength = shadow->strength;
 		shadowCB.normalBias = shadow->normalBias;
 	}
@@ -699,7 +700,18 @@ void RenderSystem::update(float deltaMilliseconds)
 		bakeLightProbes();
 		Application::GetSingleton()->getWindow()->clearOffScreen(clearColor);
 	}
-	const Optional<DirectionalShadow> shadow = LightSystem::GetSingleton()->getDirectionalShadow(m_Camera, ShadowMap::RESOLUTION);
+	const int shadowQuality = GraphicsSettings::Get().shadows;
+	const unsigned int divisor = shadowQuality == 1 ? 2 : 1;
+	if (m_ShadowMap->getResolution() != ShadowMap::RESOLUTION / divisor)
+	{
+		m_ShadowMap.reset(new ShadowMap(ShadowMap::RESOLUTION / divisor));
+		m_LampShadows.reset(new LampShadowMaps(LampShadowMaps::RESOLUTION / divisor));
+	}
+	Optional<DirectionalShadow> shadow;
+	if (shadowQuality != 0)
+	{
+		shadow = LightSystem::GetSingleton()->getDirectionalShadow(m_Camera, m_ShadowMap->getResolution());
+	}
 	{
 		ZoneNamedN(shadowPass, "Shadow Pass", true);
 		if (shadow)

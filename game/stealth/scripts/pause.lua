@@ -1,15 +1,16 @@
 -- The pause menu (#pause in ui/hud.rml), on Esc or the pad's Start button. It holds the level still and offers
--- the sound and camera settings, a restart and the way back to the start menu. raid.lua calls update() every frame and does nothing else while it returns true.
+-- the sound, camera and graphics settings, a restart and the way back to the start menu. raid.lua calls update(seconds) every frame and does nothing else while it returns true.
 --
 -- A fight can only be paused while a skill is being chosen: its blows run on the music's time. Start
 -- or Esc pressed between them, or the pad pulled out, pauses at the next chance.
 local Input = dofile("game/stealth/scripts/input.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
+local GraphicsMenu = dofile("game/stealth/scripts/graphics_menu.lua")
 
 local MENU = "game/stealth/scenes/menu.scene.json"
 local ROWS = {
 	{ "Resume" }, { "Volume", "master" }, { "Music", "music" }, { "Effects", "sfx" }, { "Look speed", "look" },
-	{ "Restart level" }, { "Main menu" },
+	{ "Graphics" }, { "Restart level" }, { "Main menu" },
 }
 
 local Pause = {}
@@ -18,6 +19,7 @@ Pause.__index = Pause
 function Pause.create(director)
 	local self = setmetatable({ director = director, open = false, selected = 1 }, Pause)
 	director.hud:show("pause", false)
+	self.graphics = GraphicsMenu.create(director.sfx, 480, 65)
 	return self
 end
 
@@ -95,6 +97,12 @@ function Pause:take()
 	if ROWS[self.selected][2] then
 		return
 	end
+	if label == "Graphics" then
+		director.sfx:play("ui_select")
+		director.hud:show("pause", false)
+		self.graphics:show()
+		return
+	end
 	self:show(false)
 	director.sfx:play("ui_select")
 	if label == "Restart level" then
@@ -104,8 +112,27 @@ function Pause:take()
 	end
 end
 
+-- The Graphics page has the keys and the pad until it is left
+function Pause:updateGraphics(seconds, pressed)
+	local director = self.director
+	self.graphics:update(seconds)
+	if Input:pressed("PadPause") then
+		self.graphics:close()
+	else
+		self.graphics:input({
+			MenuUp = pressed("RaidUp", "RaidForward"), MenuDown = pressed("RaidDown", "RaidBack"),
+			MenuLeft = pressed("NavLeft", "RaidLeft"), MenuRight = pressed("NavRight", "RaidRight"),
+			MenuConfirm = pressed("RaidConfirm", "RaidSpace"), MenuBack = pressed("PadBack", "RaidEscape"),
+		})
+	end
+	if not self.graphics.open then
+		director.hud:show("pause", true)
+		self:draw()
+	end
+end
+
 -- Returns true while the game is to stand still
-function Pause:update()
+function Pause:update(seconds)
 	local director = self.director
 	local function pressed(...)
 		for _, name in ipairs({ ... }) do
@@ -123,6 +150,10 @@ function Pause:update()
 			return true
 		end
 		return false
+	end
+	if self.graphics.open then
+		self:updateGraphics(seconds, pressed)
+		return true
 	end
 	if Input:pressed("PadPause") or pressed("PadBack", "RaidEscape") then
 		self:show(false)

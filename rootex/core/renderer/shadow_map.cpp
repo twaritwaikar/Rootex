@@ -3,13 +3,14 @@
 #include "dxgi_debug_interface.h"
 #include "shaders/register_locations_pixel_shader.h"
 
-ShadowMap::ShadowMap()
+ShadowMap::ShadowMap(unsigned int resolution)
+    : m_Resolution(resolution)
 {
 	ID3D11Device* device = RenderingDevice::GetSingleton()->getDevice();
 
 	D3D11_TEXTURE2D_DESC textureDesc = {};
-	textureDesc.Width = RESOLUTION;
-	textureDesc.Height = RESOLUTION;
+	textureDesc.Width = resolution;
+	textureDesc.Height = resolution;
 	textureDesc.MipLevels = 1;
 	textureDesc.ArraySize = 1;
 	textureDesc.Format = DXGI_FORMAT_R32_TYPELESS;
@@ -62,7 +63,7 @@ ShadowMap::ShadowMap()
 	dssDesc.StencilEnable = FALSE;
 	GFX_ERR_CHECK(device->CreateDepthStencilState(&dssDesc, &m_DepthStencilState));
 
-	m_Viewport = { 0.0f, 0.0f, (float)RESOLUTION, (float)RESOLUTION, 0.0f, 1.0f };
+	m_Viewport = { 0.0f, 0.0f, (float)resolution, (float)resolution, 0.0f, 1.0f };
 	m_PreviousViewport = m_Viewport;
 }
 
@@ -105,13 +106,14 @@ void ShadowMap::unbindFromPS()
 	RenderingDevice::GetSingleton()->setPSSRV(SHADOW_TEXTURE_PS_CPP, 1, &nullSRV);
 }
 
-LampShadowMaps::LampShadowMaps()
+LampShadowMaps::LampShadowMaps(unsigned int resolution)
+    : m_Resolution(resolution)
 {
 	ID3D11Device* device = RenderingDevice::GetSingleton()->getDevice();
 
 	D3D11_TEXTURE2D_DESC textureDesc = {};
-	textureDesc.Width = RESOLUTION * 2;
-	textureDesc.Height = RESOLUTION * 2;
+	textureDesc.Width = resolution * 2;
+	textureDesc.Height = resolution * 2;
 	textureDesc.MipLevels = 1;
 	textureDesc.ArraySize = 1;
 	textureDesc.Format = DXGI_FORMAT_R32_TYPELESS;
@@ -156,7 +158,7 @@ void LampShadowMaps::begin(unsigned int slot)
 	{
 		context->ClearDepthStencilView(m_DSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
 	}
-	const D3D11_VIEWPORT tile = { (float)((slot % 2) * RESOLUTION), (float)((slot / 2) * RESOLUTION), (float)RESOLUTION, (float)RESOLUTION, 0.0f, 1.0f };
+	const D3D11_VIEWPORT tile = { (float)((slot % 2) * m_Resolution), (float)((slot / 2) * m_Resolution), (float)m_Resolution, (float)m_Resolution, 0.0f, 1.0f };
 	context->RSSetViewports(1, &tile);
 	context->RSSetState(m_RasterizerState.Get());
 	context->OMSetDepthStencilState(m_DepthStencilState.Get(), 0);

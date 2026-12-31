@@ -471,6 +471,7 @@ HUD = """<rml>
         <div id="pause5" class="prow"></div>
         <div id="pause6" class="prow"></div>
         <div id="pause7" class="prow"></div>
+        <div id="pause8" class="prow"></div>
         <p id="pausekeys" class="continue"></p>
     </div>
     <div id="shutA"></div>

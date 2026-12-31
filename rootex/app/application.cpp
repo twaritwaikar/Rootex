@@ -23,10 +23,41 @@
 #include "systems/player_system.h"
 
 #include "core/renderer/frame_profiler.h"
+#include "core/renderer/post_processor.h"
 
 #include "Tracy/Tracy.hpp"
 
 Application* Application::s_Singleton = nullptr;
+
+/// Waits until a frame's worth of time has passed since the last one was let through
+static void limitFrameRate(int framesPerSecond)
+{
+	using Clock = std::chrono::steady_clock;
+	static Clock::time_point due = Clock::now();
+	if (framesPerSecond <= 0)
+	{
+		return;
+	}
+
+	// The default timer only wakes every 15 ms. The flag is CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+	static const HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, 0x00000002, TIMER_ALL_ACCESS);
+	const Clock::duration frame = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(1.0 / framesPerSecond));
+	// A slow frame is not made up for by rushing the ones after it
+	due = std::max(due + frame, Clock::now() - frame);
+
+	const long long wait = std::chrono::duration_cast<std::chrono::nanoseconds>(due - Clock::now()).count() / 100 - 5000;
+	if (timer && wait > 0)
+	{
+		LARGE_INTEGER relative;
+		relative.QuadPart = -wait;
+		SetWaitableTimer(timer, &relative, 0, nullptr, nullptr, FALSE);
+		WaitForSingleObject(timer, INFINITE);
+	}
+	while (Clock::now() < due)
+	{
+		YieldProcessor();
+	}
+}
 
 String Application::getSaveSlotPath(int slot)
 {
@@ -205,6 +236,10 @@ void Application::run()
 		{
 			FrameProfiler::Zone zone("Present");
 			m_Window->swapBuffers();
+		}
+		{
+			FrameProfiler::Zone zone("FrameCap");
+			limitFrameRate(GraphicsSettings::Get().frameCap);
 		}
 		FrameProfiler::endFrame();
 		FrameMark;

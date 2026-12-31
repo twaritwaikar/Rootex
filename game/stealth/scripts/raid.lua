@@ -805,7 +805,7 @@ function Raid:update(entity, delta)
 			return
 		end
 	end
-	if self.pause:update() then
+	if self.pause:update(delta / 1000) then
 		self.sfx:update(dt)
 		return
 	end
@@ -883,6 +883,9 @@ end
 function Raid:destroy(entity)
 	if RaidDirector == self then
 		RaidDirector = nil
+	end
+	if self.pause then
+		self.pause.graphics:destroy()
 	end
 	-- the time played since the last save
 	Save.write(true)
