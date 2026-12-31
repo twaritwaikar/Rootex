@@ -329,9 +329,9 @@ function Ui:updateCombatants(dt)
 		end
 		local intro = Ease.bang((t - p.since) / POPS.panel, OUTSIDE)
 		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2)
-		-- only the frame behind shakes with a blow, and bobs with the hype meter (hype_view.lua)
+		-- only the frame behind shakes with a blow
 		self:style("pback", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
-			noise(math.floor(t * 40)) * 16 * hit, noise(math.floor(t * 40) + 3) * 10 * hit - (self.bob or 0)))
+			noise(math.floor(t * 40)) * 16 * hit, noise(math.floor(t * 40) + 3) * 10 * hit))
 	end
 
 	local cards = not self.resultData and self.cards[1] ~= nil
@@ -362,7 +362,7 @@ function Ui:updateCombatants(dt)
 				600 * (1 - intro), 0, 1.5))
 			self:style(card .. "back", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
 				noise(math.floor(t * 40) + i) * 18 * hit,
-				noise(math.floor(t * 40) + i + 7) * 9 * hit - (self.bob or 0) * 0.7))
+				noise(math.floor(t * 40) + i + 7) * 9 * hit))
 			self:display(card .. "broken", broken)
 			if broken then
 				self:style(card .. "broken", "transform", "rotate(-6deg) scale(1.1)")

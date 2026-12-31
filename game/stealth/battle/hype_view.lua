@@ -7,7 +7,7 @@
 -- The name catches fire as the bar fills, from the bottom of its letters up, and past half way flames lick
 -- out above it; a new level goes up in a burst and a miss puts it out (the engine draws it:
 -- rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl).
--- Every level bobs the frames behind the panels a little harder on the beat and sharpens the colours; the
+-- Every level bobs the badge and the chosen command a little harder on the beat and sharpens the colours; the
 -- top one turns the UI purple and white, all but the health bars and action points. No text or number
 -- moves, and neither do the notes. The colours are those of ui/hype_theme.lua, written by ui/build.py.
 -- view.lua calls this.
@@ -210,10 +210,10 @@ function View:update(dt, hidden)
 	local heat = (level - 1) / (#Hype.LEVELS - 1)
 	self.age = self.age + dt
 	local pulse = self.ui.pulse or 0 -- swings about 1 on the beat and below 0 between (rhythm_view.lua)
-	-- the frames behind the panels and the chosen command's banner jump on the beat, harder with every level;
-	-- the words on them stay where they are
+	-- the badge and the chosen command's banner jump on the beat, harder with every level; the panels and all
+	-- words stay where they are
 	local lift = 12 * heat * pulse
-	self.ui.bob, self.ui.lift = lift, 1 + 1.5 * heat
+	self.ui.lift = 1 + 1.5 * heat
 
 	local size = rmlui.contexts["default"].dimensions
 	local s = math.max(0.45, math.min(math.min(size.x / 1600, size.y / 900) * 1.06, 2.6))
@@ -267,9 +267,9 @@ function View:burn(dt, full, purple)
 		string.format("rgba(%d,%d,%d,255)", byte(out * out * (3 - 2 * out) * 0.85 + burst), purple, byte(burst)))
 end
 
--- The frames go back to where they were built
+-- A blow's shake is taken off the frames, and the banner's extra jump with it
 function View:rest()
-	self.ui.bob, self.ui.lift = nil, nil
+	self.ui.lift = nil
 	for _, id in ipairs({ "pback", "e1back", "e2back", "e3back" }) do
 		self.ui:style(id, "transform", "none")
 	end
