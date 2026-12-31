@@ -7,6 +7,7 @@ local Ease = dofile("game/stealth/ui/ease.lua")
 local BeatClock = dofile(folder .. "beatclock.lua")
 local RhythmUi = dofile(folder .. "rhythm_ui.lua")
 local Maps = dofile(folder .. "beatmaps.lua")
+local Loudness = dofile(folder .. "loudness.lua")
 
 local View = {}
 View.__index = View
@@ -144,6 +145,18 @@ function View.bob(clock, t)
 	return Ease.beat(t - first, strength(first), strength(first + 1))
 end
 
+-- How loud `path` (which may be absolute) is at `position` seconds, 0 to 1; 0 for a track without levels
+function View.loudness(path, position)
+	path = (path or ""):gsub("\\", "/")
+	for key, track in pairs(Loudness) do
+		if path:sub(-#key) == key then
+			local i = math.floor(position % track.duration / 0.02) + 1
+			return (tonumber(track.levels:sub(i, i), 36) or 0) / 35
+		end
+	end
+	return 0
+end
+
 -- After the stage has moved: idle clips on the beat, the HUD
 function View:update(view, frozen)
 	local battle, clock = view.battle, self.clock
@@ -154,7 +167,12 @@ function View:update(view, frozen)
 	local lead = self.leadFixed or math.min(MOST, QUEUED * self.frame + COMPOSED)
 	local bob = View.bob(clock, clock:beatAt(position + lead))
 	-- below nought too: what moves swings back the other way
-	view.ui:beat(bob)
+	-- what is heard now, and a moment earlier for each step up the AP meter
+	local levels = {}
+	for i = 1, 8 do
+		levels[i] = View.loudness(clock.path, position + lead - (i - 1) * 0.04)
+	end
+	view.ui:beat(bob, levels)
 
 	for _, f in ipairs({ view.hero, view.foe }) do
 		local idle = false
@@ -212,7 +230,7 @@ function View:update(view, frozen)
 		local size = rmlui.contexts["default"].dimensions
 		local u = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 1.6)
 		local left = self.waitTill and self.waitTill - battle.clock
-		self.ui:draw({ waiting = left and left > 0 and left, pattern = pattern, bob = bob, dt = self.real, rest = { x = 590 * u, y = size.y - 134 * u }, beat = beat, period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
+		self.ui:draw({ waiting = left and left > 0 and left, pattern = pattern, bob = bob, dt = self.real, rest = { x = 590 * u, y = size.y - 134 * u }, beat = clock:beatAt(position + lead), period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
 			gradeAge = self.gradeAge, defending = self.defending, bursts = self.bursts })
 	end
 end

@@ -214,10 +214,10 @@ function RhythmUi:draw(state)
 		self:style("drumwait", "display", "none")
 	end
 
-	-- a step round, slowly back and fast into each beat, and it swells and shrinks with the bob
+	-- on round by a step a beat, at rest too: it draws back and slams home on the beat. It swells and shrinks with the bob
 	local beat = math.floor(state.beat)
 	local into = state.beat - beat
-	local angle = Ease.beat(into) * TURN
+	local angle = (beat + Ease.beat(into, 0, 1)) % (360 / TURN) * TURN
 	local bob = state.bob or 0
 	local pulse = 1 + 0.3 * bob
 
