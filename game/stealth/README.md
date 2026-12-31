@@ -124,10 +124,11 @@ Space skips it.
 
 ### Winning a fight
 
-`battle/victory.lua`: she turns her back on the fallen, calls a guitar out of the air and plays it with a
-dance, timed to the jingle (`victory.wav`; boss fights play `victory_2.wav` when it is there), ending on a
-held pose on its last hit, with the result and XP down the left of the picture. It moves on by itself a few
-seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.py`.
+`battle/victory.lua`: she turns her back on the fallen and breaks: flares, the handstand spin ("1990"), or a
+shuffle into a butterfly twist, one of them a fight in turn, turning round as it starts and folding her arms (or
+dropping to a knee) on the last hit of the jingle (`victory.wav`; boss fights play `victory_2.wav` when it is
+there). The scene moves on a few seconds later; Enter or Space skips it. The routines are cut from Mixamo clips by
+`tools/gen_victory.py` (see `CHARACTERS.md`); without them she only stands.
 
 ### Rhythm combat
 

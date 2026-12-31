@@ -17,6 +17,7 @@ changing anything. How the scripts connect is in "The game" section of the root 
 | `tools/build_level.py` (runs the `*_entities.py`, `cutouts.py` and `boss_stages.py`) | `scenes/` of the chapters, `scripts/levels/`, `scripts/clips.lua`, `materials/` (most), `textures/`, `models/cutouts/`, `models/stages/`, `ui/veil.rml`, `ui/img/veil_*.png` |
 | `tools/build_menu.py`, `tools/build_opening.py` (after `build_level.py`) | `scenes/menu.scene.json`, `scenes/opening.scene.json` |
 | `tools/gen_textures.py` | `textures/surfaces/` |
+| `tools/gen_victory.py` (run by Blender, headless; needs the local Mixamo dance clips) | `game/assets/models/player/animations/dance/routines/` (local only) |
 | `tools/gen_weapons.py` | `models/weapons/`, `materials/weapon_*` |
 | `tools/gen_guitar.py` (run by Blender, headless) | `models/weapons/guitar.*` |
 | `tools/gen_opening_art.py` | `ui/opening/`, `ui/opening.rml` |
@@ -51,8 +52,8 @@ changing anything. How the scripts connect is in "The game" section of the root 
   renderer's shadows.
 - Keep in step: `VOICES` in `tools/audio_entities.py` with `VOLUME` in `battle/sfx.lua`.
 - A new character model needs its mesh height in `MODEL_HEIGHT` (`battle/view.lua`), for the battle camera.
-- `battle/victory.lua` keeps each jingle's beat and onset times (`TRACKS`) and places the hands by
-  `tools/gen_guitar.py`'s coordinates; change them together with the music or the guitar.
+- `battle/victory.lua` keeps each jingle's beat and last hit (`TRACKS`), and `HIT` there and in
+  `tools/gen_victory.py` is when a routine's closing pose lands; change them together with the music.
 - A change to a level's layout must keep its combat hubs clear (`build_level.py` asserts it).
 - Input goes through `scripts/input.lua` as well as the scenes' key schemes: give a new key a pad button and a
   pad prompt (`Input:say`) too. `tools/testing/pad_test.lua` plays with a pretend pad.

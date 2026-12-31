@@ -20,6 +20,14 @@ Run `python game/stealth/tools/build_level.py` after changing either.
 | Boss by chapter | warrok, nightshade, vampire, ganfaul | axe, twin daggers, rapier, staff |
 | Npc | the model of whoever speaks first | none |
 
+## Victory routines
+
+`game/assets/models/player/animations/dance/` holds Mixamo's "Breakdance Pack", "Shuffling" and "Butterfly
+Twirl", downloaded for the Akai rig (FBX Binary, 30 fps, without skin). Licence: Mixamo's, royalty free in games
+including commercial ones; the files themselves may not be passed on, so they stay local. `tools/gen_victory.py`
+(run by Blender, headless) joins them into `dance/routines/victoryFlair|victorySpin|victoryShuffle.fbx`, one
+clip each, lasting `HIT` seconds with the closing pose at the end. Run `build_level.py` after it.
+
 ## Clip names
 
 A clip is named after its file in `animations/combat/`, first letter lower case. Play it with
@@ -69,7 +77,7 @@ Weapons sit on the `RightHand` bone (the one the clips swing); the meshes are dr
 - `setLookTarget(point)` / `clearLookTarget()`: spine and head turn towards it.
 - `reachFor(point, stopShort, lead, release)`: pulls the right hand towards a point for one blow.
 - `setPoseShift(offset)`, `setPoseTurn(bone, radians)`, `setPoseLimb(end, target, pole, along, thumb, curl, weight)`,
-  `clearPose()`: choreography laid over the clip (the victory dance, `battle/victory.lua`): the hips moved with the
+  `clearPose()`: choreography laid over the clip: the hips moved with the
   feet held, joints turned about the character's right, up and back axes, and hands or feet placed by IK.
 - `setIKEnabled(bool)` / `isIKEnabled()`: all of the above and the leaning, for every model. The debug
   panel has the switch; `RTX_NO_IK=1` forces it off.

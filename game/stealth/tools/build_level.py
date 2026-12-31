@@ -75,6 +75,10 @@ CLIPS = find_clips()
 for _path in sorted(glob.glob(os.path.join(ROOT, ANIMATIONS, "combat", "*.fbx"))):
     _stem = os.path.basename(_path)[:-4]
     CLIPS[_stem[0].lower() + _stem[1:]] = "%s/combat/%s.fbx" % (ANIMATIONS, _stem)
+# The victory routines (tools/gen_victory.py)
+for _path in sorted(glob.glob(os.path.join(ROOT, ANIMATIONS, "dance", "routines", "*.fbx"))):
+    _stem = os.path.basename(_path)[:-4]
+    CLIPS[_stem] = "%s/dance/routines/%s.fbx" % (ANIMATIONS, _stem)
 
 # The engine's limits (register_locations_pixel_shader.h)
 MAX_LAMPS = 16
