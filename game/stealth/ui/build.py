@@ -268,6 +268,23 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
 """
 
 
+# copies of the strip along each edge: enough for the longest screen (battle/hype_view.lua)
+TILES = 8
+
+
+def iron():
+    """The collage which closes in on a fight with the hype meter, under all the rest of the fight's UI:
+    ui/img/frame_* along the edges and corner_* over the corners, which battle/hype_view.lua sizes and places."""
+
+    def pair(name, ident):
+        return (img(name + "_ink", 0, 0, 0, 0, P["shade"], ident=ident)
+                + img(name + "_marks", 0, 0, 0, 0, P["steel"], ident=ident + "m"))
+
+    out = [pair("frame", "iron%s%d" % (edge, i + 1)) for edge in "lrtb" for i in range(TILES)]
+    out += [pair("corner", "ironc%d" % (i + 1)) for i in range(4)]
+    return '<div id="iron" class="group">%s</div>' % "".join(out)
+
+
 def battle():
     o = []
     a = o.append
@@ -277,7 +294,7 @@ def battle():
     a(sheet)
     head = len(o)
     a('    </style>\n</head>\n<body id="battle-ui">')
-    a('<img id="vig" src="img/vignette.png"/><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>')
+    a('<img id="vig" src="img/vignette.png"/>' + iron() + '<img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>')
 
     a('<div id="enemies" class="group">')
     for i in (1, 2, 3):

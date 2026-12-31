@@ -320,6 +320,204 @@ def shine():
     field("glint", 64, 64, glint)
 
 
+def frame():
+    """The collage which closes in round a fight as the hype meter climbs (battle/hype_view.lua): a strip
+    for each edge of the screen, which repeats along it, and a gusset for each corner. Each is an ink
+    silhouette with a separate layer of marks, so that the two can be tinted apart. The strip's top row
+    lies outermost and only its bottom shows at first: thorns and halftone, then the torn edge, the chain
+    and the rivets."""
+    rng = random.Random(31)
+    w, h = 2048, 320
+
+    def wavy(cells, rough):
+        """A torn line which meets itself at the ends of the strip."""
+        knots = [rng.uniform(-rough, rough) for _ in range(cells)]
+
+        def at(x):
+            u = (x % w) / w * cells
+            i = int(u)
+            return knots[i % cells] + (knots[(i + 1) % cells] - knots[i % cells]) * (u - i)
+
+        return at
+
+    broad, fine, broad2, fine2 = wavy(23, 17), wavy(160, 8), wavy(17, 22), wavy(128, 7)
+    torn = [0.57 * h + broad(x + 0.5) + fine(x + 0.5) for x in range(w)]
+    under = [0.27 * h + broad2(x + 0.5) + fine2(x + 0.5) for x in range(w)]
+
+    def halftone(x, y, cell, radius):
+        u, v = (x + y) / math.sqrt(2), (x - y) / math.sqrt(2)
+        d = math.hypot(u % cell - cell / 2, v % cell - cell / 2)
+        return smooth(radius + 0.8, radius - 0.8, d) if radius > 0.6 else 0.0
+
+    # a cell which divides the strip's width along both of the grid's diagonals, so that dots meet at the seam
+    cell = w / math.sqrt(2) / 80
+
+    ink = [0.0] * (w * h)
+    for y in range(h):
+        for x in range(w):
+            past = y + 0.5 - torn[x]
+            a = smooth(0.8, -0.8, past)
+            if past > 0:
+                a = max(a, halftone(x + 0.5, y + 0.5, cell, cell * 0.56 * (1 - past / (0.34 * h))) * 0.92)
+            ink[y * w + x] = a
+
+    # iron thorns, long and short by turns, leaning either way
+    thorns = []
+    for i in range(16):
+        x = (i + 0.5) * w / 16 + rng.uniform(-30, 30)
+        tip = (0.99 if i % 2 == 0 else 0.82) * h - rng.uniform(0, 14)
+        lean = rng.uniform(-34, 34)
+        half = rng.uniform(17, 25)
+        base = torn[int(x) % w] - 26
+        thorns.append([(x - half, base), (x + half, base), (x + lean, tip)])
+    for t in thorns:
+        for shift in (-w, 0, w):
+            moved = [(x + shift, y) for x, y in t]
+            if max(x for x, _ in moved) > 0 and min(x for x, _ in moved) < w:
+                fill(ink, w, h, moved)
+
+    marks = [0.0] * (w * h)
+
+    def mark(x, y, a):
+        if 0 <= y < h:
+            i = y * w + x % w
+            marks[i] = max(marks[i], a)
+
+    # grain, hatching and halftone on the black, by patches
+    patch = wavy(29, 1.0)
+    for y in range(h):
+        for x in range(w):
+            r = rng.random()
+            a = r * 0.09 if r > 0.6 else 0.0
+            if y < under[x] - 5:
+                if patch(x + y * 0.7) > 0.12:
+                    a = max(a, 0.2 * smooth(2.4, 1.2, abs((x + y) % 16 - 8)))
+            elif y < torn[x] - 12:
+                if patch(x - y * 0.9 + 700) > 0.0:
+                    deep = (y - under[x]) / max(torn[x] - under[x], 1.0)
+                    a = max(a, 0.3 * halftone(x + 0.5, y + 0.5, cell, cell * 0.42 * (1 - deep)))
+            marks[y * w + x] = a * min(1.0, ink[y * w + x])
+    # the pale edges of the torn scraps, the outer one fainter
+    for x in range(w):
+        for y in range(h):
+            past = y + 0.5 - torn[x]
+            mark(x, y, 0.95 * smooth(-6.5, -4.5, past) * smooth(0.5, -1.0, past))
+            past = y + 0.5 - under[x]
+            mark(x, y, 0.55 * smooth(-4.5, -3.0, past) * smooth(0.5, -1.0, past))
+    for _ in range(130):
+        x0, y0 = rng.uniform(0, w), rng.uniform(0, 0.5 * h)
+        length, slope = rng.uniform(20, 120), rng.uniform(-0.6, -0.15)
+        strength = rng.uniform(0.15, 0.45)
+        for step in range(int(length)):
+            mark(int(x0 + step), int(y0 + step * slope), strength * math.sin(math.pi * step / length))
+    # one side of each thorn catches the light
+    for (lx, by), (rx, _), (tx, ty) in thorns:
+        for y in range(int(by), int(ty)):
+            if y < torn[int(lx) % w]:
+                continue
+            u = (y + 0.5 - by) / (ty - by)
+            edge = lx + (tx - lx) * u
+            for k in range(5):
+                mark(int(edge) + k, y, 0.8 * (1 - k / 5) * smooth(1.0, 0.7, u) + 0.1)
+
+    def disc(cx, cy, r):
+        """A rivet, lit from above on the left."""
+        for y in range(int(cy - r - 2), int(cy + r + 3)):
+            for x in range(int(cx - r - 2), int(cx + r + 3)):
+                d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+                edge = smooth(r + 0.8, r - 0.8, d)
+                if edge > 0:
+                    lit = smooth(r * 1.7, 0.0, math.hypot(x + 0.5 - cx + r * 0.4, y + 0.5 - cy + r * 0.45))
+                    mark(x, y, edge * (0.2 + 0.8 * lit))
+
+    for i in range(16):
+        disc(i * w / 16 + 40, 0.11 * h, 9)
+
+    # the chain, sagging between its hangers: face links and links seen edge on by turns
+    pitch = w / 32
+
+    def sag(x):
+        return 0.385 * h + 17 * abs(math.sin(math.pi * x / (w / 4)))
+
+    for n in range(32):
+        cx = (n + 0.5) * pitch
+        cy = sag(cx)
+        slope = math.atan2(sag(cx + 8) - sag(cx - 8), 16)
+        cos, sin = math.cos(slope), math.sin(slope)
+        face = n % 2 == 0
+        half, ry, tube = (44, 25, 9.0) if face else (44, 0, 8.0)
+        flat = half - (ry if face else tube)
+        for y in range(int(cy - 52), int(cy + 53)):
+            for x in range(int(cx - 52), int(cx + 53)):
+                if not 0 <= y < h:
+                    continue
+                px, py = x + 0.5 - cx, y + 0.5 - cy
+                u, v = px * cos + py * sin, py * cos - px * sin
+                du = u - max(-flat, min(flat, u))
+                r = math.hypot(du, v)
+                off = r - ry
+                edge = smooth(tube + 1.0, tube - 0.6, abs(off))
+                i = y * w + x % w
+                # a gap of black round each link sets it off from what is under it
+                around = smooth(tube + 6.0, tube + 3.0, abs(off))
+                if around > 0 and (face or edge < 1):
+                    marks[i] *= 1 - around * (1 - edge)
+                    ink[i] = max(ink[i], around)
+                if edge <= 0:
+                    continue
+                k = max(-1.0, min(1.0, off / tube))
+                ny = v / r * k if r > 0 else 0.0
+                lit = max(0.0, -ny * 0.75 + math.sqrt(1 - k * k) * 0.66)
+                marks[i] = marks[i] * (1 - edge) + edge * min(1.0, 0.18 + 0.85 * lit ** 1.5)
+    png("frame_ink", w, h, ink)
+    png("frame_marks", w, h, marks)
+    gusset()
+
+
+def gusset():
+    """The iron plate which holds the strips together in a corner (the top left one, turned for the others):
+    torn along its long side, riveted, with a ring for the chains."""
+    rng = random.Random(47)
+    n = 384
+    knots = [rng.uniform(-9, 9) for _ in range(33)]
+
+    def torn(x, y):
+        u = max(0.0, min(31.999, (x - y + n) / (2 * n) * 32))
+        i = int(u)
+        return x + y - (n * 0.93 + 1.4 * (knots[i] + (knots[i + 1] - knots[i]) * (u - i)))
+
+    ink, marks = [0.0] * (n * n), [0.0] * (n * n)
+    for y in range(n):
+        for x in range(n):
+            past = torn(x + 0.5, y + 0.5) / math.sqrt(2)
+            a = smooth(0.8, -0.8, past)
+            r = rng.random()
+            m = r * 0.09 if r > 0.6 else 0.0
+            if past < -12:
+                m = max(m, 0.17 * smooth(2.4, 1.2, abs((x - y) % 16 - 8)) * smooth(-120, -12, past))
+            m = max(m, 0.95 * smooth(-6.5, -4.5, past) * smooth(0.5, -1.0, past))
+            m = max(m, 0.4 * smooth(-22.5, -21.0, past) * smooth(-18.0, -19.5, past))
+            # the ring, lit on its upper side
+            dx, dy = x + 0.5 - 0.28 * n, y + 0.5 - 0.28 * n
+            d = math.hypot(dx, dy)
+            off = d - 0.135 * n
+            if abs(off) < 26:
+                around = smooth(23, 19, abs(off))
+                edge = smooth(15.5, 13.5, abs(off))
+                k = max(-1.0, min(1.0, off / 14.5))
+                lit = max(0.0, -(dy + dx * 0.4) / max(d, 1.0) * k * 0.75 + math.sqrt(1 - k * k) * 0.66)
+                m = m * (1 - around) + edge * min(1.0, 0.18 + 0.85 * lit ** 1.5)
+            for cx, cy in ((0.08, 0.08), (0.62, 0.1), (0.1, 0.62), (0.5, 0.3), (0.3, 0.5)):
+                q = math.hypot(x + 0.5 - cx * n, y + 0.5 - cy * n)
+                if q < 13:
+                    lit = smooth(19, 0, math.hypot(x + 0.5 - cx * n + 4, y + 0.5 - cy * n + 5))
+                    m = smooth(12.8, 11.2, q) * (0.2 + 0.8 * lit)
+            ink[y * n + x] = a
+            marks[y * n + x] = m * a
+    png("corner_ink", n, n, ink)
+    png("corner_marks", n, n, marks)
+
+
 def chain_iron(w=192, h=40):
     """The chain from the fighter to the chosen command: lit iron in its own colours, the links thinning
     towards the left end, which starts inside the fighter."""
@@ -391,4 +589,5 @@ if __name__ == "__main__":
     shine()
     chain_iron()
     paper()
+    frame()
     print("art written to", OUT)

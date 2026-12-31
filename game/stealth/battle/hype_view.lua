@@ -1,5 +1,7 @@
 -- The hype meter on screen (rules.lua keeps it): the level's name, its damage multiplier and a bar filling
 -- towards the next in the bottom right corner (ui/hype.rml), and what the level does to the combat UI.
+-- A collage of iron and torn paper (ui/img/frame_*, corner_*) lies round the screen, under the rest of the
+-- UI, and closes in a step with every level. It eases there, falls back on a miss and leaves with the fight.
 -- The name catches fire as the bar fills, from the bottom of its letters up, and past half way flames lick
 -- out above it; a new level goes up in a burst and a miss puts it out (the engine draws it:
 -- rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl).
@@ -25,6 +27,12 @@ local NAMES = { P.dim, P.dim, P.text, P.sand, P.sand, P.amber, P.amber, P.text }
 local POP = 0.4 -- seconds of the change of a level
 local BURST = 0.5 -- seconds of the burst of fire on a new level
 local BAR = 216 -- pixels of the progress bar (ui/build.py)
+-- how far the frame reaches into the screen at each level, as a share of its height (of a 16:9 height in a
+-- window narrower than that, so that the middle stays clear)
+local REACH = { 0.026, 0.042, 0.055, 0.067, 0.080, 0.093, 0.107, 0.124 }
+local STRIP = 0.135 -- the height of the strip on the same scale; what does not reach in lies off screen
+local ASPECT = 2048 / 320 -- of ui/img/frame_*
+local TILES = 8 -- per edge (ui/build.py)
 
 local function themed(level, colour)
 	local map = THEME[level]
@@ -40,7 +48,7 @@ function View.create(ui, rhythm)
 	local context = rmlui.contexts["default"]
 	local document = context.documents["hype"] or context:LoadDocument("game/stealth/ui/hype.rml")
 	local self = setmetatable({ ui = ui, rhythm = rhythm, document = document, level = 1, progress = 0, age = POP,
-		fell = false, fire = 0, cache = {} }, View)
+		fell = false, fire = 0, reach = 0, cache = {} }, View)
 	local function tint(id, property, value)
 		if self.level == #Hype.LEVELS and property == "image-color" and (BEHIND[id] or id:match("^rf%d")) then
 			return themed(self.level, P.steel)
@@ -90,8 +98,71 @@ function View:style(id, property, value)
 	end
 end
 
+-- One copy of the strip or a corner, its ink and its marks: the middle goes to x, y and it turns about that
+function View:piece(id, x, y, w, h, turn)
+	for _, part in ipairs({ id, id .. "m" }) do
+		self.ui:style(part, "width", w .. "px")
+		self.ui:style(part, "height", h .. "px")
+		self.ui:style(part, "transform",
+			string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%ddeg)", x - w / 2, y - h / 2, turn))
+	end
+end
+
+-- Moves the frame towards `to` (a share of the height, 0 is gone) and places it
+function View:frame(dt, to)
+	-- quicker back than in; a stalled frame does not make it jump
+	local rate = to > self.reach and 4 or 8
+	self.reach = self.reach + (to - self.reach) * (1 - math.exp(-rate * math.min(dt, 0.05)))
+	if math.abs(to - self.reach) < 0.0005 then
+		self.reach = to
+	end
+	self.ui:display("iron", self.reach > 0)
+	if self.reach <= 0 then
+		return
+	end
+	local size = rmlui.contexts["default"].dimensions
+	local width, height = size.x, size.y
+	local unit = math.min(height, width * 9 / 16)
+	local h = math.floor(STRIP * unit + 0.5)
+	local w = math.floor(h * ASPECT + 0.5)
+	local deep = self.reach * unit
+	-- from the screen's edge to the middle of the strip
+	local at = deep - h / 2
+	for _, edge in ipairs({ "t", "b", "l", "r" }) do
+		local side = edge == "l" or edge == "r"
+		local length = side and height or width
+		local count = math.min(TILES, math.ceil(length / w))
+		for i = 1, TILES do
+			local id = "iron" .. edge .. i
+			self.ui:display(id, i <= count)
+			self.ui:display(id .. "m", i <= count)
+			if i <= count then
+				local along = (length - count * w) / 2 + (i - 0.5) * w
+				-- a pixel wider, so that no seam shows between copies
+				if edge == "t" then
+					self:piece(id, along, at, w + 1, h, 0)
+				elseif edge == "b" then
+					self:piece(id, width - along, height - at, w + 1, h, 180)
+				elseif edge == "l" then
+					self:piece(id, at, height - along, w + 1, h, -90)
+				else
+					self:piece(id, width - at, along, w + 1, h, 90)
+				end
+			end
+		end
+	end
+	-- the corners come in half as far as the strips do
+	local c = math.floor(h * 1.5 + 0.5)
+	local in_ = c / 2 - (h - deep) / 2
+	self:piece("ironc1", in_, in_, c, c, 0)
+	self:piece("ironc2", width - in_, in_, c, c, 90)
+	self:piece("ironc3", width - in_, height - in_, c, c, 180)
+	self:piece("ironc4", in_, height - in_, c, c, -90)
+end
+
 -- dt is real seconds; hidden: the fight is over
 function View:update(dt, hidden)
+	self:frame(dt, hidden and 0 or REACH[self.level])
 	if hidden then
 		if not self.hidden then
 			self.hidden = true
@@ -184,6 +255,8 @@ end
 function View:close()
 	self:dress(1, false)
 	self:rest()
+	self.reach = 0
+	self.ui:display("iron", false)
 	self.ui.tint, self.rhythm.tint = nil, nil
 	self.document:Hide()
 	self.front = false

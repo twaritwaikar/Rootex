@@ -150,7 +150,10 @@ the bottom and clears it, and it lasts for the fight. Each level takes one more 
 A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
 half way. Each level bobs the frames behind the panels harder on the beat and sharpens the colours; METRONOME
 turns the combat UI purple and white, all but the health bars and action points, and burns purple. No text,
-number or note bobs. Rule in `battle/hype.lua` and `battle/rules.lua`, staging in `battle/hype_view.lua`; the
+number or note bobs. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
+UI and closes in a step with every level (2.6% of the screen's height at the bottom level, 12.4% at the top,
+purple there). It eases in, falls back on a miss and leaves with the fight (`battle/hype_view.lua`, art by
+`ui/gen_art.py`). Rule in `battle/hype.lua` and `battle/rules.lua`, staging in `battle/hype_view.lua`; the
 levels' colours are made by `ui/build.py` (after a palette change also run `ui/gen_rhythm.py`); the fire is
 `rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl` (text with alpha 254, and images of
 `ui/img/rtx_fire.png`).
