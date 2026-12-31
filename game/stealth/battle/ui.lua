@@ -501,10 +501,10 @@ function Ui:updateMenu()
 			self:style(id .. "bg", "height", tall)
 			self:style(id .. "tex", "height", tall)
 			self:style(id .. "shadow", "height", tall)
-			-- on the beat the banners bob out along the line from the chest, the chosen one furthest; the words
+			-- on the beat the chosen banner bobs out along the line from the chest; the others, and all words,
 			-- stay put
-			local bob = (self.pulse or 0) * (self.lift or 1)
-			local out = math.min(chosen and 18 or 11, (chosen and 14 or 8) * bob)
+			local bob = chosen and (self.pulse or 0) * (self.lift or 1) or 0
+			local out = math.min(18, 14 * bob)
 			local way = math.atan(py - ay, px - ax)
 			-- in the banner's own space, which leans
 			local turned = way - math.rad(lean)
@@ -517,7 +517,7 @@ function Ui:updateMenu()
 			self:style(id .. "shadow", "transform", moved(1))
 			-- less for the diamond, which has the words beside it
 			self:style(id .. "ico", "transform",
-				string.format("%s scale(%.3f)", moved(0.4), 1 + (chosen and 0.35 * bob or 0)))
+				string.format("%s scale(%.3f)", moved(0.4), 1 + 0.35 * bob))
 			local ox, oy = math.cos(way) * out * scale, math.sin(way) * out * scale
 			self:display(id .. "desc", extra[i] > 0.5)
 			self:style(id .. "desc", "opacity", string.format("%.2f", m.open[i]))
@@ -534,7 +534,7 @@ function Ui:updateMenu()
 				-- the chain is pulled out with its banner on the beat
 				sx, sy, ex, ey = fromX, fromY, px + 22 * scale + ox, py + oy
 			else
-				self:strip(link, fromX, fromY, px + 31 * scale + ox, py + oy, 256, 64, 1)
+				self:strip(link, fromX, fromY, px + 31 * scale, py, 256, 64, 1)
 				self:style(link, "image-color", self.chapter.base)
 			end
 		end
