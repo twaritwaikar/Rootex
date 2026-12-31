@@ -1244,7 +1244,7 @@ end
 
 local CONTROLS = {
 	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
-	player = "W A S D as each key reaches the star, then {mouse} on the beat your blow lands",
+	player = "Each key as it reaches the star, then {mouse} on the beat your blow lands",
 	enemy = "{mouse} (or F) as each mark reaches the star, on the beat the hit lands: parry them all to COUNTER",
 	won = "ENTER continue",
 }

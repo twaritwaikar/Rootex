@@ -26,10 +26,9 @@ local Input = dofile("game/stealth/scripts/input.lua")
 local GRADES = { perfect = { "PERFECT", P.amber }, good = { "GOOD", P.text }, miss = { "MISS", P.rose } }
 local DEFENCE = { perfect = { "PARRY", P.amber }, good = { "DODGE", P.text }, miss = { "HIT", P.rose } }
 local TURN = 22.5
-local STAR, RESTING = 0.85, 0.55 -- size of the star on the lane and at rest
+local STAR, RESTING = 0.85, 0.715 -- size of the star on the lane and at rest
 local LEAP = 0.36 -- seconds of a jump to the lane or back
 local CROUCH = 0.22 -- the share of it spent gathering to spring
-local LANDING = 0.3 -- seconds of the wobble as it lands
 
 -- A note's look by its key: colour, turn of its face, size
 -- Keys are square caps, each its own colour; the parry is a pale diamond with the mouse on it
@@ -50,11 +49,7 @@ local function lerp(a, b, t)
 	return a + (b - a) * t
 end
 
--- From 0 to 1, past it and back
-local function swing(u)
-	local v = u - 1
-	return 1 + 2.7 * v * v * v + 1.7 * v * v
-end
+local Ease = dofile("game/stealth/ui/ease.lua")
 
 -- What a note carries: its key's letter or its button on the pad; the parry, the mouse or the bumper
 local function label(key, size)
@@ -69,7 +64,7 @@ function RhythmUi.create()
 	local context = rmlui.contexts["default"]
 	local document = context.documents["rhythm"] or context:LoadDocument("game/stealth/ui/rhythm.rml")
 	document:Show()
-	return setmetatable({ document = document, elements = {}, cache = {}, away = 0, landed = 9 }, RhythmUi)
+	return setmetatable({ document = document, elements = {}, cache = {}, away = 0 }, RhythmUi)
 end
 
 function RhythmUi:style(id, property, value)
@@ -191,7 +186,7 @@ end
 function RhythmUi:hide()
 	self.document:Hide()
 	self.front = false
-	self.away, self.landed = 0, 9
+	self.away = 0
 end
 
 function RhythmUi:draw(state)
@@ -210,20 +205,18 @@ function RhythmUi:draw(state)
 	local lead = state.lead or 0
 	local busy = #state.notes > 0 or grade
 
-	-- swings a step round as each beat comes, and swells and shrinks with the bob
+	-- a step round, slowly back and fast into each beat, and it swells and shrinks with the bob
 	local beat = math.floor(state.beat)
 	local into = state.beat - beat
-	local angle = (beat - 1 + swing(math.min(1, into / 0.45))) * TURN
+	local angle = Ease.beat(into) * TURN
 	local bob = state.bob or 0
 	local pulse = 1 + 0.3 * bob
 
 	-- away: 0 at rest on the health bar, 1 at the lane's end
 	local dt = state.dt or 0
 	local section = busy and true or false
-	local before = self.away
 	self.away = clamp(self.away + (section and dt or -dt) / LEAP, 0, 1)
 	local a = self.away
-	self.landed = (a ~= before and (a == 0 or a == 1)) and 0 or self.landed + dt
 	local flare
 	for _, note in ipairs(state.notes) do
 		if math.abs(note.away - lead) <= 0.075 then
@@ -247,9 +240,9 @@ function RhythmUi:draw(state)
 			along, long = math.deg(math.atan(dy, dx)), 1 - 0.4 * g
 			k = (section and RESTING or STAR) * s
 		else
-			-- sprung: up in an arc, past its place and back
+			-- sprung: up in an arc and slammed into its place
 			local v = (u - CROUCH) / (1 - CROUCH)
-			local e = swing(v)
+			local e = Ease.hit(v)
 			local arc = math.sin(math.pi * v)
 			sx, sy = from.x + dx * e, from.y + dy * e - arc * 130 * s
 			local vy = dy - math.cos(math.pi * v) * math.pi * 130 * s
@@ -260,10 +253,6 @@ function RhythmUi:draw(state)
 		if a == 0 then
 			sx, sy = rest.x, rest.y
 			k = RESTING * s * pulse
-		end
-		-- it squashes as it lands, and wobbles out of it
-		if self.landed < LANDING then
-			long = 1 - 0.35 * math.sin(self.landed * 30) * (1 - self.landed / LANDING) ^ 2
 		end
 	end
 	self:star(sx, sy, angle, k, along, long)
@@ -333,7 +322,7 @@ function RhythmUi:draw(state)
 		self:text("grade", grade[1])
 		self:style("grade", "color", grade[2])
 		-- its box is scaled about its middle, so it is placed by that: above the star
-		self:place("grade", x - 150, y - 100 * s - 35, -4, s * (state.gradeAge < 0.09 and 1.35 or 1))
+		self:place("grade", x - 150, y - 100 * s - 35, -4, s * (1 + 0.35 * (1 - Ease.bang(state.gradeAge / 0.25))))
 	else
 		self:style("grade", "display", "none")
 	end

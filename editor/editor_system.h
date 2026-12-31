@@ -22,6 +22,7 @@ class FileViewer;
 class FileEditor;
 class ContentBrowser;
 class SequencerDock;
+class BeatEditorDock;
 
 class EditorSystem : public System
 {
@@ -63,6 +64,7 @@ class EditorSystem : public System
 	Ptr<FileEditor> m_FileEditor;
 	Ptr<ContentBrowser> m_ContentBrowser;
 	Ptr<SequencerDock> m_Sequencer;
+	Ptr<BeatEditorDock> m_BeatEditor;
 
 	Atomic<bool> m_IsCopyFailed;
 	String m_CurrExportDir;

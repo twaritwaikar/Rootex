@@ -600,6 +600,7 @@ struct CustomPostProcessParams
 	Vector4 grade; // style, combat, impact, grain
 	Vector4 camera; // projection x and y scale, near and far plane
 	Vector4 extra; // stylise strength
+	Vector4 strength; // ink, halftone, paper
 };
 
 CustomPostProcess::CustomPostProcess(const String& path)
@@ -641,6 +642,7 @@ void CustomPostProcess::draw(CameraComponent* camera, ID3D11ShaderResourceView*&
 		params.grade = Vector4(postProcessingDetails.gradeStyle, postProcessingDetails.gradeCombat, postProcessingDetails.gradeImpact, postProcessingDetails.gradeGrain);
 		params.camera = Vector4(projection._11, projection._22, projection._43 / projection._33, projection._43 / (projection._33 + 1.0f));
 		params.extra = Vector4(postProcessingDetails.gradeStylise, 0.0f, 0.0f, 0.0f);
+		params.strength = Vector4(postProcessingDetails.gradeInk, postProcessingDetails.gradeHalftone, postProcessingDetails.gradePaper, 0.0f);
 		RenderingDevice::GetSingleton()->editBuffer<CustomPostProcessParams>(params, m_ParamsCB.Get());
 		RenderingDevice::GetSingleton()->setPSCB(0, 1, m_ParamsCB.GetAddressOf());
 

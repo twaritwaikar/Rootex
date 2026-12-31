@@ -18,7 +18,7 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | Esc | Pause: resume, volumes, look and mouse speed, graphics, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
-| F1 or ` | Debug panel (mouse or keys; shows the cursor): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
+| F1 or ` | Debug panel, docked to the left edge and see-through (mouse or keys; shows the cursor): collage filter sliders, resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
 | Enter / Space | Continue |
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
@@ -121,12 +121,13 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 The fight runs on the music's time (without a track, on a steady beat of its own). Notes slide along one lane
 across the middle of the screen into the beat star, every one on a beat of the music; within 50 ms is perfect,
 110 ms good. A star rests at the end of your health bar and jumps to the
-lane's end as there is something to press. The beat bobs with swing (drawn back, thrown past, settling), in the
+lane's end as there is something to press. Everything which bobs or pops has one swing, with no bounce (`ui/ease.lua`,
+tested by `ui/test_ease.lua`): slowly back to the far end, then fast home, stopping dead. The bob hits on the beat, in the
 star, the lane, the frames behind the panels and the fighters' idles. The lane swells and glows on it, and under it the whole pattern of the move stands in a row,
 the next note larger. A note bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead
 of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
-- A move of yours is a wind-up of keys, on successive beats (one with nothing struck is let go by), and then its
+- A move of yours is a wind-up of keys, a short figure said again after a beat's rest, and then its
   connect: a parry on the beat the blow lands, shown as a mouse with its left button lit (the bumper on a pad).
   Blood Thorn connects twice, two beats apart. The blow is animated to meet that beat.
 - It does its damage times the share of its notes hit, times what the hype meter's level is worth (below). With
@@ -164,28 +165,62 @@ levels' colours are made by `ui/build.py` (after a palette change also run `ui/g
 
 | Skill | Keys of the wind-up, then connects |
 | --- | --- |
-| Strike, Shadow Strike | 2, then 1 |
-| Veil | 3, then 1 |
-| Blood Thorn | 3, then 2 |
-| Umbral Fang, Snuff | 5, then 1 |
-| Eclipse | 9, then 1 |
+| Strike, Shadow Strike | 2 and 2, then 1 |
+| Veil | 3 and 3, then 1 |
+| Blood Thorn | 3 and 3, then 2 |
+| Umbral Fang, Snuff | 4 and 4, then 1 |
+| Eclipse | 3, four times, then 1 |
 
-A key is that of the drum struck on its beat: A the kick, S the snare, D the cymbals, and W the first beat of a
-bar.
+The patterns are the same every time, so they can be learned. They are written in `battle/patterns.lua` (data
+only; the format is at its top). A is the kick's key and S the snare's, and a move starts up to two beats later
+where more of its notes fall on their drums. How many keys a fight asks for is there too:
+
+| Fights | Chapters 1 and 2 | Chapters 3 and 4 |
+| --- | --- | --- |
+| Regular | A S | A S D |
+| Boss | A S D | A S D W |
 
 A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
 cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W
 and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2 ..."` with the picks
 writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
 
-How many keys each skill takes is in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
+"Beat latency" in the debug panel is taken off every press, for a
 slow screen or keyboard (the sound device's own delay is already counted). Beat and hit times come from
 `battle/beatmaps.lua`: after changing a combat track, run `python game/stealth/tools/gen_beatmaps.py`
-(add `--clicks <dir>` for copies with a click on every hit, a sound per band, to check by ear, and
-`--plot <dir>` for pictures of the bands, sections and hits). The grid is followed from the sharp attacks of
-the mix, as the tracks' tempo creeps; beat and downbeat come from the low band; the hits come from all three,
-following which drums carry each section. It prints how far the attacks are from the grid. A downbeat heard elsewhere
+(add `--clicks <dir>` for copies with a click on every hit, a sound per drum, to check by ear, and
+`--plot <dir>` for pictures of the kick, snare and hats with a spectrogram). The grid is followed from the sharp
+attacks of the mix, as the tracks' tempo creeps; beat and downbeat come from the low band. A beat has a hit only
+where a kick or a snare strikes clearly on it: held notes are taken out of the spectrum first, and hats and
+cymbals are not counted. It prints what is heard on the beats, and how far the attacks are from the grid. A downbeat heard elsewhere
 than found is moved with `DOWNBEAT_SHIFT` in that script.
+
+### Beat Editor
+
+The editor edits `battle/patterns.lua` over the music: `tools\testing\build.ps1 -Target Editor`, run
+`build\editor\Release\Editor.exe` from the repository root, then View > Windows > Beat Editor.
+
+1. Pick the **Pattern** (your moves, and each enemy's attacks) and the **Music**. Without the local tracks,
+   there is the committed victory loop, or a plain click on each beat.
+2. The timeline has the waveform, the rise of loudness, the drum hits the game reads and the beat grid (strong
+   lines are bars). Click a lane to add a note, drag to move it in time or to another key, right click to
+   delete, or select it and press W A S D. **Connect** (or **Parry**) is the left click. Ctrl+Z and Ctrl+Y
+   undo and redo. Wheel scrolls, Ctrl+wheel zooms.
+3. **Play** (Space) plays from the playhead (click above the notes to move it), looping the pattern with a tick
+   on each note; a pitch for each key. **First beat the pattern may start on** moves it along the track.
+   For your moves, **Start where a fight would** places it as the game does: up to two beats later, where
+   more of its keys land on the drums.
+4. **Play it** loops the pattern while you press W A S D and click the timeline on the connects, and lists how
+   early or late each note was. "Take that as my latency" corrects for your sound device and keyboard (it
+   stays in the editor; the game's is "Beat latency" in F1).
+5. **Save** (Ctrl+S) rewrites only the patterns you changed. It refuses what the fight could not play (the
+   wrong number of blows, blows under two beats apart, notes under half a beat apart); gaps the rules tests
+   dislike and keys a chapter folds into others are noted. No restart: a running game reads the file at the
+   start of each fight. **Save and fight in game** starts the game (build it first) in a fight with that
+   enemy and attack, or with your move to pick.
+
+**Heard as** plays the pattern with a chapter's limit of keys. **This music has its own version** writes a
+pattern under `tracks` for that track alone.
 
 ## Being noticed
 
