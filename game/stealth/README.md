@@ -119,7 +119,7 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 ### Rhythm combat
 
 The fight runs on the music's time (without a track, on a steady beat of its own). Notes slide along one lane
-across the middle of the screen into the beat star, every one on a beat of the music; within 50 ms is perfect,
+across the middle of the screen into the beat star, every one on a drum hit of the music; within 50 ms is perfect,
 110 ms good. A star rests at the end of your health bar and jumps to the
 lane's end as there is something to press. Everything which bobs or pops has one swing, with no bounce (`ui/ease.lua`,
 tested by `ui/test_ease.lua`): slowly back to the far end, then fast home, stopping dead. The bob hits on the beat, in the
@@ -127,13 +127,18 @@ star, the lane, the frames behind the panels and the fighters' idles. The lane s
 the next note larger. A note bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead
 of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
-- A move of yours is a wind-up of keys, a short figure said again after a beat's rest, and then its
-  connect: a parry on the beat the blow lands, shown as a mouse with its left button lit (the bumper on a pad).
-  Blood Thorn connects twice, two beats apart. The blow is animated to meet that beat.
+- Every note sits on a drum hit of the track, and its key is that drum's: A the kick, S the snare, D a tom or
+  another drum. A move's pattern says how many notes it has and where it rests; the drums say when they come,
+  never closer than a third of a second. Where the drums rest (intros, breakdowns, a track's end) no note is
+  put in: the fight waits, idle, under "Waiting for the drums". Only without drums at all (no local music, or a
+  track the analysis finds none in) are the notes on the beat, with the keys the pattern writes.
+- A move of yours is a wind-up of keys, a short figure said again after a rest, and then its
+  connect: a parry on the drum hit the blow lands, shown as a mouse with its left button lit (the bumper on a pad).
+  Blood Thorn connects twice. The blow is animated to meet that hit.
 - It does its damage times the share of its notes hit, times what the hype meter's level is worth (below). With
   every note missed it fails: nothing lands, no AP is gained, and the AP spent stays spent. Veil's healing
   follows the same rule.
-- An enemy's move is parries only, one on the beat each of its hits lands, two beats apart at least
+- An enemy's move is parries only, one on the drum hit each of its hits lands, 0.76 s apart at least
   (`battle/data.lua`). A parry within 90 ms early to 40 ms late parries it, and gains AP; a looser one, from
   180 ms early to 70 ms late, only gets clear. Missed or mistimed, the blow does its damage. A move parried whole
   is countered.
@@ -172,12 +177,12 @@ levels' colours are made by `ui/build.py` (after a palette change also run `ui/g
 | Strike, Shadow Strike | 2 and 2, then 1 |
 | Veil | 3 and 3, then 1 |
 | Blood Thorn | 3 and 3, then 2 |
-| Umbral Fang, Snuff | 4 and 4, then 1 |
-| Eclipse | 3, four times, then 1 |
+| Umbral Fang, Snuff | 3 and 3, then 1 |
+| Eclipse | 3, three times, then 1 |
 
-The patterns are the same every time, so they can be learned. They are written in `battle/patterns.lua` (data
-only; the format is at its top). A is the kick's key and S the snare's, and a move starts up to two beats later
-where more of its notes fall on their drums. How many keys a fight asks for is there too:
+The patterns are written in `battle/patterns.lua` (data only; the format is at its top). Their keys are only
+played where there are no drums; on the drums, D comes with a tom or another drum and W not at all. How many
+keys a fight asks for is there too (a key past the limit is folded into A or S):
 
 | Fights | Chapters 1 and 2 | Chapters 3 and 4 |
 | --- | --- | --- |
@@ -190,14 +195,15 @@ and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--insta
 writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
 
 "Beat latency" in the debug panel is taken off every press, for a
-slow screen or keyboard (the sound device's own delay is already counted). Beat and hit times come from
+slow screen or keyboard (the sound device's own delay is already counted). Drum hit and beat times come from
 `battle/beatmaps.lua`: after changing a combat track, run `python game/stealth/tools/gen_beatmaps.py`
 (add `--clicks <dir>` for copies with a click on every hit, a sound per drum, to check by ear, and
-`--plot <dir>` for pictures of the kick, snare and hats with a spectrogram). The grid is followed from the sharp
-attacks of the mix, as the tracks' tempo creeps; beat and downbeat come from the low band. A beat has a hit only
-where a kick or a snare strikes clearly on it: held notes are taken out of the spectrum first, and hats and
-cymbals are not counted. It prints what is heard on the beats, and how far the attacks are from the grid. A downbeat heard elsewhere
-than found is moved with `DOWNBEAT_SHIFT` in that script.
+`--plot <dir>` for pictures of the kick, snare and tom with a spectrogram). Held notes are separated from
+strikes first (harmonic/percussive separation), so bass lines, chords and leads are not played on; of the drum
+strikes left, the clearest are kept, no closer than a third of a second. The script's head says how, and it
+prints each track's stretches without drums. The grid of beats, which only moves what is seen and spaces the
+patterns, is followed from the sharp attacks of the mix; a downbeat heard elsewhere than found is moved with
+`DOWNBEAT_SHIFT` in that script.
 
 ### Beat Editor
 
@@ -212,8 +218,8 @@ The editor edits `battle/patterns.lua` over the music: `tools\testing\build.ps1 
    undo and redo. Wheel scrolls, Ctrl+wheel zooms.
 3. **Play** (Space) plays from the playhead (click above the notes to move it), looping the pattern with a tick
    on each note; a pitch for each key. **First beat the pattern may start on** moves it along the track.
-   For your moves, **Start where a fight would** places it as the game does: up to two beats later, where
-   more of its keys land on the drums.
+   **Play as a fight would** puts them where the game does from that beat: on the drums, with the drums' keys
+   (rings in the lanes), which is what is then ticked and played along to.
 4. **Play it** loops the pattern while you press W A S D and click the timeline on the connects, and lists how
    early or late each note was. "Take that as my latency" corrects for your sound device and keyboard (it
    stays in the editor; the game's is "Beat latency" in F1).

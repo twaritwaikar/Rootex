@@ -81,37 +81,42 @@ static Vector<String> Strings(const sol::optional<sol::table>& table)
 	return out;
 }
 
-static const char* s_DelayScript = R"(
+static const char* s_NotesScript = R"(
 local folder = "game/stealth/battle/"
 local Rhythm = dofile(folder .. "rhythm.lua")
 local BeatClock = dofile(folder .. "beatclock.lua")
 local maps = dofile(folder .. "beatmaps.lua")
 
-return function(sheet, track, startBeat, stride, lead, limit)
-	local move = sheet.moves.shown
-	if not maps[track] or not move.notes[1] then
-		return 0
+return function(sheet, isMove, track, startBeat, lead, limit)
+	local out = {}
+	if not maps[track] or isMove and not sheet.moves.shown.notes[1] or not isMove and not sheet.attacks.shown.connect[1] then
+		return out
 	end
 	local clock = BeatClock.create(maps)
 	clock.map = maps[track]
 	local grid = {
 		beatAt = function(_, t) return clock:beatAt(t) end,
 		timeOf = function(_, beat) return clock:timeOf(beat) end,
-		hitOn = function(_, beat) return clock:hitAt(clock:timeOf(beat)) end,
+		nextHit = function(_, t) return clock:nextHit(t) end,
+		drummed = function() return clock:drummed() end,
 	}
-	local notes = Rhythm.notes(grid, "shown", clock:timeOf(startBeat) - lead, lead, limit, sheet)
-	return math.floor(clock:beatAt(notes[1].time) - (startBeat + move.notes[1].beat * stride) + 0.5)
+	local from = clock:timeOf(startBeat) - lead
+	if isMove then
+		return Rhythm.notes(grid, "shown", from, lead, limit, sheet)
+	end
+	return Rhythm.attack(grid, "shown", from, lead, sheet)
 end
 )";
 
-int GameDelay(const Sheet& sheet, const Pattern& pattern, const String& track, int startBeat, int stride, float lead,
-    int keyLimit)
+Vector<Played> GameNotes(const Sheet& sheet, const Pattern& pattern, bool isMove, const String& track, int startBeat,
+    float lead, int keyLimit)
 {
+	Vector<Played> played;
 	sol::state& lua = LuaInterpreter::GetSingleton()->getLuaState();
-	sol::object function = lua["BeatEditorDelay"];
+	sol::object function = lua["BeatEditorNotes"];
 	if (function.get_type() != sol::type::function)
 	{
-		return 0;
+		return played;
 	}
 	sol::table keys = lua.create_table();
 	for (const String& key : sheet.keys)
@@ -134,9 +139,20 @@ int GameDelay(const Sheet& sheet, const Pattern& pattern, const String& track, i
 		connect.add(beat);
 	}
 	sol::table shown = lua.create_table_with("notes", notes, "connect", connect);
-	sol::table played = lua.create_table_with("keys", keys, "fold", fold, "moves", lua.create_table_with("shown", shown));
-	auto result = function.as<sol::protected_function>()(played, track, startBeat, stride, lead, keyLimit);
-	return result.valid() ? result.get<int>() : 0;
+	sol::table given = lua.create_table_with("keys", keys, "fold", fold, "moves", lua.create_table_with("shown", shown),
+	    "attacks", lua.create_table_with("shown", shown));
+	auto result = function.as<sol::protected_function>()(given, isMove, track, startBeat, lead, keyLimit);
+	if (!result.valid())
+	{
+		return played;
+	}
+	sol::table list = result.get<sol::table>();
+	for (size_t i = 1; i <= list.size(); i++)
+	{
+		sol::table note = list[i];
+		played.push_back({ note.get_or("time", 0.0f), note.get_or("key", String()) });
+	}
+	return played;
 }
 
 bool LoadGame(Game& game, String& error)
@@ -149,10 +165,10 @@ bool LoadGame(Game& game, String& error)
 		return false;
 	}
 	sol::state& lua = LuaInterpreter::GetSingleton()->getLuaState();
-	auto delay = lua.safe_script(s_DelayScript, sol::script_pass_on_error);
+	auto delay = lua.safe_script(s_NotesScript, sol::script_pass_on_error);
 	if (delay.valid())
 	{
-		lua["BeatEditorDelay"] = delay.get<sol::object>();
+		lua["BeatEditorNotes"] = delay.get<sol::object>();
 	}
 	game.perfect = rhythm.get_or("PERFECT", game.perfect);
 	game.good = rhythm.get_or("GOOD", game.good);

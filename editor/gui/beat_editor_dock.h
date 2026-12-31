@@ -64,7 +64,8 @@ private:
 	int m_StartBeat = 16; /// The first beat of the track on which the pattern's beat 0 may fall
 	/// Shows a move where a fight would start it, which may be a little after m_StartBeat
 	bool m_AsGame = true;
-	int m_Delay = 0;
+	/// Where a fight would put the notes, on the drums; empty when not shown so
+	Vector<BeatPatterns::Played> m_GameNotes;
 	float m_Playhead = 0.0f;
 	float m_Zoom = 110.0f; /// Pixels per second
 	float m_Scroll = 0.0f; /// Seconds at the left edge
@@ -112,15 +113,15 @@ private:
 	float beatOfTime(float time) const;
 	/// Track beats to a beat of the pattern
 	int stride() const;
-	int firstBeat() const { return m_StartBeat + m_Delay; }
+	int firstBeat() const { return m_StartBeat; }
 	float patternTime(float beat) const { return timeOfBeat(firstBeat() + beat * stride()); }
 	float patternBeat(float time) const { return (beatOfTime(time) - firstBeat()) / stride(); }
 	float lastBeat();
 	float loopStart() { return std::max(0.0f, timeOfBeat((float)m_StartBeat - 2 * stride())); }
-	float loopEnd() { return patternTime(lastBeat() + 2.0f); }
+	float loopEnd();
 	Vector<Target> makeTargets();
 
-	/// Works out m_Delay anew, and plays on with it if it changed
+	/// Works out m_GameNotes anew, and plays on with them if they changed
 	void place();
 	void pushUndo();
 	void undo(Vector<Snapshot>& from, Vector<Snapshot>& to);

@@ -106,10 +106,17 @@ bool Save(Sheet& sheet, const String& path, String& error);
 /// An entry as it is written in the file
 String Serialize(const Entry& entry);
 Vector<Problem> Validate(const Sheet& sheet, const Entry& entry, const Pattern& pattern, const Info& info);
-/// The beats by which a fight would start a move later than `startBeat`, the first it could, to land its keys on
-/// the drums. Asked of the game's own rules (rhythm.lua), so it needs LoadGame first
-int GameDelay(const Sheet& sheet, const Pattern& pattern, const String& track, int startBeat, int stride, float lead,
-    int keyLimit);
+/// A note where a fight would put it
+struct Played
+{
+	float time; /// Seconds into the track
+	String key; /// "parry" for a connect or a blow
+};
+/// When a fight would ask for the pattern's notes, and with which keys, if it could begin on `startBeat`: on the
+/// track's drum hits. Empty on a track without a beat map. Asked of the game's own rules (rhythm.lua), so it
+/// needs LoadGame first
+Vector<Played> GameNotes(const Sheet& sheet, const Pattern& pattern, bool isMove, const String& track, int startBeat,
+    float lead, int keyLimit);
 /// The key played for `key` in a fight which allows the first `limit` keys
 String Allowed(const Sheet& sheet, const String& key, int limit);
 }

@@ -46,7 +46,7 @@ function View.create(opts)
 				local time, band = clock:nextHit(t + self.offset)
 				return time - self.offset, band
 			end,
-			hitOn = function(_, beat) return clock:hitAt(clock:timeOf(beat)) end,
+			drummed = function() return clock:drummed() end,
 			inBar = function(_, beat) return clock:inBar(beat) end,
 			track = function() return clock.path end,
 		},
@@ -67,10 +67,11 @@ function View:advance(battle, stalled)
 	self.real = passed < 0.1 and passed or 0.1
 	self.gradeAge = self.gradeAge + passed
 	self.position = clock.position + LEAD
-	-- after a pause or a stall, whole beats are let go: what was scheduled stays on the beat
+	-- after a pause or a stall, whole bars are let go: the drums' figure comes round with the bar, so that
+	-- what was scheduled stays on it
 	if passed > 0.3 then
 		local from = clock:beatAt(clock.position - passed)
-		local whole = math.floor(clock:beatAt(clock.position) - from)
+		local whole = 4 * math.floor((clock:beatAt(clock.position) - from) / 4)
 		passed = passed - (clock:timeOf(from + whole) - clock:timeOf(from))
 	end
 	local step = stalled and 0 or math.max(0, passed)
@@ -105,7 +106,10 @@ function View:input(battle, input)
 end
 
 function View:event(e)
-	if e.type == "notes" then
+	if e.type == "drumwait" then
+		self.waitTill = e.till
+	elseif e.type == "notes" then
+		self.waitTill = nil
 		self.notes = {}
 		for i, note in ipairs(e.notes) do
 			self.notes[i] = { time = note.time, key = note.key, sight = note.sight, enemy = e.enemy,
@@ -207,7 +211,8 @@ function View:update(view, frozen)
 		-- where the star rests: past the end of the player's health bar (battle/ui.lua's scale and place)
 		local size = rmlui.contexts["default"].dimensions
 		local u = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 1.6)
-		self.ui:draw({ pattern = pattern, bob = bob, dt = self.real, rest = { x = 590 * u, y = size.y - 134 * u }, beat = beat, period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
+		local left = self.waitTill and self.waitTill - battle.clock
+		self.ui:draw({ waiting = left and left > 0 and left, pattern = pattern, bob = bob, dt = self.real, rest = { x = 590 * u, y = size.y - 134 * u }, beat = beat, period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
 			gradeAge = self.gradeAge, defending = self.defending, bursts = self.bursts })
 	end
 end

@@ -1,34 +1,33 @@
-"""Finds the beat of every combat music track and the drums on it, and writes
-game/stealth/battle/beatmaps.lua, which the rhythm combat (battle/beatclock.lua) reads. Standard library
-only; the click tracks and pictures need ffmpeg.
+"""Finds the drum hits of every combat music track, and its beat, and writes game/stealth/battle/beatmaps.lua,
+which the rhythm combat (battle/beatclock.lua) reads. Standard library only; the click tracks and pictures
+need ffmpeg.
 
     python game/stealth/tools/gen_beatmaps.py                  analyse, write, print what it found
     python game/stealth/tools/gen_beatmaps.py --clicks DIR     also an .m4a of each track with a click on
-                                                               every hit, a sound for each band
+                                                               every drum hit, a sound for each drum
     python game/stealth/tools/gen_beatmaps.py --plot DIR       also a picture of 20 s of each track
 
 The downloaded tracks in game/assets/music are not in git; a track which is missing keeps the entry it
 already has in beatmaps.lua. Only times are committed, never audio.
 
-Tempo and beats, from the attacks of the whole mix and of its highs, timed to a millisecond or two:
-1. Tempo: the beat whose own lag and four-beat lag the low band's onsets repeat at best, as a first guess.
-2. Grid: the sixteenths the attacks fall on, followed from the clearest stretch outwards in overlapping
-   windows and then smoothed. These tracks' tempo creeps (boss.wav from 137 to 140 BPM), and a beat which is
-   only half a sixteenth out is already heard. Nothing is timed by the onsets of steps 1, 4 and 6: those
-   are seen through long windows, some tens of milliseconds late.
-3. Beats: the one of the four sixteenths which the low band's onsets (kick and bass) fall on the most.
-4. Downbeat: the beat of four which carries the strongest low hits (Davies and Plumbley, EUSIPCO 2006,
-   likewise let each of the four positions collect evidence over the whole track). Low: kick and bass.
+The hits, which are all the player is ever asked to press on, are the drum strikes heard in the track and
+nothing else: none is added where the drums rest.
+1. Spectrum: 46 ms windows, 10 ms apart.
+2. Harmonic/percussive separation (Fitzgerald, DAFx 2010): a bin's median over a third of a second is what
+   holds its pitch, the median of a window over 17 bins is what is struck across the spectrum, and the two
+   make a mask which keeps the second. Bass lines, chords, leads and pads go; strikes stay.
+3. Kick: rises from 30 to 130 Hz above what holds there, with a beater's click higher up (a bass note has
+   none). Snare: rises of the percussive part in its body (180 to 400 Hz) and its crack (2 to 6 kHz)
+   together. Tom or other drum: a strong rise of the percussive part from 90 to 300 Hz. Hats and cymbals are
+   not played on.
+   A strike is a snare if it cracks above 2 kHz as well as booming, else a kick.
+4. Time: the window of the rise, moved to the sharp attack (to a millisecond) next to it.
+5. To be tapped: the clearest strikes only, no closer than GAP (the clearer of two is kept, one on a beat
+   preferred), and none with fewer than two others within two seconds (a part, not a stray).
 
-The hits to play on are the clear drum hits alone, kick and snare, on those beats:
-5. Spectrum: 46 ms windows, 10 ms apart. What holds its pitch is taken out, as the median of each bin over a
-   third of a second (after Fitzgerald's harmonic/percussive separation, DAFx 2010): bass lines, guitars and
-   pads go, strikes stay.
-6. Kick: rises of what is left from 30 to 130 Hz. Snare: rises in its body (180 to 400 Hz) and in its crack
-   (2 to 6 kHz) together, so that neither a tom nor a cymbal passes for it. Hats (over 7 kHz) are only
-   measured, to say how much of the track they are: no note is put on them.
-7. A beat has a hit if a kick or a snare on it is clear (CLEAR of the track's strong ones). The snare wins,
-   as a kick often sounds with it. Beats without one are the space between the phrases.
+The beats only move what is seen (idle clips, the bob of the HUD) and space the patterns out:
+tempo from the low band's onsets, a grid of sixteenths from the attacks of the mix (these tracks' tempo
+creeps), the beat and downbeat from the low band.
 """
 import array
 import bisect
@@ -50,17 +49,25 @@ TRACKS = (
     "game/assets/music/battle.wav",
     "game/assets/music/boss.wav",
     "game/assets/music/boss_final.wav",
+    "game/stealth/audio/music_victory.wav",  # the committed loop: what the beat editor has without the others
 )
 # For a track whose downbeat is heard elsewhere than found: path -> beats to move it later by (0 to 3)
 DOWNBEAT_SHIFT = {}
 CUTOFFS = (100, 150, 250)  # Hz; the one whose onsets repeat best is used
 HOP = 0.01  # seconds between points of the envelope
-CLEAR = 0.4  # of a band's strong rises: what counts as a hit
+CLEAR = {"kick": 0.3, "snare": 0.25, "tom": 0.6}  # of a band's strong rises: what counts as a strike
+CLICK = 0.12  # the same, of the beater's click which a kick needs
+BODY = 0.15  # the same, of the body (the tom band) which a kick and a snare need
+CRACK = 0.2  # rise from 2 to 6 kHz over the rise at the bottom: a snare has it, a kick alone has not
+STRONG = 0.4  # the least strength of a hit which is played
+GAP = 0.33  # seconds: hits played are no closer than this, so that they can be tapped
+ON_BEAT = 0.15  # added to the strength of a strike on a beat, where one of two close ones is kept
 LATE = 0.035  # seconds the low band's onsets are seen after the attack
 WINDOW = 16.0  # seconds: of attacks, from which the grid is fitted at a place
 SIZE = 1024  # samples of a window, at 22050 Hz
 SPAN = 17  # windows each side over which a held pitch is a median
-RANGES = {"kick": (30, 130), "body": (180, 400), "crack": (2000, 6000), "hats": (7000, 11000)}  # Hz
+TOP = 6000  # Hz: the spectrum looked at
+ACROSS = 8  # bins each side over which what is struck is a median
 
 
 def load(path):
@@ -148,7 +155,7 @@ def peaks_of(onset):
 
 
 def spectrogram(path):
-    """Magnitudes every HOP of the bins of RANGES: {range: [[bin's value in each window]]}."""
+    """Magnitudes every HOP of the bins up to TOP: [[bin's value in each window]], and the width of a bin."""
     with wave.open(path, "rb") as f:
         rate, channels = f.getframerate(), f.getnchannels()
         data = array.array("h", f.readframes(f.getnframes()))
@@ -175,27 +182,34 @@ def spectrogram(path):
         return a
 
     hz = rate / SIZE
-    bins = {name: range(max(1, round(lo / hz)), min(SIZE // 2, round(hi / hz) + 1)) for name, (lo, hi) in RANGES.items()}
-    out = {name: [[0.0] * frames for _ in wanted] for name, wanted in bins.items()}
+    bins = int(TOP / hz) + 1
+    out = [[0.0] * frames for _ in range(bins)]
     for f in range(0, frames, 2):
         first, second = int(f * HOP * rate), int((f + 1) * HOP * rate)
         # two real windows through one FFT
         z = fft([complex(p * w, q * w) for p, q, w in zip(x[first:first + SIZE], x[second:second + SIZE], window)])
         for k, sign in enumerate((1, -1)):
             if f + k < frames:
-                for name, wanted in bins.items():
-                    for row, b in zip(out[name], wanted):
-                        row[f + k] = abs(z[b] + sign * z[-b % SIZE].conjugate()) / 2
+                for b in range(bins):
+                    out[b][f + k] = abs(z[b] + sign * z[-b % SIZE].conjugate()) / 2
+    return out, hz
+
+
+def median_along(row, reach):
+    out, near, n = [], sorted(row[:reach]), len(row)
+    for i in range(n):
+        if i + reach < n:
+            bisect.insort(near, row[i + reach])
+        if i - reach - 1 >= 0:
+            del near[bisect.bisect_left(near, row[i - reach - 1])]
+        out.append(near[len(near) // 2])
     return out
 
 
-def rises(rows, held_out):
-    """Per window, how much the energy of the bins rose over three windows before; held_out: without what holds."""
+def rises(rows):
+    """Per window, how much the energy of the bins rose over three windows before."""
     total = [0.0] * len(rows[0])
     for row in rows:
-        if held_out:
-            row = [max(0.0, v - sorted(row[max(0, i - SPAN):i + SPAN + 1])[len(row[max(0, i - SPAN):i + SPAN + 1]) // 2])
-                   for i, v in enumerate(row)]
         energy = [v * v for v in row]
         for i in range(3, len(energy)):
             if energy[i] > energy[i - 3]:
@@ -206,38 +220,111 @@ def rises(rows, held_out):
 def against_strong(rise):
     """Each value against the strong rises of the track (the 90th percentile of the peaks)."""
     peaks = sorted(v for i, v in enumerate(rise[1:-1], 1) if rise[i - 1] < v >= rise[i + 1])
-    top = peaks[int(len(peaks) * 0.9)] or 1.0
-    return [v / top for v in rise]
+    top = peaks[int(len(peaks) * 0.9)] if peaks else 0.0
+    return [v / (top or 1.0) for v in rise]
 
 
 def drums(path):
-    """Per window: how clear a kick, a snare and a hat are, and "low": any rise down there, held pitches too."""
-    found = spectrogram(path)
-    part = {name: against_strong(rises(rows, True)) for name, rows in found.items()}
-    return {"kick": part["kick"], "snare": [min(b, c) for b, c in zip(part["body"], part["crack"])],
-            "hats": part["hats"], "low": against_strong(rises(found["kick"], False))}
+    """Per window: how clear a kick, a snare and another drum are, and the click on top of a kick."""
+    spectrum, hz = spectrogram(path)
+    holds = [median_along(row, SPAN) for row in spectrum]
+    across = [median_along(list(column), ACROSS) for column in zip(*spectrum)]
+    struck = []
+    for b, (row, h) in enumerate(zip(spectrum, holds)):
+        out = []
+        for i, v in enumerate(row):
+            p = across[i][b]
+            out.append(v * p * p / (p * p + h[i] * h[i]) if p else 0.0)
+        struck.append(out)
+
+    def bins(rows, lo, hi):
+        return rows[max(1, round(lo / hz)):min(len(rows), round(hi / hz) + 1)]
+
+    # at the bottom a kick is too narrow for the median across: what rises above what holds is taken there
+    low = [[max(0.0, v - h) for v, h in zip(row, held)] for row, held in zip(bins(spectrum, 30, 130), bins(holds, 30, 130))]
+    body, crack = against_strong(rises(bins(struck, 180, 400))), against_strong(rises(bins(struck, 2000, 6000)))
+
+    def energy(lo, hi):
+        return [sum(c) for c in zip(*[[v * v for v in row] for row in bins(spectrum, lo, hi)])]
+
+    return {"kick": against_strong(rises(low)), "snare": [min(b, c) for b, c in zip(body, crack)],
+            "tom": against_strong(rises(bins(struck, 90, 300))),
+            "click": against_strong(rises(bins(struck, 1000, 5000))),
+            "bottom": energy(30, 130), "top": energy(2000, 6000)}
 
 
-def on(function, t, reach=0.04):
+def on(function, t, reach=0.03):
     """The clearest within reach of time t."""
     return max(function[max(0, int((t - reach) / HOP)):int((t + reach) / HOP) + 2], default=0.0)
 
 
-def heard(found, t):
-    """What is at time t: "snare", "kick", "hats" (no drum to play on), "held" (a bass note without a strike)
-    or "nothing"."""
-    for name in ("snare", "kick", "hats"):
-        if on(found[name], t) >= CLEAR:
-            return name
-    return "held" if on(found["low"], t) >= CLEAR else "nothing"
+def jump(energy, t):
+    """How much an energy rose at time t."""
+    i = int(t / HOP + 0.5)
+    return max(0.0, max(energy[max(0, i - 1):i + 5], default=0.0) - min(energy[max(0, i - 4):max(1, i - 1)], default=0.0))
 
 
-KINDS = ("kick", "snare", "hats", "held", "nothing")
+BANDS = {"kick": 1, "snare": 2, "tom": 3}
 
 
-def count(found, times):
-    kinds = [heard(found, t) for t in times]
-    return "%4d: " % len(times) + "  ".join("%s %d%%" % (k, 100 * kinds.count(k) / max(1, len(times))) for k in KINDS)
+def drum_of(found, name, t):
+    """Which drum a strike found by `name`'s rise is: 1 kick, 2 snare, 3 another."""
+    bottom, top = jump(found["bottom"], t), jump(found["top"], t)
+    if top >= CRACK * bottom and (name == "snare" or on(found["snare"], t) >= CLEAR["snare"]):
+        return BANDS["snare"]
+    if name == "kick" or on(found["kick"], t) >= CLEAR["kick"]:
+        return BANDS["kick"]
+    return BANDS[name]
+
+
+def strikes(found, sharp, duration, beats=()):
+    """(seconds, drum) of the hits to play on, in order: the clearest drum strikes, no closer than GAP."""
+    candidates = []  # (strength, seconds, which rise)
+    for name in ("snare", "kick", "tom"):
+        curve = found[name]
+        for i in range(1, len(curve) - 1):
+            v = curve[i]
+            if v >= CLEAR[name] and curve[i - 1] < v == max(curve[max(0, i - 4):i + 5]):
+                t = i * HOP
+                # without a body, a rise is a bass note coming back, a chord stab or a hat
+                body = on(found["tom"], t)
+                if name == "kick" and (on(found["click"], t) < CLICK or body < BODY):
+                    continue
+                if name == "snare" and body < BODY and on(found["kick"], t) < BODY and v < 1.0:
+                    continue
+                strength = max(on(found["kick"], t), on(found["snare"], t), 0.5 * on(found["tom"], t))
+                if strength >= STRONG:
+                    candidates.append((strength, t, name))
+    times = [t for t, _ in sharp]
+
+    def attack(t):
+        near = sharp[bisect.bisect_left(times, t - 0.035):bisect.bisect_right(times, t + 0.035)]
+        return max(near, key=lambda p: p[1])[0] if near else None
+
+    moved = [attack(c[1]) for c in candidates]
+    offsets = sorted(m - c[1] for m, c in zip(moved, candidates) if m is not None)
+    late = offsets[len(offsets) // 2] if offsets else 0.0
+    ranked = []
+    for m, (strength, t, name) in zip(moved, candidates):
+        at_time = max(0.0, min(duration - 0.001, m if m is not None else t + late))
+        near = beats[max(0, bisect.bisect_left(beats, at_time) - 1):bisect.bisect_left(beats, at_time) + 1]
+        bonus = ON_BEAT if any(abs(b - at_time) <= 0.04 for b in near) else 0.0
+        ranked.append((strength + bonus, at_time, drum_of(found, name, t)))
+    taken, out = [], []
+    for _, t, band in sorted(ranked, key=lambda p: -p[0]):
+        i = bisect.bisect_left(taken, t)
+        if (i == 0 or t - taken[i - 1] >= GAP) and (i == len(taken) or taken[i] - t >= GAP):
+            taken.insert(i, t)
+            out.insert(i, (t, band))
+    # a part, not a stray
+    return [(t, band) for t, band in out
+            if bisect.bisect_right(taken, t + 2.0) - bisect.bisect_left(taken, t - 2.0) >= 3]
+
+
+def silences(hits, duration, longest=2.0):
+    """(start, seconds) of every stretch without a drum longer than `longest`, the loop's end included."""
+    ends = hits[1:] + [hits[0] + duration] if hits else []
+    return [(a, b - a) for a, b in zip(hits, ends) if b - a > longest]
 
 
 def tempo(onset):
@@ -379,7 +466,7 @@ def local_tempo(beats):
 
 
 def click_sounds(rate):
-    """Low: a knock; mid: a burst of noise, like a clap; high: a short bright tick."""
+    """Low: a knock (kick); mid: a burst of noise, like a clap (snare); high: a short bright tick (tom or other)."""
     noise = random.Random(1)
 
     def tone(pitch, seconds, size):
@@ -400,7 +487,7 @@ def click_track(path, hits, bands, target):
     sounds = click_sounds(rate)
     for t, band in zip(hits, bands):
         start = int(t * rate)
-        for k, value in enumerate(sounds[band]):
+        for k, value in enumerate(sounds[band - 1]):
             for c in range(channels):
                 j = (start + k) * channels + c
                 if 0 <= j < len(data):
@@ -414,9 +501,9 @@ def click_track(path, hits, bands, target):
 
 
 def plot(path, beats, downbeat, found, hits, bands, title, target):
-    """20 s from half a minute in: the kick, snare and hat rises, the clear line, the beats (red: a bar's first)
+    """20 s from half a minute in: the kick, snare and tom rises, the clear line, the beats (red: a bar's first)
     and the hits chosen. Beside it, as <target>_spectrum.png, ffmpeg's spectrogram of the same 20 s."""
-    width, height, start = 2000, 640, 30
+    width, height, start = 2000, 640, min(30, max(0, int(beats[-1]) - 20))
     image = bytearray(b"\xff" * width * height * 3)
 
     def box(x0, y0, x1, y1, colour):
@@ -432,17 +519,17 @@ def plot(path, beats, downbeat, found, hits, bands, title, target):
             first = (i - downbeat) % 4 == 0
             box(x_of(t), 40, x_of(t) + (3 if first else 1), 600, (220, 30, 30) if first else (185, 185, 185))
     labels = [(8, 8, title)]
-    for k, (name, colour) in enumerate((("kick", (235, 140, 0)), ("snare", (60, 160, 60)), ("hats", (20, 150, 200)))):
+    for k, (name, colour) in enumerate((("kick", (235, 140, 0)), ("snare", (60, 160, 60)), ("tom", (20, 150, 200)))):
         base = 200 + k * 160
         box(0, base, width, base + 1, (120, 120, 120))
-        box(0, base - CLEAR * 80, width, base - CLEAR * 80 + 1, (130, 40, 170))
+        box(0, base - CLEAR[name] * 80, width, base - CLEAR[name] * 80 + 1, (130, 40, 170))
         for i in range(int(start / HOP), min(len(found[name]), int((start + 20) / HOP))):
             x = x_of(i * HOP)
             box(x, base - min(1.6, found[name][i]) * 80, x + 2, base, colour)
-        labels.append((8, base - 130, name + (" (not played)" if name == "hats" else "")))
+        labels.append((8, base - 130, name))
     for t, band in zip(hits, bands):
         if start <= t < start + 20:
-            box(x_of(t) - 6, 604, x_of(t) + 6, 624, (235, 140, 0) if band == 1 else (60, 160, 60))
+            box(x_of(t) - 6, 604, x_of(t) + 6, 624, ((235, 140, 0), (60, 160, 60), (20, 150, 200))[band - 1])
     labels.append((8, 604, "played"))
 
     def chunk(kind, body):
@@ -462,7 +549,7 @@ def plot(path, beats, downbeat, found, hits, bands, title, target):
 
 
 def analyse(job):
-    path, clicks, plots, audit = job
+    path, clicks, plots = job
     full = os.path.join(ROOT, path)
     samples, rate, duration = load(full)
     tried = []
@@ -491,31 +578,22 @@ def analyse(job):
     order = sorted(range(4), key=lambda k: -profile[k])
     downbeat = (order[0] + DOWNBEAT_SHIFT.get(path, 0)) % 4
     found = drums(full)
-    hits, bands = [], []
-    for t in beats:
-        kind = heard(found, t)
-        if kind in ("kick", "snare"):
-            hits.append(t)
-            bands.append(1 if kind == "kick" else 2)
-    eighths = [a + (b - a) * k / 2 for a, b in zip(beats, beats[1:]) for k in range(2)]
+    played = strikes(found, sharp, duration, beats)
+    hits, bands = [t for t, _ in played], [b for _, b in played]
+    sixteenth = [a + (b - a) * k / 4 for a, b in zip(beats, beats[1:]) for k in range(4)]
+    near = [min(abs(t - g) for g in sixteenth[max(0, bisect.bisect_left(sixteenth, t) - 1):][:3]) for t in hits]
     times = [t for t, _ in sharp]
-    off = []
-    for t in hits:
-        near = sharp[bisect.bisect_left(times, t - 0.07):bisect.bisect_right(times, t + 0.07)]
-        if near:
-            off.append(max(near, key=lambda p: p[1])[0] - t)
     stats = {
         "cutoff": cutoff, "repeats": repeats, "carried": [round(c / max(carried), 2) for c in carried],
-        "off": (sorted(map(abs, off))[len(off) // 2], sum(abs(v) <= 0.03 for v in off) / len(hits)),
         "profile": profile, "agree": agree,
         "confidence": 1 - profile[order[1]] / profile[order[0]], "bpm": 60.0 / beat,
         "tried": [(t[1], t[2], round(t[0], 2)) for t in tried], "range": local_tempo(beats),
         "loop_gap": (duration - beats[-1] + beats[0]) / beat,
-        "audit": ["beats   " + count(found, beats), "eighths " + count(found, eighths)],
+        "attacked": sum(any(abs(a - t) <= 0.03 for a in times[bisect.bisect_left(times, t - 0.03):][:4]) for t in hits)
+        / max(1, len(hits)),
+        "grid": sum(v <= 0.03 for v in near) / max(1, len(near)),
+        "silences": silences(hits, duration),
     }
-    if audit:
-        for name, values in audit.items():
-            stats["audit"].append("%-7s " % name + count(found, values))
     name = os.path.splitext(os.path.basename(path))[0]
     if clicks:
         click_track(full, hits, bands, os.path.join(clicks, name + "_bands.m4a"))
@@ -556,16 +634,7 @@ def main():
         text = open(OUT, encoding="utf-8").read()
         old = {m.group(1): m.group(0) for m in re.finditer(r'\t\["([^"]+)"\] = \{.*?\n\t\},', text, re.S)}
     old = {path: text for path, text in old.items() if path in TRACKS}
-    before = {}
-    if "--audit" in sys.argv:
-        # another map's hits and onsets, to be counted by what is heard there
-        text = open(sys.argv[sys.argv.index("--audit") + 1], encoding="utf-8").read()
-        for m in re.finditer(r'\["([^"]+)"\] = \{(.*?)\n\t\},', text, re.S):
-            for key in ("hits", "onsets"):
-                part = re.search(r"\b%s = \{(.*?)\}" % key, m.group(2), re.S)
-                if part:
-                    before.setdefault(m.group(1), {})[key] = [float(v) for v in part.group(1).split(",") if v.strip()]
-    jobs = [(path, clicks, plots, before.get(path)) for path in TRACKS if os.path.exists(os.path.join(ROOT, path))]
+    jobs = [(path, clicks, plots) for path in TRACKS if os.path.exists(os.path.join(ROOT, path))]
     with ProcessPoolExecutor() as pool:
         for path, track, s in pool.map(analyse, jobs):
             old[path] = entry(path, track)
@@ -576,16 +645,15 @@ def main():
             print("    accent of beats 0..3: %s; downbeat = beat %d, %d%% clear of the next, agreed by %d%% of"
                   " 8 bar stretches" % (" ".join("%.2f" % v for v in s["profile"]), track["downbeat"] - 1,
                                         s["confidence"] * 100, s["agree"] * 100))
-            print("    what is heard at:")
-            for line in s["audit"]:
-                print("        " + line)
-            print("    %d drum hits on %d beats (%d kick, %d snare; %.2f a second); attack from a hit: half within"
-                  " %.0f ms, %d%% within 30 ms" % (len(track["hits"]), len(track["beats"]), track["bands"].count(1),
-                                                   track["bands"].count(2), len(track["hits"]) / track["duration"],
-                                                   s["off"][0] * 1000, s["off"][1] * 100))
+            bands = track["bands"]
+            print("    %d drum hits (%d kick, %d snare, %d tom or other; %.2f a second); %d%% within 30 ms of a sharp"
+                  " attack, %d%% of a sixteenth of the beat" % (len(bands), bands.count(1), bands.count(2),
+                  bands.count(3), len(bands) / track["duration"], s["attacked"] * 100, s["grid"] * 100))
+            print("    without drums for over 2 s (from, seconds): %s" % (
+                ", ".join("%.1f %.1f" % p for p in s["silences"]) or "never"))
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
-        f.write("-- Beat times (seconds) of the combat tracks, the beats with a clear drum hit and each hit's drum (1 kick,\n"
-                "-- 2 snare), by path.\n"
+        f.write("-- Beat times (seconds) of the combat tracks, their drum hits and each hit's drum (1 kick, 2 snare,\n"
+                "-- 3 tom or other), by path.\n"
                 "-- Written by tools/gen_beatmaps.py.\n"
                 "return {\n" + "\n".join(old[k] for k in sorted(old)) + "\n}\n")
     print("wrote " + OUT)

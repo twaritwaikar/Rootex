@@ -205,6 +205,15 @@ function RhythmUi:draw(state)
 	local lead = state.lead or 0
 	local busy = #state.notes > 0 or grade
 
+	-- while the drums rest and the fight waits for them: a line which breathes, so that nothing looks stuck
+	if state.waiting then
+		self:place("drumwait", size.x / 2 - 200, size.y * 0.3, 0, s)
+		self:style("drumwait", "opacity", string.format("%.2f",
+			math.min(1, state.waiting) * (0.6 + 0.25 * math.sin(state.beat * math.pi / 2))))
+	else
+		self:style("drumwait", "display", "none")
+	end
+
 	-- a step round, slowly back and fast into each beat, and it swells and shrinks with the bob
 	local beat = math.floor(state.beat)
 	local into = state.beat - beat
