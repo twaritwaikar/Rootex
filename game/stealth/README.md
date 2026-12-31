@@ -11,7 +11,7 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 
 | Key | Action |
 | --- | --- |
-| WASD | Walk, relative to the camera, always in a semi-alert half crouch |
+| WASD | Walk, relative to the camera, always crouched |
 | Shift | Run (wardens within a few steps hear you) |
 | Arrows | Turn and tilt the camera (it also comes round behind you as you walk) |
 | E | Surprise attack: behind a warden and close, in any light |
@@ -142,7 +142,7 @@ than found is moved with `DOWNBEAT_SHIFT` in that script.
 A warden notices you when you are inside their view cone and nothing is in the way, the sooner the
 closer you are; light and shadow make no difference. Running within a few steps is heard, walking is
 not. The cones are not drawn: a warden stops and turns to look, then gives chase. Come from behind to
-get the surprise attack. The half crouch is `scripts/posture.lua`, laid over the clips while exploring.
+get the surprise attack. The crouch is the real crouch clips (`scripts/locomotion.lua`).
 
 ## Files
 
