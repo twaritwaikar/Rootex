@@ -104,6 +104,14 @@ local function raid(d, dt)
 	end
 	if d.state == "battle" then
 		once("battle")
+		-- a regular fight loops a section of its track: slices.py looks for it there
+		local part = d.battleView and d.battleView.sfx:section()
+		if part then
+			if not seen.sectionLogged then
+				seen.sectionLogged = true
+				note("section", part[1] .. ":" .. part[2])
+			end
+		end
 		fight(d, dt)
 	elseif d.state == "play" then
 		if seen.battle then once("battle_over") end

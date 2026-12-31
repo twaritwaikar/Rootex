@@ -107,10 +107,7 @@ function View:input(battle, input)
 end
 
 function View:event(e)
-	if e.type == "drumwait" then
-		self.waitTill = e.till
-	elseif e.type == "notes" then
-		self.waitTill = nil
+	if e.type == "notes" then
 		self.notes = {}
 		for i, note in ipairs(e.notes) do
 			self.notes[i] = { time = note.time, key = note.key, sight = note.sight, enemy = e.enemy,
@@ -229,8 +226,7 @@ function View:update(view, frozen)
 		-- where the star rests: past the end of the player's health bar (battle/ui.lua's scale and place)
 		local size = rmlui.contexts["default"].dimensions
 		local u = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 1.6)
-		local left = self.waitTill and self.waitTill - battle.clock
-		self.ui:draw({ waiting = left and left > 0 and left, pattern = pattern, bob = bob, dt = self.real, rest = { x = 590 * u, y = size.y - 134 * u }, beat = clock:beatAt(position + lead), period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
+		self.ui:draw({ pattern = pattern, bob = bob, dt = self.real, rest = { x = 590 * u, y = size.y - 134 * u }, beat = clock:beatAt(position + lead), period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
 			gradeAge = self.gradeAge, defending = self.defending, bursts = self.bursts })
 	end
 end

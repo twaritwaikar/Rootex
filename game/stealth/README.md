@@ -141,7 +141,7 @@ into `battle/loudness.lua`: after changing a combat track, also run `python game
 - Every note sits on a drum hit of the track, and its key is that drum's: A the kick, S the snare, D a tom or
   another drum. A move's pattern says how many notes it has and where it rests; the drums say when they come,
   never closer than a third of a second. Where the drums rest (intros, breakdowns, a track's end) no note is
-  put in: the fight waits, idle, under "Waiting for the drums". Only without drums at all (no local music, or a
+  put in: the fight waits for them. Only without drums at all (no local music, or a
   track the analysis finds none in) are the notes on the beat, with the keys the pattern writes.
 - A move of yours is a wind-up of keys, a short figure said again after a rest, and then its
   connect: a parry on the drum hit the blow lands, shown as a mouse with its left button lit (the bumper on a pad).

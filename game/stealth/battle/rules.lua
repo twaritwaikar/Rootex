@@ -427,10 +427,46 @@ function Battle:onCue(time, fn)
 	if time <= self.clock + HELD then
 		return fn()
 	end
-	if Rhythm.nextHit(self.rhythm.grid, self.clock) > self.clock + 1.5 then
-		self:emit("drumwait", { till = time })
-	end
+	self:freeSwings(time)
 	self:at(time, fn)
+end
+
+-- Held back until `till`: the enemy takes its chances meanwhile (data.lua, tuning.rest)
+function Battle:freeSwings(till)
+	local r, who = self.T.rest, self.attack and self.attack.who or self.action.target
+	local e = self.enemies[who] or self.enemies[1]
+	who = self.enemies[who] and who or 1
+	-- not one which cannot act, nor one which has not seen her yet
+	if e.hp <= 0 or e.broken or e.stunned or self.action and not self.attack and self.action.id == "ambush" then
+		return
+	end
+	local contact = self.clock + r.first
+	while contact <= till - r.clear do
+		local at = contact
+		self:at(contact - r.windup, function()
+			if not self:finished() then
+				self:emit("swing", { who = who, contactAt = at })
+			end
+		end)
+		self:at(at, function()
+			self:resolveSwing(who)
+		end)
+		contact = contact + r.gap
+	end
+end
+
+function Battle:resolveSwing(who)
+	if self:finished() then
+		return
+	end
+	-- it never takes the last point
+	local p = self.player
+	local amount = math.max(0, math.min(p.hp - 1, self.T.rest.damage))
+	if amount > 0 then
+		p.hp = p.hp - amount
+		self:emit("damage", { who = who, target = "player", amount = amount, hp = p.hp, maxHp = p.maxHp,
+			hit = 1, weak = false, perfect = false, broken = false, shake = 0.3, hitStop = 0.03, free = true })
+	end
 end
 
 function Battle:begin(action, target)

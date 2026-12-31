@@ -636,7 +636,7 @@ test("rhythm: on every track, each note is on a drum hit, its key the drum's", f
 	end
 end)
 
-test("rhythm: where the drums rest the fight waits for them, and says so", function()
+test("rhythm: where the drums rest the fight waits for them", function()
 	-- a track of a minute whose drums play from 20 s to 30 s only, then one with none
 	local hits = {}
 	for t = 20, 30, 0.5 do
@@ -659,7 +659,7 @@ test("rhythm: where the drums rest the fight waits for them, and says so", funct
 	local b = new({ enemies = { "warden" }, opening = "spotted",
 		rhythm = { grid = gridOf({ duration = 60, beats = beats, hits = hits }), latency = 0 } })
 	local e, seen = untilEvent(b, ofType("notes"))
-	assert(count(seen, "drumwait") == 1 and e.notes[1].time >= 20)
+	assert(e.notes[1].time >= 20 and count(seen, "swing") >= 3)
 	for _, event in ipairs(seen) do
 		if event.type == "attack" then
 			assert(event.time > 17 and event.time < 20, "the enemy moved at " .. event.time)
@@ -721,6 +721,69 @@ test("a fight's section is picked at random, never the one before", function()
 	end
 	assert(seen[1] and seen[2] and seen[3] and seen[4])
 	assert(Sfx.pick(1, 1, roll) == 1)
+end)
+
+test("free swings while the drums rest: light, not to be parried, spaced, over before the notes, never the last point", function()
+	local Clock = dofile(folder .. "beatclock.lua")
+	local hits, beats = {}, {}
+	for t = 20, 40, 0.5 do
+		hits[#hits + 1] = t
+	end
+	for i = 0, 119 do
+		beats[#beats + 1] = i * 0.5
+	end
+	local r = Data.tuning.rest
+	for id, a in pairs(Data.attacks) do
+		assert(r.damage < a.damage / 2, id)
+	end
+	-- click: seconds from each contact, nil for none
+	local function run(click, hp)
+		local clock = setmetatable({ map = { duration = 60, beats = beats, hits = hits } }, { __index = Clock })
+		local grid = {
+			beatAt = function(_, t) return clock:beatAt(t) end,
+			timeOf = function(_, b) return clock:timeOf(b) end,
+			nextHit = function(_, t) return clock:nextHit(t) end,
+			drummed = function() return true end,
+		}
+		local b = new({ enemies = { "warden" }, rhythm = { grid = grid, latency = 0 } })
+		untilEvent(b, ofType("command"))
+		b.player.hp = hp or b.player.hp
+		local before, level = b.player.hp, b.hype.level
+		assert(b:choose("strike"))
+		local seen, contacts, list = {}, {}, nil
+		for _ = 1, 40 * 120 do
+			for _, e in ipairs(b:update(DT)) do
+				seen[#seen + 1] = e
+				if e.type == "swing" then
+					contacts[#contacts + 1] = e.contactAt
+				elseif e.type == "notes" then
+					list = e.notes
+				end
+			end
+			local contact = contacts[#contacts]
+			if click and contact and b.swing and b.clock >= contact + click then
+				b:press("parry")
+			end
+			if list then
+				break
+			end
+		end
+		return b, seen, contacts, list, before, level
+	end
+	local b, seen, contacts, notes, before, level = run(nil)
+	assert(#contacts >= 3 and b.player.hp == before - r.damage * #contacts and b.hype.level == level)
+	assert(count(seen, "note") == 0)
+	for i = 2, #contacts do
+		assert(contacts[i] - contacts[i - 1] >= r.gap - 1e-6)
+	end
+	assert(notes[1].time - contacts[#contacts] >= r.clear)
+	-- a parry is for the blows on the drums: clicking, on the contact or anywhere near, changes nothing
+	for _, off in ipairs({ -0.4, -0.05, 0 }) do
+		local c, clicked, swings = run(off)
+		assert(c.player.hp == before - r.damage * #swings and #swings == #contacts and count(clicked, "note") == 0, off)
+	end
+	b = run(nil, 8)
+	assert(b.player.hp == 1 and b.phase == "player")
 end)
 
 test("the hype meter takes more perfects for every level, holds on a good and drops on a miss", function()
