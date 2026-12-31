@@ -140,7 +140,7 @@ star, the lane, the frames behind the panels and the fighters' idles. The lane s
 the next note larger. A note bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead
 of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
-The skill banners and their chains bob out along the line from her chest. The action points are diamonds stacked
+The chosen skill's banner and chain bob out along the line from her chest; the others are still. The action points are diamonds stacked
 beside her shoulder (white dots for those not held), which double as a meter of the music: each stretches with how
 loud the track was, a moment later for each step up, and all swell on the beat. The loudness is measured ahead,
 into `battle/loudness.lua`: after changing a combat track, also run `python game/stealth/tools/gen_loudness.py`.
