@@ -12,7 +12,8 @@ pitched bodies and the droplets are synthesised. Standard library only, plus ffm
     python game/stealth/tools/gen_rhythm_sfx.py --install "battle=2 boss=4 boss_final=1"
         writes game/stealth/audio/key_<track>_<key>.wav, which the game plays on a hit note: the settled A, S and D
         and the W take picked per track (W and D with their variants, key_<track>_<key>_2.wav and _3.wav). A track
-        left out gets W_INSTALLED. Then run build_level.py, which gives the levels their voices.
+        left out gets W_INSTALLED. Each take gets a crack and a knock over it (PUNCH), and the mouse's two sounds
+        and the hype's boom (IMPACTS) are written beside them. Then run build_level.py, which gives the levels their voices.
 """
 import array
 import base64
@@ -459,6 +460,82 @@ def take(track, key, n, variant=0):
     return name, [v * min(1.0, (len(x) - i) / fade) for i, v in enumerate(pressed(low))]
 
 
+# The punch ----------------------------------------------------------------
+
+# Laid over each installed take, so that it lands at once and cuts through the music: a crack at the very
+# start and a knock falling fast onto the note, the whole clipped softly and brought up to a set peak.
+# crack, knock and thump are their levels against the take's own peak of 1. The cuts (D and W) get less, so
+# that they stay soft and wet. sfx.lua plays the keys at 0.85 and dips the music under them, which keeps
+# 0.85 * peak + music below full scale
+PUNCH = {
+    "A": {"crack": 0.55, "knock": 0.9, "thump": 0.6, "drive": 2.2, "peak": 0.76},
+    "S": {"crack": 0.8, "knock": 0.8, "thump": 0.3, "drive": 2.2, "peak": 0.74},
+    "D": {"crack": 0.3, "knock": 0.45, "thump": 0.0, "drive": 1.5, "peak": 0.68},
+    "W": {"crack": 0.3, "knock": 0.45, "thump": 0.0, "drive": 1.5, "peak": 0.68},
+}
+
+
+def crack(seconds, seed, low=1800):
+    return level(biquad(noise(seconds, 0.0022, seed, attack=0.0002), "high", low))
+
+
+def punch(x, note, amounts):
+    n = len(x) / SR
+    out = level(x)
+    low = note
+    while low > 50:  # the thump and the knock sit in the low end, whatever the take's note
+        low -= 12
+    mix(out, crack(0.014, 91), amounts["crack"])
+    mix(out, level(osc(0.07, drop(hz(low + 24), 3.2, 0.006), 0.016, attack=0.0004)), amounts["knock"])
+    if amounts["thump"]:
+        mix(out, level(osc(min(n, 0.18), drop(hz(low + 12), 2.0, 0.012), 0.045, attack=0.001)), amounts["thump"])
+    out = drive(level(out), amounts["drive"])
+    fade = int(0.035 * SR)
+    top = amounts["peak"] / max(map(abs, out))
+    return [v * top * min(1.0, (len(out) - i) / fade) for i, v in enumerate(out)]
+
+
+# The mouse's sounds, which the game plays on a press which met its note: an iron parry, the click which
+# lands a blow, and the low boom laid under every hit as the hype climbs
+def iron_parry(info):
+    """Iron on iron: a crack, a short ragged ring on inharmonic partials of the track's high note, a knock."""
+    n = 0.3
+    out = silence(n)
+    f = hz(info["cym"])
+    for ratio, gain, decay in ((1.0, 1.0, 0.07), (1.47, 0.8, 0.055), (2.09, 0.6, 0.04), (2.56, 0.45, 0.03),
+                               (0.5, 0.5, 0.09)):
+        mix(out, osc(n, f * ratio, decay, attack=0.0003), gain * 0.35)
+    mix(out, level(clip("knife", 0.12, 1.4, 0.04)), 0.5)
+    mix(out, level(clip("chop", 0.14, 1.0, 0.04)), 0.7)
+    return punch(out, info["kick"], {"crack": 0.9, "knock": 0.8, "thump": 0.35, "drive": 2.0, "peak": 0.74})
+
+
+def connect_blow(info):
+    """The click of a blow landing: a chop, wet, with the track's root slammed under it."""
+    n = 0.32
+    out = silence(n)
+    mix(out, splat(n, (("chop", 0.0, 0.85, 1.0), ("squishsplat", 0.008, 1.1, 0.8), ("crunch", 0.0, 1.3, 0.5)),
+                   low=70, high=8000), 0.8)
+    mix(out, boom(n, info["kick"], 0.09, 4.0, 0.008), 1.0)
+    return punch(out, info["kick"], {"crack": 0.7, "knock": 0.9, "thump": 0.5, "drive": 2.4, "peak": 0.76})
+
+
+def hype_boom(info):
+    """Only the bottom: it adds weight under a hit without covering it."""
+    x = drive(boom(0.3, info["kick"], 0.075, 2.6, 0.012), 1.4)
+    fade = int(0.05 * SR)
+    top = 0.3 / max(map(abs, x))
+    return [v * top * min(1.0, (len(x) - i) / fade) for i, v in enumerate(x)]
+
+
+IMPACTS = {"parry": iron_parry, "connect": connect_blow, "boom": hype_boom}
+
+
+def installed(track, key, n, variant=0):
+    """A take as the game plays it."""
+    return punch(take(track, key, n, variant)[1], target(track, key), PUNCH[key])
+
+
 def wav_bytes(x):
     f = io.BytesIO()
     with wave.open(f, "wb") as w:
@@ -709,8 +786,12 @@ def install(picks):
         for key, name, _, _ in KEYS:
             for v in range(VARIANTS if key in CUT_KEYS else 1):
                 path = os.path.join(AUDIO, "key_%s_%s%s.wav" % (track, name, "_%d" % (v + 1) if v else ""))
-                save(path, wav_bytes(take(track, key, w if key == "W" else settled(track, key), v)[1]))
+                save(path, wav_bytes(installed(track, key, w if key == "W" else settled(track, key), v)))
                 print(path)
+        for name, make in IMPACTS.items():
+            path = os.path.join(AUDIO, "key_%s_%s.wav" % (track, name))
+            save(path, wav_bytes(make(TRACKS[track])))
+            print(path)
     if chosen:
         sys.exit("unknown track: " + ", ".join(chosen))
     print("Now run game/stealth/tools/build_level.py, so that the levels get the voices.")

@@ -7,6 +7,8 @@ local Ease = dofile("game/stealth/ui/ease.lua")
 local BeatClock = dofile(folder .. "beatclock.lua")
 local RhythmUi = dofile(folder .. "rhythm_ui.lua")
 local Maps = dofile(folder .. "beatmaps.lua")
+local Pulse = dofile(folder .. "pulse.lua")
+local Hype = dofile(folder .. "hype.lua")
 local Loudness = dofile(folder .. "loudness.lua")
 
 local View = {}
@@ -35,7 +37,7 @@ function View.create(opts)
 	local latency = (tonumber(os.getenv("RTX_RHYTHM_LATENCY")) or settings.latency or 0) / 1000
 	local self = setmetatable({
 		sfx = opts.sfx, clock = BeatClock.create(Maps), ui = RhythmUi.create(), offset = 0, position = 0,
-		ahead = 0, notes = {}, gradeAge = 9, bursts = {}, frame = 1 / 60, leadFixed = settings.lead and settings.lead / 1000,
+		ahead = 0, notes = {}, pulse = Pulse.create(), level = 1, gradeAge = 9, bursts = {}, frame = 1 / 60, leadFixed = settings.lead and settings.lead / 1000,
 	}, View)
 	local clock = self.clock
 	self.rules = {
@@ -94,8 +96,13 @@ function View:input(battle, input)
 			local grade, noteKey = battle:press(key[1], self.ahead)
 			-- every press which meets a note is heard: a hit sounds its drum, a spoilt one the miss
 			if grade == "perfect" or grade == "good" then
-				-- a parry has its own ring (view.lua)
-				if (noteKey or key[1]) ~= "parry" and not self.sfx:key(noteKey or key[1]) then
+				local sound = noteKey or key[1]
+				-- the mouse: a parry against a blow, or the player's own blow connecting
+				if sound == "parry" and battle.phase == "player" then
+					sound = "connect"
+				end
+				-- this press's own grade is not yet counted: the level is that before it
+				if not self.sfx:key(sound, self.level) and key[1] ~= "parry" then
 					self.sfx:play("perfect")
 				end
 				RaidInput:rumble(0, grade == "perfect" and 0.35 or 0.15, 0.06)
@@ -120,15 +127,36 @@ function View:event(e)
 		local note = self.notes[e.index]
 		if note then
 			note.done, note.grade = true, e.grade
-			if e.grade ~= "miss" then
-				-- the newest first; rhythm_ui.lua shows as many as it has room for
-				table.insert(self.bursts, 1, { key = note.key, grade = e.grade, age = 0 })
-				self.bursts[7] = nil
-			end
+			-- the newest first; rhythm_ui.lua shows as many as it has room for. A note let pass bursts too.
+			-- smash: the mouse's, which lands on someone
+			table.insert(self.bursts, 1, { key = note.key, grade = e.grade, age = 0, smash = note.key == "parry" })
+			self.bursts[7] = nil
+		end
+		if e.hype then
+			self.level = e.hype.level
+			self.pulse:level(self.level, #Hype.LEVELS)
 		end
 		self.grade, self.gradeAge = e.grade, 0
 	elseif e.type == "turn" or e.type == "victory" or e.type == "lost" then
 		self.notes = {}
+	end
+end
+
+-- Feeds the pulse with the music's drums as they are seen: `position` is what is on the screen then
+function View:drums(position, dt)
+	local clock, pulse = self.clock, self.pulse
+	pulse:update(dt)
+	-- a track changed or started over: look again from here
+	if not self.drum or self.drumTrack ~= clock.path or math.abs(self.drum - position) > 3 then
+		self.drumTrack = clock.path
+		self.drum, self.drumBand = clock:nextHit(position)
+	end
+	while position >= self.drum do
+		-- one long past (a stall) is let go
+		if position - self.drum < 0.1 then
+			pulse:hit(self.drumBand)
+		end
+		self.drum, self.drumBand = clock:nextHit(math.max(self.drum + 0.02, position - 0.1))
 	end
 end
 
@@ -170,6 +198,8 @@ function View:update(view, frozen)
 		levels[i] = View.loudness(clock.path, position + lead - (i - 1) * 0.04)
 	end
 	view.ui:beat(bob, levels)
+	self:drums(position + lead, self.real)
+	local pulse = self.pulse
 
 	for _, f in ipairs({ view.hero, view.foe }) do
 		local idle = false
@@ -197,7 +227,10 @@ function View:update(view, frozen)
 		-- a nod on the beat, as the clips have no accent of their own; eased in and out between clips
 		f.beatWeight = (f.beatWeight or 0)
 			+ ((idle and 1 or 0) - (f.beatWeight or 0)) * (1 - math.exp(-self.real * 8))
-		f.beat = -0.028 * f.beatWeight * bob
+		-- and give with every drum, more as the hype climbs
+		f.beat = f.beatWeight * (-0.028 * bob - (0.02 + 0.035 * pulse.heat) * pulse.kick
+			+ (0.012 + 0.02 * pulse.heat) * pulse.snare)
+		f.dip = f.beatWeight * (0.012 + 0.03 * pulse.heat) * pulse.kick
 	end
 
 	local notes = {}
@@ -227,7 +260,7 @@ function View:update(view, frozen)
 		local size = rmlui.contexts["default"].dimensions
 		local u = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 1.6)
 		self.ui:draw({ pattern = pattern, bob = bob, dt = self.real, rest = { x = 590 * u, y = size.y - 134 * u }, beat = clock:beatAt(position + lead), period = period, notes = notes, ticks = ticks, lead = lead, grade = self.grade,
-			gradeAge = self.gradeAge, defending = self.defending, bursts = self.bursts })
+			gradeAge = self.gradeAge, defending = self.defending, bursts = self.bursts, drums = pulse })
 	end
 end
 

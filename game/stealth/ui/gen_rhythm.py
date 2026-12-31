@@ -4,6 +4,7 @@
 Run from anywhere: python game/stealth/ui/gen_rhythm.py (standard library only).
 """
 import os
+import random
 
 from build import FONT, FONT_SCALE, HERE, P, hype_css
 from gen_art import png
@@ -43,6 +44,44 @@ def diamond(name, size, inner):
     png(name, size, size, alpha)
 
 
+def beam(name, width, height):
+    """A strike of light: white hot down the middle, gone at both ends."""
+    alpha = []
+    for y in range(height):
+        v = abs((y + 0.5) / height * 2 - 1)
+        for x in range(width):
+            u = abs((x + 0.5) / width * 2 - 1)
+            alpha.append(min(1.0, (1 - u) ** 3 + 0.35 * (1 - u)) * (1 - v * v))
+    png(name, width, height, alpha)
+
+
+def across(name, width, height):
+    """The same strike lying down, for the lane."""
+    alpha = []
+    for y in range(height):
+        v = abs((y + 0.5) / height * 2 - 1)
+        for x in range(width):
+            u = abs((x + 0.5) / width * 2 - 1)
+            alpha.append(min(1.0, (1 - v) ** 3 + 0.35 * (1 - v)) * (1 - u ** 4))
+    png(name, width, height, alpha)
+
+
+def edge(name, width, height):
+    """Light from the side of the picture, torn into streaks as scraped iron would."""
+    rng = random.Random(7)
+    reach = []
+    while len(reach) < height:
+        r, run = rng.uniform(0.6, 1.0), rng.randint(2, 11)
+        reach += [r] * run
+    alpha = []
+    for y in range(height):
+        v = abs((y + 0.5) / height * 2 - 1)
+        for x in range(width):
+            u = (x + 0.5) / width / reach[y]
+            alpha.append(max(0.0, 1 - u) ** 2 * (1 - 0.5 * v ** 4))
+    png(name, width, height, alpha)
+
+
 def rml():
     font = lambda n: round(n * FONT_SCALE)
     ticks = "".join('<div class="tick" id="rt%d"></div>' % i for i in range(1, TICKS + 1))
@@ -55,8 +94,10 @@ def rml():
         '<img class="face" id="pf%d" src="img/rhythm_note.png"/><div class="key" id="pk%d"></div></div>' % (i, i, i, i)
         for i in range(1, SLOTS + 1))
     bursts = "".join(
+        '<img class="beam" id="bb%d" src="img/rhythm_beam.png"/>'
         '<img class="boom" id="be%d" src="img/rhythm_flare.png"/><img class="ring" id="bg%d" src="img/rhythm_socket.png"/>'
-        % (i, i)
+        '<img class="ring" id="br%d" src="img/rhythm_socket.png"/>'
+        % (i, i, i, i)
         + "".join('<img class="shard" id="bs%d_%d" src="img/rhythm_note.png"/>' % (i, j) for j in range(1, SHARDS + 1))
         + '<img class="core" id="bc%d" src="img/rhythm_star.png"/>' % i for i in range(1, BURSTS + 1))
     css = """
@@ -76,6 +117,9 @@ def rml():
         #star, #starback { width: 128px; height: 128px; }
         #starback { image-color: %(shade)s; }
         #flare { width: 192px; height: 192px; }
+        .beam { display: none; left: 0px; top: 0px; width: 64px; height: 512px; transform-origin: 50%% 50%%; }
+        #lflash { display: none; left: 0px; top: 0px; transform-origin: 0px 0px; }
+        #edgel, #edger, #snarel, #snarer { display: none; left: 0px; top: 0px; transform-origin: 50%% 50%%; }
         .boom, .ring, .shard, .core { display: none; left: 0px; top: 0px; transform-origin: 50%% 50%%; }
         .boom { width: 192px; height: 192px; }
         .ring, .shard { width: 80px; height: 80px; }
@@ -90,6 +134,9 @@ def rml():
     <style>%s    </style>
 </head>
 <body id="rhythm">
+    <img id="edgel" src="img/rhythm_edge.png"/><img id="edger" src="img/rhythm_edge.png"/>
+    <img id="snarel" src="img/rhythm_edge.png"/><img id="snarer" src="img/rhythm_edge.png"/>
+    <img id="lflash" src="img/rhythm_beam_h.png"/>
     <div id="lglow"></div>
     <div id="lane"></div>%s
     <img id="starback" src="img/rhythm_star.png"/>
@@ -109,6 +156,9 @@ def main():
     astroid("rhythm_flare", 192, 0.38, spurs=0.55)
     diamond("rhythm_note", 80, 0)
     diamond("rhythm_socket", 80, 0.72)  # the ring of a burst
+    beam("rhythm_beam", 64, 512)
+    across("rhythm_beam_h", 512, 32)
+    edge("rhythm_edge", 128, 512)
     with open(os.path.join(HERE, "rhythm.rml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(rml())
 

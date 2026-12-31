@@ -137,7 +137,12 @@ across the middle of the screen into the beat star, every one on a drum hit of t
 lane's end as there is something to press, turning a step on every beat wherever it is. Everything which bobs or pops has one swing, with no bounce (`ui/ease.lua`,
 tested by `ui/test_ease.lua`): slowly back to the far end, then fast home, stopping dead. The bob hits on the beat, in the
 star, the lane, the frames behind the panels and the fighters' idles. The lane swells and glows on it, and under it the whole pattern of the move stands in a row,
-the next note larger. A note bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead
+the next note larger. A note bursts as it is hit, a
+perfect one far more brightly, with a strike of light through the star and a flash along the lane; a miss breaks
+in red. The mouse note also lands on the enemy: a ring, sparks, a short hit stop (stage only, the notes run on the
+music) and a jolt of the picture, with no camera movement. Every drum of the music is answered by the lane, the
+fight's key light, the fighters and the sides of the screen, more as the hype climbs (`battle/pulse.lua`; anything
+else may call its `hit(band)`). They are drawn a few frames ahead
 of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
 Enemies parry too. Each blow of a move may be turned aside, more often the higher the enemy's level is above the
@@ -220,7 +225,9 @@ keys a fight asks for is there too (a key past the limit is folded into A or S):
 | Boss | A S D | A S D W |
 
 A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
-cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W
+cut in three slight variants played in turn. Each has a crack and a knock over it so that it lands at once. A
+press on the mouse note has its own sound (an iron parry, or the blow connecting), a low boom comes in under
+every hit as the hype climbs, and the music dips for a moment under each. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W
 and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2 ..."` with the picks
 writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
 

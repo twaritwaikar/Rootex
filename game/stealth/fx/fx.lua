@@ -357,6 +357,19 @@ function effects.break_shatter(fx, pos, o)
 	punch(fx, pos, 1.7)
 end
 
+-- The mouse note met on its beat: a hard flash, a ring driven outward and the picture jolted. o.perfect,
+-- o.heat (0..1, the hype level)
+function effects.note_hit(fx, pos, o)
+	local k = (o.perfect and 1 or 0.6) * (1 + 0.6 * (o.heat or 0))
+	local c = o.perfect and PALETTE.gold or PALETTE.white
+	shockwave(pos, 1.5 * k, PALETTE.white)
+	shockwave(pos, 2.4 * k, c, 0.05)
+	streaks(pos, math.floor(14 * k), 12 * k, c, { spread = 1, length = 0.35 * k, gravity = 8, life = 0.3 })
+	glow(pos, 1.6 * k, c, 0.12)
+	fx:screen("flash", o.perfect and 0.35 or 0.15, 0.08, { 1.0, 0.92, 0.75 })
+	punch(fx, pos, (o.perfect and 1.0 or 0.5) * (1 + 0.5 * (o.heat or 0)))
+end
+
 function effects.parry_spark(fx, pos, o)
 	local c, s = o.color or PALETTE.gold, o.scale
 	local k = s / 0.6
