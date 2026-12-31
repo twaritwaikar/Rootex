@@ -11,7 +11,6 @@ Beats.register(dofile("game/stealth/battle/clips_story.lua"))
 local Debug = dofile(folder .. "debug.lua")
 local Barks = dofile(folder .. "barks.lua")
 local Settings = dofile(folder .. "settings.lua")
-local Posture = dofile(folder .. "posture.lua")
 local Shutter = dofile(folder .. "shutter.lua")
 local Ink = dofile(folder .. "ink.lua")
 -- The current chapter and the modules which read it, loaded once the scene's name is known
@@ -76,8 +75,7 @@ function Raid:setup(entity)
 	-- Test scripts drive the game through this: director.injected[key] = true presses a key
 	RaidDirector = self
 	self.injected = {}
-	Locomotion.reset(actors.PlayerModel, "idle")
-	Posture.apply(actors.PlayerModel.animatedModel)
+	Locomotion.reset(actors.PlayerModel, "crouchIdle")
 	self.yaw, self.pitch = 0, Config.camera.startPitch
 	self.wardens = Wardens.create(actors)
 	self.hud = Hud.create(actors.HUD)
@@ -235,9 +233,10 @@ function Raid:movePlayer(dt)
 	-- the direction of travel as the body sees it
 	local bx, bz = World.forward(player.yaw)
 	Locomotion.update(self.actors.PlayerModel, dt, {
-		moving = length > 0, run = run, speed = covered, top = speed,
+		-- always crouched while exploring
+		moving = length > 0, run = run, crouched = true, speed = covered, top = speed,
 		forward = dx * bx + dz * bz, right = dz * bx - dx * bz,
-		stride = not run and settings.walkStride or 1,
+		stride = run and settings.runStride or 1,
 	})
 	-- Leans into turns and into speeding up or slowing down
 	local roll, pitch = 0, 0
@@ -370,7 +369,6 @@ function Raid:startBattle(warden, opening)
 		foe = { name = "foe", root = actors.Boss, model = actors.BossModel, yawOnRoot = true, x = nx, z = nz, scale = 1.3 }
 		Wardens.setStage(self.wardens, false)
 	end
-	Posture.clear(actors.PlayerModel.animatedModel)
 	player.pace, player.roll, player.pitch = 0, 0, 0
 	self.fighting = warden
 	-- a fight ends on a camera looking straight at the player again
@@ -421,8 +419,7 @@ function Raid:updateBattle(dt)
 	end
 	self.yaw, self.pitch = self.player.yaw - 0.35, Config.camera.startPitch
 	self:placePlayer()
-	Locomotion.reset(self.actors.PlayerModel, "idle")
-	Posture.apply(self.actors.PlayerModel.animatedModel)
+	Locomotion.reset(self.actors.PlayerModel, "crouchIdle")
 
 	local warden = self.fighting
 	if warden then
@@ -453,7 +450,6 @@ function Raid:startCapture()
 	player.yaw = World.yawTo(nx - player.x, nz - player.z)
 	self:placePlayer()
 	Locomotion.reset(self.actors.PlayerModel, "idle")
-	Posture.clear(self.actors.PlayerModel.animatedModel)
 	Wardens.hide(self.wardens)
 	self.actors.NpcModel.animatedModel:setVisible(true)
 	self.actors.KeyLight.pointLight:setDiffuseIntensity(8.0)

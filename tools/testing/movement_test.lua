@@ -28,7 +28,8 @@ local STEPS = {
 
 -- What plays in the end: standing and moving. Each phase is keys held, seconds, an
 -- optional press and the clip wanted when it ends.
-local STAND, WALKING, SPRINTING = "breathe", "Armature|walk", "sprint"
+-- the player is always crouched: no standing clip while exploring
+local STAND, WALKING, SPRINTING = "crouch", "crouchWalk", "sneak"
 local W, SHIFT = "RaidForward", "RaidRun"
 local CASES = {
 	{ name = "walk then stop", { { W }, 1.0, clip = WALKING }, { {}, 0.6, clip = STAND } },

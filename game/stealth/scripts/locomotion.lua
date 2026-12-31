@@ -27,6 +27,8 @@ local GAITS = {
 	walk = { forward = "walk" },
 	run = { forward = "run" },
 	crouch = { forward = "crouchWalk", back = "crouchWalkBack" },
+	-- there is no crouched run clip: the long sneaking step, quickened
+	crouchRun = { forward = "sneak" },
 }
 -- How far past straight sideways the travel has to be before the other clip takes over (cosine)
 local SWITCH = 0.2
@@ -46,8 +48,8 @@ end
 local function still(input) return not input.moving end
 local function moving(input) return input.moving end
 local function walking(input) return input.moving and not input.run and not input.crouched end
-local function running(input) return input.moving and input.run end
-local function sneaking(input) return input.moving and input.crouched and not input.run end
+local function running(input) return input.moving and input.run and not input.crouched end
+local function sneaking(input) return input.moving and input.crouched end
 local function ducking(input) return input.crouched and not input.moving end
 local function rising(input) return not input.crouched and not input.moving end
 local function turning(input) return not input.moving and not input.crouched and (input.turning or 0) > TURNING end
@@ -143,7 +145,10 @@ local function cadence(entity, names, weights, speed, scale)
 end
 
 local function move(entity, m, input, fade)
-	local gait = (input.run and "run") or (input.crouched and "crouch") or "walk"
+	local gait = input.run and "run" or "walk"
+	if input.crouched then
+		gait = input.run and Anim.has("sneak") and "crouchRun" or "crouch"
+	end
 	local names, weights, warp = directional(m, gait, input.forward or 1, input.right or 0)
 	if gait == "crouch" and not Anim.has("crouchWalk") then
 		names, weights, warp = { "sneak" }, { 1 }, 0
