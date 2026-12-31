@@ -87,7 +87,7 @@ local Rhythm = dofile(folder .. "rhythm.lua")
 local BeatClock = dofile(folder .. "beatclock.lua")
 local maps = dofile(folder .. "beatmaps.lua")
 
-return function(sheet, isMove, track, startBeat, lead, limit)
+return function(sheet, isMove, track, startBeat, lead, limit, first, last)
 	local out = {}
 	if not maps[track] or isMove and not sheet.moves.shown.notes[1] or not isMove and not sheet.attacks.shown.connect[1] then
 		return out
@@ -100,16 +100,24 @@ return function(sheet, isMove, track, startBeat, lead, limit)
 		nextHit = function(_, t) return clock:nextHit(t) end,
 		drummed = function() return clock:drummed() end,
 	}
-	local from = clock:timeOf(startBeat) - lead
-	if isMove then
-		return Rhythm.notes(grid, "shown", from, lead, limit, sheet)
+	local from, offset = clock:timeOf(startBeat), 0
+	if last > first then
+		offset = first
+		clock.map = BeatClock.section(maps[track], first, last)
+		from = math.max(0, from - first)
 	end
-	return Rhythm.attack(grid, "shown", from, lead, sheet)
+	from = from - lead
+	local notes = isMove and Rhythm.notes(grid, "shown", from, lead, limit, sheet)
+		or Rhythm.attack(grid, "shown", from, lead, sheet)
+	for _, note in ipairs(notes) do
+		note.time = note.time + offset
+	end
+	return notes
 end
 )";
 
 Vector<Played> GameNotes(const Sheet& sheet, const Pattern& pattern, bool isMove, const String& track, int startBeat,
-    float lead, int keyLimit)
+    float lead, int keyLimit, float start, float end)
 {
 	Vector<Played> played;
 	sol::state& lua = LuaInterpreter::GetSingleton()->getLuaState();
@@ -141,7 +149,7 @@ Vector<Played> GameNotes(const Sheet& sheet, const Pattern& pattern, bool isMove
 	sol::table shown = lua.create_table_with("notes", notes, "connect", connect);
 	sol::table given = lua.create_table_with("keys", keys, "fold", fold, "moves", lua.create_table_with("shown", shown),
 	    "attacks", lua.create_table_with("shown", shown));
-	auto result = function.as<sol::protected_function>()(given, isMove, track, startBeat, lead, keyLimit);
+	auto result = function.as<sol::protected_function>()(given, isMove, track, startBeat, lead, keyLimit, start, end);
 	if (!result.valid())
 	{
 		return played;
@@ -256,6 +264,15 @@ bool LoadGame(Game& game, String& error)
 		for (float band : Numbers(from.get<sol::optional<sol::table>>("bands")))
 		{
 			map.bands.push_back((int)band);
+		}
+		sol::optional<sol::table> sections = from.get<sol::optional<sol::table>>("sections");
+		for (size_t i = 1; sections && i <= sections->size(); i++)
+		{
+			const Vector<float> section = Numbers(sections->get<sol::optional<sol::table>>(i));
+			if (section.size() == 2)
+			{
+				map.sections.push_back({ section[0], section[1] });
+			}
 		}
 	}
 	return true;

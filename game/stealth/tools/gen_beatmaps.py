@@ -51,6 +51,11 @@ TRACKS = (
     "game/assets/music/boss_final.wav",
     "game/stealth/audio/music_victory.wav",  # the committed loop: what the beat editor has without the others
 )
+# Tracks of the regular fights: each starts on one of these stretches and loops it (a boss hears its whole track)
+SECTIONED = ("game/assets/music/battle.wav",)
+SECTIONS = 5  # at most
+BARS = (20, 40)  # a stretch's length, in bars: 30 to 60 s at 160 BPM
+LEAD_IN = 0.02  # seconds before its first bar's beat that a stretch starts, so that the hit is whole
 # For a track whose downbeat is heard elsewhere than found: path -> beats to move it later by (0 to 3)
 DOWNBEAT_SHIFT = {}
 CUTOFFS = (100, 150, 250)  # Hz; the one whose onsets repeat best is used
@@ -465,6 +470,34 @@ def local_tempo(beats):
     return min(found), max(found)
 
 
+def sections(beats, downbeat, hits):
+    """Up to SECTIONS stretches (start, end) which do not overlap, to loop on their own: whole bars, four at a
+    time, a drum on the first beat, no rest of over 2 s inside or across the loop's end; the densest drums."""
+    found = []  # (first beat, end beat, start, end, hits a second)
+    for a in range(downbeat, len(beats), 4):
+        for bars in range(BARS[0], BARS[1] + 1, 4):
+            b = a + 4 * bars
+            if b >= len(beats):
+                break
+            start, end = beats[a] - LEAD_IN, beats[b] - LEAD_IN
+            inside = hits[bisect.bisect_left(hits, start):bisect.bisect_left(hits, end)]
+            if not inside or inside[0] - beats[a] > 0.05:
+                continue
+            around = inside + [inside[0] + end - start]
+            if max(q - p for p, q in zip(around, around[1:])) <= 2.0:
+                found.append((a, b, start, end, len(inside) / (end - start)))
+    # most stretches first, then the densest: best[n] of those starting at or after a beat
+    found.sort()
+    starts = [f[0] for f in found]
+    best = [[(0.0, [])] * (len(found) + 1) for _ in range(SECTIONS + 1)]
+    for n in range(1, SECTIONS + 1):
+        for i in range(len(found) - 1, -1, -1):
+            after = best[n - 1][bisect.bisect_left(starts, found[i][1])]
+            taken = (after[0] + 100 + found[i][4], [found[i]] + after[1])
+            best[n][i] = max(taken, best[n][i + 1], key=lambda p: p[0])
+    return [(f[2], f[3]) for f in best[SECTIONS][0][1]]
+
+
 def click_sounds(rate):
     """Low: a knock (kick); mid: a burst of noise, like a clap (snare); high: a short bright tick (tom or other)."""
     noise = random.Random(1)
@@ -548,6 +581,22 @@ def plot(path, beats, downbeat, found, hits, bands, title, target):
                     "showspectrumpic=s=2000x640:fscale=log:legend=1", target[:-4] + "_spectrum.png"], check=True)
 
 
+def render(path, start, end, hits, bands, target):
+    """A stretch played twice over, as it loops, with a click on every hit."""
+    with wave.open(path, "rb") as f:
+        params, rate, channels = f.getparams(), f.getframerate(), f.getnchannels()
+        f.setpos(round(start * rate))
+        data = array.array("h", f.readframes(round(end * rate) - round(start * rate)))
+    inside = [(t - start, b) for t, b in zip(hits, bands) if start <= t < end]
+    twice = [(t + k * (end - start), b) for k in range(2) for t, b in inside]
+    temporary = target + ".loop.wav"
+    with wave.open(temporary, "wb") as f:
+        f.setparams(params)
+        f.writeframes(data.tobytes() * 2)
+    click_track(temporary, [t for t, _ in twice], [b for _, b in twice], target)
+    os.remove(temporary)
+
+
 def analyse(job):
     path, clicks, plots = job
     full = os.path.join(ROOT, path)
@@ -597,11 +646,17 @@ def analyse(job):
     name = os.path.splitext(os.path.basename(path))[0]
     if clicks:
         click_track(full, hits, bands, os.path.join(clicks, name + "_bands.m4a"))
+    parts = sections(beats, downbeat, hits) if path in SECTIONED else []
+    stats["sections"] = [(a, b, sum(a <= t < b for t in hits) / (b - a)) for a, b in parts]
+    if clicks:
+        for i, (a, b) in enumerate(parts):
+            render(full, a, b, hits, bands, os.path.join(clicks, "%s_section%d.m4a" % (name, i + 1)))
     if plots:
         plot(full, beats, downbeat, found, hits, bands, "%s  %.2f BPM, 30 to 50 s" % (name, 60 / beat),
              os.path.join(plots, name + "_drums.png"))
     return path, {"duration": duration, "bpm": 60.0 / beat, "downbeat": downbeat + 1, "beats": beats,
-                  "hits": hits, "bands": bands}, stats
+                  "hits": hits, "bands": bands,
+                  "sections": parts}, stats
 
 
 def numbers(values):
@@ -616,7 +671,9 @@ def entry(path, track):
                       "\t\tbeats = {"] + numbers(track["beats"]) + ["\t\t},", "\t\thits = {"]
                      + numbers(track["hits"]) + ["\t\t},", "\t\tbands = {"]
                      + ["\t\t\t" + ", ".join("%d" % b for b in track["bands"][i:i + 32]) + ","
-                        for i in range(0, len(track["bands"]), 32)] + ["\t\t},", "\t},"])
+                        for i in range(0, len(track["bands"]), 32)] + ["\t\t},"]
+                     + (["\t\tsections = { %s }," % ", ".join("{ %.4f, %.4f }" % s for s in track["sections"])]
+                        if track["sections"] else []) + ["\t},"])
 
 
 def folder(flag):
@@ -649,6 +706,8 @@ def main():
             print("    %d drum hits (%d kick, %d snare, %d tom or other; %.2f a second); %d%% within 30 ms of a sharp"
                   " attack, %d%% of a sixteenth of the beat" % (len(bands), bands.count(1), bands.count(2),
                   bands.count(3), len(bands) / track["duration"], s["attacked"] * 100, s["grid"] * 100))
+            for i, (a, b, density) in enumerate(s["sections"]):
+                print("    section %d: %.2f to %.2f s (%.1f s), %.2f drum hits a second" % (i + 1, a, b, b - a, density))
             print("    without drums for over 2 s (from, seconds): %s" % (
                 ", ".join("%.1f %.1f" % p for p in s["silences"]) or "never"))
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:

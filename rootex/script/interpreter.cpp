@@ -933,6 +933,7 @@ void LuaInterpreter::registerTypes()
 		    "MusicComponent",
 		    sol::base_classes, sol::bases<Component, AudioComponent>());
 		musicComponent["getAudioPath"] = &MusicComponent::getAudioPath;
+		musicComponent["setSection"] = &MusicComponent::setSection;
 	}
 	{
 		sol::usertype<TransformAnimationComponent> transformAnimationComponent = rootex.new_usertype<TransformAnimationComponent>(

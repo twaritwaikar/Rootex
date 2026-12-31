@@ -25,9 +25,17 @@ void StreamingAudioBuffer::rewind(bool isLooping)
 {
 	ALsizei blockAlign = m_AudioFile->getChannels() * (m_AudioFile->getBitDepth() / 8.0);
 
-	m_BufferCursor = m_AudioFile->getAudioData();
 	// OpenAL rejects a partial sample frame
-	m_BufferEnd = m_BufferCursor + m_AudioFile->getAudioDataSize() - (m_AudioFile->getAudioDataSize() % blockAlign);
+	const long long frames = m_AudioFile->getAudioDataSize() / blockAlign;
+	long long first = 0, last = frames;
+	if (m_SectionEnd > m_SectionStart)
+	{
+		last = std::min(frames, (long long)std::llround(m_SectionEnd * m_AudioFile->getFrequency()));
+		first = std::max(0ll, std::min(last, (long long)std::llround(m_SectionStart * m_AudioFile->getFrequency())));
+	}
+	m_BufferBegin = m_AudioFile->getAudioData() + first * blockAlign;
+	m_BufferEnd = m_AudioFile->getAudioData() + last * blockAlign;
+	m_BufferCursor = m_BufferBegin;
 
 	m_BufferQueueLength = loadNewBuffers(MAX_BUFFER_QUEUE_LENGTH, isLooping);
 }
@@ -44,9 +52,9 @@ int StreamingAudioBuffer::loadNewBuffers(int count, bool isLooping)
 	{
 		if (m_BufferCursor == m_BufferEnd) // Data has exhausted
 		{
-			if (isLooping && m_BufferEnd != m_AudioFile->getAudioData()) // Re-queue if looping
+			if (isLooping && m_BufferEnd != m_BufferBegin) // Re-queue if looping
 			{
-				m_BufferCursor = m_AudioFile->getAudioData();
+				m_BufferCursor = m_BufferBegin;
 			}
 			else
 			{
@@ -80,6 +88,12 @@ StreamingAudioBuffer::StreamingAudioBuffer(Ref<AudioResourceFile> audioFile)
 StreamingAudioBuffer::~StreamingAudioBuffer()
 {
 	destroyBuffers();
+}
+
+void StreamingAudioBuffer::setSection(double start, double end)
+{
+	m_SectionStart = start;
+	m_SectionEnd = end;
 }
 
 ALuint* StreamingAudioBuffer::getBuffers()

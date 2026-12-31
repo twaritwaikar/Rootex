@@ -127,6 +127,12 @@ star, the lane, the frames behind the panels and the fighters' idles. The lane s
 the next note larger. A note bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead
 of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
+A boss fight plays its whole track. Any other fight loops one of the battle track's sections (30 to 36 s of it,
+whole bars with drums from the first beat; picked at random, not the same twice running). `gen_beatmaps.py` chooses
+them (`SECTIONED`, `BARS`) and writes them as `sections` in `battle/beatmaps.lua`; the engine loops a stretch of a
+track with `MusicComponent:setSection`, so the game needs a build with it (else the whole track plays). The beat
+editor's **Plays** picks a section or the whole track.
+
 The skill banners and their chains bob out along the line from her chest. The action points are diamonds stacked
 beside her shoulder (white dots for those not held), which double as a meter of the music: each stretches with how
 loud the track was, a moment later for each step up, and all swell on the beat. The loudness is measured ahead,

@@ -149,6 +149,12 @@ StreamingAudioSource::~StreamingAudioSource()
 	AL_CHECK(alSourcei(m_SourceID, AL_BUFFER, 0));
 }
 
+void StreamingAudioSource::setSection(double start, double end)
+{
+	stop();
+	m_StreamingAudio->setSection(start, end);
+}
+
 void StreamingAudioSource::play()
 {
 	m_IsPlayRequested = true;

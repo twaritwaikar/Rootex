@@ -70,6 +70,8 @@ struct BeatMap
 	Vector<float> beats;
 	Vector<float> hits;
 	Vector<int> bands; /// 1 low (kick), 2 mid (snare), 3 high
+	/// The stretches (start, end) a fight which is not a boss's loops one of, in seconds; none: the whole track
+	Vector<std::pair<float, float>> sections;
 };
 
 struct Window
@@ -114,9 +116,9 @@ struct Played
 };
 /// When a fight would ask for the pattern's notes, and with which keys, if it could begin on `startBeat`: on the
 /// track's drum hits. Empty on a track without a beat map. Asked of the game's own rules (rhythm.lua), so it
-/// needs LoadGame first
+/// needs LoadGame first. With `end` after `start`, only that section of the track plays
 Vector<Played> GameNotes(const Sheet& sheet, const Pattern& pattern, bool isMove, const String& track, int startBeat,
-    float lead, int keyLimit);
+    float lead, int keyLimit, float start, float end);
 /// The key played for `key` in a fight which allows the first `limit` keys
 String Allowed(const Sheet& sheet, const String& key, int limit);
 }

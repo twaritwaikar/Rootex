@@ -58,7 +58,7 @@ end
 -- Seconds the battle's clock moves this frame: those of the music. stalled: it waits (a line is read)
 function View:advance(battle, stalled)
 	local clock = self.clock
-	local passed = clock:tick(self.sfx:track())
+	local passed = clock:tick(self.sfx:track(), nil, self.sfx:section())
 	-- the length of a frame, smoothed; a stall is no frame
 	local now = os.clock()
 	if self.now and now - self.now < 0.1 then

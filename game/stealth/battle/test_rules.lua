@@ -671,6 +671,58 @@ test("rhythm: where the drums rest the fight waits for them, and says so", funct
 	assert(notes[1].time == 1.5 and notes[1].key == "left" and notes[2].key == "down")
 end)
 
+test("rhythm: the sections a regular fight loops hold the drums from start to end", function()
+	local BeatClock = dofile(folder .. "beatclock.lua")
+	local maps = dofile(folder .. "beatmaps.lua")
+	local map = maps["game/assets/music/battle.wav"]
+	assert(#map.sections >= 4 and #map.sections <= 5)
+	assert(not maps["game/assets/music/boss.wav"].sections and not maps["game/assets/music/boss_final.wav"].sections)
+	local before = 0
+	for _, s in ipairs(map.sections) do
+		assert(s[1] >= before and s[2] - s[1] >= 29.9 and s[2] - s[1] <= 60.1)
+		before = s[2]
+		local part = BeatClock.section(map, s[1], s[2])
+		assert(part.hits[1] < 0.08 and math.abs(part.beats[1] - 0.02) < 0.001)
+		assert(#part.beats % 4 == 0)
+		for i, hit in ipairs(part.hits) do
+			local after = part.hits[i + 1] or part.hits[1] + part.duration
+			assert(after - hit > 0.329 and after - hit <= 2.0)
+		end
+		-- notes go on across the loop's end, each on a hit of the track inside the section
+		local clock = setmetatable({ map = part }, { __index = BeatClock })
+		local grid = {
+			beatAt = function(_, t) return clock:beatAt(t) end,
+			timeOf = function(_, b) return clock:timeOf(b) end,
+			nextHit = function(_, t) return clock:nextHit(t) end,
+			drummed = function() return clock:drummed() end,
+		}
+		for k = 0, 40 do
+			local start = part.duration * (0.7 + k / 40)
+			for _, note in ipairs(Rhythm.notes(grid, "eclipse", start, 1.1, 4)) do
+				local at = s[1] + note.time % part.duration
+				local hit = setmetatable({ map = map }, { __index = BeatClock }):nextHit(at - 0.002)
+				assert(math.abs(hit - at) < 0.002, at)
+			end
+		end
+	end
+end)
+
+test("a fight's section is picked at random, never the one before", function()
+	local Sfx = dofile(folder .. "sfx.lua")
+	local rng = random(5)
+	local function roll(n)
+		return 1 + math.floor(rng() * n)
+	end
+	local last, seen = nil, {}
+	for _ = 1, 200 do
+		local pick = Sfx.pick(4, last, roll)
+		assert(pick >= 1 and pick <= 4 and pick ~= last, pick)
+		last, seen[pick] = pick, true
+	end
+	assert(seen[1] and seen[2] and seen[3] and seen[4])
+	assert(Sfx.pick(1, 1, roll) == 1)
+end)
+
 test("the hype meter takes more perfects for every level, holds on a good and drops on a miss", function()
 	local Hype = dofile(folder .. "hype.lua")
 	local steps, multipliers = Data.hype.steps, Data.hype.multipliers
