@@ -10,7 +10,7 @@ local GraphicsMenu = dofile("game/stealth/scripts/graphics_menu.lua")
 local MENU = "game/stealth/scenes/menu.scene.json"
 local ROWS = {
 	{ "Resume" }, { "Volume", "master" }, { "Music", "music" }, { "Effects", "sfx" }, { "Look speed", "look" },
-	{ "Graphics" }, { "Restart level" }, { "Main menu" },
+	{ "Mouse speed", "mouse" }, { "Graphics" }, { "Restart level" }, { "Main menu" },
 }
 
 local Pause = {}

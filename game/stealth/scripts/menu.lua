@@ -14,8 +14,8 @@ local GraphicsMenu = dofile("game/stealth/scripts/graphics_menu.lua")
 local FIRST = dofile("game/stealth/scripts/levels/raid.lua")
 
 local W, H = 1600, 900
-local ROWS = 6
-local ROW_TOP, ROW_HEIGHT = 372, 70
+local ROWS = 7
+local ROW_TOP, ROW_HEIGHT = 372, 62
 local NUMERALS = { "I", "II", "III", "IV" }
 local LEAVE_SECONDS = 0.9
 
@@ -96,6 +96,7 @@ function Menu:rows(page, slot)
 		add("Music", nil, "music")
 		add("Effects", nil, "sfx")
 		add("Look speed", nil, "look")
+		add("Mouse speed", nil, "mouse")
 		add("Graphics", function() self.graphics:show() end)
 		return rows, "// SETTINGS", back("main", "Settings")
 	elseif page == "new" then

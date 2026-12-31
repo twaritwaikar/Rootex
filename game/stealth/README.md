@@ -13,9 +13,9 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | --- | --- |
 | WASD | Walk, relative to the camera, always crouched |
 | Shift | Run (wardens within a few steps hear you) |
-| Arrows | Turn and tilt the camera (it also comes round behind you as you walk) |
+| Mouse, arrows | Turn and tilt the camera (it also comes round behind you as you walk) |
 | E | Surprise attack: behind a warden and close, in any light |
-| Esc | Pause: resume, volumes, look speed, restart, main menu (in a fight, while choosing a skill) |
+| Esc | Pause: resume, volumes, look and mouse speed, graphics, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
 | F1 or ` | Debug panel (mouse or keys; shows the cursor): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
@@ -23,8 +23,11 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
 
-The game takes no mouse: the cursor is hidden over its window and is never locked. Only feedback (F9) and the
-debug panel (F1) show it and use it.
+The mouse moves the camera while exploring, and its left button parries in a fight: there is no other clicking
+and no hovering. The cursor is never seen, and while exploring, fighting or talking it is held inside the game's
+window, so that a stray click can't leave it. Pause, cards, menus and switching to another window let go of it,
+and no click there, in feedback or in the debug panel parries, nor does the click which gives the window its
+focus back.
 
 ## Game pad
 
@@ -36,16 +39,17 @@ last thing used, and keys again after a key. The buttons of each action are in `
 | --- | --- | --- |
 | Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose (menus, skills, answers) |
 | Right stick | Look | |
-| D-pad | | Choose and change; notes |
+| D-pad | | Choose and change; keys of your blows |
 | A | | Confirm, continue, skip; note on the S key |
 | B | | Back, resume; note on the D key |
 | X | Surprise attack | Note on the A key |
 | Y | | Note on the W key |
-| RB / LB | | Parry an enemy's note (F or E on the keyboard) |
+| RB / LB | | Parry: the beat your blow lands, and each of an enemy's (left click, F or E on the keyboard) |
 | RT | Run (hold) | |
 | Start | Pause: resume, volumes, look speed, restart level, main menu | In a fight, while choosing a skill |
 
-"Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera. The pad's
+"Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera,
+and "Mouse speed" how far the mouse turns it. The pad's
 glyphs are drawn by `python game/stealth/ui/gen_pad_art.py`.
 
 ## Graphics settings
@@ -79,8 +83,8 @@ the enemy to sleep; losing restarts the level.
 | Key | In a fight |
 | --- | --- |
 | W / S, Enter or Space, 1 - 6 | Choose a skill |
-| W A S D | Your blows: press each key as it reaches the star. Against the enemy's, the same keys dodge |
-| F or E | Parry the key reaching the star (tighter; parry a whole move to counter) |
+| W A S D | The wind-up of your blows: press each key as it reaches the star |
+| Left click (or F, E) | Your blow's connect, on the beat it lands. Against the enemy's, parry each hit on its beat |
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
@@ -114,21 +118,26 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 
 ### Rhythm combat
 
-The fight runs on the music's time (without a track, on a steady beat of its own). Keys slide along one lane
-across the middle of the screen into the beat star, each on a real drum hit of the music, down to short
-rolls on the sixteenths (bosses press them closest); within 50 ms is perfect,
-110 ms good. A key bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead of the
-sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
+The fight runs on the music's time (without a track, on a steady beat of its own). Notes slide along one lane
+across the middle of the screen into the beat star, every one on a beat of the music; within 50 ms is perfect,
+110 ms good. A star rests at the end of your health bar and jumps to the
+lane's end as there is something to press. The beat bobs with swing (drawn back, thrown past, settling), in the
+star, the lane, the frames behind the panels and the fighters' idles. The lane swells and glows on it, and under it the whole pattern of the move stands in a row,
+the next note larger. A note bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead
+of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
-- A skill does its damage times the share of its keys hit, times what the hype meter's level is worth (below).
-  With every key missed it fails: nothing lands, no AP is gained, and the AP spent stays spent. Veil's healing
+- A move of yours is a wind-up of keys, on successive beats (one with nothing struck is let go by), and then its
+  connect: a parry on the beat the blow lands, shown as a mouse with its left button lit (the bumper on a pad).
+  Blood Thorn connects twice, two beats apart. The blow is animated to meet that beat.
+- It does its damage times the share of its notes hit, times what the hype meter's level is worth (below). With
+  every note missed it fails: nothing lands, no AP is gained, and the AP spent stays spent. Veil's healing
   follows the same rule.
-- Every enemy move has its own pattern (`battle/data.lua`), longer for the harder ones. Each key is dodged by
-  pressing it (from 180 ms early to 70 ms late) or parried with the parry button (90 ms early to 40 ms late);
-  missed or mistimed, it takes its share of the damage. A gesture parried whole gains AP; a move parried whole
+- An enemy's move is parries only, one on the beat each of its hits lands, two beats apart at least
+  (`battle/data.lua`). A parry within 90 ms early to 40 ms late parries it, and gains AP; a looser one, from
+  180 ms early to 70 ms late, only gets clear. Missed or mistimed, the blow does its damage. A move parried whole
   is countered.
-- Melee moves (Lantern Cleave, Feigned Cleave, Ward Slam, Yard Combo, Riposte) close in, and their keys spring
-  out near the star with little time to react. The rest are cast from a distance, a gesture at a time.
+- Melee moves (Lantern Cleave, Feigned Cleave, Ward Slam, Yard Combo, Riposte) close in, and their notes spring
+  out near the star with little time to react. The rest are cast from a distance.
 
 **Hype meter** (bottom right). Perfect timings (a parry is one) fill it, a good holds it, a miss drops it to
 the bottom and clears it, and it lasts for the fight. Each level takes one more perfect than the one before
@@ -153,26 +162,29 @@ levels' colours are made by `ui/build.py` (after a palette change also run `ui/g
 `rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl` (text with alpha 254, and images of
 `ui/img/rtx_fire.png`).
 
-| Skill | Keys (the last, or last two for Blood Thorn, land the blow) |
+| Skill | Keys of the wind-up, then connects |
 | --- | --- |
-| Strike, Shadow Strike | Strike A W D A; Shadow Strike W A D S |
-| Veil | S S A W D |
-| Blood Thorn | A D W A D S W |
-| Umbral Fang | W A S D A D W S |
-| Snuff | D W D A S W S D |
-| Eclipse | W S W A D A D S W S A D S W |
+| Strike, Shadow Strike | 2, then 1 |
+| Veil | 3, then 1 |
+| Blood Thorn | 3, then 2 |
+| Umbral Fang, Snuff | 5, then 1 |
+| Eclipse | 9, then 1 |
+
+A key is that of the drum struck on its beat: A the kick, S the snare, D the cymbals, and W the first beat of a
+bar.
 
 A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
 cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W
 and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2 ..."` with the picks
 writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
 
-Skill patterns are in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
+How many keys each skill takes is in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
 slow screen or keyboard (the sound device's own delay is already counted). Beat and hit times come from
 `battle/beatmaps.lua`: after changing a combat track, run `python game/stealth/tools/gen_beatmaps.py`
 (add `--clicks <dir>` for copies with a click on every hit, a sound per band, to check by ear, and
-`--plot <dir>` for pictures of the bands, sections and hits). Tempo and downbeat come from the low band
-alone; the hits come from all three, following which drums carry each section. A downbeat heard elsewhere
+`--plot <dir>` for pictures of the bands, sections and hits). The grid is followed from the sharp attacks of
+the mix, as the tracks' tempo creeps; beat and downbeat come from the low band; the hits come from all three,
+following which drums carry each section. It prints how far the attacks are from the grid. A downbeat heard elsewhere
 than found is moved with `DOWNBEAT_SHIFT` in that script.
 
 ## Being noticed
@@ -271,7 +283,7 @@ turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a tes
 
 Continue (the slot saved last), New Game (pick one of three slots; a used one asks before it is
 overwritten), Load Game (the slots with chapter, level, HP, skills, fights won, time played and date, and
-"Delete a Save"), Chapters (played without saving), Settings (master, music and effects volume, look speed) and Quit,
+"Delete a Save"), Chapters (played without saving), Settings (master, music and effects volume, look speed, mouse speed) and Quit,
 with keys or a pad. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene.
 
 ## Saves

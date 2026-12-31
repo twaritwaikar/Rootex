@@ -111,13 +111,12 @@ local function defend(b, notes, seen, off, key)
 	untilEvent(b, ofType("command"), seen)
 end
 
-test("a note's key dodges it, the parry button parries it in a tighter window, anything else is damage", function()
-	for _, case in ipairs({ { 0.0, "dodge" }, { -0.16, "dodge" }, { 0.06, "dodge" }, { 0.09, "damage" },
-		{ -0.2, "damage" }, { 0, "damage", "wrong" }, { 0.0, "parry", "parry" }, { -0.08, "parry", "parry" },
-		{ -0.13, "damage", "parry" }, { 0.06, "damage", "parry" } }) do
+test("a parry on the blow parries it, a loose one gets clear, anything else is damage", function()
+	for _, case in ipairs({ { 0.0, "parry" }, { -0.08, "parry" }, { 0.03, "parry" }, { 0.06, "dodge" },
+		{ -0.13, "dodge" }, { -0.2, "damage" }, { 0.09, "damage" }, { 0, "damage", "up" } }) do
 		local b, notes, seen = attacked("warden")
-		local key = case[3] == "parry" and "parry" or case[3] and (notes[1].key == "up" and "down" or "up") or nil
-		defend(b, notes, seen, case[1], key)
+		assert(notes[1].key == "parry")
+		defend(b, notes, seen, case[1], case[3])
 		assert(count(seen, case[2]) >= 1, "offset " .. case[1] .. " is no " .. case[2])
 		assert((b.player.hp == b.player.maxHp) == (case[2] ~= "damage"), "hp at offset " .. case[1])
 	end
@@ -141,7 +140,7 @@ test("parrying every note counters", function()
 	assert(count(seen, "parry") == #notes and count(seen, "counter") == 1)
 	assert(b.enemies[1].hp < b.enemies[1].maxHp and b.player.hp == b.player.maxHp)
 	local c, cnotes, cseen = attacked("apprentice")
-	defend(c, cnotes, cseen, -0.08)
+	defend(c, cnotes, cseen, -0.13)
 	assert(count(cseen, "dodge") == #cnotes and count(cseen, "counter") == 0)
 end)
 
@@ -153,11 +152,7 @@ test("big dt keeps event order", function()
 		assert(e.time >= last)
 		last = e.time
 	end
-	local notes = 0
-	for _, group in ipairs(Data.attacks.rhythm.keys) do
-		notes = notes + #group
-	end
-	assert(b.phase == "command" and count(events, "damage") == notes)
+	assert(b.phase == "command")
 end)
 
 test("break, one more, eclipse, broken enemy loses its turn", function()
@@ -247,7 +242,7 @@ test("veil widens the next window", function()
 	local notes
 	local e = untilEvent(b, function(e) return e.type == "notes" and e.enemy end, seen)
 	to(b, e.notes[1].time + Data.tuning.dodge.late * 1.25, seen)
-	assert(b:press(e.notes[1].key) == "good")
+	assert(b:press("parry") == "good")
 end)
 
 test("boss has a second phase that cannot be skipped", function()
@@ -273,7 +268,7 @@ end)
 -- Bots ----------------------------------------------------------------------
 
 -- ring: the share of notes a bot presses; sd, how far off it is (of its own and the enemy's alike); parry, the
--- share of the enemy's it tries to parry rather than dodge
+-- share of the enemy's it times for the parry rather than pressing early to get clear
 local SKILL = {
 	poor = { ring = 0.75, sd = 0.16, parry = 0.1, smart = false },
 	average = { ring = 0.85, sd = 0.085, parry = 0.3, smart = true },
@@ -343,7 +338,8 @@ do
 		beatAt = function(_, t) return t * map.bpm / 60 end,
 		timeOf = function(_, beat) return beat * 60 / map.bpm end,
 		nextHit = function(_, t) return (clock:nextHit(t)) end,
-		nextOnset = function(_, t) return (clock:nextOnset(t)) end,
+		hitOn = function(_, beat) return clock:hitAt(beat * 60 / map.bpm) end,
+		inBar = function(_, beat) return clock:inBar(beat) end,
 	}
 end
 
@@ -363,10 +359,10 @@ local function fight(opts, bot, seed)
 			if e.type == "notes" then
 				for _, note in ipairs(e.notes) do
 					if rng() < bot.ring then
-						-- an enemy's: parried, or dodged, which is pressed a little early
-						local key, early = note.key, e.enemy and 0.04 or 0.01
-						if e.enemy and rng() < bot.parry then
-							key, early = "parry", 0.02
+						-- an enemy's: timed to parry, or early, to be sure of getting clear
+						local key, early = note.key, 0.01
+						if e.enemy then
+							early = rng() < bot.parry and 0.02 or 0.1
 						end
 						press(note.time - early + gauss(rng, bot.sd), function()
 							b:press(key)
@@ -463,7 +459,7 @@ test("rhythm: enemy blows and feints fall on beats, never early", function()
 		local blows = Rhythm.blows(GRID, 3, a.hits)
 		assert(onBeat(blows[1]) and blows[1] >= 3 + a.hits[1] - 1e-6, id)
 		for i = 2, #blows do
-			assert(onBeat(blows[i], 0.5) and blows[i] - blows[i - 1] >= 0.39, id)
+			assert(onBeat(blows[i]) and blows[i] - blows[i - 1] >= 0.79, id)
 		end
 		for _, f in ipairs(a.feints or {}) do
 			local t = Rhythm.feint(GRID, 3, f, blows[1])
@@ -472,7 +468,7 @@ test("rhythm: enemy blows and feints fall on beats, never early", function()
 	end
 end)
 
-test("rhythm: damage is the share of keys hit, times what the hype level is worth", function()
+test("rhythm: damage is the share of notes hit, times what the hype level is worth", function()
 	-- offsets of the presses from their notes; nil: not pressed
 	local function play(skill, offsets, keys, level)
 		local b = new({ chapter = 3, enemies = { "warden" }, rhythm = { grid = GRID, latency = 0.03 } })
@@ -524,86 +520,33 @@ test("rhythm: damage is the share of keys hit, times what the hype level is wort
 		assert(b.player.ap == ap - Data.skills[skill].cost, skill .. " " .. b.player.ap)
 		assert(count(seen, "attack") == 1 and not b.player.veiled and b.enemies[1].brk == 0)
 	end
-	local wrong = play("strike", { 0, 0, 0 }, { "down", "down", "down" })
+	local wrong = play("strike", { 0, 0, 0 }, { "up", "up", "up" })
 	assert(wrong == 0)
 end)
 
-test("rhythm: dense keys sit on the track's drum hits, apart enough to press", function()
-	local Clock = dofile(folder .. "beatclock.lua")
-	for path, map in pairs(dofile(folder .. "beatmaps.lua")) do
-		local clock = setmetatable({ map = map }, { __index = Clock })
-		local grid = {
-			nextHit = function(_, t) return (clock:nextHit(t)) end,
-			nextOnset = function(_, t) return (clock:nextOnset(t)) end,
-		}
-		local heard = {}
-		for _, t in ipairs(map.onsets) do
-			heard[string.format("%.3f", t)] = true
-		end
-		local function check(notes, gap, id)
-			local run = 0
-			for i, note in ipairs(notes) do
-				assert(heard[string.format("%.3f", note.time % map.duration)], path .. " " .. id)
-				if i > 1 then
-					local apart = note.time - notes[i - 1].time
-					assert(apart >= gap - 1e-6, id)
-					assert(apart >= 0.17 or note.key ~= notes[i - 1].key, id .. " repeats a key in a roll")
-					run = apart < 0.14 and run + 1 or 0
-					assert(run <= 3, id .. " rolls on")
-				end
-			end
-		end
-		for start = 1, map.duration - 15, 7 do
-			for id, a in pairs(Data.attacks) do
-				check(Rhythm.attack(grid, start, a.hits, a.keys, a.gap), a.gap, id)
-			end
-			for id, dense in pairs(Rhythm.DENSE) do
-				check(Rhythm.notes(grid, id, start, 1.1), dense.gap, id)
-			end
+test("rhythm: a move is a wind-up of keys and a parry on each beat its blows land", function()
+	for id, s in pairs(Data.skills) do
+		local notes = Rhythm.notes(GRID, id, 3, 1.1, s.hits)
+		assert(#notes == #Rhythm.PATTERNS[id] + s.hits and notes[1].time >= 4.1 - 1e-6, id)
+		for i, note in ipairs(notes) do
+			assert(onBeat(note.time), id)
+			assert((note.key == "parry") == (i > #Rhythm.PATTERNS[id]), id)
+			assert(i == 1 or note.time - notes[i - 1].time >= (i > #notes - s.hits + 1 and 0.8 or 0.4) - 1e-6, id)
 		end
 	end
-end)
-
-test("rhythm: where keys crowd, a press goes to the close one which has its key", function()
-	local notes = { { time = 1.0, key = "left" }, { time = 1.1, key = "right" } }
-	local note = Rhythm.press(notes, "right", 1.04)
-	assert(note == notes[2] and note.grade == "good" and not notes[1].grade)
-	-- too far off to be meant: the nearest is spoiled
-	notes = { { time = 1.0, key = "left" }, { time = 1.15, key = "right" } }
-	note = Rhythm.press(notes, "right", 1.02)
-	assert(note == notes[1] and note.grade == "miss")
-end)
-
-test("rhythm: every attack has its own pattern, simple ones use one or two keys", function()
-	local seenPatterns = {}
-	local Keys = { up = true, left = true, down = true, right = true }
 	for id, a in pairs(Data.attacks) do
-		assert(#a.keys == #a.hits, id)
-		local used, notes, shape = {}, 0, {}
-		for _, group in ipairs(a.keys) do
-			for _, key in ipairs(group) do
-				assert(Keys[key], id)
-				used[key], notes = true, notes + 1
-				shape[#shape + 1] = key
-			end
-			shape[#shape + 1] = "|"
-		end
-		local n = 0
-		for _ in pairs(used) do
-			n = n + 1
-		end
-		if #a.hits <= 2 and a.damage * #a.hits < 40 then
-			assert(n <= 2, id)
-		end
-		shape = table.concat(shape, " ")
-		assert(not seenPatterns[shape], id .. " repeats " .. tostring(seenPatterns[shape]))
-		seenPatterns[shape] = id
-		local times = Rhythm.attack(GRID, 3, a.hits, a.keys)
-		assert(#times == notes, id)
-		for i, note in ipairs(times) do
-			assert(onBeat(note.time, 0.5) and (i == 1 or note.time - times[i - 1].time >= 0.3 - 1e-6), id)
+		local notes = Rhythm.attack(GRID, 3, a.hits)
+		assert(#notes == #a.hits, id)
+		for i, note in ipairs(notes) do
+			assert(note.key == "parry" and note.gesture == i and onBeat(note.time), id)
 		end
 	end
+end)
+
+test("rhythm: a key is not a parry, nor a parry a key", function()
+	local notes = { { time = 1.0, key = "left" }, { time = 1.4, key = "parry" } }
+	assert(Rhythm.press(notes, "parry", 1.0) == notes[1] and notes[1].grade == "miss")
+	assert(Rhythm.press(notes, "left", 1.4) == notes[2] and notes[2].grade == "miss")
 end)
 
 test("rhythm: parry on the beat, with latency", function()
@@ -619,7 +562,7 @@ test("rhythm: parry on the beat, with latency", function()
 	untilEvent(b, function(e) return e.type == "parry" end)
 end)
 
-test("rhythm: with the music's hits, notes and blows fall on them", function()
+test("rhythm: on the music, every note is on a beat and the keys are the drums'", function()
 	local BeatClock = dofile(folder .. "beatclock.lua")
 	local maps = dofile(folder .. "beatmaps.lua")
 	for path, map in pairs(maps) do
@@ -628,31 +571,41 @@ test("rhythm: with the music's hits, notes and blows fall on them", function()
 		local grid = {
 			beatAt = function(_, t) return clock:beatAt(t) end,
 			timeOf = function(_, b) return clock:timeOf(b) end,
-			nextHit = function(_, t) return clock:nextHit(t) end,
+			hitOn = function(_, b) return clock:hitAt(clock:timeOf(b)) end,
+			inBar = function(_, b) return clock:inBar(b) end,
 		}
-		assert(#map.bands == #map.hits, path)
-		local isHit = {}
-		for i, t in ipairs(map.hits) do
-			isHit[math.floor(t * 1000 + 0.5)] = map.bands[i]
+		local function wholeBeat(t)
+			return math.abs(clock:beatAt(t) - math.floor(clock:beatAt(t) + 0.5)) < 1e-4
 		end
-		local function onHit(t)
-			return isHit[math.floor(t % map.duration * 1000 + 0.5)]
-		end
+		local keys, struck = 0, 0
 		-- also across the loop's end
-		for _, start in ipairs({ 0, 20.3, map.duration - 1.2 }) do
-			local notes = Rhythm.notes(grid, "eclipse", start, 1.1)
-			assert(notes[1].time >= start + 1.1 - 1e-3 and #notes == #Rhythm.PATTERNS.eclipse, path)
-			for i, note in ipairs(notes) do
-				assert(onHit(note.time) and note.key == Rhythm.PATTERNS.eclipse[i].key, path)
-				assert(i == 1 or note.time - notes[i - 1].time >= 0.3 - 1e-6, path)
+		for _, start in ipairs({ 0, 20.3, 47.9, 101.2, map.duration - 1.2 }) do
+			for id, s in pairs(Data.skills) do
+				local notes = Rhythm.notes(grid, id, start, 1.1, s.hits)
+				assert(notes[1].time >= start + 1.1 - 1e-3, path)
+				for i, note in ipairs(notes) do
+					assert(wholeBeat(note.time), path .. " " .. id)
+					local apart = i > 1 and clock:beatAt(note.time) - clock:beatAt(notes[i - 1].time)
+					assert(not apart or apart > 0.99 and apart < 2.01, path .. " " .. id)
+					if note.key ~= "parry" then
+						local beat = math.floor(clock:beatAt(note.time) + 0.5)
+						local band = grid:hitOn(beat)
+						keys, struck = keys + 1, struck + (band and 1 or 0)
+						if band then
+							assert(note.key == (grid:inBar(beat) == 0 and "up" or Rhythm.BAND_KEYS[band]), path)
+						end
+					end
+				end
 			end
 			for _, a in pairs(Data.attacks) do
-				local list = Rhythm.attack(grid, start, a.hits, a.keys)
+				local list = Rhythm.attack(grid, start, a.hits)
 				for i, note in ipairs(list) do
-					assert(onHit(note.time) and (i == 1 or note.time - list[i - 1].time >= 0.3 - 1e-6), path)
+					assert(wholeBeat(note.time) and note.time >= start + a.hits[1] - 1e-3, path)
+					assert(i == 1 or clock:beatAt(note.time) - clock:beatAt(list[i - 1].time) > 1.99, path)
 				end
 			end
 		end
+		assert(struck >= keys * 0.8, path .. " " .. struck .. " of " .. keys .. " keys are on a drum")
 	end
 end)
 

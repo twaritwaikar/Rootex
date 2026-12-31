@@ -1,5 +1,5 @@
-"""Writes ui/img/pad_*.png: the glyphs of the game pad's buttons, shown in prompts and on the notes of
-rhythm combat (scripts/input.lua). Drawn here from circles and strokes: a light shape with dark marks.
+"""Writes ui/img/pad_*.png and mouse_left.png: the glyphs of the game pad's buttons and of the left mouse
+button, shown in prompts and on the notes of rhythm combat (scripts/input.lua). Drawn here from circles and strokes: a light shape with dark marks.
 
 Run from anywhere: python game/stealth/ui/gen_pad_art.py (standard library only).
 """
@@ -84,6 +84,11 @@ def cross(grow):
 
 
 def main():
+    body, inner = rounded(4, 2, 44, 62, 20), rounded(7, 5, 41, 59, 17)
+    button = lambda x, y: inner(x, y) and x <= 22.5 and y <= 27
+    seam = lambda x, y: inner(x, y) and (22.5 < x < 25.5 and y <= 30 or 27 < y <= 30)
+    glyph("mouse_left", 48, [(body, DARK), (inner, LIGHT), (button, AMBER), (seam, DARK)])
+
     for letter in "ABXY":
         glyph("pad_" + letter.lower(), SIZE, [
             (circle(32, 32, 31), DARK), (circle(32, 32, 28), LIGHT), (strokes(letter, 32, 32, 10.5, 13, 7), DARK)])

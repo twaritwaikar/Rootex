@@ -33,7 +33,7 @@ local NOTES = {
 local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true }
 
 local function exploreHint()
-	return Input:say("WASD move - Shift run - Arrows look - E surprise attack (from behind) - Esc pause - R restart",
+	return Input:say("WASD move - Shift run - Mouse or arrows look - E surprise attack (from behind) - Esc pause - R restart",
 		"{ls} move   {rt} run   {rs} look   {x} surprise attack (from behind)   {start} pause", 24)
 end
 -- What the player has earned, kept from level to level
@@ -218,6 +218,11 @@ function Raid:readKeys()
 			local key = self.keys[source]
 			pressed = pressed or (key and key.pressed and not Input:pressed(source)) or false
 		end
+		-- the left mouse button parries. The game holds the cursor in a fight, and not while paused, in a
+		-- menu or with the feedback or debug panel up, so no click of theirs gets here
+		if name == "NoteParry" then
+			pressed = pressed or RTX.WasMouseClicked()
+		end
 		self.keys[name] = { down = Input:down(name), pressed = pressed }
 	end
 	self.injected = {}
@@ -343,7 +348,7 @@ local function ramp(value, target, dt)
 	return value + World.clamp(target - value, -rate * dt, rate * dt)
 end
 
--- The camera turns and tilts with the arrows, gathering speed, or with the right stick; left alone
+-- The camera turns and tilts with the arrows, gathering speed, or with the right stick or mouse; left alone
 -- while the player walks, it swings gently round behind them
 function Raid:turnCamera(dt)
 	local keys, settings = self.keys, Config.camera
@@ -354,10 +359,13 @@ function Raid:turnCamera(dt)
 	self.turnSpeed = ramp(self.turnSpeed, (held("RaidTurnRight") - held("RaidTurnLeft")) * settings.turnSpeed * speed, dt)
 	self.tiltSpeed = ramp(self.tiltSpeed, (held("RaidUp") - held("RaidDown")) * settings.tiltSpeed * speed, dt)
 	local stickYaw, stickPitch = Input:turn(dt)
-	self.yaw = self.yaw - self.turnSpeed * dt - stickYaw
-	self.pitch = World.clamp(self.pitch + self.tiltSpeed * dt + stickPitch, settings.minPitch, settings.maxPitch)
+	local mouseYaw, mousePitch = Input:mouse()
+	self.yaw = self.yaw - self.turnSpeed * dt - stickYaw - mouseYaw
+	self.pitch = World.clamp(self.pitch + self.tiltSpeed * dt + stickPitch + mousePitch, settings.minPitch,
+		settings.maxPitch)
 
 	local looking = self.turnSpeed ~= 0 or self.tiltSpeed ~= 0 or stickYaw ~= 0 or stickPitch ~= 0
+		or mouseYaw ~= 0 or mousePitch ~= 0
 	self.sinceLook = looking and 0 or self.sinceLook + dt
 	-- test scripts, which hold keys, steer by the camera's heading
 	local player = self.player
@@ -789,6 +797,20 @@ function Raid:updateModules(dt)
 end
 
 function Raid:update(entity, delta)
+	self:advance(entity, delta)
+	self:holdMouse()
+end
+
+-- The states in which the cursor is held in the window, so that a stray click can't take the focus away.
+-- Only exploring (turnCamera) reads the mouse
+local HOLDS_MOUSE = { play = true, engage = true, battle = true, cutscene = true }
+
+-- Pause, cards and menus leave the cursor free. Only the game asks for it, not the editor's play mode
+function Raid:holdMouse()
+	RTX.SetMouseCaptured(RTX.IsMouseless() and HOLDS_MOUSE[self.state] == true and not self.pause.open)
+end
+
+function Raid:advance(entity, delta)
 	if self.state == "loading" then
 		self.name = entity:getName()
 		self:setup(entity)
@@ -892,6 +914,7 @@ function Raid:destroy(entity)
 	if self.fx then
 		self.fx:clear()
 	end
+	RTX.SetMouseCaptured(false)
 	-- the debug panel may have gone with the level
 	RTX.SetMouseShown(false)
 end

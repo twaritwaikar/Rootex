@@ -55,6 +55,8 @@ local TRIGGER = 0.35
 local PUSH, LET_GO = 0.6, 0.4
 -- Radians a second with the right stick all the way, at the middle "Look speed" setting
 local YAW_RATE, PITCH_RATE = 3.0, 1.8
+-- Radians for each count the mouse moves, at the middle "Mouse speed" setting
+local MOUSE_RATE = 0.0022
 
 local function read(self)
 	local axes, buttons = {}, {}
@@ -94,7 +96,7 @@ local function watch(self)
 	local lx, ly, looking = self:look()
 	pad = pad or amount > 0.3 or looking > 0.1
 
-	local key = RTX.Input.IsAnyKeyDown()
+	local key = RTX.Input.IsAnyKeyDown() or RTX.WasMouseClicked()
 	if pad then
 		self.device = "pad"
 	elseif key and not self.key then
@@ -164,6 +166,14 @@ function Input:turn(dt)
 	return x * YAW_RATE * sensitivity * dt, y * PITCH_RATE * sensitivity * dt
 end
 
+-- How far the mouse's movement in this frame turns and tilts the camera (right and up are positive). It is
+-- a distance already, so no time comes into it. Zero unless the mouse is captured (raid.lua)
+function Input:mouse()
+	local moved = RTX.GetMouseDelta()
+	local rate = MOUSE_RATE * (0.2 + Settings.mouse / 100 * 1.6)
+	return moved.x * rate, -moved.y * rate
+end
+
 -- low and high frequency motors, 0 to 1. Nothing happens on the keyboard
 function Input:rumble(low, high, seconds)
 	if self.device ~= "pad" then
@@ -184,6 +194,13 @@ function Input.glyph(name, size)
 	local wide = (name == "lb" or name == "rb" or name == "lt" or name == "rt") and 1.5 or 1
 	return string.format('<img class="glyph" src="img/pad_%s.png" width="%d" height="%d"/>', name,
 		math.floor(size * wide), size)
+end
+
+-- The left mouse button, which parries, drawn like the pad's glyphs
+function Input.mouse_glyph(size)
+	size = size or 26
+	return string.format('<img class="glyph" src="img/mouse_left.png" width="%d" height="%d"/>',
+		math.floor(size * 0.75), size)
 end
 
 -- keys: what to say on the keyboard. pad: what to say on the pad, {a} standing for that glyph

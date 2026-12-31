@@ -31,6 +31,13 @@ local function hook(sfx)
 		if name ~= self.current then note("music", name) end
 		return music(self, name)
 	end
+	-- a note's own sound does not go through play
+	local key = sfx.key
+	sfx.key = function(self, name)
+		local heard = key(self, name)
+		if heard then note("sound", "key_" .. name) end
+		return heard
+	end
 	-- What the scene started before the hooks were in
 	note("music", sfx.current)
 end
@@ -41,6 +48,11 @@ local KEYS = { left = "RaidLeft", up = "RaidForward", down = "RaidBack", right =
 local function press(owner, name)
 	owner.injected[name] = true
 	note("input", name)
+end
+
+local function click()
+	RTX.InjectMouseClick()
+	note("input", "LeftClick")
 end
 
 local function fight(d, dt)
@@ -60,15 +72,19 @@ local function fight(d, dt)
 		for _, n in ipairs(b.action.notes) do
 			if not n.grade and not pressed[n] and b.clock >= n.time - 0.02 then
 				pressed[n] = true
-				press(d, KEYS[n.key])
+				if n.key == "parry" then
+					click()
+				else
+					press(d, KEYS[n.key])
+				end
 			end
 		end
 	elseif b.phase == "enemy" and b.attack then
 		for i, n in ipairs(b.attack.notes) do
-			-- the first dodged by its key, the rest parried
-			if not n.grade and not pressed[n] and b.clock >= n.time - (i == 1 and 0.08 or 0.01) then
+			-- the first parried early, which only gets clear, the rest on the beat; with the mouse, as played
+			if not n.grade and not pressed[n] and b.clock >= n.time - (i == 1 and 0.11 or 0.02) then
 				pressed[n] = true
-				press(d, i == 1 and KEYS[n.key] or "RaidParry")
+				click()
 			end
 		end
 	end

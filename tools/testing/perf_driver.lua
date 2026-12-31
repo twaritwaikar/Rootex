@@ -15,6 +15,10 @@ local function release(d)
 	for name in pairs(d.held) do d.held[name] = nil end
 end
 
+local function click()
+	RTX.InjectMouseClick()
+end
+
 local function fight(d, dt)
 	local b = d.battleView.battle
 	if b.phase == "command" then
@@ -31,15 +35,19 @@ local function fight(d, dt)
 		for _, n in ipairs(b.action.notes) do
 			if not n.grade and not pressed[n] and b.clock >= n.time - 0.02 then
 				pressed[n] = true
-				press(d, KEYS[n.key])
+				if n.key == "parry" then
+					click()
+				else
+					press(d, KEYS[n.key])
+				end
 			end
 		end
 	elseif b.phase == "enemy" and b.attack then
 		for i, n in ipairs(b.attack.notes) do
-			-- the first dodged by its key, the rest parried
-			if not n.grade and not pressed[n] and b.clock >= n.time - (i == 1 and 0.08 or 0.01) then
+			-- the first parried early, which only gets clear, the rest on the beat; with the mouse, as played
+			if not n.grade and not pressed[n] and b.clock >= n.time - (i == 1 and 0.11 or 0.02) then
 				pressed[n] = true
-				press(d, i == 1 and KEYS[n.key] or "RaidParry")
+				click()
 			end
 		end
 	end

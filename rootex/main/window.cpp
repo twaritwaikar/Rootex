@@ -41,6 +41,8 @@ std::optional<int> Window::processMessages()
 	// Latched once per frame so that every read within a frame agrees
 	s_MouseDelta = s_PendingMouseDelta;
 	s_PendingMouseDelta = Vector2();
+	s_MouseClick = s_PendingMouseClick;
+	s_PendingMouseClick = false;
 	UpdateMouseCapture();
 
 	return {};
@@ -172,6 +174,7 @@ void Window::SetMouseless(bool mouseless)
 void Window::SetMouseShown(bool shown)
 {
 	s_IsMouseShown = shown;
+	UpdateMouseCapture();
 	ApplyCursor();
 }
 
@@ -200,7 +203,8 @@ void Window::SetMouseCaptured(bool enabled)
 
 void Window::UpdateMouseCapture()
 {
-	if (!s_IsMouseCaptureRequested || GetForegroundWindow() != s_CaptureWindow || IsIconic(s_CaptureWindow))
+	const bool inFront = IsTestRun() || (GetForegroundWindow() == s_CaptureWindow && !IsIconic(s_CaptureWindow));
+	if (!s_IsMouseCaptureRequested || s_IsMouseShown || !inFront)
 	{
 		ReleaseMouse();
 		return;
@@ -211,7 +215,18 @@ void Window::UpdateMouseCapture()
 		s_IsMouseCaptured = true;
 		s_PendingMouseDelta = Vector2();
 		s_MouseDelta = Vector2();
-		ShowCursor(FALSE);
+		s_PendingMouseClick = false;
+		s_MouseClick = false;
+		s_CapturedSince = GetTickCount64();
+		if (!IsTestRun())
+		{
+			ShowCursor(FALSE);
+		}
+	}
+
+	if (IsTestRun())
+	{
+		return;
 	}
 
 	// Redone every time as the window may have moved or been resized
@@ -230,8 +245,27 @@ void Window::ReleaseMouse()
 	if (s_IsMouseCaptured)
 	{
 		s_IsMouseCaptured = false;
-		ClipCursor(nullptr);
-		ShowCursor(TRUE);
+		if (!IsTestRun())
+		{
+			ClipCursor(nullptr);
+			ShowCursor(TRUE);
+		}
+	}
+}
+
+void Window::InjectMouseDelta(float x, float y)
+{
+	if (IsTestRun() && s_IsMouseCaptured)
+	{
+		s_PendingMouseDelta += Vector2(x, y);
+	}
+}
+
+void Window::InjectMouseClick()
+{
+	if (IsTestRun() && s_IsMouseCaptured)
+	{
+		s_PendingMouseClick = true;
 	}
 }
 
@@ -408,6 +442,12 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 		return TRUE;
 	}
 
+	// Read ahead of the blocking below: a captured mouse is the game's, whose cursor stays hidden
+	if (msg == WM_LBUTTONDOWN && s_IsMouseCaptured && !IsTestRun() && GetTickCount64() - s_CapturedSince > 150)
+	{
+		s_PendingMouseClick = true;
+	}
+
 	if (ImGui_ImplWin32_WndProcHandler(windowHandler, msg, wParam, lParam))
 	{
 		return true;
@@ -430,7 +470,7 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 	}
 	break;
 	case WM_INPUT:
-		if (s_IsMouseCaptured)
+		if (s_IsMouseCaptured && !IsTestRun())
 		{
 			AccumulateRawMouseInput(lParam);
 		}

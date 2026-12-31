@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdlib>
 #include <optional>
 #include <windows.h>
 #include "core/event_manager.h"
@@ -27,10 +28,15 @@ class Window
 	static inline bool s_IsMouseCaptured = false;
 	static inline Vector2 s_PendingMouseDelta;
 	static inline Vector2 s_MouseDelta;
+	static inline bool s_PendingMouseClick = false;
+	static inline bool s_MouseClick = false;
+	static inline ULONGLONG s_CapturedSince = 0;
 	static inline bool s_IsMouseless = false;
 	static inline bool s_IsMouseShown = false;
 
 	static bool IsMouseBlocked() { return s_IsMouseless && !s_IsMouseShown; }
+	/// A test run (RTX_NO_FOCUS): it must leave the user's mouse alone
+	static bool IsTestRun() { return std::getenv("RTX_NO_FOCUS"); }
 	static void ApplyCursor();
 	static void UpdateMouseCapture();
 	static void ReleaseMouse();
@@ -84,8 +90,10 @@ public:
 	static void SetMessageFilter(MessageFilter filter) { s_MessageFilter = filter; }
 	static bool IsMouseCaptureRequested() { return s_IsMouseCaptureRequested; }
 	/// For a game played without a mouse: no cursor over the window, and no mouse messages for the UI
-	/// and input, except while SetMouseShown asks for them. The cursor is never locked or clipped by this.
+	/// and input, except while SetMouseShown asks for them. The cursor is never locked or clipped by this:
+	/// SetMouseCaptured does that, for a game which reads the mouse's movement.
 	static void SetMouseless(bool mouseless);
+	static bool IsMouseless() { return s_IsMouseless; }
 	static void SetMouseShown(bool shown);
 	static bool IsMouseShown() { return s_IsMouseShown; }
 
@@ -94,11 +102,19 @@ public:
 	Window& operator=(const Window&) = delete;
 	~Window() = default;
 
-	/// Hide the cursor and lock it to the client area centre while the window is in the foreground.
+	/// Hide the cursor and lock it to the client area centre while the window is in the foreground, and
+	/// SetMouseShown doesn't ask for it. In a test run the cursor is left alone and only injected movement counts.
 	static void SetMouseCaptured(bool enabled);
 	static bool IsMouseCaptured() { return s_IsMouseCaptured; }
 	/// Raw mouse movement of the current frame, zero when the mouse is not captured.
 	static Vector2 GetMouseDelta() { return s_IsMouseCaptured ? s_MouseDelta : Vector2(); }
+	/// Stands in for the mouse in a test run: counts as movement in the next frame, if captured
+	static void InjectMouseDelta(float x, float y);
+	/// The left button went down in the current frame while the mouse was captured. A click just as the
+	/// mouse is taken, such as the one which gives the window its focus back, doesn't count
+	static bool WasMouseClicked() { return s_IsMouseCaptured && s_MouseClick; }
+	/// Stands in for a left click in a test run: seen in the next frame, if captured
+	static void InjectMouseClick();
 
 	void show();
 	std::optional<int> processMessages();

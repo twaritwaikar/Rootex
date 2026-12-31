@@ -12,6 +12,8 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 - `movement_test.lua` checks walk, strafe, run, crouch and turns; look for `[move] RESULT PASS` in the log
 - `pad_test.lua` plays menu, exploring, pause, a fight, the boss and dialogue with a pretend game pad; run from
   the opening scene with `RTX_MENU=1 RTX_CINEMATIC=1` and look for `[pad] RESULT PASS`
+- `mouse_test.lua` turns the exploring camera and clicks with an injected mouse, and checks that the card, pause, feedback,
+  fights, talk and menu ignore it (and which of them hold the cursor); run in `raid.scene.json` with `RTX_SAVE_DIR` set, look for `[mouse] RESULT PASS`
 - `idle_test.lua` watches the legs of everyone standing, roaming and in a fight with each kind of enemy, for
   jitter; run it in each chapter's scene and look for `[idle] RESULT PASS`
 
@@ -31,7 +33,7 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 | `RTX_SAVE_DIR` | Another folder for the save slots, volume and graphics settings (default `%LOCALAPPDATA%\TheRaid`). Use a throwaway one to test saving |
 | `RTX_DEBUG_SETTINGS` | Another file for the debug panel settings |
 | `RTX_NO_SAVE=1` | Don't write back the `*.app.json` settings (window size), nor saves unless `RTX_SAVE_DIR` is set |
-| `RTX_NO_FOCUS`, `RTX_WINDOW`, `RTX_DPI_AWARE` | Window placement (set by `run.ps1`) |
+| `RTX_NO_FOCUS`, `RTX_WINDOW`, `RTX_DPI_AWARE` | Window placement (set by `run.ps1`). `RTX_NO_FOCUS` also keeps the game off the real mouse |
 | `ALSOFT_DRIVERS` | `run.ps1` defaults it to `null` (silent) |
 
 ## Rules
