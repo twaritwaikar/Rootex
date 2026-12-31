@@ -136,7 +136,7 @@ across the middle of the screen into the beat star, every one on a drum hit of t
 110 ms good. A star rests at the end of your health bar and jumps to the
 lane's end as there is something to press, turning a step on every beat wherever it is. Everything which bobs or pops has one swing, with no bounce (`ui/ease.lua`,
 tested by `ui/test_ease.lua`): slowly back to the far end, then fast home, stopping dead. The bob hits on the beat, in the
-star, the lane, the frames behind the panels and the fighters' idles. The lane swells and glows on it, and under it the whole pattern of the move stands in a row,
+star, the lane and the fighters' idles; the panels stay still. The lane swells and glows on it, and under it the whole pattern of the move stands in a row,
 the next note larger. A note bursts as it is hit, a
 perfect one far more brightly, with a strike of light through the star and a flash along the lane; a miss breaks
 in red. The mouse note also lands on the enemy: a ring, sparks, a short hit stop (stage only, the notes run on the
@@ -196,7 +196,7 @@ the bottom and clears it, and it lasts for the fight. Each level takes one more 
 | METRONOME | 28 | x2.95 |
 
 A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
-half way. Each level bobs the frames behind the panels harder on the beat and sharpens the colours; METRONOME
+half way. Each level bobs the badge and the chosen skill harder on the beat and sharpens the colours; METRONOME
 turns the combat UI purple and white, all but the health bars and action points, and burns purple. No text,
 number or note bobs. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
 UI and closes in a step with every level (2.6% of the screen's height at the bottom level, 10.7% at HELL YEA).
