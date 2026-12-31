@@ -18,7 +18,7 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | Esc | Pause: resume, volumes, look and mouse speed, graphics, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
-| F1 or ` | Debug panel (mouse or keys; shows the cursor): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
+| F1 or ` | Debug panel, docked to the left edge and see-through (mouse or keys; shows the cursor): collage filter sliders, resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
 | Enter / Space | Continue |
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
