@@ -985,6 +985,10 @@ void LuaInterpreter::registerTypes()
 			number("gradeImpact", p.gradeImpact);
 			number("gradeGrain", p.gradeGrain);
 			number("gradeStylise", p.gradeStylise);
+			number("gradeCollage", p.gradeCollage);
+			number("gradeCollageA", p.gradeCollageA);
+			number("gradeCollageB", p.gradeCollageB);
+			number("gradeCollageC", p.gradeCollageC);
 			flag("isPlanarReflections", p.isPlanarReflections);
 			flag("isLampShadows", p.isLampShadows);
 			camera.setPostProcessingDetails(p);
