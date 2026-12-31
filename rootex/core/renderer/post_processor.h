@@ -99,18 +99,11 @@ class CustomPostProcess : public PostProcess
 {
 	Vector<Ptr<PostProcess>> m_PostProcesses;
 
-	EventBinder<CustomPostProcess> m_Binder;
-
 	BufferFormat s_BufferFormat;
 
 	Ptr<Shader> shader;
 
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_ParamsCB;
-
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;
-
-	Variant loadRTVAndSRV(const Event* event);
 
 public:
 	String m_PostProcessPath;

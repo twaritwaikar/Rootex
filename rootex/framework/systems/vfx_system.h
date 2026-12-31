@@ -102,8 +102,6 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_DepthTest;
 	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_NoDepth;
 	Microsoft::WRL::ComPtr<ID3D11SamplerState> m_Sampler;
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;
 	Ptr<DirectX::BasicPostProcess> m_Copy;
 	EventBinder<VfxSystem> m_Binder;
 
@@ -111,7 +109,6 @@ private:
 	VfxSystem(const VfxSystem&) = delete;
 
 	void initializeResources();
-	Variant onWindowResized(const Event* event);
 	Variant onOpenedScene(const Event* event);
 	void build(const Primitive& p, const Vector3& eye, const Vector3& right, const Vector3& up);
 	void flush(const Vector<Vertex>& vertices);

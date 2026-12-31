@@ -5,7 +5,8 @@
 #include "al.h"
 #include "AL/alut.h"
 
-/// Representation of an audio file. Only .wav files are supported.
+/// Representation of an audio file. Only 8 and 16 bit PCM .wav files are supported.
+/// The file stays mapped, and cannot be overwritten, while this exists.
 class AudioResourceFile : public ResourceFile
 {
 	ALenum m_Format;
@@ -14,6 +15,9 @@ class AudioResourceFile : public ResourceFile
 	int m_Channels;
 	float m_Duration;
 
+	/// The file, mapped read only, so that its samples are paged in from disk and take no committed memory
+	const char* m_FileView;
+	/// The samples, inside the view
 	const char* m_DecompressedAudioBuffer;
 	ALsizei m_AudioDataSize;
 

@@ -16,6 +16,12 @@ class RenderingDevice
 	EventBinder<RenderingDevice> m_Binder;
 
 public:
+	struct RenderTarget
+	{
+		Microsoft::WRL::ComPtr<ID3D11RenderTargetView> rtv;
+		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv;
+	};
+
 	enum class RasterizerState
 	{
 		Default,
@@ -46,6 +52,8 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11Texture2D> m_OffScreenTexture;
 	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_OffScreenRTV;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_OffScreenSRV;
+	/// Made when first asked for, dropped on resize
+	RenderTarget m_ScratchTargets[2];
 
 	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_DSState;
 	UINT m_StencilRef;
@@ -103,6 +111,9 @@ public:
 	void enableDSS();
 
 	void createRTVAndSRV(Microsoft::WRL::ComPtr<ID3D11RenderTargetView>& rtv, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& srv, unsigned int downscale = 1);
+	/// One of two screen sized targets shared by the full screen passes: the one which `source` does not read.
+	/// Its contents last only until another pass asks for it
+	const RenderTarget& getScratchTarget(ID3D11ShaderResourceView* source);
 
 	Microsoft::WRL::ComPtr<ID3D11Buffer> createBuffer(const char* data, size_t size, D3D11_BIND_FLAG bindFlags, D3D11_USAGE usage, int cpuAccess);
 	void editBuffer(const char* data, size_t byteSize, ID3D11Buffer* bufferPointer);
