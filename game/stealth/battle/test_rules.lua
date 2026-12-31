@@ -111,11 +111,12 @@ local function defend(b, notes, seen, off, key)
 	untilEvent(b, ofType("command"), seen)
 end
 
-test("a perfect note parries, a good one dodges, anything else is damage", function()
-	for _, case in ipairs({ { 0.0, "parry" }, { -0.08, "dodge" }, { 0.09, "dodge" }, { 0.17, "damage" },
-		{ -0.17, "damage" }, { 0, "damage", "wrong" } }) do
+test("a note's key dodges it, the parry button parries it in a tighter window, anything else is damage", function()
+	for _, case in ipairs({ { 0.0, "dodge" }, { -0.16, "dodge" }, { 0.06, "dodge" }, { 0.09, "damage" },
+		{ -0.2, "damage" }, { 0, "damage", "wrong" }, { 0.0, "parry", "parry" }, { -0.08, "parry", "parry" },
+		{ -0.13, "damage", "parry" }, { 0.06, "damage", "parry" } }) do
 		local b, notes, seen = attacked("warden")
-		local key = case[3] and (notes[1].key == "up" and "down" or "up")
+		local key = case[3] == "parry" and "parry" or case[3] and (notes[1].key == "up" and "down" or "up") or nil
 		defend(b, notes, seen, case[1], key)
 		assert(count(seen, case[2]) >= 1, "offset " .. case[1] .. " is no " .. case[2])
 		assert((b.player.hp == b.player.maxHp) == (case[2] ~= "damage"), "hp at offset " .. case[1])
@@ -125,6 +126,7 @@ end)
 test("mashing does not work", function()
 	local b, notes, seen = attacked("warden")
 	while b.clock < notes[#notes].time + 0.2 do
+		b:press("parry")
 		for _, key in ipairs(Rhythm2.KEYS) do
 			b:press(key)
 		end
@@ -135,11 +137,11 @@ end)
 
 test("parrying every note counters", function()
 	local b, notes, seen = attacked("apprentice")
-	defend(b, notes, seen, 0)
+	defend(b, notes, seen, 0, "parry")
 	assert(count(seen, "parry") == #notes and count(seen, "counter") == 1)
 	assert(b.enemies[1].hp < b.enemies[1].maxHp and b.player.hp == b.player.maxHp)
 	local c, cnotes, cseen = attacked("apprentice")
-	defend(c, cnotes, cseen, 0.08)
+	defend(c, cnotes, cseen, -0.08)
 	assert(count(cseen, "dodge") == #cnotes and count(cseen, "counter") == 0)
 end)
 
@@ -244,7 +246,7 @@ test("veil widens the next window", function()
 	end
 	local notes
 	local e = untilEvent(b, function(e) return e.type == "notes" and e.enemy end, seen)
-	to(b, e.notes[1].time + Rhythm2.GOOD * 1.25, seen)
+	to(b, e.notes[1].time + Data.tuning.dodge.late * 1.25, seen)
 	assert(b:press(e.notes[1].key) == "good")
 end)
 
@@ -270,11 +272,12 @@ end)
 
 -- Bots ----------------------------------------------------------------------
 
--- ring: the share of notes a bot presses; sd, how far off it is (of its own and the enemy's alike)
+-- ring: the share of notes a bot presses; sd, how far off it is (of its own and the enemy's alike); parry, the
+-- share of the enemy's it tries to parry rather than dodge
 local SKILL = {
-	poor = { ring = 0.75, sd = 0.16, smart = false },
-	average = { ring = 0.85, sd = 0.085, smart = true },
-	good = { ring = 0.97, sd = 0.045, smart = true },
+	poor = { ring = 0.75, sd = 0.16, parry = 0.1, smart = false },
+	average = { ring = 0.85, sd = 0.085, parry = 0.3, smart = true },
+	good = { ring = 0.97, sd = 0.045, parry = 0.6, smart = true },
 }
 
 local function decide(b, bot, rng)
@@ -346,8 +349,13 @@ local function fight(opts, bot, seed)
 			if e.type == "notes" then
 				for _, note in ipairs(e.notes) do
 					if rng() < bot.ring then
-						press(note.time - 0.01 + gauss(rng, bot.sd), function()
-							b:press(note.key)
+						-- an enemy's: parried, or dodged, which is pressed a little early
+						local key, early = note.key, e.enemy and 0.04 or 0.01
+						if e.enemy and rng() < bot.parry then
+							key, early = "parry", 0.02
+						end
+						press(note.time - early + gauss(rng, bot.sd), function()
+							b:press(key)
 						end)
 					end
 				end
@@ -481,15 +489,15 @@ test("rhythm: damage is the share of keys hit, times 1.2 for every perfect one",
 	local function near(a, x)
 		assert(math.abs(a - x) <= 1, a .. " is not " .. x)
 	end
-	near(play("strike", { 0, 0.02 }), base * 1.44)
-	near(play("strike", { -0.08, 0.08 }), base)
-	near(play("strike", { 0, 0.08 }), base * 1.2)
-	near(play("strike", { 0 }), base * 0.5 * 1.2)
-	near(play("strike", { nil, 0.08 }), base * 0.5)
-	-- three of Umbral Fang's five keys, one of them perfect
-	near(play("umbral_fang", { 0, 0.08, 0.08 }), Data.skills.umbral_fang.damage * 1.25 * 3 / 5 * 1.2)
+	near(play("strike", { 0, 0.02, 0 }), base * 1.2 ^ 3)
+	near(play("strike", { -0.08, 0.08, 0.08 }), base)
+	near(play("strike", { 0, 0.08, 0.08 }), base * 1.2)
+	near(play("strike", { 0 }), base / 3 * 1.2)
+	near(play("strike", { nil, 0.08 }), base / 3)
+	-- three of Umbral Fang's six keys, one of them perfect
+	near(play("umbral_fang", { 0, 0.08, 0.08 }), Data.skills.umbral_fang.damage * 1.25 * 3 / 6 * 1.2)
 	-- two blows add up to the same formula over the whole move
-	near(play("blood_thorn", { 0, 0, 0.08, 0 }), Data.skills.blood_thorn.damage * 2 * 1.2 ^ 3)
+	near(play("blood_thorn", { 0, 0, 0.08, 0, 0.08 }), Data.skills.blood_thorn.damage * 2 * 1.2 ^ 3)
 	-- every key missed: no blow, no effect, and the turn and its cost are gone, with nothing earned
 	for _, skill in ipairs({ "strike", "umbral_fang", "veil" }) do
 		local damage, seen, b, ap = play(skill, {})
@@ -497,7 +505,7 @@ test("rhythm: damage is the share of keys hit, times 1.2 for every perfect one",
 		assert(b.player.ap == ap - Data.skills[skill].cost, skill .. " " .. b.player.ap)
 		assert(count(seen, "attack") == 1 and not b.player.veiled and b.enemies[1].brk == 0)
 	end
-	local wrong = play("strike", { 0, 0 }, { "up", "up" })
+	local wrong = play("strike", { 0, 0, 0 }, { "down", "down", "down" })
 	assert(wrong == 0)
 end)
 
@@ -542,7 +550,7 @@ test("rhythm: parry on the beat, with latency", function()
 	while b.clock + 1 / 60 < note.time + 0.05 do
 		b:update(1 / 60)
 	end
-	assert(b:press(note.key, note.time + 0.05 - b.clock) == "perfect")
+	assert(b:press("parry", note.time + 0.05 - b.clock) == "perfect")
 	untilEvent(b, function(e) return e.type == "parry" end)
 end)
 

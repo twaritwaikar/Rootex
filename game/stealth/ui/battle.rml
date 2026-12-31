@@ -43,7 +43,7 @@
         #plag, #phpbar { left: 0px; top: 0px; height: 24px; }
         #plag { background-color: #9d958d; }
         #phpbar { background-color: #ece6da; }
-        #aplabel { left: 62px; top: 176px; font-size: 53px; color: #4fb0ff; }
+        #aplabel { left: 62px; top: 176px; font-size: 53px; color: #c9a97a; }
 
         /* command menu */
         /* it bursts out of the fighter: battle/ui.lua places every piece on screen */
@@ -531,14 +531,14 @@
 <div class="t mono" id="plevel">// OPERATOR</div><div class="t big" id="pname"></div><div class="t big" id="php"></div><div class="t head" id="pmax"></div>
 <div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>
 <div class="t big" id="aplabel">AP</div>
-<img src="img/ap_star.png" style="left:122px;top:166px;width:62px;height:62px;image-color:#3c5a78;" id="ap1"/>
-<img src="img/ap_star.png" style="left:172px;top:166px;width:62px;height:62px;image-color:#3c5a78;" id="ap2"/>
-<img src="img/ap_star.png" style="left:222px;top:166px;width:62px;height:62px;image-color:#3c5a78;" id="ap3"/>
-<img src="img/ap_star.png" style="left:272px;top:166px;width:62px;height:62px;image-color:#3c5a78;" id="ap4"/>
-<img src="img/ap_star.png" style="left:322px;top:166px;width:62px;height:62px;image-color:#3c5a78;" id="ap5"/>
-<img src="img/ap_star.png" style="left:372px;top:166px;width:62px;height:62px;image-color:#3c5a78;" id="ap6"/>
-<img src="img/ap_star.png" style="left:422px;top:166px;width:62px;height:62px;image-color:#3c5a78;" id="ap7"/>
-<img src="img/ap_star.png" style="left:472px;top:166px;width:62px;height:62px;image-color:#3c5a78;" id="ap8"/>
+<img src="img/diamond.png" style="left:126px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap1"/>
+<img src="img/diamond.png" style="left:176px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap2"/>
+<img src="img/diamond.png" style="left:226px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap3"/>
+<img src="img/diamond.png" style="left:276px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap4"/>
+<img src="img/diamond.png" style="left:326px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap5"/>
+<img src="img/diamond.png" style="left:376px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap6"/>
+<img src="img/diamond.png" style="left:426px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap7"/>
+<img src="img/diamond.png" style="left:476px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap8"/>
 </div>
 <div id="menu" class="group">
 <img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk1"/>
@@ -555,60 +555,53 @@
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m1bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m1tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m1ico"/>
-<img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m1ap"/>
 <div class="t big label" id="m1label"></div><div class="t mono cost" id="m1cost"></div><div class="head idesc" id="m1desc"></div></div>
 <div class="item" id="m2">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m2shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m2bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m2tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m2ico"/>
-<img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m2ap"/>
 <div class="t big label" id="m2label"></div><div class="t mono cost" id="m2cost"></div><div class="head idesc" id="m2desc"></div></div>
 <div class="item" id="m3">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m3shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m3bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m3tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m3ico"/>
-<img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m3ap"/>
 <div class="t big label" id="m3label"></div><div class="t mono cost" id="m3cost"></div><div class="head idesc" id="m3desc"></div></div>
 <div class="item" id="m4">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m4shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m4bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m4tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m4ico"/>
-<img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m4ap"/>
 <div class="t big label" id="m4label"></div><div class="t mono cost" id="m4cost"></div><div class="head idesc" id="m4desc"></div></div>
 <div class="item" id="m5">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m5shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m5bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m5tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m5ico"/>
-<img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m5ap"/>
 <div class="t big label" id="m5label"></div><div class="t mono cost" id="m5cost"></div><div class="head idesc" id="m5desc"></div></div>
 <div class="item" id="m6">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m6shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m6bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m6tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m6ico"/>
-<img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m6ap"/>
 <div class="t big label" id="m6label"></div><div class="t mono cost" id="m6cost"></div><div class="head idesc" id="m6desc"></div></div>
 <div class="item" id="m7">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m7shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m7bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m7tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m7ico"/>
-<img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m7ap"/>
 <div class="t big label" id="m7label"></div><div class="t mono cost" id="m7cost"></div><div class="head idesc" id="m7desc"></div></div>
 </div>
 <div id="apring" class="group">
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#3c5a78;" class="orbit" id="od1"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#3c5a78;" class="orbit" id="od2"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#3c5a78;" class="orbit" id="od3"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#3c5a78;" class="orbit" id="od4"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#3c5a78;" class="orbit" id="od5"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#3c5a78;" class="orbit" id="od6"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#3c5a78;" class="orbit" id="od7"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#3c5a78;" class="orbit" id="od8"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-text orbit" id="od1"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-text orbit" id="od2"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-text orbit" id="od3"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-text orbit" id="od4"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-text orbit" id="od5"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-text orbit" id="od6"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-text orbit" id="od7"/>
+<img src="img/dot.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-text orbit" id="od8"/>
 <img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#4fb0ff;" class="halo" id="h1"/>
 <img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#4fb0ff;" class="halo" id="h2"/>
 <img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#4fb0ff;" class="halo" id="h3"/>
@@ -617,14 +610,14 @@
 <img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#4fb0ff;" class="halo" id="h6"/>
 <img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#4fb0ff;" class="halo" id="h7"/>
 <img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#4fb0ff;" class="halo" id="h8"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o1"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o2"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o3"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o4"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o5"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o6"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o7"/>
-<img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o8"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o1"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o2"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o3"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o4"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o5"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o6"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o7"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o8"/>
 </div>
 <div class="dmg group" id="d1"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d1bg"/><div class="t big dnum" id="d1num"></div><div class="t big dtag" id="d1tag"></div></div>
 <div class="dmg group" id="d2"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d2bg"/><div class="t big dnum" id="d2num"></div><div class="t big dtag" id="d2tag"></div></div>

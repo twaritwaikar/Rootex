@@ -471,8 +471,7 @@ function Ui:updateMenu()
 			local lean = d * 7
 			self:text(id .. "label", (item.label or ""):upper())
 			local cost = item.cost or 0
-			self:text(id .. "cost", cost > 0 and tostring(cost) or "FREE")
-			self:display(id .. "ap", cost > 0)
+			self:text(id .. "cost", cost > 0 and (cost .. " AP") or "FREE")
 			self:style(id, "opacity", (enabled or chosen) and "1" or "0.6")
 			self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg) scale(%.3f)",
 				px, py - 35 + extra[i] * (scale - 1) / 2, lean, scale))
@@ -497,7 +496,6 @@ function Ui:updateMenu()
 			self:style(id .. "ico", "image-color", chosen and base or (enabled and P.steel or P.dim))
 			self:style(id .. "label", "color", chosen and base or (enabled and P.text or P.dim))
 			self:style(id .. "cost", "color", chosen and base or (enabled and P.sand or P.dim))
-			self:style(id .. "ap", "image-color", chosen and base or (enabled and AP_BLUE or AP_EMPTY))
 			-- the sliver which ties the command to the body; the chosen one hangs on the chain instead
 			local fromX, fromY = ax + b * 0.1, ay + b * 0.25 + d * b * 0.3
 			if chosen then
@@ -576,7 +574,7 @@ function Ui:updateAp()
 		local where = lerp(from, i, landed * landed)
 		self:display(dot, slot and (not lit or landed < 1) and true or false)
 		if slot then
-			put(dot, i, 23, 0.5)
+			put(dot, i, 23, 0.28)
 		end
 		local burning = not lit and burnt > 0 and i <= burnt and burnAge < BURN
 		self:display(id, lit or burning)
@@ -587,12 +585,12 @@ function Ui:updateAp()
 			if lit and p.apFrom and i > p.apFrom then
 				pop = math.max(0, 1 - gainAge / 0.5)
 			end
-			local size = spent and 1.15 or 0.9
+			local size = spent and 0.95 or 0.75
 			local color = (spent or pop > 0) and AP_NEW or AP_BLUE
 			local glow = spent and "d0" or "90"
 			if burning then
 				local u = burnAge / BURN
-				size, color, glow = 1.15 * (1 - u * 0.7), AP_NEW, "ff"
+				size, color, glow = 0.95 * (1 - u * 0.7), AP_NEW, "ff"
 			end
 			put(id, where, 23, size + pop * 0.8)
 			put(halo, where, 50, spent and 1.0 or burning and 1.0 + burnAge * 3 or size)
