@@ -263,7 +263,7 @@ local function run()
 	check(RaidSettings.master == volume - 10, "pause menu changes the volume")
 	tap("right")
 	shot("pause")
-	for _ = 1, 4 do
+	for _ = 1, 5 do
 		tap("down")
 	end
 	tap("a")

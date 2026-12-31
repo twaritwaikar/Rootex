@@ -172,6 +172,7 @@ void Window::SetMouseless(bool mouseless)
 void Window::SetMouseShown(bool shown)
 {
 	s_IsMouseShown = shown;
+	UpdateMouseCapture();
 	ApplyCursor();
 }
 
@@ -200,7 +201,8 @@ void Window::SetMouseCaptured(bool enabled)
 
 void Window::UpdateMouseCapture()
 {
-	if (!s_IsMouseCaptureRequested || GetForegroundWindow() != s_CaptureWindow || IsIconic(s_CaptureWindow))
+	const bool inFront = IsTestRun() || (GetForegroundWindow() == s_CaptureWindow && !IsIconic(s_CaptureWindow));
+	if (!s_IsMouseCaptureRequested || s_IsMouseShown || !inFront)
 	{
 		ReleaseMouse();
 		return;
@@ -211,7 +213,15 @@ void Window::UpdateMouseCapture()
 		s_IsMouseCaptured = true;
 		s_PendingMouseDelta = Vector2();
 		s_MouseDelta = Vector2();
-		ShowCursor(FALSE);
+		if (!IsTestRun())
+		{
+			ShowCursor(FALSE);
+		}
+	}
+
+	if (IsTestRun())
+	{
+		return;
 	}
 
 	// Redone every time as the window may have moved or been resized
@@ -230,8 +240,19 @@ void Window::ReleaseMouse()
 	if (s_IsMouseCaptured)
 	{
 		s_IsMouseCaptured = false;
-		ClipCursor(nullptr);
-		ShowCursor(TRUE);
+		if (!IsTestRun())
+		{
+			ClipCursor(nullptr);
+			ShowCursor(TRUE);
+		}
+	}
+}
+
+void Window::InjectMouseDelta(float x, float y)
+{
+	if (IsTestRun() && s_IsMouseCaptured)
+	{
+		s_PendingMouseDelta += Vector2(x, y);
 	}
 }
 
@@ -430,7 +451,7 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 	}
 	break;
 	case WM_INPUT:
-		if (s_IsMouseCaptured)
+		if (s_IsMouseCaptured && !IsTestRun())
 		{
 			AccumulateRawMouseInput(lParam);
 		}
