@@ -178,7 +178,7 @@ CustomRenderInterface::GeometryData::GeometryData(const UIVertexData* vertices, 
 	{
 		return;
 	}
-	burning = list[0].colour.alpha == FIRE_ALPHA;
+	burning = list[0].colour.alpha == FIRE_ALPHA || list[0].colour.alpha == MOSAIC_ALPHA;
 	top = bottom = list[0].position.y;
 	for (size_t i = 1; i < verticesSize; i++)
 	{

@@ -136,12 +136,19 @@ def hype():
         #hflame { left: 36px; top: -24px; width: 420px; height: 172px; }
         #hname { left: 0px; top: 80px; width: 422px; text-align: right; font-size: 52px; font-effect: outline(4px @shade@);
             white-space: nowrap; }
+        /* each letter is moved on its own (battle/hype_names.lua) */
+        #hname span { display: inline-block; transform-origin: 50% 60%; }
+        #hname span.gap { width: 16px; height: 1px; }
+        .hrow { left: 0px; top: 80px; width: 422px; text-align: right; font-size: 40px; font-effect: outline(3px @shade@);
+            color: @dim@; white-space: nowrap; }
 """
     pips = "".join(img("diamond", 204 + 28 * i, 148, 24, 24, ident="hp%d" % (i + 1)) for i in range(LEVELS))
     body, colors = classed('<div id="hback">' + img("shard", 40, 74, 420, 80, P["steel"])
                            + img("shard", 52, 68, 400, 80, cls="ink") + "</div>"
                            # the flames lie behind the words (hype_view.lua, ui_fire_pixel_shader.hlsl)
                            + '<img id="hflame" src="img/rtx_fire.png"/>'
+                           # the run of BORING which presses down on its name
+                           + "".join('<div class="hrow" id="hrow%d"></div>' % k for k in range(1, 5))
                            + '<div id="hname"></div><div id="hpips">' + pips + "</div>"
                            + '<div id="htrack"><div id="hfill"></div></div>')
     sheet = fill(css) + colors

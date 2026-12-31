@@ -6,14 +6,16 @@
 -- TOP_FRAME keeps the frame instead).
 -- The name catches fire as the bar fills, from the bottom of its letters up, and past half way flames lick
 -- out above it; a new level goes up in a burst and a miss puts it out (the engine draws it:
--- rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl).
+-- rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl). Each name also acts itself out, letter by letter
+-- (hype_names.lua).
 -- Every level bobs the badge and the chosen command a little harder on the beat and sharpens the colours; the
--- top one turns the UI purple and white, all but the health bars and action points. No text or number
--- moves, and neither do the notes. The colours are those of ui/hype_theme.lua, written by ui/build.py.
+-- top one turns the UI purple and white, all but the health bars and action points. No number moves, and
+-- neither do the notes. The colours are those of ui/hype_theme.lua, written by ui/build.py.
 -- view.lua calls this.
 local Hype = dofile("game/stealth/battle/hype.lua")
 local Data = dofile("game/stealth/battle/data.lua")
 local Ease = dofile("game/stealth/ui/ease.lua")
+local Names = dofile("game/stealth/battle/hype_names.lua")
 local THEME = dofile("game/stealth/ui/hype_theme.lua")
 local P = dofile("game/stealth/ui/palette.lua")
 
@@ -235,13 +237,13 @@ function View:update(dt, hidden)
 		string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f) rotate(%.2fdeg)", x, y, scale, turn))
 	self:style("hpips", "transform", string.format("translateY(%.1fpx) scale(%.4f)", y * 0.3, scale))
 	if self.shown ~= level then
-		self.shown = level
-		self.document:GetElementById("hname").inner_rml = Hype.LEVELS[level]
+		self:spell(level)
 	end
 	local colour = themed(level, NAMES[level])
 	-- the way to the next level; the top one burns full
 	local full = level == #Hype.LEVELS and 1 or self.progress / Data.hype.steps[level]
 	self:burn(dt, full, level == #Hype.LEVELS and 255 or 0)
+	self:act(dt)
 	for i = 1, #Hype.LEVELS do
 		self:style("hp" .. i, "image-color", i <= level and colour or themed(level, P.steel))
 	end
@@ -249,20 +251,76 @@ function View:update(dt, hidden)
 	self:style("hfill", "background-color", colour)
 end
 
--- The fire on the name and above it. The shader reads the colour: red how much, green purple, blue the burst;
--- alpha 254 marks text which burns
+-- Sets the level's name letter by letter, so that each can be moved on its own
+function View:spell(level)
+	self.shown = level
+	self.letters = {}
+	local rml, word = {}, 1
+	for c in Hype.LEVELS[level]:gmatch(".") do
+		if c == " " then
+			word = word + 1
+			rml[#rml + 1] = '<span class="gap"></span>'
+		else
+			local i = #self.letters + 1
+			self.letters[i] = { word = word }
+			rml[#rml + 1] = string.format('<span id="hl%d">%s</span>', i, c)
+			self.cache["hl" .. i .. ".color"], self.cache["hl" .. i .. ".transform"] = nil, nil
+		end
+	end
+	self.document:GetElementById("hname").inner_rml = table.concat(rml)
+	local rows = Hype.ACTS[level] == "boring"
+	for k = 1, Names.ROWS do
+		local row = self.document:GetElementById("hrow" .. k)
+		row.inner_rml = rows and Hype.LEVELS[level] or ""
+		self.cache["hrow" .. k .. ".opacity"], self.cache["hrow" .. k .. ".transform"] = nil, nil
+	end
+end
+
+local function byte(x)
+	return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5)
+end
+
+-- The fire above the name, and how much of it the letters are to show. The fire shader reads a colour: red how
+-- much, green purple, blue the burst; alpha 254 marks text which burns, 253 text in purple mosaic
 function View:burn(dt, full, purple)
+	local act = Hype.ACTS[self.level]
 	-- it climbs to a new mark, and goes out fast
 	self.fire = self.fire + (full - self.fire) * math.min(1, dt * (full > self.fire and 7 or 14))
 	local burst = self.fell and 0 or math.max(0, 1 - self.age / BURST)
-	local function byte(x)
-		return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5)
-	end
-	self:style("hname", "color",
-		string.format("rgba(%d,%d,%d,254)", byte(self.fire), purple, byte(burst * burst)))
+	-- nothing burns at what is dull, and the mosaic is a surface of its own
+	local quiet = act == "boring" or act == "mosaic"
+	self.burning = { quiet and 0 or self.fire, purple, quiet and 0 or burst * burst }
 	local out = math.max(0, math.min(1, (self.fire - 0.4) / 0.6))
-	self:style("hflame", "image-color",
-		string.format("rgba(%d,%d,%d,255)", byte(out * out * (3 - 2 * out) * 0.85 + burst), purple, byte(burst)))
+	self:style("hflame", "display", quiet and "none" or "block")
+	self:style("hflame", "image-color", string.format("rgba(%d,%d,%d,255)", byte(out * out * (3 - 2 * out) * 0.85 + burst), purple, byte(burst)))
+end
+
+-- The name acts itself out
+function View:act(dt)
+	local act, n, t = Hype.ACTS[self.level], #self.letters, self.age
+	local fire, purple, burst = self.burning[1], self.burning[2], self.burning[3]
+	local alpha = act == "mosaic" and 253 or 254
+	for i, letter in ipairs(self.letters) do
+		local p = Names.pose(act, t, i, n, letter.word)
+		local id = "hl" .. i
+		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg) scale(%.3f, %.3f)",
+			p.x, p.y, p.turn, p.sx, p.sy))
+		-- in steps, as a change of colour lays the letter out again
+		local hot = math.floor(math.max(burst, p.flare) * 16 + 0.5) / 16
+		self:style(id, "color", string.format("rgba(%d,%d,%d,%d)", byte(math.floor(fire * 32 + 0.5) / 32), purple,
+			byte(hot), alpha))
+	end
+	if act ~= "boring" then
+		return
+	end
+	-- a long run of the word coming down on it, squashed flat as it arrives
+	for k = 1, Names.ROWS do
+		local u = (t * Names.ROW_RATE + (k - 1) / Names.ROWS) % 1
+		local id = "hrow" .. k
+		self:style(id, "transform", string.format("translateY(%.1fpx) scale(1, %.3f)", -150 + 180 * u, 1 - 0.55 * u * u))
+		-- in steps, as a change of opacity lays the row out again
+		self:style(id, "opacity", string.format("%.2f", 0.25 * math.floor(3 * math.min(1, u * 4, (1 - u) * 5) + 0.5)))
+	end
 end
 
 -- A blow's shake is taken off the frames, and the banner's extra jump with it
