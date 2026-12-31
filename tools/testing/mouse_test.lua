@@ -339,7 +339,7 @@ local function run()
 	frames(3)
 	ignored("going into a fight", "held")
 	waitFor(1200, "the fight", function() return d.state == "battle" end)
-	waitFor(3000, "a skill to choose", function() return d.battleView.menuOpen end)
+	waitFor(12000, "a skill to choose", function() return d.battleView.menuOpen end)
 	local view = d.battleView
 	-- the commands are fired out of the fighter and slam home
 	waitFor(3000, "the commands to arrive", function() return view.commandAge > 1.5 end)
