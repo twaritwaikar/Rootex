@@ -64,7 +64,8 @@ local function shot(name)
 end
 
 -- the button for a note: the face buttons and the d-pad turn about
-local NOTE = { up = { "y", "up" }, left = { "x", "left" }, down = { "a", "down" }, right = { "b", "right" } }
+local NOTE = { up = { "y", "up" }, left = { "x", "left" }, down = { "a", "down" }, right = { "b", "right" },
+	parry = { "rb", "lb" } }
 
 local function fight(d, label)
 	local turns, grades, pressed, notesShot, parried = 0, {}, {}, false, 0

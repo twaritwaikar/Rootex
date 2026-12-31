@@ -365,7 +365,8 @@ end
 
 -- Command menu -------------------------------------------------------------
 
--- Rhythm combat: 1 on a beat, falling to 0; the chosen command's diamond and banner bob with it
+-- Rhythm combat: the swing of the beat (rhythm_view.lua), about 1 on a beat and a little below 0 between;
+-- the chosen command's diamond and banner bob with it
 -- the module itself: the game holds it behind a guard (scripts/modules.lua), which passes on calls only
 function Ui:real()
 	return self

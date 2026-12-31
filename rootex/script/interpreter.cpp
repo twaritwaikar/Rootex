@@ -319,6 +319,8 @@ void LuaInterpreter::registerTypes()
 		rootex["SetMouseShown"] = &Window::SetMouseShown;
 		rootex["IsMouseless"] = &Window::IsMouseless;
 		rootex["InjectMouseDelta"] = &Window::InjectMouseDelta;
+		rootex["WasMouseClicked"] = &Window::WasMouseClicked;
+		rootex["InjectMouseClick"] = &Window::InjectMouseClick;
 	}
 	RegisterSequencerTypes(rootex);
 	{

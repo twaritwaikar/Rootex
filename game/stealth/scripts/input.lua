@@ -96,7 +96,7 @@ local function watch(self)
 	local lx, ly, looking = self:look()
 	pad = pad or amount > 0.3 or looking > 0.1
 
-	local key = RTX.Input.IsAnyKeyDown()
+	local key = RTX.Input.IsAnyKeyDown() or RTX.WasMouseClicked()
 	if pad then
 		self.device = "pad"
 	elseif key and not self.key then
@@ -194,6 +194,13 @@ function Input.glyph(name, size)
 	local wide = (name == "lb" or name == "rb" or name == "lt" or name == "rt") and 1.5 or 1
 	return string.format('<img class="glyph" src="img/pad_%s.png" width="%d" height="%d"/>', name,
 		math.floor(size * wide), size)
+end
+
+-- The left mouse button, which parries, drawn like the pad's glyphs
+function Input.mouse_glyph(size)
+	size = size or 26
+	return string.format('<img class="glyph" src="img/mouse_left.png" width="%d" height="%d"/>',
+		math.floor(size * 0.75), size)
 end
 
 -- keys: what to say on the keyboard. pad: what to say on the pad, {a} standing for that glyph

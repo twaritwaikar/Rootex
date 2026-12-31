@@ -218,6 +218,11 @@ function Raid:readKeys()
 			local key = self.keys[source]
 			pressed = pressed or (key and key.pressed and not Input:pressed(source)) or false
 		end
+		-- the left mouse button parries. The game holds the cursor in a fight, and not while paused, in a
+		-- menu or with the feedback or debug panel up, so no click of theirs gets here
+		if name == "NoteParry" then
+			pressed = pressed or RTX.WasMouseClicked()
+		end
 		self.keys[name] = { down = Input:down(name), pressed = pressed }
 	end
 	self.injected = {}

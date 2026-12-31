@@ -9,8 +9,8 @@ Data.tuning = {
 	},
 	maxLevel = 10,
 	xpBase = 60, xpStep = 40, -- xp needed for level n -> n+1 = xpBase + (n - 1) * xpStep
-	-- Against an enemy's keys, seconds before and after the note: its own key dodges, the parry button
-	-- parries (harder to time, and a move parried whole is countered)
+	-- A parry against an enemy's blow, seconds before and after its beat: inside `parry` it is parried
+	-- (and a move parried whole is countered), further off but inside `dodge` it is only got clear of
 	dodge = { early = 0.18, late = 0.07 },
 	parry = { early = 0.09, late = 0.04 },
 	veilDodgeScale = 1.5, -- both windows during the attack after Veil
@@ -49,64 +49,31 @@ Data.skills = {
 }
 
 -- Attacks: hits = the times, from the start of the attack, of its gestures (a blow, or a part of a
--- spell); keys = the notes each one spawns on the strings, "up" W "left" A "down" S "right" D. A
--- gesture's damage is shared among its notes. gap = the closest its keys come on the music's hits (seconds).
+-- spell). Each is moved onto a beat and lands on it, to be parried there with all of its damage.
 -- tell = how long before each gesture the warning shows.
 -- feints = times of fake swings, which spawn nothing. magic = cast from a distance; the rest close
 -- in and strike.
 Data.attacks = {
 	-- apprentice: quick two sparks
-	quick_pair = { name = "Twin Sparks", magic = true, hits = { 0.9, 1.45 }, damage = 16, tell = 0.45,
-		gap = 0.18,
-		keys = { { "left", "right" }, { "left", "right" } } },
-	late_pair = { name = "Faltering Sparks", magic = true, hits = { 0.9, 1.85 }, damage = 17, tell = 0.45,
-		gap = 0.18,
-		keys = { { "down" }, { "down", "up", "down" } } },
+	quick_pair = { name = "Twin Sparks", magic = true, hits = { 0.9, 1.45 }, damage = 16, tell = 0.45, },
+	late_pair = { name = "Faltering Sparks", magic = true, hits = { 0.9, 1.85 }, damage = 17, tell = 0.45, },
 	-- warden: slow and heavy, sometimes feinting
-	heavy = { name = "Lantern Cleave", hits = { 1.4 }, damage = 29, tell = 0.6,
-		gap = 0.18,
-		keys = { { "left", "right", "left" } } },
-	feint_heavy = { name = "False Dawn", hits = { 1.75 }, feints = { 0.95 }, damage = 31, tell = 0.5,
-		gap = 0.17,
-		keys = { { "up", "down", "up" } } },
+	heavy = { name = "Lantern Cleave", hits = { 1.4 }, damage = 29, tell = 0.6, },
+	feint_heavy = { name = "False Dawn", hits = { 1.75 }, feints = { 0.95 }, damage = 31, tell = 0.5, },
 	-- ward caster: three wards, each its own shape
-	rhythm = { name = "Ward Triad", magic = true, hits = { 1.0, 1.5, 2.0 }, damage = 13, tell = 0.45,
-		gap = 0.15,
-		keys = { { "left", "down", "left" }, { "right", "up", "right" }, { "down", "down", "up", "down" } } },
+	rhythm = { name = "Ward Triad", magic = true, hits = { 1.0, 1.5, 2.0 }, damage = 13, tell = 0.45, },
 	-- bosses
-	ward_slam = { name = "Stone Slam", hits = { 1.3 }, damage = 34, tell = 0.6,
-		gap = 0.14,
-		keys = { { "down", "up", "down", "down", "up" } } },
-	ward_pulse = { name = "Waking Pulse", magic = true, hits = { 1.0, 1.6 }, damage = 17, tell = 0.5,
-		gap = 0.14,
-		keys = { { "right", "left", "right", "right" }, { "left", "right", "left", "left" } } },
-	ward_nova = { name = "Ward Nova", magic = true, hits = { 1.5, 2.0, 2.5 }, feints = { 0.8 }, damage = 16, tell = 0.45,
-		gap = 0.14,
-		keys = { { "up", "up", "right", "left" }, { "left", "right", "left", "up" }, { "down", "up", "down", "up", "right" } } },
-	hex_volley = { name = "Hex Volley", magic = true, hits = { 0.9, 1.35, 1.8 }, damage = 16, tell = 0.42,
-		gap = 0.12,
-		keys = { { "left", "up", "right", "up" }, { "right", "down", "left", "down" }, { "up", "right", "down", "left" } } },
-	lamp_lance = { name = "Lamp Lance", magic = true, hits = { 1.6 }, feints = { 0.85 }, damage = 44, tell = 0.45,
-		gap = 0.12,
-		keys = { { "up", "right", "down", "left", "up", "right", "down", "up" } } },
-	starfall = { name = "Starfall", magic = true, hits = { 1.0, 1.45, 1.9, 2.65 }, damage = 14, tell = 0.4,
-		gap = 0.12,
-		keys = { { "up", "right", "up" }, { "down", "left", "down" }, { "up", "left", "up", "right" }, { "right", "down", "up", "left", "right" } } },
-	yard_combo = { name = "Yard Drill", hits = { 0.85, 1.3, 2.1 }, damage = 18, tell = 0.4,
-		gap = 0.11,
-		keys = { { "left", "right", "left", "left" }, { "right", "left", "right", "right" }, { "up", "down", "up", "down" } } },
-	riposte = { name = "Old Riposte", hits = { 1.35, 1.8 }, feints = { 0.7 }, damage = 23, tell = 0.4,
-		gap = 0.11,
-		keys = { { "right", "left", "right", "up", "right" }, { "left", "right", "down", "left", "right" } } },
-	diamond_ray = { name = "Diamond Ray", magic = true, hits = { 1.5 }, damage = 49, tell = 0.5,
-		gap = 0.09,
-		keys = { { "left", "up", "right", "down", "up", "left", "right", "up", "down", "left", "right", "down" } } },
-	mind_shards = { name = "Mind Shards", magic = true, hits = { 0.9, 1.35, 1.8, 2.25 }, damage = 16, tell = 0.4,
-		gap = 0.09,
-		keys = { { "left", "right", "left", "right" }, { "up", "down", "up", "down" }, { "right", "left", "right", "left" }, { "down", "up", "down", "up", "left" } } },
-	false_dream = { name = "False Dream", magic = true, hits = { 2.1, 2.55 }, feints = { 0.8, 1.35 }, damage = 29, tell = 0.4,
-		gap = 0.09,
-		keys = { { "down", "left", "up", "right", "down", "left" }, { "right", "up", "left", "down", "up", "right", "left", "down" } } },
+	ward_slam = { name = "Stone Slam", hits = { 1.3 }, damage = 34, tell = 0.6, },
+	ward_pulse = { name = "Waking Pulse", magic = true, hits = { 1.0, 1.6 }, damage = 17, tell = 0.5, },
+	ward_nova = { name = "Ward Nova", magic = true, hits = { 1.5, 2.0, 2.5 }, feints = { 0.8 }, damage = 16, tell = 0.45, },
+	hex_volley = { name = "Hex Volley", magic = true, hits = { 0.9, 1.35, 1.8 }, damage = 16, tell = 0.42, },
+	lamp_lance = { name = "Lamp Lance", magic = true, hits = { 1.6 }, feints = { 0.85 }, damage = 44, tell = 0.45, },
+	starfall = { name = "Starfall", magic = true, hits = { 1.0, 1.45, 1.9, 2.65 }, damage = 14, tell = 0.4, },
+	yard_combo = { name = "Yard Drill", hits = { 0.85, 1.3, 2.1 }, damage = 18, tell = 0.4, },
+	riposte = { name = "Old Riposte", hits = { 1.35, 1.8 }, feints = { 0.7 }, damage = 23, tell = 0.4, },
+	diamond_ray = { name = "Diamond Ray", magic = true, hits = { 1.5 }, damage = 49, tell = 0.5, },
+	mind_shards = { name = "Mind Shards", magic = true, hits = { 0.9, 1.35, 1.8, 2.25 }, damage = 16, tell = 0.4, },
+	false_dream = { name = "False Dream", magic = true, hits = { 2.1, 2.55 }, feints = { 0.8, 1.35 }, damage = 29, tell = 0.4, },
 }
 
 local function pick(id, weight)
