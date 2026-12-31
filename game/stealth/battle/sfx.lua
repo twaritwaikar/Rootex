@@ -4,7 +4,8 @@
 --   local sfx = Sfx.create(rootEntity)      -- the level root's entity
 --   sfx:play(name, { volume = 0..2 })       -- overlaps with itself and with other sounds; a sound with
 --                                           -- several variants picks one at random
---   sfx:key(key)                            -- the sound of a rhythm key ("left" "down" "right") tuned to
+--   sfx:key(key, level)                     -- the sound of a rhythm hit ("left" "down" "right" "up", the mouse's
+--                                           -- "parry" and "connect"), growing with the hype level, tuned to
 --                                           -- the track playing; false while none has been picked
 --   sfx:hurt(name, amount, maxHp)           -- a cry as big as the damage is to whoever took it
 --   sfx:loop(name, on)                      -- starts or stops a looping sound ("chasing")
@@ -30,6 +31,10 @@ local VOLUME = {
 }
 -- A rhythm key's. Keep in step with KEY_VOLUME in tools/audio_entities.py
 local KEY_VOLUME = 0.85
+-- A hit starts a little under KEY_VOLUME and grows to it with the hype level, with a low boom coming in
+-- beneath it; the music dips under it for a moment, so that the hit cuts through
+local KEY_LOW, HYPE_TOP = 0.86, 8
+local DIP, DIP_SECONDS = 0.65, 0.09
 -- Seconds for which a big sound pushes the music down
 local DUCK = {
 	["break"] = 0.6, crit = 0.4, parry = 0.25, eclipse = 1.8, ambush = 0.8, caught = 1.2,
@@ -117,7 +122,8 @@ function Sfx:play(name, opts)
 end
 
 -- The voices "key_<track>_<key>" come from audio_entities.py, for the takes installed by gen_rhythm_sfx.py
-function Sfx:key(key)
+function Sfx:key(key, level)
+	local heat = math.max(0, math.min(1, ((level or 1) - 1) / (HYPE_TOP - 1)))
 	local track = self:track()
 	local file = track and track:getAudioPath():gsub("\\", "/"):match("([^/]+)%.%w+$")
 	local voices = file and self.voices["key_" .. file .. "_" .. key]
@@ -132,8 +138,20 @@ function Sfx:key(key)
 		self.struck:setVolume(KEY_VOLUME * 0.25 * Settings.gain("sfx"))
 	end
 	self.struck, self.struckAt = voice, now
-	voice:setVolume(KEY_VOLUME * Settings.gain("sfx"))
+	voice:setVolume(KEY_VOLUME * (KEY_LOW + (1 - KEY_LOW) * heat) * Settings.gain("sfx"))
 	voice:play()
+	local boom = heat > 0 and self.voices["key_" .. file .. "_boom"]
+	if boom then
+		boom.last = (boom.last or 0) % #boom + 1
+		boom[boom.last]:setVolume(KEY_VOLUME * heat * Settings.gain("sfx"))
+		boom[boom.last]:play()
+	end
+	-- at once, not with the next frame's update
+	self.dip = DIP_SECONDS
+	local playing = self.tracks[self.current]
+	if playing and playing.playing then
+		playing.component:setVolume(playing.volume * math.min(self.level, DIP) * Settings.gain("music"))
+	end
 	return true
 end
 
@@ -203,6 +221,10 @@ function Sfx:update(dt)
 	local wanted = self.duck > 0 and 0.45 or 1
 	local rate = wanted < self.level and 8 or 1.2
 	self.level = self.level + math.max(-rate * dt, math.min(rate * dt, wanted - self.level))
+	self.dip = math.max((self.dip or 0) - dt, 0)
+	-- held, then let back over as long again
+	local dipped = 1 - (1 - DIP) * math.min(1, 2 * self.dip / DIP_SECONDS)
+	local music = math.min(self.level, dipped)
 
 	for name, track in pairs(self.tracks) do
 		if track.playing then
@@ -212,7 +234,7 @@ function Sfx:update(dt)
 			else
 				track.volume = math.max(track.volume - full * dt / FADE_OUT, 0)
 			end
-			track.component:setVolume(track.volume * self.level * Settings.gain("music"))
+			track.component:setVolume(track.volume * music * Settings.gain("music"))
 			if track.volume == 0 and name ~= self.current then
 				track.component:stop()
 				track.playing = false
