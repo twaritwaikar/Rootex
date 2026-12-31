@@ -535,14 +535,22 @@
 <div class="t mono" id="plevel">// OPERATOR</div><div class="t big" id="pname"></div><div class="t big" id="php"></div><div class="t head" id="pmax"></div>
 <div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>
 <div class="t big" id="aplabel">AP</div>
-<img src="img/diamond.png" style="left:126px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap1"/>
-<img src="img/diamond.png" style="left:176px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap2"/>
-<img src="img/diamond.png" style="left:226px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap3"/>
-<img src="img/diamond.png" style="left:276px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap4"/>
-<img src="img/diamond.png" style="left:326px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap5"/>
-<img src="img/diamond.png" style="left:376px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap6"/>
-<img src="img/diamond.png" style="left:426px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap7"/>
-<img src="img/diamond.png" style="left:476px;top:174px;width:46px;height:46px;image-color:#3c5a78;" id="ap8"/>
+<img src="img/diamond.png" style="left:126px;top:174px;width:46px;height:46px;image-color:#4fb0ff;" id="ap1"/>
+<img src="img/diamond.png" style="left:176px;top:174px;width:46px;height:46px;image-color:#4fb0ff;" id="ap2"/>
+<img src="img/diamond.png" style="left:226px;top:174px;width:46px;height:46px;image-color:#4fb0ff;" id="ap3"/>
+<img src="img/diamond.png" style="left:276px;top:174px;width:46px;height:46px;image-color:#4fb0ff;" id="ap4"/>
+<img src="img/diamond.png" style="left:326px;top:174px;width:46px;height:46px;image-color:#4fb0ff;" id="ap5"/>
+<img src="img/diamond.png" style="left:376px;top:174px;width:46px;height:46px;image-color:#4fb0ff;" id="ap6"/>
+<img src="img/diamond.png" style="left:426px;top:174px;width:46px;height:46px;image-color:#4fb0ff;" id="ap7"/>
+<img src="img/diamond.png" style="left:476px;top:174px;width:46px;height:46px;image-color:#4fb0ff;" id="ap8"/>
+<img class="k-text" src="img/dot.png" style="left:126px;top:174px;width:46px;height:46px;" id="apd1"/>
+<img class="k-text" src="img/dot.png" style="left:176px;top:174px;width:46px;height:46px;" id="apd2"/>
+<img class="k-text" src="img/dot.png" style="left:226px;top:174px;width:46px;height:46px;" id="apd3"/>
+<img class="k-text" src="img/dot.png" style="left:276px;top:174px;width:46px;height:46px;" id="apd4"/>
+<img class="k-text" src="img/dot.png" style="left:326px;top:174px;width:46px;height:46px;" id="apd5"/>
+<img class="k-text" src="img/dot.png" style="left:376px;top:174px;width:46px;height:46px;" id="apd6"/>
+<img class="k-text" src="img/dot.png" style="left:426px;top:174px;width:46px;height:46px;" id="apd7"/>
+<img class="k-text" src="img/dot.png" style="left:476px;top:174px;width:46px;height:46px;" id="apd8"/>
 </div>
 <div id="menu" class="group">
 <img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk1"/>
@@ -614,13 +622,21 @@
 <img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#4fb0ff;" class="halo" id="h6"/>
 <img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#4fb0ff;" class="halo" id="h7"/>
 <img src="img/glow.png" style="left:0px;top:0px;width:100px;height:100px;image-color:#4fb0ff;" class="halo" id="h8"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-base orbit" id="rim1"/>
 <img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o1"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-base orbit" id="rim2"/>
 <img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o2"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-base orbit" id="rim3"/>
 <img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o3"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-base orbit" id="rim4"/>
 <img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o4"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-base orbit" id="rim5"/>
 <img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o5"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-base orbit" id="rim6"/>
 <img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o6"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-base orbit" id="rim7"/>
 <img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o7"/>
+<img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;" class="k-base orbit" id="rim8"/>
 <img src="img/diamond.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o8"/>
 </div>
 <div class="dmg group" id="d1"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d1bg"/><div class="t big dnum" id="d1num"></div><div class="t big dtag" id="d1tag"></div></div>
