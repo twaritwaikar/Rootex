@@ -90,6 +90,8 @@
         #vlinebox { left: 0px; top: 158px; width: 540px; height: 60px; }
         #vline { left: 36px; top: 14px; font-size: 34px; color: #ece6da; }
         #vxp { left: 40px; top: 228px; font-size: 82px; color: #ffb02e; font-effect: outline(4px #030304); }
+        .ironstrip { left: 0px; top: 0px; decorator: image(img/frame.png); }
+        .ironcorner { left: 0px; top: 0px; decorator: image(img/corner.png); }
         body.raid .ink { image-color: #0c0b0df2; }
         body.raid .solid { background-color: #0c0b0df4; }
         body.raid .track, body.raid .bar, body.raid .choice { background-color: #262226; }
@@ -481,7 +483,7 @@
     </style>
 </head>
 <body id="battle-ui">
-<img id="vig" src="img/vignette.png"/><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>
+<img id="vig" src="img/vignette.png"/><div id="iron" class="group"><img src="img/frame.png" style="left:0px;top:0px;width:0px;height:0px;"/><img src="img/corner.png" style="left:0px;top:0px;width:0px;height:0px;"/><div class="ironstrip" id="ironl1"></div><div class="ironstrip" id="ironl2"></div><div class="ironstrip" id="ironl3"></div><div class="ironstrip" id="ironl4"></div><div class="ironstrip" id="ironl5"></div><div class="ironstrip" id="ironl6"></div><div class="ironstrip" id="ironl7"></div><div class="ironstrip" id="ironl8"></div><div class="ironstrip" id="ironr1"></div><div class="ironstrip" id="ironr2"></div><div class="ironstrip" id="ironr3"></div><div class="ironstrip" id="ironr4"></div><div class="ironstrip" id="ironr5"></div><div class="ironstrip" id="ironr6"></div><div class="ironstrip" id="ironr7"></div><div class="ironstrip" id="ironr8"></div><div class="ironstrip" id="iront1"></div><div class="ironstrip" id="iront2"></div><div class="ironstrip" id="iront3"></div><div class="ironstrip" id="iront4"></div><div class="ironstrip" id="iront5"></div><div class="ironstrip" id="iront6"></div><div class="ironstrip" id="iront7"></div><div class="ironstrip" id="iront8"></div><div class="ironstrip" id="ironb1"></div><div class="ironstrip" id="ironb2"></div><div class="ironstrip" id="ironb3"></div><div class="ironstrip" id="ironb4"></div><div class="ironstrip" id="ironb5"></div><div class="ironstrip" id="ironb6"></div><div class="ironstrip" id="ironb7"></div><div class="ironstrip" id="ironb8"></div><div class="ironcorner" id="ironc1"></div><div class="ironcorner" id="ironc2"></div><div class="ironcorner" id="ironc3"></div><div class="ironcorner" id="ironc4"></div></div><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>
 <div id="enemies" class="group">
 <div class="card" id="e1">
 <img class="k-steel" src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;" id="e1back"/>

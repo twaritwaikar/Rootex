@@ -188,6 +188,8 @@ end
 function Ui:prewarm()
 	self:show(true)
 	self.document.style.opacity = "0.01"
+	-- loads the hype meter's frame, which first shows in the middle of a fight
+	self:display("iron", true)
 	-- half the points held, so that the ring draws both its shapes, and a Broken enemy for its badge
 	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, ap = 1, maxAp = 2, isPlayer = true },
 		{ id = 1, name = "Foe", hp = 1, maxHp = 1, brk = 1, maxBrk = 1, isPlayer = false } })
@@ -238,7 +240,7 @@ function Ui:show(visible)
 		self.playerData, self.turnData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil, nil
 		self.party = nil
 		self.hurt, self.flash, self.level = 0, 0, nil
-		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "victory", "dim", "flash", "hurtvig" }) do
+		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "victory", "dim", "flash", "hurtvig", "iron" }) do
 			self:display(id, false)
 		end
 		for i = 1, 12 do
