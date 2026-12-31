@@ -8,6 +8,7 @@
 #include "framework/systems/render_ui_system.h"
 #include "framework/systems/ui_system.h"
 #include "framework/systems/physics_system.h"
+#include "main/window.h"
 #include "framework/systems/transform_animation_system.h"
 #include "script/interpreter.h"
 #include "systems/debug_system.h"
@@ -104,6 +105,8 @@ GameApplication::GameApplication()
 		}
 	}
 
+	// The game is played with the keyboard or a pad. Feedback (F9) and the debug panel (F1) ask for the mouse
+	Window::SetMouseless(true);
 	GameRenderSystem::GetSingleton()->initialize({});
 	DebugSystem::GetSingleton()->initialize(m_ApplicationSettings->getJSON()["systems"]["DebugSystem"]);
 	InputSystem::GetSingleton()->flushSchemes();

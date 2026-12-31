@@ -21,7 +21,7 @@ local NUMBERS = {
 	{ "distance", "Camera distance", "camera", "distance", 1.5, 14, 0.5 },
 	{ "height", "Camera height", "camera", "targetHeight", 0.6, 5, 0.2 },
 	{ "shoulder", "Shoulder offset", "camera", "shoulder", -2.5, 2.5, 0.25 },
-	{ "sensitivity", "Mouse sensitivity", "camera", "sensitivity", 0.0008, 0.0084, 0.0004, "%.4f" },
+	{ "turnSpeed", "Camera turn speed", "camera", "turnSpeed", 1, 5, 0.2 },
 	{ "gameSpeed", "Game speed", "debug", "gameSpeed", 0.25, 3, 0.25 },
 	{ "latency", "Beat latency (ms)", "rhythm", "latency", -200, 200, 10, "%d" },
 }
@@ -495,11 +495,8 @@ end
 -- Panel ---------------------------------------------------------------------
 
 function Debug:show()
-	local director = self.director
 	self.open, self.message = true, nil
-	self.wantedMouse = director.wantMouse
-	director.wantMouse = false
-	RTX.SetMouseCaptured(false)
+	RTX.SetMouseShown(true)
 	self:style("panel", "display", "block")
 	self.document:Show()
 	self.document:PullToFront()
@@ -510,8 +507,7 @@ function Debug:close()
 		return
 	end
 	self.open = false
-	self.director.wantMouse = self.wantedMouse
-	RTX.SetMouseCaptured(self.wantedMouse)
+	RTX.SetMouseShown(false)
 	self:style("panel", "display", "none")
 end
 
@@ -525,6 +521,8 @@ function Debug:keyboard()
 		end
 	end
 	if pressed("RaidEscape") then
+		-- not for the pause menu as well
+		director.keys.RaidEscape.pressed = false
 		return self:close()
 	end
 	local move = (pressed("RaidBack", "RaidDown") and 1 or 0) - (pressed("RaidForward", "RaidUp") and 1 or 0)

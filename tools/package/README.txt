@@ -20,16 +20,15 @@ REQUIREMENTS
   The game is not code-signed, so SmartScreen may stop it the first time.
   Click "More info", then "Run anyway". Only do this for a copy you got from a friend you trust.
 
-CONTROLS
-  W A S D        Sneak (in shadow) or walk
-  Shift          Run (guards nearby hear you)
-  Mouse          Look
-  E              Shadow strike: behind a guard, close, while hidden
-  C / Left Ctrl  Crouch (slower, quieter, harder to see)
-  Esc            Release or capture the mouse; goes back in menus
+CONTROLS (no mouse is needed; an Xbox-style pad works too, and prompts follow what you use)
+  W A S D        Walk               Pad: left stick
+  Shift          Run (guards nearby hear you)   Pad: RT, or click the left stick
+  Arrow keys     Look               Pad: right stick
+  E              Surprise attack: behind a guard and close   Pad: X
+  Esc            Pause; goes back in menus       Pad: Start; B goes back
   R              Restart the level
-  Enter / Space  Continue
-  1 / 2          Pick a reply
+  Enter / Space  Continue           Pad: A
+  1 / 2          Pick a reply       Pad: d-pad and A
   Alt+F4         Close the game (the menu also has Quit)
 
 IN A FIGHT

@@ -10,6 +10,8 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 - `perf.py` plays free roam and a fight (`perf_driver.lua`) and reports frame times per system and GPU pass
   against budgets, hitches and shaking, with a Chrome trace; `run.ps1 -Window x,y,w,h` sets the resolution
 - `movement_test.lua` checks walk, strafe, run, crouch and turns; look for `[move] RESULT PASS` in the log
+- `pad_test.lua` plays menu, exploring, pause, a fight, the boss and dialogue with a pretend game pad; run from
+  the opening scene with `RTX_MENU=1 RTX_CINEMATIC=1` and look for `[pad] RESULT PASS`
 - `idle_test.lua` watches the legs of everyone standing, roaming and in a fight with each kind of enemy, for
   jitter; run it in each chapter's scene and look for `[idle] RESULT PASS`
 

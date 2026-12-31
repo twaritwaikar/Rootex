@@ -985,6 +985,7 @@ function Handlers.damage(self, e)
 	if e.target == "player" then
 		local hero = self.hero
 		local heavy = e.amount >= 30
+		RaidInput:rumble(heavy and 0.8 or 0.4, 0.3, heavy and 0.28 or 0.16)
 		self.sfx:hurt("hurt", e.amount, e.maxHp)
 		if self:beat("damage_player", { heavy = heavy, sound = heavy and "hit_heavy" or "hit_light",
 			knock = 0.35 + e.amount * 0.006, amount = e.amount }) then
@@ -1225,6 +1226,13 @@ local CONTROLS = {
 	enemy = "As each key reaches the star: press it to dodge, or F / E to parry (parry them all: COUNTER)",
 	won = "ENTER continue",
 }
+-- the same for the pad, with its buttons drawn
+local PAD_CONTROLS = {
+	command = "{up}{down} choose   {a} confirm",
+	player = "{y}{x}{a}{b} or the d-pad as each note reaches the star  -  perfect hits multiply the damage",
+	enemy = "As each note reaches the star: {y}{x}{a}{b} or d-pad to dodge, {rb} to parry",
+	won = "{a} continue",
+}
 
 function View:updateHud()
 	local battle, ui = self.battle, self.ui
@@ -1257,7 +1265,8 @@ function View:updateHud()
 	ui.callAt = { x = math.max(0.72, math.min(0.86, x)), y = math.max(0.34, math.min(0.66, y)),
 		k = math.max(0.75, math.min(1.3, 5 / math.max(far, 1))) }
 
-	self.hud:text("hint", CONTROLS[battle.phase] or "")
+	local phase = battle.phase
+	self.hud:text("hint", RaidInput:say(CONTROLS[phase] or "", PAD_CONTROLS[phase] or "", 24))
 end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame

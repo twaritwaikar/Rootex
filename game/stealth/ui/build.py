@@ -373,6 +373,19 @@ HUD = """<rml>
         }
         #continue { position: relative; font-size: 0.6em; color: @raise@; text-align: right; padding-right: 1.8em; }
         #advance { right: 0.6em; bottom: 0.1em; width: 0.8em; height: 0.8em; image-color: @base@; }
+        /* the choice the pad is on */
+        body div.choice.picked { image-color: @amber@; color: @base@; }
+        img.glyph { display: inline-block; position: static; vertical-align: middle; }
+        #pause { top: 9%; left: 30%; width: 32%; display: none; z-index: 20; }
+        #pause h1 { font-size: 52px; margin-bottom: 8px; text-align: center; }
+        .prow {
+            display: block; position: relative; margin: 5px 0px; padding: 7px 18px; font-family: @font@;
+            font-size: 22px; color: @text@; background-color: @raise@; border-left-width: 8px;
+            border-left-color: @amber@;
+        }
+        body div.prow.picked { background-color: @amber@; color: @shade@; border-left-color: @rose@; }
+        .prow .amount { display: block; position: absolute; right: 16px; top: 7px; }
+        #pause .continue { text-align: center; margin-top: 12px; }
 
         /* the player's own lines: name on the left, as their portrait is, in the calm accent */
         #dialogue.hero #speaker { right: auto; left: 1.4em; border-bottom-color: @sand@; }
@@ -404,7 +417,7 @@ HUD = """<rml>
 
 <body id="raid-hud">
     <div id="objective" class="solid"></div>
-    <div id="hint" class="solid">WASD move - Shift run - Mouse look - E surprise attack - Esc mouse - R restart</div>
+    <div id="hint" class="solid">WASD move - Shift run - Arrows look - E surprise attack - Esc pause - R restart</div>
     <div id="prompt"></div>
     <div id="scraps"></div>
     <div id="card" class="panel solid">
@@ -416,7 +429,7 @@ HUD = """<rml>
         <p id="card2"></p>
         <p id="card3"></p>
         <p id="card4"></p>
-        <p class="continue">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
+        <p class="continue" id="cardkeys">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
     </div>
     <img id="portrait-left"/>
     <img id="portrait-right"/>
@@ -447,7 +460,18 @@ HUD = """<rml>
         <div class="grain"></div>
         <h1 id="ending_title">THE END</h1>
         <p id="ending_text">The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
-        <p class="continue">Press Enter to play again from the first chapter</p>
+        <p class="continue" id="endingkeys">Press Enter to play again from the first chapter</p>
+    </div>
+    <div id="pause" class="panel solid">
+        <h1>PAUSED</h1>
+        <div id="pause1" class="prow"></div>
+        <div id="pause2" class="prow"></div>
+        <div id="pause3" class="prow"></div>
+        <div id="pause4" class="prow"></div>
+        <div id="pause5" class="prow"></div>
+        <div id="pause6" class="prow"></div>
+        <div id="pause7" class="prow"></div>
+        <p id="pausekeys" class="continue"></p>
     </div>
     <div id="shutA"></div>
     <div id="shutB"></div>

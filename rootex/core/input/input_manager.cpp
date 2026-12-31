@@ -418,6 +418,95 @@ Array<String, 20> InputManager::getPadButtonNames()
 void InputManager::update()
 {
 	m_GainputManager.Update();
+
+	if (m_RumbleEnd && (GetTickCount64() >= m_RumbleEnd || !hasFocus()))
+	{
+		setPadMotors(0.0f, 0.0f);
+		m_RumbleEnd = 0;
+	}
+}
+
+bool InputManager::hasFocus() const
+{
+	DWORD process = 0;
+	GetWindowThreadProcessId(GetForegroundWindow(), &process);
+	return process == GetCurrentProcessId();
+}
+
+bool InputManager::isPadConnected()
+{
+	return getPad1()->IsAvailable() || getPad2()->IsAvailable();
+}
+
+bool InputManager::isPadDown(DeviceButtonID button)
+{
+	if (!m_IsEnabled || !hasFocus())
+	{
+		return false;
+	}
+	for (gainput::InputDevicePad* pad : { getPad1(), getPad2() })
+	{
+		// a pad which was unplugged keeps its last state
+		if (pad->IsAvailable() && pad->GetBool(button))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+float InputManager::getPadAxis(DeviceButtonID axis)
+{
+	float value = 0.0f;
+	if (!m_IsEnabled || !hasFocus())
+	{
+		return value;
+	}
+	for (gainput::InputDevicePad* pad : { getPad1(), getPad2() })
+	{
+		if (pad->IsAvailable() && fabsf(pad->GetFloat(axis)) > fabsf(value))
+		{
+			value = pad->GetFloat(axis);
+		}
+	}
+	return value;
+}
+
+bool InputManager::isAnyKeyDown()
+{
+	if (!m_IsEnabled)
+	{
+		return false;
+	}
+	for (int key = 0; key < gainput::KeyCount_; key++)
+	{
+		if (getKeyboard()->GetBool(key))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void InputManager::rumble(float low, float high, float seconds)
+{
+	if (!m_IsEnabled || !hasFocus())
+	{
+		return;
+	}
+	setPadMotors(std::clamp(low, 0.0f, 1.0f), std::clamp(high, 0.0f, 1.0f));
+	m_RumbleEnd = GetTickCount64() + (ULONGLONG)(seconds * 1000.0f);
+}
+
+void InputManager::setPadMotors(float low, float high)
+{
+	for (gainput::InputDevicePad* pad : { getPad1(), getPad2() })
+	{
+		if (pad->IsAvailable())
+		{
+			pad->Vibrate(low, high);
+		}
+	}
 }
 
 void InputManager::setDisplaySize(const Vector2& newSize)
@@ -465,6 +554,7 @@ InputManager::InputManager()
     , m_Listener(BoolListen, FloatListen)
     , m_Width(0)
     , m_Height(0)
+    , m_RumbleEnd(0)
 {
 }
 

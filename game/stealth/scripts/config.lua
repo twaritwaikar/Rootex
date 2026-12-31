@@ -13,7 +13,10 @@ return {
 	camera = {
 		distance = 5.0,
 		targetHeight = 1.4, -- the player is crouched
-		sensitivity = 0.0028, -- radians per pixel
+		-- radians a second with the arrows held, at the middle "Look speed" setting
+		turnSpeed = 2.6,
+		tiltSpeed = 1.4,
+		swing = 0.9, -- how fast it comes round behind a walking player, per second
 		startPitch = -0.25,
 		minPitch = -1.0,
 		maxPitch = 0.35,

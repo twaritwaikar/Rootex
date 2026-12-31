@@ -44,6 +44,35 @@ std::optional<int> Window::processMessages()
 	return {};
 }
 
+void Window::SetMouseless(bool mouseless)
+{
+	s_IsMouseless = mouseless;
+	ApplyCursor();
+}
+
+void Window::SetMouseShown(bool shown)
+{
+	s_IsMouseShown = shown;
+	ApplyCursor();
+}
+
+void Window::ApplyCursor()
+{
+	// the shape otherwise changes only when the mouse next moves
+	POINT cursor;
+	RECT client;
+	if (!s_CaptureWindow || GetForegroundWindow() != s_CaptureWindow || !GetCursorPos(&cursor))
+	{
+		return;
+	}
+	ScreenToClient(s_CaptureWindow, &cursor);
+	GetClientRect(s_CaptureWindow, &client);
+	if (PtInRect(&client, cursor))
+	{
+		SetCursor(IsMouseBlocked() ? nullptr : LoadCursor(nullptr, IDC_ARROW));
+	}
+}
+
 void Window::SetMouseCaptured(bool enabled)
 {
 	s_IsMouseCaptureRequested = enabled;
@@ -253,6 +282,13 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 {
 	TrackHeldInput(msg, wParam, lParam);
 
+	// Ahead of ImGui, which sets a cursor of its own
+	if (msg == WM_SETCURSOR && LOWORD(lParam) == HTCLIENT && IsMouseBlocked())
+	{
+		SetCursor(nullptr);
+		return TRUE;
+	}
+
 	if (ImGui_ImplWin32_WndProcHandler(windowHandler, msg, wParam, lParam))
 	{
 		return true;
@@ -302,6 +338,13 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 	}
 
 	if (s_MessageFilter && s_MessageFilter(msg, wParam, lParam))
+	{
+		return DefWindowProc(windowHandler, msg, wParam, lParam);
+	}
+
+	// Button releases still pass, so that nothing stays pressed
+	const bool isButtonUp = msg == WM_LBUTTONUP || msg == WM_RBUTTONUP || msg == WM_MBUTTONUP;
+	if (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST && !isButtonUp && IsMouseBlocked())
 	{
 		return DefWindowProc(windowHandler, msg, wParam, lParam);
 	}

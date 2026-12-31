@@ -13,16 +13,14 @@ View.__index = View
 -- Events are shown on the frame after their time has passed, half a frame late on average: the battle
 -- is run this much ahead of the music
 local LEAD = 0.008
-local KEYS = {
-	{ "up", "RaidForward", "RaidUp" }, { "left", "RaidLeft" }, { "down", "RaidBack", "RaidDown" },
-	{ "right", "RaidRight" },
-}
+-- each string's action (scripts/raid.lua makes it of its keys and buttons)
+local KEYS = { { "up", "NoteUp" }, { "left", "NoteLeft" }, { "down", "NoteDown" }, { "right", "NoteRight" } }
 -- How long after a frame is drawn it is seen: the frames queued for the screen (three, when the graphics
 -- card is what takes the time) and the compositor's. The notes are drawn that far ahead of the music, so
 -- that the eye sees one in its socket as it is due. Seconds
 local QUEUED, COMPOSED, MOST = 3, 0.01, 0.12
 -- The same, and the parry
-local DEFENCE_KEYS = { { "parry", "RaidParry", "RaidStrike" } }
+local DEFENCE_KEYS = { { "parry", "NoteParry" } }
 for _, key in ipairs(KEYS) do
 	DEFENCE_KEYS[#DEFENCE_KEYS + 1] = key
 end
@@ -95,13 +93,14 @@ function View:input(battle, input)
 	-- against an enemy, the parry button (F, or E as ever) besides the keys
 	local keys = battle.phase == "enemy" and DEFENCE_KEYS or KEYS
 	for _, key in ipairs(keys) do
-		if input(key[2]) or (key[3] and input(key[3])) then
+		if input(key[2]) then
 			local grade, noteKey = battle:press(key[1], self.ahead)
 			-- every press which meets a note is heard: a hit sounds its drum, a spoilt one the miss
 			if grade == "perfect" or grade == "good" then
 				if not self.sfx:key(noteKey or key[1]) then
 					self.sfx:play("perfect")
 				end
+				RaidInput:rumble(0, grade == "perfect" and 0.35 or 0.15, 0.06)
 			elseif grade == "miss" then
 				self.sfx:play("missed")
 			end

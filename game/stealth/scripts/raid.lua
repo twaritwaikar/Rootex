@@ -11,8 +11,11 @@ Beats.register(dofile("game/stealth/battle/clips_story.lua"))
 local Debug = dofile(folder .. "debug.lua")
 local Barks = dofile(folder .. "barks.lua")
 local Save = dofile(folder .. "save.lua")
+local Settings = dofile(folder .. "settings.lua")
 local Shutter = dofile(folder .. "shutter.lua")
 local Ink = dofile(folder .. "ink.lua")
+local Input = dofile(folder .. "input.lua")
+local Pause = dofile(folder .. "pause.lua")
 -- The current chapter and the modules which read it, loaded once the scene's name is known
 local Level, World, Wardens
 
@@ -21,7 +24,18 @@ local KEYS = {
 	"RaidRestart", "RaidEscape", "RaidConfirm", "RaidSpace", "RaidParry", "RaidChoice1", "RaidChoice2",
 	"RaidChoice3", "RaidChoice4", "RaidChoice5", "RaidChoice6", "RaidUp", "RaidDown",
 }
-local EXPLORE_HINT = "WASD move - Shift run - Mouse look - E surprise attack (from behind) - Esc mouse - R restart"
+-- What makes up each note's action on the keyboard (Input.ACTIONS has their buttons)
+local NOTES = {
+	NoteUp = { "RaidForward", "RaidUp" }, NoteLeft = { "RaidLeft" }, NoteDown = { "RaidBack", "RaidDown" },
+	NoteRight = { "RaidRight" }, NoteParry = { "RaidParry", "RaidStrike" },
+}
+-- Actions only the pad has, which no input scheme maps
+local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true }
+
+local function exploreHint()
+	return Input:say("WASD move - Shift run - Arrows look - E surprise attack (from behind) - Esc pause - R restart",
+		"{ls} move   {rt} run   {rs} look   {x} surprise attack (from behind)   {start} pause", 24)
+end
 -- What the player has earned, kept from level to level
 RaidProgress = RaidProgress or { level = 1, xp = 0 }
 local Raid = class("Raid")
@@ -82,21 +96,29 @@ function Raid:setup(entity)
 	self.shutter = Shutter.create(self.hud)
 	self.barks = Barks.create(self.hud, self.sfx, Config.warden.alertAt)
 	self.keys = {}
+	Input:update()
 	for _, name in ipairs(KEYS) do
 		-- Keys already held when the level loads don't count as presses
-		self.keys[name] = { down = RTX.Input.IsPressed(name), pressed = false }
+		local down = RTX.Input.IsPressed(name)
+		self.keys[name] = { down = down or Input:down(name), keyboard = down, pressed = false }
 	end
 	self.chase = assert(loadfile(folder .. "follow.lua"))(Config.camera).new()
 	self.restFov = self.actors.Camera.camera:getFoV()
-	self.wantMouse = true
-	RTX.SetMouseCaptured(true)
+	-- the arrows turn the camera (scripts/input.lua has the pad's sticks)
+	for name, button in pairs({ RaidTurnLeft = 97, RaidTurnRight = 98 }) do
+		RTX.Input.MapBool(name, 1, button)
+		local down = RTX.Input.IsPressed(name)
+		self.keys[name] = { down = down, keyboard = down, pressed = false }
+	end
+	self.turnSpeed, self.tiltSpeed, self.sinceLook = 0, 0, 9
 
 	self.hud:text("title", Level.title)
 	for i = 1, 4 do
 		self.hud:text("card" .. i, Level.opening[i] or "")
 	end
 	self.hud:text("objective", Level.objective)
-	self.hud:text("hint", EXPLORE_HINT)
+	self.hud:text("hint", exploreHint())
+	self.pause = Pause.create(self)
 	self.state = "intro"
 	-- a loaded game goes back to where it was; otherwise this saves the start of the chapter
 	self.bossDown = false
@@ -174,12 +196,29 @@ function Raid:previewSequence(name)
 	end
 end
 
+-- An action is down or pressed whether a key or a pad button did it
 function Raid:readKeys()
+	Input:update()
 	for name, key in pairs(self.keys) do
-		-- test scripts hold keys down through director.held[key] = true
-		local down = RTX.Input.IsPressed(name) or (self.held and self.held[name]) or false
-		key.pressed = (down and not key.down) or self.injected[name] or false
-		key.down = down
+		if not NOTES[name] and not PAD_ONLY[name] then
+			-- test scripts hold keys down through director.held[key] = true
+			local down = RTX.Input.IsPressed(name) or (self.held and self.held[name]) or false
+			key.pressed = (down and not key.keyboard) or Input:pressed(name) or self.injected[name] or false
+			key.keyboard = down
+			key.down = down or Input:down(name)
+		end
+	end
+	for name in pairs(PAD_ONLY) do
+		self.keys[name] = { down = Input:down(name), pressed = Input:pressed(name) or self.injected[name] or false }
+	end
+	for name, sources in pairs(NOTES) do
+		local pressed = Input:pressed(name)
+		for _, source in ipairs(sources) do
+			-- the pad's share of the source is for menus: notes take their own buttons
+			local key = self.keys[source]
+			pressed = pressed or (key and key.pressed and not Input:pressed(source)) or false
+		end
+		self.keys[name] = { down = Input:down(name), pressed = pressed }
 	end
 	self.injected = {}
 end
@@ -222,15 +261,26 @@ function Raid:movePlayer(dt)
 	-- Right of the camera is (-fz, fx)
 	local dx, dz = fx * ahead - fz * side, fz * ahead + fx * side
 	local length = math.sqrt(dx * dx + dz * dz)
+	-- the left stick walks as fast as it is pushed; clicking it runs until it is let go
+	local amount = 1
+	local sx, sy, push = Input:move()
+	if length == 0 and push > 0 then
+		dx, dz, length = fx * sy - fz * sx, fz * sy + fx * sx, 1
+		amount = 0.3 + 0.7 * push
+	end
+	if Input:pressed("PadRunToggle") then
+		self.sprinting = not self.sprinting
+	end
+	self.sprinting = self.sprinting and push > 0
 
-	local run = length > 0 and (keys.RaidRun.down or keys.RaidRunRight.down)
+	local run = length > 0 and (keys.RaidRun.down or keys.RaidRunRight.down or self.sprinting)
 	player.running = false
 	local oldX, oldZ, oldYaw, oldPace = player.x, player.z, player.yaw, player.pace or 0
 	local ik = self.actors.PlayerModel.animatedModel:isIKEnabled()
 	local speed = 0
 	if length > 0 then
 		player.running = run
-		speed = run and settings.runSpeed or settings.walkSpeed
+		speed = run and settings.runSpeed or settings.walkSpeed * amount
 		dx, dz = dx / length, dz / length
 	end
 	-- Starting takes a moment. Stopping is at once, so the player ends up where they let go; the
@@ -287,14 +337,41 @@ function Raid:placeCamera(x, y, z, yaw, pitch)
 	transform:setRotation(yaw, pitch, 0)
 end
 
+-- Nears `value` to `target`, faster when it is coming to rest
+local function ramp(value, target, dt)
+	local rate = (target == 0 or value * target < 0) and 18 or 8
+	return value + World.clamp(target - value, -rate * dt, rate * dt)
+end
+
+-- The camera turns and tilts with the arrows, gathering speed, or with the right stick; left alone
+-- while the player walks, it swings gently round behind them
+function Raid:turnCamera(dt)
+	local keys, settings = self.keys, Config.camera
+	local function held(name)
+		return keys[name].keyboard and 1 or 0
+	end
+	local speed = 0.2 + Settings.look / 100 * 1.6
+	self.turnSpeed = ramp(self.turnSpeed, (held("RaidTurnRight") - held("RaidTurnLeft")) * settings.turnSpeed * speed, dt)
+	self.tiltSpeed = ramp(self.tiltSpeed, (held("RaidUp") - held("RaidDown")) * settings.tiltSpeed * speed, dt)
+	local stickYaw, stickPitch = Input:turn(dt)
+	self.yaw = self.yaw - self.turnSpeed * dt - stickYaw
+	self.pitch = World.clamp(self.pitch + self.tiltSpeed * dt + stickPitch, settings.minPitch, settings.maxPitch)
+
+	local looking = self.turnSpeed ~= 0 or self.tiltSpeed ~= 0 or stickYaw ~= 0 or stickPitch ~= 0
+	self.sinceLook = looking and 0 or self.sinceLook + dt
+	-- test scripts, which hold keys, steer by the camera's heading
+	local player = self.player
+	if self.sinceLook > 0.8 and (player.pace or 0) > 0 and not self.held then
+		local off = (player.yaw - self.yaw + math.pi) % (2 * math.pi) - math.pi
+		-- walking toward the camera leaves it where it is
+		if math.abs(off) < 2.4 then
+			self.yaw = self.yaw + off * math.cos(off / 2) * (1 - math.exp(-settings.swing * dt))
+		end
+	end
+end
+
 function Raid:followCamera()
 	local settings = Config.camera
-	if self.wantMouse and RTX.IsMouseCaptured() then
-		local delta = RTX.GetMouseDelta()
-		self.yaw = self.yaw - delta.x * settings.sensitivity
-		self.pitch = World.clamp(self.pitch - delta.y * settings.sensitivity, settings.minPitch, settings.maxPitch)
-	end
-
 	if not self.rig then
 		local Rig = assert(loadfile(folder .. "camera_rig.lua"))(settings, self.chase)
 		self.rig = Rig.new(Rig.solids(self.root:getScene().children))
@@ -308,6 +385,7 @@ end
 function Raid:updatePlay(dt)
 	local player = self.player
 	self.cameraDt = dt
+	self:turnCamera(dt)
 	self:movePlayer(dt)
 	local engaged, spotted = Wardens.update(self.wardens, player, dt)
 	self:lookAround()
@@ -319,6 +397,7 @@ function Raid:updatePlay(dt)
 	self.sfx:loop("chasing", chased)
 	if spotted then
 		self.sfx:play("detected")
+		Input:rumble(0.2, 0.6, 0.25)
 		self.fx:play("ambush", { x = spotted.x, y = 2.1, z = spotted.z })
 	end
 	if engaged then
@@ -334,7 +413,7 @@ function Raid:updatePlay(dt)
 	end
 	local target = Wardens.behind(self.wardens, player)
 	if target and not target.chasing then
-		prompt = "E - Surprise attack"
+		prompt = Input:say("E - Surprise attack", "{x}  Surprise attack", 30)
 		if self:pressed("RaidStrike") then
 			self:engage(target, "ambush")
 			return
@@ -464,7 +543,7 @@ function Raid:updateBattle(dt)
 		-- back where the fight started, out of the hub
 		self.shutter:open()
 		self.hud:show("objective", true)
-		self.hud:text("hint", EXPLORE_HINT)
+		self.hud:text("hint", exploreHint())
 		self.state = "play"
 	else
 		self.actors.BossModel.animatedModel:setVisible(false)
@@ -589,16 +668,29 @@ function Raid:showLine(node)
 	self.cue = changed and "speaker-change" or "line-change"
 	self.hud:text("speaker", node.speaker)
 	self.hud:text("line", node.line)
+	-- the choice the pad is on
+	self.picked = 1
+	self:showAnswers()
+end
+
+-- The choices and what to press, for whichever of keyboard and pad is in use
+function Raid:showAnswers()
+	local node, pad = self.node, Input.device == "pad"
 	for i = 1, 2 do
 		local choice = node.choices and node.choices[i]
-		self.hud:text("choice" .. i, choice and (i .. ".  " .. choice.text) or "")
+		local mark = pad and (i == self.picked and Input.glyph("a", 22) .. "  " or "") or (i .. ".  ")
+		self.hud:text("choice" .. i, choice and (mark .. choice.text) or "")
+		local element = self.hud.document:GetElementById("choice" .. i)
+		if element then
+			element:SetClass("picked", pad and i == self.picked)
+		end
 		self.hud:show("choice" .. i, choice ~= nil)
 	end
-	local footer = "Press Enter"
+	local footer = Input:say("Press Enter", "Press {a}")
 	if node.choices then
-		footer = node.choices[2] and "Press 1 or 2" or "Press 1"
+		footer = Input:say(node.choices[2] and "Press 1 or 2" or "Press 1", "{up}{down} choose   {a} answer")
 	elseif not node.next then
-		footer = "To be continued - press Enter"
+		footer = Input:say("To be continued - press Enter", "To be continued - press {a}")
 	end
 	self.hud:text("continue", footer)
 end
@@ -630,7 +722,18 @@ function Raid:updateCapture()
 	if self:skipTyping(self:confirmed() or self:pressed("RaidChoice1") or self:pressed("RaidChoice2")) then
 		return
 	end
+	self:showAnswers()
 	if node.choices then
+		if Input.device == "pad" then
+			if node.choices[2] and (self:pressed("RaidUp") or self:pressed("RaidDown")) then
+				self.picked = 3 - self.picked
+				self.sfx:play("ui_move")
+				return
+			elseif self:pressed("RaidConfirm") then
+				self:follow(node.choices[self.picked].next)
+				return
+			end
+		end
 		for i = 1, 2 do
 			if node.choices[i] and self:pressed("RaidChoice" .. i) then
 				table.insert(self.said, node.choices[i].text)
@@ -702,7 +805,17 @@ function Raid:update(entity, delta)
 			return
 		end
 	end
+	if self.pause:update() then
+		self.sfx:update(dt)
+		return
+	end
 	self:updateModules(dt)
+	if self.state == "intro" or self.state == "play" then
+		self.hud:text("hint", exploreHint())
+	end
+	self.hud:text("cardkeys", Input:say("&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter", "&gt;&gt; Press {a}"))
+	self.hud:text("endingkeys",
+		Input:say("Press Enter to play again from the first chapter", "Press {a} to play again from the first chapter"))
 	Save.tick(dt)
 	self.shutter:update(dt)
 	if self.cue then
@@ -716,10 +829,6 @@ function Raid:update(entity, delta)
 		end
 	end
 
-	if self:pressed("RaidEscape") then
-		self.wantMouse = not self.wantMouse
-		RTX.SetMouseCaptured(self.wantMouse)
-	end
 	if self:pressed("RaidRestart") then
 		self:restart()
 		return
@@ -780,7 +889,8 @@ function Raid:destroy(entity)
 	if self.fx then
 		self.fx:clear()
 	end
-	RTX.SetMouseCaptured(false)
+	-- the debug panel may have gone with the level
+	RTX.SetMouseShown(false)
 end
 
 return Raid

@@ -6,11 +6,12 @@ end
 
 local Save = dofile("game/stealth/scripts/save.lua")
 
-local Settings = { master = 100, music = 100, sfx = 100 }
+-- look: how fast the right stick turns the camera, 50 the middle
+local Settings = { master = 100, music = 100, sfx = 100, look = 50 }
 RaidSettings = Settings
 
 -- intros: which chapters' boss entrances have been seen, one bit each
-local KEYS = { "master", "music", "sfx", "intros" }
+local KEYS = { "master", "music", "sfx", "look", "intros" }
 
 -- until there is a settings.cfg, the save.lua of earlier versions has them
 local text = Save.read_file(Save.path("settings.cfg")) or Save.read_file(Save.legacy)

@@ -17,7 +17,11 @@ class Window
 	static inline bool s_IsMouseCaptured = false;
 	static inline Vector2 s_PendingMouseDelta;
 	static inline Vector2 s_MouseDelta;
+	static inline bool s_IsMouseless = false;
+	static inline bool s_IsMouseShown = false;
 
+	static bool IsMouseBlocked() { return s_IsMouseless && !s_IsMouseShown; }
+	static void ApplyCursor();
 	static void UpdateMouseCapture();
 	static void ReleaseMouse();
 	static void AccumulateRawMouseInput(LPARAM lParam);
@@ -57,6 +61,11 @@ private:
 public:
 	static void SetMessageFilter(MessageFilter filter) { s_MessageFilter = filter; }
 	static bool IsMouseCaptureRequested() { return s_IsMouseCaptureRequested; }
+	/// For a game played without a mouse: no cursor over the window, and no mouse messages for the UI
+	/// and input, except while SetMouseShown asks for them. The cursor is never locked or clipped by this.
+	static void SetMouseless(bool mouseless);
+	static void SetMouseShown(bool shown);
+	static bool IsMouseShown() { return s_IsMouseShown; }
 
 	Window(int xOffset, int yOffset, int width, int height, const String& title, bool isEditor, bool fullScreen, const String& icon);
 	Window(const Window&) = delete;
