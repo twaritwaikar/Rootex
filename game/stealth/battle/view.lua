@@ -8,6 +8,7 @@ local Locomotion = dofile("game/stealth/scripts/locomotion.lua")
 local Beats = dofile(folder .. "beats.lua")
 local Arenas = dofile(folder .. "arenas.lua")
 local RhythmView = dofile(folder .. "rhythm_view.lua")
+local HypeView = dofile(folder .. "hype_view.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
 local Stage = dofile(folder .. "stage.lua")
 local Entrance = dofile(folder .. "entrance.lua")
@@ -269,6 +270,7 @@ function View.create(opts)
 		side = 1, sequences = {}, owners = {}, Anim = Anim,
 	}, View)
 	self.rhythm = RhythmView.create(opts)
+	self.hype = HypeView.create(self.ui:real(), self.rhythm.ui)
 	self.battle = Rules.new(Data, {
 		chapter = opts.chapter, enemies = { opts.enemy }, opening = opts.opening,
 		level = opts.level, xp = opts.xp, rhythm = self.rhythm.rules,
@@ -1149,6 +1151,7 @@ function View:handle(e)
 		handler(self, e)
 	end
 	self.rhythm:event(e)
+	self.hype:event(e)
 	-- Splashes which the handlers above don't raise themselves
 	if e.splash and (e.type == "damage" or e.type == "break") then
 		self.ui:splash(e.splash, e.type == "break" and "break" or (e.perfect and "perfect" or "weak"))
@@ -1332,6 +1335,7 @@ function View:update(dt, input)
 	if rhythm then
 		rhythm:update(self, self.frozen)
 	end
+	self.hype:update(dt, self.ending or self.show)
 	self:updateCamera(dt)
 	self:updateHud()
 
@@ -1413,6 +1417,7 @@ function View:close()
 	self:endShow()
 	self:stopSequences()
 	self.rhythm:close()
+	self.hype:close()
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
 		f.model.animatedModel:clearLookTarget()

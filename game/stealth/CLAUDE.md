@@ -21,7 +21,7 @@ changing anything. How the scripts connect is in "The game" section of the root 
 | `tools/gen_guitar.py` (run by Blender, headless) | `models/weapons/guitar.*` |
 | `tools/gen_opening_art.py` | `ui/opening/`, `ui/opening.rml` |
 | `tools/gen_portrait_art.py` | `ui/portraits/` |
-| `ui/build.py` (colours from `ui/palette.lua`), `ui/gen_art.py` | `ui/battle.rml`, `ui/hud.rml`; `ui/img/` |
+| `ui/build.py` (colours from `ui/palette.lua`), `ui/gen_art.py` | `ui/battle.rml`, `ui/hud.rml`, `ui/hype.rml`, `ui/hype_theme.lua`; `ui/img/` |
 | `ui/gen_rhythm.py` | `ui/rhythm.rml`, `ui/img/rhythm_*.png` |
 | `tools/gen_rhythm_sfx.py --install` | `audio/key_*.wav` |
 | `tools/gen_beatmaps.py` (needs the local music for its entries) | `battle/beatmaps.lua` |

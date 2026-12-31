@@ -27,6 +27,55 @@
         .core { width: 128px; height: 128px; image-color: #ffffff; }
         #grade { display: none; left: 0px; top: 0px; width: 300px; text-align: center; font-size: 58px;
             font-effect: outline(4px #030304); transform-origin: 50% 50%; }
+        body#rhythm.hype2 { color: #f4efe6; }
+        body#rhythm.hype2 .string, body#rhythm.hype2 .tick, body#rhythm.hype2 #hitbar { background-color: #d2af7c90; }
+        body#rhythm.hype2 .tick { background-color: #d2af7c50; }
+        body#rhythm.hype2 #hitbar { background-color: #f4efe6a0; }
+        body#rhythm.hype2 .note .back { image-color: #000000; }
+        body#rhythm.hype2 .note .face { image-color: #665a5d; }
+        body#rhythm.hype2 #starback { image-color: #000000; }
+        body#rhythm.hype3 { color: #faf8f4; }
+        body#rhythm.hype3 .string, body#rhythm.hype3 .tick, body#rhythm.hype3 #hitbar { background-color: #dab58090; }
+        body#rhythm.hype3 .tick { background-color: #dab58050; }
+        body#rhythm.hype3 #hitbar { background-color: #faf8f4a0; }
+        body#rhythm.hype3 .note .back { image-color: #000000; }
+        body#rhythm.hype3 .note .face { image-color: #685b5d; }
+        body#rhythm.hype3 #starback { image-color: #000000; }
+        body#rhythm.hype4 { color: #ffffff; }
+        body#rhythm.hype4 .string, body#rhythm.hype4 .tick, body#rhythm.hype4 #hitbar { background-color: #e1bb8490; }
+        body#rhythm.hype4 .tick { background-color: #e1bb8450; }
+        body#rhythm.hype4 #hitbar { background-color: #ffffffa0; }
+        body#rhythm.hype4 .note .back { image-color: #000000; }
+        body#rhythm.hype4 .note .face { image-color: #6a5b5e; }
+        body#rhythm.hype4 #starback { image-color: #000000; }
+        body#rhythm.hype5 { color: #ffffff; }
+        body#rhythm.hype5 .string, body#rhythm.hype5 .tick, body#rhythm.hype5 #hitbar { background-color: #e8c18890; }
+        body#rhythm.hype5 .tick { background-color: #e8c18850; }
+        body#rhythm.hype5 #hitbar { background-color: #ffffffa0; }
+        body#rhythm.hype5 .note .back { image-color: #000000; }
+        body#rhythm.hype5 .note .face { image-color: #6c5c5f; }
+        body#rhythm.hype5 #starback { image-color: #000000; }
+        body#rhythm.hype6 { color: #ffffff; }
+        body#rhythm.hype6 .string, body#rhythm.hype6 .tick, body#rhythm.hype6 #hitbar { background-color: #eec78e90; }
+        body#rhythm.hype6 .tick { background-color: #eec78e50; }
+        body#rhythm.hype6 #hitbar { background-color: #ffffffa0; }
+        body#rhythm.hype6 .note .back { image-color: #000000; }
+        body#rhythm.hype6 .note .face { image-color: #6e5c60; }
+        body#rhythm.hype6 #starback { image-color: #000000; }
+        body#rhythm.hype7 { color: #ffffff; }
+        body#rhythm.hype7 .string, body#rhythm.hype7 .tick, body#rhythm.hype7 #hitbar { background-color: #f3cd9490; }
+        body#rhythm.hype7 .tick { background-color: #f3cd9450; }
+        body#rhythm.hype7 #hitbar { background-color: #ffffffa0; }
+        body#rhythm.hype7 .note .back { image-color: #000000; }
+        body#rhythm.hype7 .note .face { image-color: #715c60; }
+        body#rhythm.hype7 #starback { image-color: #000000; }
+        body#rhythm.hype8 { color: #ffffff; }
+        body#rhythm.hype8 .string, body#rhythm.hype8 .tick, body#rhythm.hype8 #hitbar { background-color: #ffffff90; }
+        body#rhythm.hype8 .tick { background-color: #ffffff50; }
+        body#rhythm.hype8 #hitbar { background-color: #ffffffa0; }
+        body#rhythm.hype8 .note .back { image-color: #14032e; }
+        body#rhythm.hype8 .note .face { image-color: #8a4be0; }
+        body#rhythm.hype8 #starback { image-color: #14032e; }
     </style>
 </head>
 <body id="rhythm">

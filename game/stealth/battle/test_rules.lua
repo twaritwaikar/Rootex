@@ -583,4 +583,17 @@ test("rhythm: with the music's hits, notes and blows fall on them", function()
 	end
 end)
 
+test("the hype meter climbs on perfects, holds on a good and drops on a miss", function()
+	local Hype = dofile(folder .. "hype.lua")
+	assert(#Hype.LEVELS == 8 and Hype.LEVELS[1] == "BOOOOOOOO" and Hype.LEVELS[8] == "METRONOME")
+	local level = 1
+	for want = 2, 8 do
+		level = Hype.grade(level, "perfect")
+		assert(level == want)
+		assert(Hype.grade(level, "good") == level)
+		assert(Hype.grade(level, "miss") == 1)
+	end
+	assert(Hype.grade(8, "perfect") == 8)
+end)
+
 print(passed .. " tests passed")

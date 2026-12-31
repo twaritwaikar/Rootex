@@ -5,7 +5,7 @@ Run from anywhere: python game/stealth/ui/gen_rhythm.py (standard library only).
 """
 import os
 
-from build import FONT, FONT_SCALE, HERE, P
+from build import FONT, FONT_SCALE, HERE, P, hype_css
 from gen_art import png
 
 NOTES, TICKS = 20, 6
@@ -87,6 +87,7 @@ def rml():
         #grade { display: none; left: 0px; top: 0px; width: 300px; text-align: center; font-size: %(grade)dpx;
             font-effect: outline(4px %(shade)s); transform-origin: 50%% 50%%; }
 """ % dict(P, font=FONT, key=font(34), half=font(34) // 2 + 2, grade=font(44))
+    css += hype_css(css, "rhythm")
     return """<rml>
 <head>
     <title>Rhythm</title>

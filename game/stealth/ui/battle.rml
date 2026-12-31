@@ -106,56 +106,428 @@
         body.ch4_diamond .solid { background-color: #120909f4; }
         body.ch4_diamond .track, body.ch4_diamond .bar, body.ch4_diamond .choice { background-color: #2f1d1e; }
         body.ch4_diamond .motif { decorator: image(img/motif_facets.png); }
+        .k-amber { image-color: #ffb02e; }
+        .k-base { image-color: #0c0b0d; }
+        .k-base-c0 { image-color: #0c0b0dc0; }
+        .k-rose { image-color: #ff4d6d; }
+        .k-sand { image-color: #c9a97a; }
+        .k-sand-20 { image-color: #c9a97a20; }
+        .k-sand-24 { image-color: #c9a97a24; }
+        .k-shade { image-color: #030304; }
+        .k-shade-b0 { image-color: #030304b0; }
+        .k-steel { image-color: #645a5c; }
+        .k-steel-58 { image-color: #645a5c58; }
+        .k-text { image-color: #ece6da; }
+        .k-text-12 { image-color: #ece6da12; }
+        .k-text-48 { image-color: #ece6da48; }
+        .k-text-c0 { image-color: #ece6dac0; }
+        body#battle-ui.hype2 { color: #f4efe6; }
+        body#battle-ui.hype2 .ink { image-color: #080708f2; }
+        body#battle-ui.hype2 #dim { background-color: #000000ec; }
+        body#battle-ui.hype2 #flash { background-color: #f4efe6; }
+        body#battle-ui.hype2 #vig { image-color: #000000a0; }
+        body#battle-ui.hype2 .etag { color: #a39a91; }
+        body#battle-ui.hype2 .ebrk { background-color: #ffb02e; }
+        body#battle-ui.hype2 .broken .t { color: #080708; }
+        body#battle-ui.hype2 #pname { color: #f4efe6; }
+        body#battle-ui.hype2 #plevel { color: #a39a91; }
+        body#battle-ui.hype2 #pmax { color: #a39a91; }
+        body#battle-ui.hype2 .idesc { color: #080708; }
+        body#battle-ui.hype2 #turnmain { color: #f4efe6; }
+        body#battle-ui.hype2 #turnsub { color: #f4efe6; }
+        body#battle-ui.hype2 #s1 { color: #665a5d; }
+        body#battle-ui.hype2 #s2 { color: #ff4d6d; }
+        body#battle-ui.hype2 #s3 { color: #f4efe6; }
+        body#battle-ui.hype2 #r1 { color: #665a5d; }
+        body#battle-ui.hype2 #r2 { color: #ff4d6d; }
+        body#battle-ui.hype2 #r3 { color: #f4efe6; }
+        body#battle-ui.hype2 #rsub { color: #f4efe6; }
+        body#battle-ui.hype2 #vtitle { color: #f4efe6; }
+        body#battle-ui.hype2 #vline { color: #f4efe6; }
+        body#battle-ui.hype2 #vxp { color: #ffb02e; }
+        body#battle-ui.hype2.raid .ink { image-color: #080708f2; }
+        body#battle-ui.hype2.raid .solid { background-color: #080708f4; }
+        body#battle-ui.hype2.raid .bar, body#battle-ui.hype2.raid .choice { background-color: #231f23; }
+        body#battle-ui.hype2.study .ink { image-color: #080708f2; }
+        body#battle-ui.hype2.study .solid { background-color: #080708f4; }
+        body#battle-ui.hype2.study .bar, body#battle-ui.hype2.study .choice { background-color: #231f23; }
+        body#battle-ui.hype2.ch3_weak_island .ink { image-color: #080708f2; }
+        body#battle-ui.hype2.ch3_weak_island .solid { background-color: #080708f4; }
+        body#battle-ui.hype2.ch3_weak_island .bar, body#battle-ui.hype2.ch3_weak_island .choice { background-color: #231f23; }
+        body#battle-ui.hype2.ch4_diamond .ink { image-color: #080708f2; }
+        body#battle-ui.hype2.ch4_diamond .solid { background-color: #080708f4; }
+        body#battle-ui.hype2.ch4_diamond .bar, body#battle-ui.hype2.ch4_diamond .choice { background-color: #231f23; }
+        body#battle-ui.hype2 .k-amber { image-color: #ffb02e; }
+        body#battle-ui.hype2 .k-base { image-color: #080708; }
+        body#battle-ui.hype2 .k-base-c0 { image-color: #080708c0; }
+        body#battle-ui.hype2 .k-rose { image-color: #ff4d6d; }
+        body#battle-ui.hype2 .k-sand { image-color: #d2af7c; }
+        body#battle-ui.hype2 .k-sand-20 { image-color: #d2af7c20; }
+        body#battle-ui.hype2 .k-sand-24 { image-color: #d2af7c24; }
+        body#battle-ui.hype2 .k-shade { image-color: #000000; }
+        body#battle-ui.hype2 .k-shade-b0 { image-color: #000000b0; }
+        body#battle-ui.hype2 .k-steel { image-color: #665a5d; }
+        body#battle-ui.hype2 .k-steel-58 { image-color: #665a5d58; }
+        body#battle-ui.hype2 .k-text { image-color: #f4efe6; }
+        body#battle-ui.hype2 .k-text-12 { image-color: #f4efe612; }
+        body#battle-ui.hype2 .k-text-48 { image-color: #f4efe648; }
+        body#battle-ui.hype2 .k-text-c0 { image-color: #f4efe6c0; }
+        body#battle-ui.hype3 { color: #faf8f4; }
+        body#battle-ui.hype3 .ink { image-color: #030304f2; }
+        body#battle-ui.hype3 #dim { background-color: #000000ec; }
+        body#battle-ui.hype3 #flash { background-color: #faf8f4; }
+        body#battle-ui.hype3 #vig { image-color: #000000a0; }
+        body#battle-ui.hype3 .etag { color: #a89f95; }
+        body#battle-ui.hype3 .ebrk { background-color: #ffb02e; }
+        body#battle-ui.hype3 .broken .t { color: #030304; }
+        body#battle-ui.hype3 #pname { color: #faf8f4; }
+        body#battle-ui.hype3 #plevel { color: #a89f95; }
+        body#battle-ui.hype3 #pmax { color: #a89f95; }
+        body#battle-ui.hype3 .idesc { color: #030304; }
+        body#battle-ui.hype3 #turnmain { color: #faf8f4; }
+        body#battle-ui.hype3 #turnsub { color: #faf8f4; }
+        body#battle-ui.hype3 #s1 { color: #685b5d; }
+        body#battle-ui.hype3 #s2 { color: #ff4d6d; }
+        body#battle-ui.hype3 #s3 { color: #faf8f4; }
+        body#battle-ui.hype3 #r1 { color: #685b5d; }
+        body#battle-ui.hype3 #r2 { color: #ff4d6d; }
+        body#battle-ui.hype3 #r3 { color: #faf8f4; }
+        body#battle-ui.hype3 #rsub { color: #faf8f4; }
+        body#battle-ui.hype3 #vtitle { color: #faf8f4; }
+        body#battle-ui.hype3 #vline { color: #faf8f4; }
+        body#battle-ui.hype3 #vxp { color: #ffb02e; }
+        body#battle-ui.hype3.raid .ink { image-color: #030304f2; }
+        body#battle-ui.hype3.raid .solid { background-color: #030304f4; }
+        body#battle-ui.hype3.raid .bar, body#battle-ui.hype3.raid .choice { background-color: #211c21; }
+        body#battle-ui.hype3.study .ink { image-color: #030304f2; }
+        body#battle-ui.hype3.study .solid { background-color: #030304f4; }
+        body#battle-ui.hype3.study .bar, body#battle-ui.hype3.study .choice { background-color: #211c21; }
+        body#battle-ui.hype3.ch3_weak_island .ink { image-color: #030304f2; }
+        body#battle-ui.hype3.ch3_weak_island .solid { background-color: #030304f4; }
+        body#battle-ui.hype3.ch3_weak_island .bar, body#battle-ui.hype3.ch3_weak_island .choice { background-color: #211c21; }
+        body#battle-ui.hype3.ch4_diamond .ink { image-color: #030304f2; }
+        body#battle-ui.hype3.ch4_diamond .solid { background-color: #030304f4; }
+        body#battle-ui.hype3.ch4_diamond .bar, body#battle-ui.hype3.ch4_diamond .choice { background-color: #211c21; }
+        body#battle-ui.hype3 .k-amber { image-color: #ffb02e; }
+        body#battle-ui.hype3 .k-base { image-color: #030304; }
+        body#battle-ui.hype3 .k-base-c0 { image-color: #030304c0; }
+        body#battle-ui.hype3 .k-rose { image-color: #ff4d6d; }
+        body#battle-ui.hype3 .k-sand { image-color: #dab580; }
+        body#battle-ui.hype3 .k-sand-20 { image-color: #dab58020; }
+        body#battle-ui.hype3 .k-sand-24 { image-color: #dab58024; }
+        body#battle-ui.hype3 .k-shade { image-color: #000000; }
+        body#battle-ui.hype3 .k-shade-b0 { image-color: #000000b0; }
+        body#battle-ui.hype3 .k-steel { image-color: #685b5d; }
+        body#battle-ui.hype3 .k-steel-58 { image-color: #685b5d58; }
+        body#battle-ui.hype3 .k-text { image-color: #faf8f4; }
+        body#battle-ui.hype3 .k-text-12 { image-color: #faf8f412; }
+        body#battle-ui.hype3 .k-text-48 { image-color: #faf8f448; }
+        body#battle-ui.hype3 .k-text-c0 { image-color: #faf8f4c0; }
+        body#battle-ui.hype4 { color: #ffffff; }
+        body#battle-ui.hype4 .ink { image-color: #000000f2; }
+        body#battle-ui.hype4 #dim { background-color: #000000ec; }
+        body#battle-ui.hype4 #flash { background-color: #ffffff; }
+        body#battle-ui.hype4 #vig { image-color: #000000a0; }
+        body#battle-ui.hype4 .etag { color: #aea499; }
+        body#battle-ui.hype4 .ebrk { background-color: #ffb02e; }
+        body#battle-ui.hype4 .broken .t { color: #000000; }
+        body#battle-ui.hype4 #pname { color: #ffffff; }
+        body#battle-ui.hype4 #plevel { color: #aea499; }
+        body#battle-ui.hype4 #pmax { color: #aea499; }
+        body#battle-ui.hype4 .idesc { color: #000000; }
+        body#battle-ui.hype4 #turnmain { color: #ffffff; }
+        body#battle-ui.hype4 #turnsub { color: #ffffff; }
+        body#battle-ui.hype4 #s1 { color: #6a5b5e; }
+        body#battle-ui.hype4 #s2 { color: #ff4d6d; }
+        body#battle-ui.hype4 #s3 { color: #ffffff; }
+        body#battle-ui.hype4 #r1 { color: #6a5b5e; }
+        body#battle-ui.hype4 #r2 { color: #ff4d6d; }
+        body#battle-ui.hype4 #r3 { color: #ffffff; }
+        body#battle-ui.hype4 #rsub { color: #ffffff; }
+        body#battle-ui.hype4 #vtitle { color: #ffffff; }
+        body#battle-ui.hype4 #vline { color: #ffffff; }
+        body#battle-ui.hype4 #vxp { color: #ffb02e; }
+        body#battle-ui.hype4.raid .ink { image-color: #000000f2; }
+        body#battle-ui.hype4.raid .solid { background-color: #000000f4; }
+        body#battle-ui.hype4.raid .bar, body#battle-ui.hype4.raid .choice { background-color: #1e1a1e; }
+        body#battle-ui.hype4.study .ink { image-color: #000000f2; }
+        body#battle-ui.hype4.study .solid { background-color: #000000f4; }
+        body#battle-ui.hype4.study .bar, body#battle-ui.hype4.study .choice { background-color: #1e1a1e; }
+        body#battle-ui.hype4.ch3_weak_island .ink { image-color: #000000f2; }
+        body#battle-ui.hype4.ch3_weak_island .solid { background-color: #000000f4; }
+        body#battle-ui.hype4.ch3_weak_island .bar, body#battle-ui.hype4.ch3_weak_island .choice { background-color: #1e1a1e; }
+        body#battle-ui.hype4.ch4_diamond .ink { image-color: #000000f2; }
+        body#battle-ui.hype4.ch4_diamond .solid { background-color: #000000f4; }
+        body#battle-ui.hype4.ch4_diamond .bar, body#battle-ui.hype4.ch4_diamond .choice { background-color: #1e1a1e; }
+        body#battle-ui.hype4 .k-amber { image-color: #ffb02e; }
+        body#battle-ui.hype4 .k-base { image-color: #000000; }
+        body#battle-ui.hype4 .k-base-c0 { image-color: #000000c0; }
+        body#battle-ui.hype4 .k-rose { image-color: #ff4d6d; }
+        body#battle-ui.hype4 .k-sand { image-color: #e1bb84; }
+        body#battle-ui.hype4 .k-sand-20 { image-color: #e1bb8420; }
+        body#battle-ui.hype4 .k-sand-24 { image-color: #e1bb8424; }
+        body#battle-ui.hype4 .k-shade { image-color: #000000; }
+        body#battle-ui.hype4 .k-shade-b0 { image-color: #000000b0; }
+        body#battle-ui.hype4 .k-steel { image-color: #6a5b5e; }
+        body#battle-ui.hype4 .k-steel-58 { image-color: #6a5b5e58; }
+        body#battle-ui.hype4 .k-text { image-color: #ffffff; }
+        body#battle-ui.hype4 .k-text-12 { image-color: #ffffff12; }
+        body#battle-ui.hype4 .k-text-48 { image-color: #ffffff48; }
+        body#battle-ui.hype4 .k-text-c0 { image-color: #ffffffc0; }
+        body#battle-ui.hype5 { color: #ffffff; }
+        body#battle-ui.hype5 .ink { image-color: #000000f2; }
+        body#battle-ui.hype5 #dim { background-color: #000000ec; }
+        body#battle-ui.hype5 #flash { background-color: #ffffff; }
+        body#battle-ui.hype5 #vig { image-color: #000000a0; }
+        body#battle-ui.hype5 .etag { color: #b3a89e; }
+        body#battle-ui.hype5 .ebrk { background-color: #ffb02e; }
+        body#battle-ui.hype5 .broken .t { color: #000000; }
+        body#battle-ui.hype5 #pname { color: #ffffff; }
+        body#battle-ui.hype5 #plevel { color: #b3a89e; }
+        body#battle-ui.hype5 #pmax { color: #b3a89e; }
+        body#battle-ui.hype5 .idesc { color: #000000; }
+        body#battle-ui.hype5 #turnmain { color: #ffffff; }
+        body#battle-ui.hype5 #turnsub { color: #ffffff; }
+        body#battle-ui.hype5 #s1 { color: #6c5c5f; }
+        body#battle-ui.hype5 #s2 { color: #ff4d6d; }
+        body#battle-ui.hype5 #s3 { color: #ffffff; }
+        body#battle-ui.hype5 #r1 { color: #6c5c5f; }
+        body#battle-ui.hype5 #r2 { color: #ff4d6d; }
+        body#battle-ui.hype5 #r3 { color: #ffffff; }
+        body#battle-ui.hype5 #rsub { color: #ffffff; }
+        body#battle-ui.hype5 #vtitle { color: #ffffff; }
+        body#battle-ui.hype5 #vline { color: #ffffff; }
+        body#battle-ui.hype5 #vxp { color: #ffb02e; }
+        body#battle-ui.hype5.raid .ink { image-color: #000000f2; }
+        body#battle-ui.hype5.raid .solid { background-color: #000000f4; }
+        body#battle-ui.hype5.raid .bar, body#battle-ui.hype5.raid .choice { background-color: #1b171b; }
+        body#battle-ui.hype5.study .ink { image-color: #000000f2; }
+        body#battle-ui.hype5.study .solid { background-color: #000000f4; }
+        body#battle-ui.hype5.study .bar, body#battle-ui.hype5.study .choice { background-color: #1b171b; }
+        body#battle-ui.hype5.ch3_weak_island .ink { image-color: #000000f2; }
+        body#battle-ui.hype5.ch3_weak_island .solid { background-color: #000000f4; }
+        body#battle-ui.hype5.ch3_weak_island .bar, body#battle-ui.hype5.ch3_weak_island .choice { background-color: #1b171b; }
+        body#battle-ui.hype5.ch4_diamond .ink { image-color: #000000f2; }
+        body#battle-ui.hype5.ch4_diamond .solid { background-color: #000000f4; }
+        body#battle-ui.hype5.ch4_diamond .bar, body#battle-ui.hype5.ch4_diamond .choice { background-color: #1b171b; }
+        body#battle-ui.hype5 .k-amber { image-color: #ffb02e; }
+        body#battle-ui.hype5 .k-base { image-color: #000000; }
+        body#battle-ui.hype5 .k-base-c0 { image-color: #000000c0; }
+        body#battle-ui.hype5 .k-rose { image-color: #ff4d6d; }
+        body#battle-ui.hype5 .k-sand { image-color: #e8c188; }
+        body#battle-ui.hype5 .k-sand-20 { image-color: #e8c18820; }
+        body#battle-ui.hype5 .k-sand-24 { image-color: #e8c18824; }
+        body#battle-ui.hype5 .k-shade { image-color: #000000; }
+        body#battle-ui.hype5 .k-shade-b0 { image-color: #000000b0; }
+        body#battle-ui.hype5 .k-steel { image-color: #6c5c5f; }
+        body#battle-ui.hype5 .k-steel-58 { image-color: #6c5c5f58; }
+        body#battle-ui.hype5 .k-text { image-color: #ffffff; }
+        body#battle-ui.hype5 .k-text-12 { image-color: #ffffff12; }
+        body#battle-ui.hype5 .k-text-48 { image-color: #ffffff48; }
+        body#battle-ui.hype5 .k-text-c0 { image-color: #ffffffc0; }
+        body#battle-ui.hype6 { color: #ffffff; }
+        body#battle-ui.hype6 .ink { image-color: #000000f2; }
+        body#battle-ui.hype6 #dim { background-color: #000000ec; }
+        body#battle-ui.hype6 #flash { background-color: #ffffff; }
+        body#battle-ui.hype6 #vig { image-color: #000000a0; }
+        body#battle-ui.hype6 .etag { color: #b8ada2; }
+        body#battle-ui.hype6 .ebrk { background-color: #ffb02e; }
+        body#battle-ui.hype6 .broken .t { color: #000000; }
+        body#battle-ui.hype6 #pname { color: #ffffff; }
+        body#battle-ui.hype6 #plevel { color: #b8ada2; }
+        body#battle-ui.hype6 #pmax { color: #b8ada2; }
+        body#battle-ui.hype6 .idesc { color: #000000; }
+        body#battle-ui.hype6 #turnmain { color: #ffffff; }
+        body#battle-ui.hype6 #turnsub { color: #ffffff; }
+        body#battle-ui.hype6 #s1 { color: #6e5c60; }
+        body#battle-ui.hype6 #s2 { color: #ff4d6d; }
+        body#battle-ui.hype6 #s3 { color: #ffffff; }
+        body#battle-ui.hype6 #r1 { color: #6e5c60; }
+        body#battle-ui.hype6 #r2 { color: #ff4d6d; }
+        body#battle-ui.hype6 #r3 { color: #ffffff; }
+        body#battle-ui.hype6 #rsub { color: #ffffff; }
+        body#battle-ui.hype6 #vtitle { color: #ffffff; }
+        body#battle-ui.hype6 #vline { color: #ffffff; }
+        body#battle-ui.hype6 #vxp { color: #ffb02e; }
+        body#battle-ui.hype6.raid .ink { image-color: #000000f2; }
+        body#battle-ui.hype6.raid .solid { background-color: #000000f4; }
+        body#battle-ui.hype6.raid .bar, body#battle-ui.hype6.raid .choice { background-color: #191419; }
+        body#battle-ui.hype6.study .ink { image-color: #000000f2; }
+        body#battle-ui.hype6.study .solid { background-color: #000000f4; }
+        body#battle-ui.hype6.study .bar, body#battle-ui.hype6.study .choice { background-color: #191419; }
+        body#battle-ui.hype6.ch3_weak_island .ink { image-color: #000000f2; }
+        body#battle-ui.hype6.ch3_weak_island .solid { background-color: #000000f4; }
+        body#battle-ui.hype6.ch3_weak_island .bar, body#battle-ui.hype6.ch3_weak_island .choice { background-color: #191419; }
+        body#battle-ui.hype6.ch4_diamond .ink { image-color: #000000f2; }
+        body#battle-ui.hype6.ch4_diamond .solid { background-color: #000000f4; }
+        body#battle-ui.hype6.ch4_diamond .bar, body#battle-ui.hype6.ch4_diamond .choice { background-color: #191419; }
+        body#battle-ui.hype6 .k-amber { image-color: #ffb02e; }
+        body#battle-ui.hype6 .k-base { image-color: #000000; }
+        body#battle-ui.hype6 .k-base-c0 { image-color: #000000c0; }
+        body#battle-ui.hype6 .k-rose { image-color: #ff4d6d; }
+        body#battle-ui.hype6 .k-sand { image-color: #eec78e; }
+        body#battle-ui.hype6 .k-sand-20 { image-color: #eec78e20; }
+        body#battle-ui.hype6 .k-sand-24 { image-color: #eec78e24; }
+        body#battle-ui.hype6 .k-shade { image-color: #000000; }
+        body#battle-ui.hype6 .k-shade-b0 { image-color: #000000b0; }
+        body#battle-ui.hype6 .k-steel { image-color: #6e5c60; }
+        body#battle-ui.hype6 .k-steel-58 { image-color: #6e5c6058; }
+        body#battle-ui.hype6 .k-text { image-color: #ffffff; }
+        body#battle-ui.hype6 .k-text-12 { image-color: #ffffff12; }
+        body#battle-ui.hype6 .k-text-48 { image-color: #ffffff48; }
+        body#battle-ui.hype6 .k-text-c0 { image-color: #ffffffc0; }
+        body#battle-ui.hype7 { color: #ffffff; }
+        body#battle-ui.hype7 .ink { image-color: #000000f2; }
+        body#battle-ui.hype7 #dim { background-color: #000000ec; }
+        body#battle-ui.hype7 #flash { background-color: #ffffff; }
+        body#battle-ui.hype7 #vig { image-color: #000000a0; }
+        body#battle-ui.hype7 .etag { color: #bdb2a7; }
+        body#battle-ui.hype7 .ebrk { background-color: #ffb02e; }
+        body#battle-ui.hype7 .broken .t { color: #000000; }
+        body#battle-ui.hype7 #pname { color: #ffffff; }
+        body#battle-ui.hype7 #plevel { color: #bdb2a7; }
+        body#battle-ui.hype7 #pmax { color: #bdb2a7; }
+        body#battle-ui.hype7 .idesc { color: #000000; }
+        body#battle-ui.hype7 #turnmain { color: #ffffff; }
+        body#battle-ui.hype7 #turnsub { color: #ffffff; }
+        body#battle-ui.hype7 #s1 { color: #715c60; }
+        body#battle-ui.hype7 #s2 { color: #ff4d6d; }
+        body#battle-ui.hype7 #s3 { color: #ffffff; }
+        body#battle-ui.hype7 #r1 { color: #715c60; }
+        body#battle-ui.hype7 #r2 { color: #ff4d6d; }
+        body#battle-ui.hype7 #r3 { color: #ffffff; }
+        body#battle-ui.hype7 #rsub { color: #ffffff; }
+        body#battle-ui.hype7 #vtitle { color: #ffffff; }
+        body#battle-ui.hype7 #vline { color: #ffffff; }
+        body#battle-ui.hype7 #vxp { color: #ffb02e; }
+        body#battle-ui.hype7.raid .ink { image-color: #000000f2; }
+        body#battle-ui.hype7.raid .solid { background-color: #000000f4; }
+        body#battle-ui.hype7.raid .bar, body#battle-ui.hype7.raid .choice { background-color: #161216; }
+        body#battle-ui.hype7.study .ink { image-color: #000000f2; }
+        body#battle-ui.hype7.study .solid { background-color: #000000f4; }
+        body#battle-ui.hype7.study .bar, body#battle-ui.hype7.study .choice { background-color: #161216; }
+        body#battle-ui.hype7.ch3_weak_island .ink { image-color: #000000f2; }
+        body#battle-ui.hype7.ch3_weak_island .solid { background-color: #000000f4; }
+        body#battle-ui.hype7.ch3_weak_island .bar, body#battle-ui.hype7.ch3_weak_island .choice { background-color: #161216; }
+        body#battle-ui.hype7.ch4_diamond .ink { image-color: #000000f2; }
+        body#battle-ui.hype7.ch4_diamond .solid { background-color: #000000f4; }
+        body#battle-ui.hype7.ch4_diamond .bar, body#battle-ui.hype7.ch4_diamond .choice { background-color: #161216; }
+        body#battle-ui.hype7 .k-amber { image-color: #ffb02e; }
+        body#battle-ui.hype7 .k-base { image-color: #000000; }
+        body#battle-ui.hype7 .k-base-c0 { image-color: #000000c0; }
+        body#battle-ui.hype7 .k-rose { image-color: #ff4d6d; }
+        body#battle-ui.hype7 .k-sand { image-color: #f3cd94; }
+        body#battle-ui.hype7 .k-sand-20 { image-color: #f3cd9420; }
+        body#battle-ui.hype7 .k-sand-24 { image-color: #f3cd9424; }
+        body#battle-ui.hype7 .k-shade { image-color: #000000; }
+        body#battle-ui.hype7 .k-shade-b0 { image-color: #000000b0; }
+        body#battle-ui.hype7 .k-steel { image-color: #715c60; }
+        body#battle-ui.hype7 .k-steel-58 { image-color: #715c6058; }
+        body#battle-ui.hype7 .k-text { image-color: #ffffff; }
+        body#battle-ui.hype7 .k-text-12 { image-color: #ffffff12; }
+        body#battle-ui.hype7 .k-text-48 { image-color: #ffffff48; }
+        body#battle-ui.hype7 .k-text-c0 { image-color: #ffffffc0; }
+        body#battle-ui.hype8 { color: #ffffff; }
+        body#battle-ui.hype8 .ink { image-color: #2b0a57f2; }
+        body#battle-ui.hype8 #dim { background-color: #14032eec; }
+        body#battle-ui.hype8 #flash { background-color: #ffffff; }
+        body#battle-ui.hype8 #vig { image-color: #14032ea0; }
+        body#battle-ui.hype8 .etag { color: #e4d8ff; }
+        body#battle-ui.hype8 .ebrk { background-color: #ffffff; }
+        body#battle-ui.hype8 .broken .t { color: #2b0a57; }
+        body#battle-ui.hype8 #pname { color: #ffffff; }
+        body#battle-ui.hype8 #plevel { color: #e4d8ff; }
+        body#battle-ui.hype8 #pmax { color: #e4d8ff; }
+        body#battle-ui.hype8 .idesc { color: #2b0a57; }
+        body#battle-ui.hype8 #turnmain { color: #ffffff; }
+        body#battle-ui.hype8 #turnsub { color: #ffffff; }
+        body#battle-ui.hype8 #s1 { color: #8a4be0; }
+        body#battle-ui.hype8 #s2 { color: #ffffff; }
+        body#battle-ui.hype8 #s3 { color: #ffffff; }
+        body#battle-ui.hype8 #r1 { color: #8a4be0; }
+        body#battle-ui.hype8 #r2 { color: #ffffff; }
+        body#battle-ui.hype8 #r3 { color: #ffffff; }
+        body#battle-ui.hype8 #rsub { color: #ffffff; }
+        body#battle-ui.hype8 #vtitle { color: #ffffff; }
+        body#battle-ui.hype8 #vline { color: #ffffff; }
+        body#battle-ui.hype8 #vxp { color: #ffffff; }
+        body#battle-ui.hype8.raid .ink { image-color: #2b0a57f2; }
+        body#battle-ui.hype8.raid .solid { background-color: #2b0a57f4; }
+        body#battle-ui.hype8.raid .bar, body#battle-ui.hype8.raid .choice { background-color: #4a1c8c; }
+        body#battle-ui.hype8.study .ink { image-color: #2b0a57f2; }
+        body#battle-ui.hype8.study .solid { background-color: #2b0a57f4; }
+        body#battle-ui.hype8.study .bar, body#battle-ui.hype8.study .choice { background-color: #4a1c8c; }
+        body#battle-ui.hype8.ch3_weak_island .ink { image-color: #2b0a57f2; }
+        body#battle-ui.hype8.ch3_weak_island .solid { background-color: #2b0a57f4; }
+        body#battle-ui.hype8.ch3_weak_island .bar, body#battle-ui.hype8.ch3_weak_island .choice { background-color: #4a1c8c; }
+        body#battle-ui.hype8.ch4_diamond .ink { image-color: #2b0a57f2; }
+        body#battle-ui.hype8.ch4_diamond .solid { background-color: #2b0a57f4; }
+        body#battle-ui.hype8.ch4_diamond .bar, body#battle-ui.hype8.ch4_diamond .choice { background-color: #4a1c8c; }
+        body#battle-ui.hype8 .k-amber { image-color: #ffffff; }
+        body#battle-ui.hype8 .k-base { image-color: #2b0a57; }
+        body#battle-ui.hype8 .k-base-c0 { image-color: #2b0a57c0; }
+        body#battle-ui.hype8 .k-rose { image-color: #ffffff; }
+        body#battle-ui.hype8 .k-sand { image-color: #ffffff; }
+        body#battle-ui.hype8 .k-sand-20 { image-color: #ffffff20; }
+        body#battle-ui.hype8 .k-sand-24 { image-color: #ffffff24; }
+        body#battle-ui.hype8 .k-shade { image-color: #14032e; }
+        body#battle-ui.hype8 .k-shade-b0 { image-color: #14032eb0; }
+        body#battle-ui.hype8 .k-steel { image-color: #8a4be0; }
+        body#battle-ui.hype8 .k-steel-58 { image-color: #8a4be058; }
+        body#battle-ui.hype8 .k-text { image-color: #ffffff; }
+        body#battle-ui.hype8 .k-text-12 { image-color: #ffffff12; }
+        body#battle-ui.hype8 .k-text-48 { image-color: #ffffff48; }
+        body#battle-ui.hype8 .k-text-c0 { image-color: #ffffffc0; }
     </style>
 </head>
 <body id="battle-ui">
 <img id="vig" src="img/vignette.png"/><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>
 <div id="enemies" class="group">
 <div class="card" id="e1">
-<img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#645a5c;" id="e1back"/>
+<img class="k-steel" src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;" id="e1back"/>
 <img src="img/shard_l.png" style="left:0px;top:0px;width:548px;height:112px;" class="ink"/>
-<img src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;image-color:#ece6da;"/>
-<div class="motif" style="left:180px;top:8px;width:340px;height:96px;image-color:#c9a97a20;"></div>
-<img src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;image-color:#ff4d6d;"/>
+<img class="k-text" src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;"/>
+<div class="k-sand-20 motif" style="left:180px;top:8px;width:340px;height:96px;"></div>
+<img class="k-rose" src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;"/>
 <img src="img/diamond.png" style="left:27px;top:27px;width:24px;height:24px;" class="ink"/>
 <div class="t big ename" id="e1name"></div><div class="t mono etag" id="e1tag"></div>
 <div class="track" style="left:40px;top:62px;width:370px;height:18px;"><div class="elag" id="e1lag"></div><div class="ehp" id="e1hp"></div></div>
 <div class="t mono ehpnum" id="e1num"></div>
 <div class="track" style="left:36px;top:86px;width:260px;height:8px;"><div class="ebrk" id="e1brk"></div></div>
-<div class="broken" id="e1broken"><img src="img/shard.png" style="left:0px;top:0px;width:190px;height:34px;image-color:#ffb02e;"/><div class="t big">BROKEN</div></div>
+<div class="broken" id="e1broken"><img class="k-amber" src="img/shard.png" style="left:0px;top:0px;width:190px;height:34px;"/><div class="t big">BROKEN</div></div>
 </div>
 <div class="card" id="e2">
-<img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#645a5c;" id="e2back"/>
+<img class="k-steel" src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;" id="e2back"/>
 <img src="img/shard_l.png" style="left:0px;top:0px;width:548px;height:112px;" class="ink"/>
-<img src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;image-color:#ece6da;"/>
-<div class="motif" style="left:180px;top:8px;width:340px;height:96px;image-color:#c9a97a20;"></div>
-<img src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;image-color:#ff4d6d;"/>
+<img class="k-text" src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;"/>
+<div class="k-sand-20 motif" style="left:180px;top:8px;width:340px;height:96px;"></div>
+<img class="k-rose" src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;"/>
 <img src="img/diamond.png" style="left:27px;top:27px;width:24px;height:24px;" class="ink"/>
 <div class="t big ename" id="e2name"></div><div class="t mono etag" id="e2tag"></div>
 <div class="track" style="left:40px;top:62px;width:370px;height:18px;"><div class="elag" id="e2lag"></div><div class="ehp" id="e2hp"></div></div>
 <div class="t mono ehpnum" id="e2num"></div>
 <div class="track" style="left:36px;top:86px;width:260px;height:8px;"><div class="ebrk" id="e2brk"></div></div>
-<div class="broken" id="e2broken"><img src="img/shard.png" style="left:0px;top:0px;width:190px;height:34px;image-color:#ffb02e;"/><div class="t big">BROKEN</div></div>
+<div class="broken" id="e2broken"><img class="k-amber" src="img/shard.png" style="left:0px;top:0px;width:190px;height:34px;"/><div class="t big">BROKEN</div></div>
 </div>
 <div class="card" id="e3">
-<img src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;image-color:#645a5c;" id="e3back"/>
+<img class="k-steel" src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;" id="e3back"/>
 <img src="img/shard_l.png" style="left:0px;top:0px;width:548px;height:112px;" class="ink"/>
-<img src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;image-color:#ece6da;"/>
-<div class="motif" style="left:180px;top:8px;width:340px;height:96px;image-color:#c9a97a20;"></div>
-<img src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;image-color:#ff4d6d;"/>
+<img class="k-text" src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;"/>
+<div class="k-sand-20 motif" style="left:180px;top:8px;width:340px;height:96px;"></div>
+<img class="k-rose" src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;"/>
 <img src="img/diamond.png" style="left:27px;top:27px;width:24px;height:24px;" class="ink"/>
 <div class="t big ename" id="e3name"></div><div class="t mono etag" id="e3tag"></div>
 <div class="track" style="left:40px;top:62px;width:370px;height:18px;"><div class="elag" id="e3lag"></div><div class="ehp" id="e3hp"></div></div>
 <div class="t mono ehpnum" id="e3num"></div>
 <div class="track" style="left:36px;top:86px;width:260px;height:8px;"><div class="ebrk" id="e3brk"></div></div>
-<div class="broken" id="e3broken"><img src="img/shard.png" style="left:0px;top:0px;width:190px;height:34px;image-color:#ffb02e;"/><div class="t big">BROKEN</div></div>
+<div class="broken" id="e3broken"><img class="k-amber" src="img/shard.png" style="left:0px;top:0px;width:190px;height:34px;"/><div class="t big">BROKEN</div></div>
 </div>
 </div>
 <div id="player" class="group">
-<img src="img/jag.png" style="left:0px;top:30px;width:600px;height:210px;image-color:#c9a97a;" id="pback"/>
+<img class="k-sand" src="img/jag.png" style="left:0px;top:30px;width:600px;height:210px;" id="pback"/>
 <img src="img/shard.png" style="left:8px;top:22px;width:580px;height:200px;" class="ink"/>
-<img src="img/shard_tex.png" style="left:8px;top:22px;width:580px;height:200px;image-color:#ece6da;"/>
-<div class="motif" style="left:230px;top:34px;width:320px;height:174px;image-color:#c9a97a24;"></div>
+<img class="k-text" src="img/shard_tex.png" style="left:8px;top:22px;width:580px;height:200px;"/>
+<div class="k-sand-24 motif" style="left:230px;top:34px;width:320px;height:174px;"></div>
 <div class="t mono" id="plevel">// OPERATOR</div><div class="t big" id="pname"></div><div class="t big" id="php"></div><div class="t head" id="pmax"></div>
 <div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>
 <div class="t big" id="aplabel">AP</div>
@@ -169,62 +541,62 @@
 <img src="img/ap_star.png" style="left:472px;top:166px;width:62px;height:62px;image-color:#3c5a78;" id="ap8"/>
 </div>
 <div id="menu" class="group">
-<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk1"/>
-<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk2"/>
-<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk3"/>
-<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk4"/>
-<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk5"/>
-<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk6"/>
-<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;image-color:#0c0b0d;" class="link" id="lk7"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk1"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk2"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk3"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk4"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk5"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk6"/>
+<img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk7"/>
 <img id="mchain" src="img/chain_iron.png"/>
-<img src="img/glint.png" style="left:0px;top:0px;width:64px;height:64px;image-color:#ece6da;" id="mglint"/>
+<img class="k-text" src="img/glint.png" style="left:0px;top:0px;width:64px;height:64px;" id="mglint"/>
 <div class="item" id="m1">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m1shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m1bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m1tex"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m1ico"/>
+<img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m1shadow"/>
+<img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m1bg"/>
+<img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m1tex"/>
+<img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m1ico"/>
 <img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m1ap"/>
 <div class="t big label" id="m1label"></div><div class="t mono cost" id="m1cost"></div><div class="head idesc" id="m1desc"></div></div>
 <div class="item" id="m2">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m2shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m2bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m2tex"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m2ico"/>
+<img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m2shadow"/>
+<img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m2bg"/>
+<img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m2tex"/>
+<img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m2ico"/>
 <img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m2ap"/>
 <div class="t big label" id="m2label"></div><div class="t mono cost" id="m2cost"></div><div class="head idesc" id="m2desc"></div></div>
 <div class="item" id="m3">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m3shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m3bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m3tex"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m3ico"/>
+<img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m3shadow"/>
+<img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m3bg"/>
+<img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m3tex"/>
+<img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m3ico"/>
 <img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m3ap"/>
 <div class="t big label" id="m3label"></div><div class="t mono cost" id="m3cost"></div><div class="head idesc" id="m3desc"></div></div>
 <div class="item" id="m4">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m4shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m4bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m4tex"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m4ico"/>
+<img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m4shadow"/>
+<img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m4bg"/>
+<img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m4tex"/>
+<img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m4ico"/>
 <img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m4ap"/>
 <div class="t big label" id="m4label"></div><div class="t mono cost" id="m4cost"></div><div class="head idesc" id="m4desc"></div></div>
 <div class="item" id="m5">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m5shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m5bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m5tex"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m5ico"/>
+<img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m5shadow"/>
+<img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m5bg"/>
+<img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m5tex"/>
+<img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m5ico"/>
 <img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m5ap"/>
 <div class="t big label" id="m5label"></div><div class="t mono cost" id="m5cost"></div><div class="head idesc" id="m5desc"></div></div>
 <div class="item" id="m6">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m6shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m6bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m6tex"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m6ico"/>
+<img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m6shadow"/>
+<img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m6bg"/>
+<img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m6tex"/>
+<img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m6ico"/>
 <img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m6ap"/>
 <div class="t big label" id="m6label"></div><div class="t mono cost" id="m6cost"></div><div class="head idesc" id="m6desc"></div></div>
 <div class="item" id="m7">
-<img src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;image-color:#030304;" id="m7shadow"/>
-<img src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#0c0b0d;" id="m7bg"/>
-<img src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;image-color:#ece6da;" id="m7tex"/>
-<img src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;image-color:#645a5c;" id="m7ico"/>
+<img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m7shadow"/>
+<img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m7bg"/>
+<img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m7tex"/>
+<img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m7ico"/>
 <img src="img/ap_star.png" style="left:438px;top:16px;width:34px;height:34px;image-color:#4fb0ff;" id="m7ap"/>
 <div class="t big label" id="m7label"></div><div class="t mono cost" id="m7cost"></div><div class="head idesc" id="m7desc"></div></div>
 </div>
@@ -254,57 +626,57 @@
 <img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o7"/>
 <img src="img/ap_star.png" style="left:0px;top:0px;width:46px;height:46px;image-color:#4fb0ff;" class="orbit" id="o8"/>
 </div>
-<div class="dmg group" id="d1"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d1bg"/><div class="t big dnum" id="d1num"></div><div class="t big dtag" id="d1tag"></div></div>
-<div class="dmg group" id="d2"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d2bg"/><div class="t big dnum" id="d2num"></div><div class="t big dtag" id="d2tag"></div></div>
-<div class="dmg group" id="d3"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d3bg"/><div class="t big dnum" id="d3num"></div><div class="t big dtag" id="d3tag"></div></div>
-<div class="dmg group" id="d4"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d4bg"/><div class="t big dnum" id="d4num"></div><div class="t big dtag" id="d4tag"></div></div>
-<div class="dmg group" id="d5"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d5bg"/><div class="t big dnum" id="d5num"></div><div class="t big dtag" id="d5tag"></div></div>
-<div class="dmg group" id="d6"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d6bg"/><div class="t big dnum" id="d6num"></div><div class="t big dtag" id="d6tag"></div></div>
-<div class="dmg group" id="d7"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d7bg"/><div class="t big dnum" id="d7num"></div><div class="t big dtag" id="d7tag"></div></div>
-<div class="dmg group" id="d8"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d8bg"/><div class="t big dnum" id="d8num"></div><div class="t big dtag" id="d8tag"></div></div>
-<div class="dmg group" id="d9"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d9bg"/><div class="t big dnum" id="d9num"></div><div class="t big dtag" id="d9tag"></div></div>
-<div class="dmg group" id="d10"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d10bg"/><div class="t big dnum" id="d10num"></div><div class="t big dtag" id="d10tag"></div></div>
-<div class="dmg group" id="d11"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d11bg"/><div class="t big dnum" id="d11num"></div><div class="t big dtag" id="d11tag"></div></div>
-<div class="dmg group" id="d12"><img src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;image-color:#0c0b0dc0;" id="d12bg"/><div class="t big dnum" id="d12num"></div><div class="t big dtag" id="d12tag"></div></div>
+<div class="dmg group" id="d1"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d1bg"/><div class="t big dnum" id="d1num"></div><div class="t big dtag" id="d1tag"></div></div>
+<div class="dmg group" id="d2"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d2bg"/><div class="t big dnum" id="d2num"></div><div class="t big dtag" id="d2tag"></div></div>
+<div class="dmg group" id="d3"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d3bg"/><div class="t big dnum" id="d3num"></div><div class="t big dtag" id="d3tag"></div></div>
+<div class="dmg group" id="d4"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d4bg"/><div class="t big dnum" id="d4num"></div><div class="t big dtag" id="d4tag"></div></div>
+<div class="dmg group" id="d5"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d5bg"/><div class="t big dnum" id="d5num"></div><div class="t big dtag" id="d5tag"></div></div>
+<div class="dmg group" id="d6"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d6bg"/><div class="t big dnum" id="d6num"></div><div class="t big dtag" id="d6tag"></div></div>
+<div class="dmg group" id="d7"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d7bg"/><div class="t big dnum" id="d7num"></div><div class="t big dtag" id="d7tag"></div></div>
+<div class="dmg group" id="d8"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d8bg"/><div class="t big dnum" id="d8num"></div><div class="t big dtag" id="d8tag"></div></div>
+<div class="dmg group" id="d9"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d9bg"/><div class="t big dnum" id="d9num"></div><div class="t big dtag" id="d9tag"></div></div>
+<div class="dmg group" id="d10"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d10bg"/><div class="t big dnum" id="d10num"></div><div class="t big dtag" id="d10tag"></div></div>
+<div class="dmg group" id="d11"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d11bg"/><div class="t big dnum" id="d11num"></div><div class="t big dtag" id="d11tag"></div></div>
+<div class="dmg group" id="d12"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d12bg"/><div class="t big dnum" id="d12num"></div><div class="t big dtag" id="d12tag"></div></div>
 <div id="turn" class="group">
 <img src="img/shard.png" style="left:-30px;top:18px;width:660px;height:112px;" class="ink"/>
-<img src="img/shard_tex.png" style="left:-30px;top:18px;width:660px;height:112px;image-color:#ece6da;"/>
-<img src="img/shard.png" style="left:-60px;top:4px;width:660px;height:100px;image-color:#645a5c;" id="turnbg"/>
-<img src="img/chain.png" style="left:0px;top:122px;width:512px;height:24px;image-color:#c9a97a;"/>
+<img class="k-text" src="img/shard_tex.png" style="left:-30px;top:18px;width:660px;height:112px;"/>
+<img class="k-steel" src="img/shard.png" style="left:-60px;top:4px;width:660px;height:100px;" id="turnbg"/>
+<img class="k-sand" src="img/chain.png" style="left:0px;top:122px;width:512px;height:24px;"/>
 <div class="t big" id="turnmain"></div><div class="t mono" id="turnsub"></div></div>
 <div id="splash" class="group">
-<img src="img/burst.png" style="left:300px;top:-50px;width:1000px;height:1000px;image-color:#ece6da48;" id="sburst"/>
-<img src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;image-color:#ece6da;" id="sc1"/>
-<img src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;image-color:#ece6da;" id="sc2"/>
-<img src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;image-color:#ece6da;" id="sc3"/>
-<img src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;image-color:#ece6da;" id="sc4"/>
-<img src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;image-color:#ece6da;" id="sc5"/>
-<img src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;image-color:#ece6da;" id="sc6"/>
-<img src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;image-color:#ece6da;" id="sc7"/>
-<img src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;image-color:#ece6da;" id="sc8"/>
+<img class="k-text-48" src="img/burst.png" style="left:300px;top:-50px;width:1000px;height:1000px;" id="sburst"/>
+<img class="k-text" src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;" id="sc1"/>
+<img class="k-text" src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;" id="sc2"/>
+<img class="k-text" src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;" id="sc3"/>
+<img class="k-text" src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;" id="sc4"/>
+<img class="k-text" src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;" id="sc5"/>
+<img class="k-text" src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;" id="sc6"/>
+<img class="k-text" src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;" id="sc7"/>
+<img class="k-text" src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;" id="sc8"/>
 <img src="img/band.png" style="left:-300px;top:300px;width:2200px;height:300px;" class="ink" id="sband1"/>
-<img src="img/band.png" style="left:-300px;top:330px;width:2200px;height:240px;image-color:#ff4d6d;" id="sband2"/>
-<img src="img/tex_strip.png" style="left:-300px;top:390px;width:2200px;height:110px;image-color:#030304b0;" id="stex"/>
-<img src="img/slash.png" style="left:-100px;top:540px;width:1800px;height:90px;image-color:#ece6da;" id="sslash"/>
-<img src="img/glitch.png" style="left:200px;top:250px;width:500px;height:110px;image-color:#645a5c;" id="sg1"/>
-<img src="img/glitch.png" style="left:950px;top:550px;width:500px;height:110px;image-color:#ffb02e;" id="sg2"/>
+<img class="k-rose" src="img/band.png" style="left:-300px;top:330px;width:2200px;height:240px;" id="sband2"/>
+<img class="k-shade-b0" src="img/tex_strip.png" style="left:-300px;top:390px;width:2200px;height:110px;" id="stex"/>
+<img class="k-text" src="img/slash.png" style="left:-100px;top:540px;width:1800px;height:90px;" id="sslash"/>
+<img class="k-steel" src="img/glitch.png" style="left:200px;top:250px;width:500px;height:110px;" id="sg1"/>
+<img class="k-amber" src="img/glitch.png" style="left:950px;top:550px;width:500px;height:110px;" id="sg2"/>
 <div class="t big layer" id="s1"></div><div class="t big layer" id="s2"></div><div class="t big layer" id="s3"></div></div>
 <div id="result" class="group">
-<div class="motif" id="rmotif" style="left:-200px;top:-60px;width:2000px;height:1000px;image-color:#645a5c58;"></div>
-<img src="img/tex_panel.png" style="left:-200px;top:-60px;width:2000px;height:1000px;image-color:#ece6dac0;"/>
-<img src="img/burst.png" style="left:250px;top:-100px;width:1100px;height:1100px;image-color:#ece6da12;"/>
-<img src="img/band.png" style="left:-300px;top:200px;width:2200px;height:380px;image-color:#645a5c;" id="rband1"/>
-<img src="img/hazard.png" style="left:-100px;top:196px;width:1800px;height:26px;image-color:#ffb02e;" id="rhaz"/>
+<div class="k-steel-58 motif" id="rmotif" style="left:-200px;top:-60px;width:2000px;height:1000px;"></div>
+<img class="k-text-c0" src="img/tex_panel.png" style="left:-200px;top:-60px;width:2000px;height:1000px;"/>
+<img class="k-text-12" src="img/burst.png" style="left:250px;top:-100px;width:1100px;height:1100px;"/>
+<img class="k-steel" src="img/band.png" style="left:-300px;top:200px;width:2200px;height:380px;" id="rband1"/>
+<img class="k-amber" src="img/hazard.png" style="left:-100px;top:196px;width:1800px;height:26px;" id="rhaz"/>
 <div class="t big layer" id="r1"></div><div class="t big layer" id="r2"></div><div class="t big layer" id="r3"></div>
-<div id="rsubbox"><img src="img/shard_l.png" style="left:0px;top:0px;width:940px;height:74px;" class="ink" id="rsubbg"/><img src="img/shard_l_tex.png" style="left:0px;top:0px;width:940px;height:74px;image-color:#ece6da;"/><div class="t head" id="rsub"></div></div></div>
+<div id="rsubbox"><img src="img/shard_l.png" style="left:0px;top:0px;width:940px;height:74px;" class="ink" id="rsubbg"/><img class="k-text" src="img/shard_l_tex.png" style="left:0px;top:0px;width:940px;height:74px;"/><div class="t head" id="rsub"></div></div></div>
 <div id="victory" class="group"><div class="t big" id="vtitle"></div>
-<div id="vlinebox"><img src="img/shard_l.png" style="left:0px;top:0px;width:540px;height:60px;" class="ink"/><img src="img/shard_l_tex.png" style="left:0px;top:0px;width:540px;height:60px;image-color:#ece6da;"/><div class="t mono" id="vline"></div></div>
+<div id="vlinebox"><img src="img/shard_l.png" style="left:0px;top:0px;width:540px;height:60px;" class="ink"/><img class="k-text" src="img/shard_l_tex.png" style="left:0px;top:0px;width:540px;height:60px;"/><div class="t mono" id="vline"></div></div>
 <div class="t big" id="vxp"></div></div>
-<img id="w1" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#0c0b0d;"/>
-<img id="w2" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#ff4d6d;"/>
-<img id="w3" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#0c0b0d;"/>
-<img id="w4" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#645a5c;"/>
-<img id="w5" src="img/band.png" style="display:none;left:0px;top:0px;image-color:#0c0b0d;"/>
+<img class="k-base" id="w1" src="img/band.png" style="display:none;left:0px;top:0px;"/>
+<img class="k-rose" id="w2" src="img/band.png" style="display:none;left:0px;top:0px;"/>
+<img class="k-base" id="w3" src="img/band.png" style="display:none;left:0px;top:0px;"/>
+<img class="k-steel" id="w4" src="img/band.png" style="display:none;left:0px;top:0px;"/>
+<img class="k-base" id="w5" src="img/band.png" style="display:none;left:0px;top:0px;"/>
 <div id="flash"></div>
 </body>
 </rml>

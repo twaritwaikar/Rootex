@@ -131,6 +131,7 @@ end
 
 function Ui:style(id, property, value)
 	local key = id .. "." .. property
+	value = self.tint and self.tint(id, property, value) or value
 	if self.cache[key] ~= value then
 		self.cache[key] = value
 		self:element(id).style[property] = value
@@ -158,6 +159,7 @@ function Ui:place(id, sx, sy, w, h, ax, ay, dx, dy, rotate, pop)
 	local s = self.scale
 	pop = pop or 1
 	local k = s * pop
+	dy = (dy or 0) - (self.bobs and self.bobs[id] or 0) -- the hype meter's bob
 	local x = sx * self.width + (dx or 0) * s - w * ax * k
 	local y = sy * self.height + (dy or 0) * s - h * ay * k
 	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f) rotate(%.2fdeg)",
@@ -361,6 +363,11 @@ end
 -- Command menu -------------------------------------------------------------
 
 -- Rhythm combat: 1 on a beat, falling to 0; the chosen command's diamond and banner bob with it
+-- the module itself: the game holds it behind a guard (scripts/modules.lua), which passes on calls only
+function Ui:real()
+	return self
+end
+
 function Ui:beat(pulse)
 	self.pulse = pulse
 end
@@ -476,7 +483,7 @@ function Ui:updateMenu()
 			self:style(id .. "tex", "height", tall)
 			self:style(id .. "shadow", "height", tall)
 			-- on the beat the diamond and the chosen banner bob; the words stay put
-			local bob = chosen and (self.pulse or 0) or 0
+			local bob = chosen and (self.pulse or 0) * (self.lift or 1) or 0
 			local lift = string.format("translateY(%.1fpx)", -8 * bob)
 			self:style(id .. "bg", "transform", lift)
 			self:style(id .. "tex", "transform", lift)
@@ -938,7 +945,8 @@ function Ui:tintStatus()
 	end
 	local hint = hud and hud:GetElementById("hint")
 	if hint then
-		hint.style.color = self.visible and P.text or P.dim
+		local color = self.visible and P.text or P.dim
+		hint.style.color = self.tint and self.tint("hint", "color", color) or color
 	end
 end
 

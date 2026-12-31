@@ -1,0 +1,41 @@
+<rml>
+<head>
+    <title>Hype</title>
+    <style>
+        body { font-family: Teko Light; color: #ece6da; width: 100%; height: 100%; }
+        div { display: block; position: absolute; }
+        img { display: block; position: absolute; }
+        /* placed by its box's right bottom corner */
+        #badge { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 100% 100%; }
+        .ink { image-color: #0c0b0df2; }
+        #hmult { left: 0px; top: -6px; width: 422px; text-align: right; font-size: 98px; font-effect: outline(4px #030304); }
+        #hname { left: 0px; top: 80px; width: 422px; text-align: right; font-size: 69px; font-effect: outline(4px #030304);
+            white-space: nowrap; }
+        .k-steel { image-color: #645a5c; }
+        body#hype.hype2 { color: #f4efe6; }
+        body#hype.hype2 .ink { image-color: #080708f2; }
+        body#hype.hype2 .k-steel { image-color: #665a5d; }
+        body#hype.hype3 { color: #faf8f4; }
+        body#hype.hype3 .ink { image-color: #030304f2; }
+        body#hype.hype3 .k-steel { image-color: #685b5d; }
+        body#hype.hype4 { color: #ffffff; }
+        body#hype.hype4 .ink { image-color: #000000f2; }
+        body#hype.hype4 .k-steel { image-color: #6a5b5e; }
+        body#hype.hype5 { color: #ffffff; }
+        body#hype.hype5 .ink { image-color: #000000f2; }
+        body#hype.hype5 .k-steel { image-color: #6c5c5f; }
+        body#hype.hype6 { color: #ffffff; }
+        body#hype.hype6 .ink { image-color: #000000f2; }
+        body#hype.hype6 .k-steel { image-color: #6e5c60; }
+        body#hype.hype7 { color: #ffffff; }
+        body#hype.hype7 .ink { image-color: #000000f2; }
+        body#hype.hype7 .k-steel { image-color: #715c60; }
+        body#hype.hype8 { color: #ffffff; }
+        body#hype.hype8 .ink { image-color: #2b0a57f2; }
+        body#hype.hype8 .k-steel { image-color: #8a4be0; }
+    </style>
+</head>
+<body id="hype">
+<div id="badge"><img class="k-steel" src="img/shard.png" style="left:40px;top:74px;width:420px;height:80px;"/><img src="img/shard.png" style="left:52px;top:68px;width:400px;height:80px;" class="ink"/><div id="hmult"></div><div id="hname"></div><img src="img/diamond.png" style="left:204px;top:148px;width:24px;height:24px;" id="hp1"/><img src="img/diamond.png" style="left:232px;top:148px;width:24px;height:24px;" id="hp2"/><img src="img/diamond.png" style="left:260px;top:148px;width:24px;height:24px;" id="hp3"/><img src="img/diamond.png" style="left:288px;top:148px;width:24px;height:24px;" id="hp4"/><img src="img/diamond.png" style="left:316px;top:148px;width:24px;height:24px;" id="hp5"/><img src="img/diamond.png" style="left:344px;top:148px;width:24px;height:24px;" id="hp6"/><img src="img/diamond.png" style="left:372px;top:148px;width:24px;height:24px;" id="hp7"/><img src="img/diamond.png" style="left:400px;top:148px;width:24px;height:24px;" id="hp8"/></div>
+</body>
+</rml>

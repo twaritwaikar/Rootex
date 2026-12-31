@@ -90,6 +90,13 @@ sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, m
 - Melee moves (Lantern Cleave, Feigned Cleave, Ward Slam, Yard Combo, Riposte) close in, and their keys spring
   out near the sockets with little time to react. The rest are cast from a distance, a gesture at a time.
 
+**Hype meter** (bottom right). Every perfect raises it a level, a good holds it, a miss drops it to the bottom,
+and it lasts for the fight: BOOOOOOOO, BOOOOOORING, YAWNING, HUH, WOAH, WOW, HELL YEA, METRONOME (x1 to x8).
+It is for show only; damage is not changed by it. Each level bobs the HUD harder on the beat and sharpens its
+colours, and METRONOME turns the combat UI purple and white, all but the health bars and action points. The
+strings and notes never move. Rule in `battle/hype.lua`, staging in `battle/hype_view.lua`; the levels'
+colours are made by `ui/build.py` (after a palette change also run `ui/gen_rhythm.py`).
+
 | Skill | Keys (the last, or last two for Blood Thorn, land the blow) |
 | --- | --- |
 | Strike, Shadow Strike | A D |
