@@ -12,6 +12,7 @@ struct State
 {
 	ImVec2 mouse = { -FLT_MAX, -FLT_MAX };
 	bool down = false;
+	bool rightDown = false;
 	float wheel = 0.0f;
 	int key = 0;
 	bool ctrl = false;
@@ -70,6 +71,14 @@ void Queue(const String& line)
 	{
 		in >> x >> y;
 		Click(x, y);
+	}
+	else if (command == "rclick")
+	{
+		in >> x >> y;
+		Move(x, y);
+		Frame([] { s_State.rightDown = true; });
+		Frame([] { s_State.rightDown = false; });
+		Frame();
 	}
 	else if (command == "dblclick")
 	{
@@ -170,6 +179,7 @@ void RemoteInput::Apply()
 	ImGuiIO& io = ImGui::GetIO();
 	io.MousePos = s_State.mouse;
 	io.MouseDown[0] = s_State.down;
+	io.MouseDown[1] = s_State.rightDown;
 	io.MouseWheel = s_State.wheel;
 	io.KeyCtrl = s_State.ctrl;
 	io.KeyShift = s_State.shift;
