@@ -17,8 +17,8 @@
 --   battle:choose(action, target)  -> true | false, reason. Only in phase "command".
 --                                  target = enemy index (optional: first living enemy)
 --   battle:press(key, ahead)       -> "perfect" | "good" | "miss" | nil (no note near). key is "up"
---                                     "left" "down" "right"; ahead, the seconds since the last update.
---                                     Plays the player's move and defends against an enemy's
+--                                     "left" "down" "right" or "parry"; ahead, the seconds since the
+--                                     last update. Against an enemy only "parry" counts
 --   battle:options() -> { {id, name, cost, enabled, reason, target="enemy"|"self"}, ... }
 --   battle.phase    "intro"|"command"|"player"|"enemy"|"busy"|"won"|"lost"
 --   battle.clock, battle.player {hp, maxHp, ap, maxAp, level, xp, veiled}
@@ -41,7 +41,7 @@
 --   feint        who, at                           fake swing peaking at 'at'; no notes
 --   tell         who, hit, hits, impactAt          a gesture of the attack is coming
 --   press        kind="dodge"|"parry"|"attack", result="good"|"miss"
---   dodge        who="player", attacker, hit       (a good note: no damage)
+--   dodge        who="player", attacker, hit       (a loose parry: no damage)
 --   parry        who="player", attacker, hit       (a perfect one)
 --   fail         who="player", target              every key of a move missed: it does nothing
 --   counter      who="player", target, camera, splash, slowmo   every note of an attack parried
@@ -407,14 +407,14 @@ function Battle:act(id, target, free)
 	local action = { id = id, skill = s, target = target, blows = {} }
 	self.action = action
 	-- the first note leaves time to read the pattern
-	action.notes = Rhythm.notes(self.rhythm.grid, id, start, math.max(1.1, s.windup))
+	action.notes = Rhythm.notes(self.rhythm.grid, id, start, math.max(1.1, s.windup), s.hits)
 	local impacts = {}
 	for hit = 1, s.hits do
 		impacts[hit] = action.notes[#action.notes - s.hits + hit].time
 	end
 	local duration = impacts[s.hits] - start + s.recover
 	self:emit("action", { who = "player", action = id, name = s.name, target = s.target == "self" and "player" or target,
-		element = s.element, camera = s.camera, duration = duration, impactAt = impacts[1],
+		element = s.element, camera = s.camera, duration = duration, impactAt = impacts[1], impacts = impacts,
 		finisher = s.finisher or false })
 	self:emit("notes", { notes = action.notes })
 	self:passNotes(action.notes)
@@ -561,11 +561,14 @@ function Battle:pressAttack(key, ahead)
 	return note.grade
 end
 
--- A key, or "parry", against an enemy's: its own key dodges ("good"), the parry button parries ("perfect"),
--- anything else lets it through
+-- A parry against an enemy's blow: on it, parried ("perfect"); near it, got clear of ("good"). The keys
+-- do nothing here
 function Battle:pressDefence(key, ahead)
 	local a = self.attack
-	local note = Rhythm.defend(a.notes, key, self.clock + (ahead or 0) - self.rhythm.latency, self.T, a.scale)
+	if key ~= "parry" then
+		return nil
+	end
+	local note = Rhythm.defend(a.notes, self.clock + (ahead or 0) - self.rhythm.latency, self.T, a.scale)
 	if not note then
 		return nil
 	end
@@ -633,17 +636,13 @@ function Battle:enemyAttack(index)
 	self.attack = attack
 	self.phase = "enemy"
 	local grid, latency = self.rhythm.grid, self.rhythm.latency
-	attack.notes = Rhythm.attack(grid, start, a.hits, a.keys, a.gap)
+	attack.notes = Rhythm.attack(grid, start, a.hits)
 	local sight = a.magic and self.T.magicSight or self.T.meleeSight
-	-- each gesture's damage, shared among its notes
-	local share, first = {}, {}
+	local first = {}
 	for _, note in ipairs(attack.notes) do
 		note.sight = sight
-		share[note.gesture] = (share[note.gesture] or 0) + 1
-		first[note.gesture] = first[note.gesture] or note.time
-	end
-	for _, note in ipairs(attack.notes) do
-		note.damage = a.damage * e.scale / share[note.gesture]
+		note.damage = a.damage * e.scale
+		first[note.gesture] = note.time
 		note.resolve = function()
 			if note.done or self:finished() then
 				return
@@ -683,15 +682,7 @@ function Battle:resolveEnemyHit(attack, note)
 		attack.parried = attack.parried + 1
 		self:emit("parry", { who = "player", attacker = attack.who, hit = n,
 			slowmo = { scale = 0.35, seconds = 0.12 }, hitStop = 0.04, shake = 0.3 })
-		-- AP for a gesture every note of which was parried, as for a blow
-		local all = true
-		for _, other in ipairs(attack.notes) do
-			all = all and (other.gesture ~= n or other.grade == "perfect")
-		end
-		if all and not attack["ap" .. n] then
-			attack["ap" .. n] = true
-			self:addAp(self.T.player.apPerParry)
-		end
+		self:addAp(self.T.player.apPerParry)
 	else
 		local amount = math.min(p.hp, math.max(1, round(note.damage)))
 		p.hp = p.hp - amount
@@ -731,7 +722,8 @@ function Battle:endAttack(attack)
 		return done()
 	end
 	self.phase = "busy"
-	local blow = Rhythm.nextHit(self.rhythm.grid, self.clock + 0.6)
+	local grid = self.rhythm.grid
+	local blow = grid:timeOf(Rhythm.nextBeat(grid, self.clock + 0.6))
 	self:emit("counter", { who = "player", target = attack.who, camera = "low_angle", splash = "COUNTER",
 		impactAt = blow, slowmo = { scale = 0.25, seconds = 0.45 } })
 	self:at(blow, function()

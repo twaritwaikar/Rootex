@@ -127,9 +127,13 @@ function BeatClock:nextHit(position, onsets)
 	return round * map.duration + hits[low], bands and bands[low]
 end
 
--- The same among every drum hit heard, for dense key patterns
-function BeatClock:nextOnset(position)
-	return self:nextHit(position, true)
+-- The drum struck at `position`, give or take a twentieth of a second: its band, 0 if the map names
+-- none, or nil when nothing is struck there
+function BeatClock:hitAt(position)
+	local time, band = self:nextHit(position - 0.05, true)
+	if time <= position + 0.05 then
+		return band or 0
+	end
 end
 
 function BeatClock:period(position)
