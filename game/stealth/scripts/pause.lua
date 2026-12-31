@@ -6,6 +6,7 @@
 local Input = dofile("game/stealth/scripts/input.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
 local GraphicsMenu = dofile("game/stealth/scripts/graphics_menu.lua")
+local Mouse = dofile("game/stealth/scripts/mouse.lua")
 
 local MENU = "game/stealth/scenes/menu.scene.json"
 local ROWS = {
@@ -67,14 +68,17 @@ end
 function Pause:draw()
 	local hud = self.director.hud
 	for i, row in ipairs(ROWS) do
-		local value = row[2] and ("&lt; " .. Settings[row[2]] .. " &gt;") or ""
-		hud:text("pause" .. i, string.format('%s<span class="amount">%s</span>', row[1], value))
+		hud:text("pausel" .. i, row[1])
+		hud:text("pausev" .. i, row[2] and tostring(Settings[row[2]]) or "")
+		for _, id in ipairs({ "pauseless", "pausev", "pausemore" }) do
+			hud:show(id .. i, row[2] ~= nil)
+		end
 		local element = hud.document:GetElementById("pause" .. i)
 		if element then
 			element:SetClass("picked", i == self.selected)
 		end
 	end
-	hud:text("pausekeys", Input:say("Arrows or WASD choose and change - Enter take - Esc resume",
+	hud:text("pausekeys", Input:say("Click, or arrows / WASD and Enter - Esc resume",
 		"{up}{down} choose   {left}{right} change   {a} take   {b} resume", 24))
 end
 
@@ -131,6 +135,29 @@ function Pause:updateGraphics(seconds, pressed)
 	end
 end
 
+-- The mouse chooses what it moves over; a click takes a row or changes it by its arrows
+function Pause:mouse()
+	local hovered, clicked = Mouse.hovered, Mouse.clicked
+	local over = Mouse.number(hovered, "pause") or Mouse.number(hovered, "less") or Mouse.number(hovered, "more")
+	if over and over ~= self.selected then
+		self.selected = over
+		self.director.sfx:play("ui_move")
+	end
+	for hit, direction in pairs({ less = -1, more = 1 }) do
+		local i = Mouse.number(clicked, hit)
+		if i then
+			self.selected = i
+			self:turn(direction)
+			return
+		end
+	end
+	local i = Mouse.number(clicked, "pause")
+	if i then
+		self.selected = i
+		self:take()
+	end
+end
+
 -- Returns true while the game is to stand still
 function Pause:update(seconds)
 	local director = self.director
@@ -172,8 +199,10 @@ function Pause:update(seconds)
 	end
 	if pressed("RaidConfirm", "RaidSpace") then
 		self:take()
+	elseif self.open then
+		self:mouse()
 	end
-	if self.open then
+	if self.open and not self.graphics.open then
 		self:draw()
 	end
 	return true

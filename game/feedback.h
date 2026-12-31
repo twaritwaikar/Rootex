@@ -11,6 +11,7 @@ class Feedback
 	bool m_IsOpen = false;
 	bool m_IsOpenRequested = false;
 	bool m_WasMouseShown = false;
+	bool m_WasMouseConfined = false;
 	bool m_IsDragging = false;
 	/// Times opened: each note gets its own text box, as ImGui keeps what was in one
 	int m_Count = 0;

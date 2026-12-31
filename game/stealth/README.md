@@ -18,16 +18,29 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | Esc | Pause: resume, volumes, look and mouse speed, graphics, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
-| F1 or ` | Debug panel, docked to the left edge and see-through (mouse or keys; shows the cursor): collage filter sliders, resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
+| F1 or ` | Debug panel, docked to the left edge and see-through (mouse or keys): collage filter sliders, resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
 | Enter / Space | Continue |
-| 1 / 2 | Pick a reply |
+| Up / Down, W / S, wheel | Move through the replies (a list longer than the box scrolls); Enter, Space or a click answers |
+| 1 - 6 | Pick a reply by its number |
 | 1 - 4 | On the opening card: jump to that chapter |
 
-The mouse moves the camera while exploring, and its left button parries in a fight: there is no other clicking
-and no hovering. The cursor is never seen, and while exploring, fighting or talking it is held inside the game's
-window, so that a stray click can't leave it. Pause, cards, menus and switching to another window let go of it,
-and no click there, in feedback or in the debug panel parries, nor does the click which gives the window its
-focus back.
+### Mouse
+
+Everything that can be chosen can be pointed at and clicked: the start menu and save slots, pause, the
+Graphics page (arrows beside the chosen value), the opening card, replies, lines of a conversation (click
+anywhere), skills in a fight, the debug panel and feedback. While exploring the mouse turns the camera, and
+while notes play its left button parries.
+
+| The cursor is | When |
+| --- | --- |
+| Hidden and held | Exploring, and in a fight whenever there is nothing to click |
+| Shown, kept inside the game's window | The opening card, conversations, choosing a skill, lines and scenes of a fight that a click goes past |
+| Shown and free | Start menu, pause, Graphics, debug panel, feedback |
+
+Switching to another window always lets go of it. A resting cursor never takes the highlight from the keys or
+the pad: it moves only as the mouse does. A click which brings the window back, or which is pressed on one
+screen and let go on another (or in feedback or the debug panel), does nothing else, and no such click parries.
+The screens are in `scripts/mouse.lua`: an element with `hit="name:number"` can be pointed at.
 
 ## Game pad
 
@@ -54,7 +67,7 @@ glyphs are drawn by `python game/stealth/ui/gen_pad_art.py`.
 
 ## Graphics settings
 
-Menu → Settings → Graphics, or Pause → Graphics, by keys or pad: quality preset (Low, Medium, High), display (windowed, borderless, exclusive
+Menu → Settings → Graphics, or Pause → Graphics, by mouse, keys or pad: quality preset (Low, Medium, High), display (windowed, borderless, exclusive
 fullscreen), resolution, VSync, frame cap, ambient occlusion, anti-aliasing (FXAA only: the engine has no
 MSAA or TAA), bloom, shadows (sun and lamps; Low halves the maps), floor reflections, collage filter and
 reset. A new display mode or resolution is applied with Enter and reverts after 12 seconds unless kept.
@@ -133,7 +146,7 @@ them (`SECTIONED`, `BARS`) and writes them as `sections` in `battle/beatmaps.lua
 track with `MusicComponent:setSection`, so the game needs a build with it (else the whole track plays). The beat
 editor's **Plays** picks a section or the whole track.
 
-The skill banners and their chains bob out along the line from her chest. The action points are diamonds stacked
+The chosen skill's banner and chain bob out along the line from her chest; the others are still. The action points are diamonds stacked
 beside her shoulder (white dots for those not held), which double as a meter of the music: each stretches with how
 loud the track was, a moment later for each step up, and all swell on the beat. The loudness is measured ahead,
 into `battle/loudness.lua`: after changing a combat track, also run `python game/stealth/tools/gen_loudness.py`.
@@ -340,7 +353,7 @@ turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a tes
 Continue (the slot saved last), New Game (pick one of three slots; a used one asks before it is
 overwritten), Load Game (the slots with chapter, level, HP, skills, fights won, time played and date, and
 "Delete a Save"), Chapters (played without saving), Settings (master, music and effects volume, look speed, mouse speed) and Quit,
-with keys or a pad. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene.
+by mouse, keys or a pad. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene.
 
 ## Saves
 

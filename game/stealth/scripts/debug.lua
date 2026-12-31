@@ -268,7 +268,8 @@ function Debug:build()
 	local function add(kind, id, spec)
 		local index = #self.items + 1
 		self.items[index] = { kind = kind, id = id, spec = spec }
-		self:element("r_" .. id):AddEventListener("mouseover", function()
+		-- moved onto, not merely under the cursor as the panel opens
+		self:element("r_" .. id):AddEventListener("mousemove", function()
 			self.selected = index
 		end)
 	end

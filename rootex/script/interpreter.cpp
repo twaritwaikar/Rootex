@@ -318,6 +318,12 @@ void LuaInterpreter::registerTypes()
 		rootex["GetMouseDelta"] = &Window::GetMouseDelta;
 		rootex["SetMouseShown"] = &Window::SetMouseShown;
 		rootex["IsMouseless"] = &Window::IsMouseless;
+		rootex["IsMouseShown"] = &Window::IsMouseShown;
+		rootex["SetMouseConfined"] = &Window::SetMouseConfined;
+		rootex["IsMouseConfined"] = &Window::IsMouseConfined;
+		rootex["InjectMouseMove"] = &Window::InjectMouseMove;
+		rootex["InjectMouseButton"] = &Window::InjectMouseButton;
+		rootex["InjectMouseWheel"] = &Window::InjectMouseWheel;
 		rootex["InjectMouseDelta"] = &Window::InjectMouseDelta;
 		rootex["WasMouseClicked"] = &Window::WasMouseClicked;
 		rootex["InjectMouseClick"] = &Window::InjectMouseClick;

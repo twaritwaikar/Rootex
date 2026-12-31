@@ -5,7 +5,9 @@
         rmlui:LoadFontFace("game/stealth/ui/fonts/Teko-SemiBold.ttf")
     </script>
     <style>
-        body { font-family: Teko Light; font-size: 29px; color: #ece6da; width: 100%; height: 100%; }
+        body { font-family: Teko Light; font-size: 29px; color: #ece6da; width: 100%; height: 100%; pointer-events: none; }
+        /* the mouse takes the commands only (scripts/mouse.lua) */
+        .item { pointer-events: auto; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
         .group { display: none; left: 0px; top: 0px; transform-origin: 0px 0px; }
@@ -560,43 +562,43 @@
 <img src="img/wedge.png" style="left:0px;top:0px;width:256px;height:64px;" class="k-base link" id="lk7"/>
 <img id="mchain" src="img/chain_iron.png"/>
 <img class="k-text" src="img/glint.png" style="left:0px;top:0px;width:64px;height:64px;" id="mglint"/>
-<div class="item" id="m1">
+<div class="item" id="m1" hit="cmd:1">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m1shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m1bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m1tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m1ico"/>
 <div class="t big label" id="m1label"></div><div class="t mono cost" id="m1cost"></div><div class="head idesc" id="m1desc"></div></div>
-<div class="item" id="m2">
+<div class="item" id="m2" hit="cmd:2">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m2shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m2bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m2tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m2ico"/>
 <div class="t big label" id="m2label"></div><div class="t mono cost" id="m2cost"></div><div class="head idesc" id="m2desc"></div></div>
-<div class="item" id="m3">
+<div class="item" id="m3" hit="cmd:3">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m3shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m3bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m3tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m3ico"/>
 <div class="t big label" id="m3label"></div><div class="t mono cost" id="m3cost"></div><div class="head idesc" id="m3desc"></div></div>
-<div class="item" id="m4">
+<div class="item" id="m4" hit="cmd:4">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m4shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m4bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m4tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m4ico"/>
 <div class="t big label" id="m4label"></div><div class="t mono cost" id="m4cost"></div><div class="head idesc" id="m4desc"></div></div>
-<div class="item" id="m5">
+<div class="item" id="m5" hit="cmd:5">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m5shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m5bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m5tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m5ico"/>
 <div class="t big label" id="m5label"></div><div class="t mono cost" id="m5cost"></div><div class="head idesc" id="m5desc"></div></div>
-<div class="item" id="m6">
+<div class="item" id="m6" hit="cmd:6">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m6shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m6bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m6tex"/>
 <img class="k-steel" src="img/diamond.png" style="left:28px;top:17px;width:34px;height:34px;" id="m6ico"/>
 <div class="t big label" id="m6label"></div><div class="t mono cost" id="m6cost"></div><div class="head idesc" id="m6desc"></div></div>
-<div class="item" id="m7">
+<div class="item" id="m7" hit="cmd:7">
 <img class="k-shade" src="img/shard.png" style="left:10px;top:8px;width:480px;height:70px;" id="m7shadow"/>
 <img class="k-base" src="img/shard.png" style="left:0px;top:0px;width:480px;height:70px;" id="m7bg"/>
 <img class="k-text" src="img/shard_tex.png" style="left:0px;top:0px;width:480px;height:70px;" id="m7tex"/>

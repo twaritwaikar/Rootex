@@ -304,7 +304,9 @@ void Feedback::update()
 	m_SoftBreaks.clear();
 	m_Wrapped.clear();
 	m_WasMouseShown = Window::IsMouseShown();
+	m_WasMouseConfined = Window::IsMouseConfined();
 	Window::SetMouseShown(true);
+	Window::SetMouseConfined(false);
 	PauseAudio(true);
 	// ImGui holds on to what was typed while it wasn't drawing
 	ImGui::GetIO().ClearInputCharacters();
@@ -317,6 +319,7 @@ void Feedback::close()
 	m_FrameView.Reset();
 	ImGui::GetIO().ClearInputCharacters();
 	Window::SetMouseShown(m_WasMouseShown);
+	Window::SetMouseConfined(m_WasMouseConfined);
 	PauseAudio(false);
 }
 
