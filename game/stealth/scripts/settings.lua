@@ -1,57 +1,41 @@
--- The player's volume settings and how far they have got, kept in save.lua (not in git). One table
--- per run: dofile it anywhere to get the same one.
---
--- Test runs (RTX_TEST_SCRIPT) neither read nor write the player's file; RTX_SAVE_FILE names another.
+-- The player's volume settings and the boss entrances they have seen, shared by all save slots and
+-- kept in settings.cfg beside them (save.lua). One table per run: dofile it anywhere to get the same one.
 if RaidSettings then
 	return RaidSettings
 end
 
+local Save = dofile("game/stealth/scripts/save.lua")
+
 local Settings = { master = 100, music = 100, sfx = 100 }
 RaidSettings = Settings
 
-local FILE = os.getenv("RTX_SAVE_FILE")
-if not FILE and not os.getenv("RTX_TEST_SCRIPT") then
-	FILE = "game/stealth/save.lua"
-end
--- chapter nil: nothing to continue
 -- intros: which chapters' boss entrances have been seen, one bit each
-local KEYS = { "master", "music", "sfx", "chapter", "level", "xp", "intros" }
+local KEYS = { "master", "music", "sfx", "intros" }
 
-local file = FILE and io.open(FILE, "r")
-if file then
-	-- only "name = number" lines, so nothing in the file is ever run
-	for name, value in file:read("*a"):gmatch("(%a+)%s*=%s*(%d+)") do
-		for _, key in ipairs(KEYS) do
-			if key == name then
-				Settings[key] = tonumber(value)
-			end
+-- until there is a settings.cfg, the save.lua of earlier versions has them
+local text = Save.read_file(Save.path("settings.cfg")) or Save.read_file(Save.legacy)
+-- only "name = number" lines, so nothing in the file is ever run
+for name, value in (text or ""):gmatch("(%a+)%s*=%s*(%d+)") do
+	for _, key in ipairs(KEYS) do
+		if key == name then
+			Settings[key] = tonumber(value)
 		end
 	end
-	file:close()
 end
 
 function Settings.save()
-	local out = FILE and io.open(FILE, "w")
-	if not out then
-		return
-	end
+	local lines = {}
 	for _, key in ipairs(KEYS) do
 		if Settings[key] then
-			out:write(string.format("%s = %d\n", key, Settings[key]))
+			lines[#lines + 1] = string.format("%s = %.0f\n", key, Settings[key])
 		end
 	end
-	out:close()
+	Save.write_file("settings.cfg", table.concat(lines))
 end
 
 -- What each kind of sound is multiplied by, 0 to 1
 function Settings.gain(kind)
 	return Settings.master / 100 * Settings[kind] / 100
-end
-
--- Called as a chapter begins
-function Settings.reached(chapter, progress)
-	Settings.chapter, Settings.level, Settings.xp = chapter, progress.level, math.floor(progress.xp)
-	Settings.save()
 end
 
 return Settings

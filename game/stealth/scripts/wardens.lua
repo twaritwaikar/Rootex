@@ -241,6 +241,37 @@ function Wardens.putToSleep(warden)
 	place(warden)
 end
 
+-- Where everyone is, for a save's checkpoint
+function Wardens.snapshot(list)
+	local states = {}
+	for i, w in ipairs(list) do
+		states[i] = { x = w.x, z = w.z, yaw = w.yaw, goal = w.goal, asleep = w.asleep }
+	end
+	return states
+end
+
+-- Puts a snapshot back. One which doesn't fit the level (it has changed since) is left out
+function Wardens.restore(list, states)
+	if not states or #states ~= #list then
+		return
+	end
+	for i, warden in ipairs(list) do
+		local state = states[i]
+		warden.x, warden.z, warden.yaw = state.x, state.z, state.yaw
+		if warden.path[state.goal] then
+			warden.goal = state.goal
+		end
+		if state.asleep then
+			Wardens.putToSleep(warden)
+			-- already lying there
+			warden.sleepFor = 2.0
+			Anim.loop(warden.model, "sleep", 0)
+		else
+			place(warden)
+		end
+	end
+end
+
 -- For the length of a fight: only the one fighting stays on stage
 function Wardens.setStage(list, fighting)
 	for _, warden in ipairs(list) do

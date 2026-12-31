@@ -208,16 +208,40 @@ turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a tes
 
 ## Start menu
 
-New Game, Continue, Chapters, Settings (master, music and effects volume) and Quit, with keys or the
-mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene. Volumes and the
-chapter reached are kept in `save.lua` (not in git; `RTX_SAVE_FILE` names another, and test runs use
-none without it). `scripts/settings.lua` reads and writes it.
+Continue (the slot saved last), New Game (pick one of three slots; a used one asks before it is
+overwritten), Load Game (the slots with chapter, level, HP, skills, fights won, time played and date, and
+"Delete a Save"), Chapters (played without saving), Settings (master, music and effects volume) and Quit,
+with keys or the mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene.
+
+## Saves
+
+`scripts/save.lua` keeps `slot1.sav` to `slot3.sav` and `settings.cfg` in `%LOCALAPPDATA%\TheRaid`, each
+written beside itself and then swapped in. A slot has the chapter, level and XP, fights won, time played,
+replies picked, Ink variables and whether the game was finished. It saves as a chapter starts and after
+every won fight, with a small "SAVING" mark.
+
+Loading a slot puts you, after the chapter's opening card:
+
+- at the chapter's start, if no fight has been won in it;
+- else where the last fight you won began, with every warden where they were then and the beaten ones asleep;
+- else, with the boss beaten, at the start of the closing conversation.
+
+R and losing a fight restart the chapter (XP is kept), and save that. The card's 1 - 4 and the debug
+panel's chapter jumps stop saving until a slot is picked again from the menu.
+
+A damaged file, or one of a later version, is shown as such and can be deleted or written over. The single
+`save.lua` of earlier versions becomes slot 1 the first time the game runs from the folder which has it.
+
+`RTX_SAVE_DIR` names another save folder. Without it, test runs (`RTX_TEST_SCRIPT`) read and write none,
+and `RTX_NO_SAVE=1` reads but never writes.
 
 ## Portraits
 
-Whoever speaks has a paper portrait (`ui/portraits.lua` places them): in a conversation the player stands
-on the left and the one they talk to on the right, the listener dimmed, and each name plate sits on its
-portrait's side; a bark has its speaker beside the plate. They are found by the speaker's name as the HUD
+A conversation's line is a strip torn from a page (bone paper, ink type, sized by the screen), pinned up
+on two chains with the speaker's name cut in iron; replies are dark strips under it, picked with 1 and 2.
+Whoever speaks has a paper cut-out (`ui/portraits.lua` places them and sizes the text): the player stands
+on the left and the one they talk to on the right, the listener dimmed, and each name sits on its
+portrait's side. They are found by the speaker's name as the HUD
 shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 `tools/gen_portrait_art.py`, which writes `ui/portraits/` (placeholders, standard library only;
 `--sheet <file>` puts them side by side).
@@ -225,8 +249,10 @@ shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 ## Enemy lines
 
 `barks.lua` holds what each enemy shouts when suspicious, alerted, searching, and at the opening,
-low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight and
-types them out on the HUD's bark plate.
+low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight, and
+`ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
+speaker's head and hold still there, clear of the strings, the commands, the cards and the player. Nothing
+waits for them.
 
 ## Needed locally
 

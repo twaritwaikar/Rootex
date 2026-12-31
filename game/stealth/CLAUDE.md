@@ -52,4 +52,7 @@ changing anything. How the scripts connect is in "The game" section of the root 
 - `0.45` contact fraction in attack sequences and `scripts/anim.lua` go together.
 - Test scripts and the editor preview drive the game through `RaidDirector`, `RaidMenu` and `RaidOpening`
   (`injected`, `held`); keep those names working.
+- Saves are `scripts/save.lua` (format and where it goes: "Saves" in `README.md`), headless tests in
+  `scripts/test_save.lua`. Anything new that counts as progress goes into its slot data; bump `VERSION`
+  only when old files would be read wrongly.
 - Battle rules have headless tests: `texlua battle/test_rules.lua` (or `lua`).
