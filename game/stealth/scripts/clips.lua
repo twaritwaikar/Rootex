@@ -47,4 +47,7 @@ return {
 	thrustSlash = true,
 	tripleSlash = true,
 	weaponIdle = true,
+	victoryFlair = true,
+	victoryShuffle = true,
+	victorySpin = true,
 }

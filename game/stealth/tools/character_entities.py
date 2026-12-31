@@ -145,7 +145,7 @@ def apply(ctx):
         if off_hand:
             model["children"].append(build.held(owner + "OffHand", off_hand, "Left", fingers=fingers))
 
-    # Out of thin air after a won fight (battle/victory.lua), which shows it by scaling it up
+    # Hidden. battle/view.lua is handed it; the victory routine no longer plays it
     guitar = build.mesh("guitar", {"TransformComponent": ctx.transform()})
     guitar["ModelComponent"]["isVisible"] = False
     ctx.children.append(ctx.scene("Guitar", guitar, script=SCRIPTS + "/actor.lua"))

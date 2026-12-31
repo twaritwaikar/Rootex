@@ -23,7 +23,8 @@ local SPRINT = "sprint"
 local SPRINT_GROUND_SPEED = 6.0 -- metres per second which the clip covers at speed 1, on the player
 
 -- Clips during which the feet leave the floor or the body lies on it, so nothing is planted
-local NO_FOOT_IK = { fall = true, sleep = true, dodge = true, leapSlash = true, spartaKick = true, spinSlash = true, jump = true }
+local NO_FOOT_IK = { fall = true, sleep = true, dodge = true, leapSlash = true, spartaKick = true, spinSlash = true, jump = true,
+	victoryFlair = true, victorySpin = true, victoryShuffle = true }
 local FLOOR = 0 -- every level is flat
 
 -- What each character is playing (above), and the one-off clips which the locomotion hasn't seen yet
