@@ -29,7 +29,7 @@
         #ink { left: -20px; top: 108px; width: 700px; height: 240px; image-color: #0c0b0d; transform: rotate(-4deg); }
         #title { left: 30px; top: 138px; width: 620px; height: 170px; text-align: center; font-size: 180px;
             line-height: 170px; color: #ece6da; font-effect: shadow(8px 7px #ff4d6d); }
-        #heading { left: 58px; top: 328px; width: 500px; height: 30px; font-size: 28px; color: #9d958d; }
+        #heading { left: 58px; top: 340px; width: 500px; height: 30px; font-size: 28px; color: #9d958d; }
         #cursor { left: 6px; width: 670px; height: 70px; decorator: image(img/band.png); image-color: #c9a97a; }
         #shackle { left: 34px; width: 34px; height: 34px; image-color: #0c0b0d; }
         .row { left: 66px; width: 560px; height: 70px; }

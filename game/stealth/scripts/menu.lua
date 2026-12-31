@@ -43,20 +43,20 @@ end
 -- A slot's two lines: what it is, and its figures
 local function describe(slot, state, data)
 	if state == "empty" then
-		return slot .. ".  Empty", "Nothing saved here"
+		return slot .. " - Empty", "Nothing saved here"
 	elseif state == "newer" then
-		return slot .. ".  Newer save", "Made by a later version of the game"
+		return slot .. " - Newer save", "Made by a later version of the game"
 	elseif state ~= "ok" then
-		return slot .. ".  Damaged save", "Can't be read. Delete it or start over it"
+		return slot .. " - Damaged save", "Can't be read. Delete it or start over it"
 	end
 	local chapter = Data.chapters[data.chapter]
 	-- a fight is fought at the chapter's level at least
 	local level = math.max(chapter.level, data.level)
 	local hp = Data.tuning.player.hp + (level - 1) * Data.tuning.player.hpPerLevel
-	local title = slot .. ".  " .. NUMERALS[data.chapter] .. ". " .. (chapterName(data.chapter) or "?")
-	local stats = string.format("Lv %d   HP %d   %d skills   %d wins%s", level, hp, #chapter.skills, data.fights,
-		data.completed and "   FINISHED" or "")
-	return title, stats .. "<br/>" .. playTime(data.playtime) .. " played   " .. os.date("%d %b %Y  %H:%M", data.saved)
+	local title = slot .. " - " .. NUMERALS[data.chapter] .. ". " .. (chapterName(data.chapter) or "?")
+	local stats = string.format("Lv %d, HP %d, %d skills, %d won%s", level, hp, #chapter.skills, data.fights,
+		data.completed and ", FINISHED" or "")
+	return title, stats .. "<br/>" .. playTime(data.playtime) .. " played, " .. os.date("%d %b %Y %H:%M", data.saved)
 end
 
 -- Every page is a list of rows: label, and go() or a volume key; a slot's row has a note too.
