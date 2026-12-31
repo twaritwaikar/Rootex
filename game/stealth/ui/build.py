@@ -161,7 +161,7 @@ def chapter_css():
 
 
 # action points are blue diamonds in every chapter (battle/ui.lua has the same)
-AP_BLUE, AP_EMPTY = "#4fb0ff", "#3c5a78"
+AP_BLUE = "#4fb0ff"
 
 
 def img(src, x, y, w, h, color=None, cls="", ident=""):
@@ -342,7 +342,9 @@ def battle():
     a('<div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>')
     a('<div class="t big" id="aplabel">AP</div>')
     for i in range(1, 9):
-        a(img("diamond", 126 + (i - 1) * 50, 174, 46, 46, AP_EMPTY, ident="ap%d" % i))
+        a(img("diamond", 126 + (i - 1) * 50, 174, 46, 46, AP_BLUE, ident="ap%d" % i))
+    for i in range(1, 9):
+        a(img("dot", 126 + (i - 1) * 50, 174, 46, 46, P["text"], ident="apd%d" % i))
     a('</div>')
 
     a('<div id="menu" class="group">')
@@ -365,7 +367,9 @@ def battle():
         a(img("dot", 0, 0, 46, 46, P["text"], cls="orbit", ident="od%d" % i))
     for i in range(1, 9):
         a(img("glow", 0, 0, 100, 100, AP_BLUE, cls="halo", ident="h%d" % i))
+    # each over the one below it, with its edge between them
     for i in range(1, 9):
+        a(img("diamond", 0, 0, 46, 46, P["base"], cls="orbit", ident="rim%d" % i))
         a(img("diamond", 0, 0, 46, 46, AP_BLUE, cls="orbit", ident="o%d" % i))
     a('</div>')
 

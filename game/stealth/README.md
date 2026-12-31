@@ -13,7 +13,7 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | --- | --- |
 | WASD | Walk, relative to the camera, always crouched |
 | Shift | Run (wardens within a few steps hear you) |
-| Mouse, arrows | Turn and tilt the camera (it also comes round behind you as you walk) |
+| Mouse, arrows | Turn and tilt the camera (walking never turns it) |
 | E | Surprise attack: behind a warden and close, in any light |
 | Esc | Pause: resume, volumes, look and mouse speed, graphics, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
@@ -121,11 +121,16 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 The fight runs on the music's time (without a track, on a steady beat of its own). Notes slide along one lane
 across the middle of the screen into the beat star, every one on a beat of the music; within 50 ms is perfect,
 110 ms good. A star rests at the end of your health bar and jumps to the
-lane's end as there is something to press. Everything which bobs or pops has one swing, with no bounce (`ui/ease.lua`,
+lane's end as there is something to press, turning a step on every beat wherever it is. Everything which bobs or pops has one swing, with no bounce (`ui/ease.lua`,
 tested by `ui/test_ease.lua`): slowly back to the far end, then fast home, stopping dead. The bob hits on the beat, in the
 star, the lane, the frames behind the panels and the fighters' idles. The lane swells and glows on it, and under it the whole pattern of the move stands in a row,
 the next note larger. A note bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead
 of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
+
+The skill banners and their chains bob out along the line from her chest. The action points are diamonds stacked
+beside her shoulder (white dots for those not held), which double as a meter of the music: each stretches with how
+loud the track was, a moment later for each step up, and all swell on the beat. The loudness is measured ahead,
+into `battle/loudness.lua`: after changing a combat track, also run `python game/stealth/tools/gen_loudness.py`.
 
 - A move of yours is a wind-up of keys, a short figure said again after a beat's rest, and then its
   connect: a parry on the beat the blow lands, shown as a mouse with its left button lit (the bumper on a pad).

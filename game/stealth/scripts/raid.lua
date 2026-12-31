@@ -112,7 +112,7 @@ function Raid:setup(entity)
 		local down = RTX.Input.IsPressed(name)
 		self.keys[name] = { down = down, keyboard = down, pressed = false }
 	end
-	self.turnSpeed, self.tiltSpeed, self.sinceLook = 0, 0, 9
+	self.turnSpeed, self.tiltSpeed = 0, 0
 
 	self.hud:text("title", Level.title)
 	for i = 1, 4 do
@@ -350,8 +350,7 @@ local function ramp(value, target, dt)
 	return value + World.clamp(target - value, -rate * dt, rate * dt)
 end
 
--- The camera turns and tilts with the arrows, gathering speed, or with the right stick or mouse; left alone
--- while the player walks, it swings gently round behind them
+-- The camera turns and tilts only as it is told: with the arrows, gathering speed, or the right stick or mouse
 function Raid:turnCamera(dt)
 	local keys, settings = self.keys, Config.camera
 	local function held(name)
@@ -365,19 +364,6 @@ function Raid:turnCamera(dt)
 	self.yaw = self.yaw - self.turnSpeed * dt - stickYaw - mouseYaw
 	self.pitch = World.clamp(self.pitch + self.tiltSpeed * dt + stickPitch + mousePitch, settings.minPitch,
 		settings.maxPitch)
-
-	local looking = self.turnSpeed ~= 0 or self.tiltSpeed ~= 0 or stickYaw ~= 0 or stickPitch ~= 0
-		or mouseYaw ~= 0 or mousePitch ~= 0
-	self.sinceLook = looking and 0 or self.sinceLook + dt
-	-- test scripts, which hold keys, steer by the camera's heading
-	local player = self.player
-	if self.sinceLook > 0.8 and (player.pace or 0) > 0 and not self.held then
-		local off = (player.yaw - self.yaw + math.pi) % (2 * math.pi) - math.pi
-		-- walking toward the camera leaves it where it is
-		if math.abs(off) < 2.4 then
-			self.yaw = self.yaw + off * math.cos(off / 2) * (1 - math.exp(-settings.swing * dt))
-		end
-	end
 end
 
 function Raid:followCamera()
