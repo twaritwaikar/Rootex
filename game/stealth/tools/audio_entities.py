@@ -30,7 +30,7 @@ VOICES = {
 LOOPING = ("chasing",)
 # The rhythm keys' sounds, per combat track: only those installed (tools/gen_rhythm_sfx.py --install) get voices.
 KEY_TRACKS = ("battle", "boss", "boss_final")
-KEY_NAMES = ("left", "down", "right", "up")
+KEY_NAMES = ("left", "down", "right", "up", "parry", "connect", "boom")
 KEY_VOICES, KEY_VOLUME = 3, 0.85
 # Names without a synthesised WAV of their own: (stand-in in game/stealth/audio, its variants). Without
 # the local sample the stand-in plays; None leaves the sound out.
