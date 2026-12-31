@@ -114,12 +114,7 @@ public:
 
 class GodRaysPostProcess : public PostProcess
 {
-	EventBinder<GodRaysPostProcess> m_Binder;
-
 	Ptr<Shader> m_GodRaysShader;
-
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;
 
 	Microsoft::WRL::ComPtr<ID3D11SamplerState> m_GodRaysSS;
 
@@ -128,17 +123,9 @@ class GodRaysPostProcess : public PostProcess
 
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_GodRaysPSCB;
 
-	Variant loadRTVAndSRV(const Event* event)
-	{
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
-		return true;
-	}
-
 public:
 	GodRaysPostProcess()
 	{
-		m_Binder.bind(RootexEvents::WindowResized, this, &GodRaysPostProcess::loadRTVAndSRV);
-
 		if (!m_GodRaysShader)
 		{
 			BufferFormat godRaysFormat;
@@ -148,8 +135,6 @@ public:
 		}
 
 		m_GodRaysSS = RenderingDevice::GetSingleton()->createSS(RenderingDevice::SamplerState::Default);
-
-		loadRTVAndSRV(nullptr);
 
 		Vector<GodRaysData> godRaysData = {
 			// Position                    // Texcoord
@@ -185,7 +170,8 @@ public:
 				DirectionalLightComponent& sun = directionalLightComponents[0];
 
 				RenderingDevice::GetSingleton()->unbindSRVs();
-				RenderingDevice::GetSingleton()->setRTV(m_CacheRTV.Get());
+				const RenderingDevice::RenderTarget& target = RenderingDevice::GetSingleton()->getScratchTarget(nextSource);
+				RenderingDevice::GetSingleton()->setRTV(target.rtv.Get());
 
 				m_FrameVertexBuffer->bind();
 				m_FrameIndexBuffer->bind();
@@ -217,7 +203,7 @@ public:
 
 				RenderingDevice::GetSingleton()->drawIndexed(m_FrameIndexBuffer->getCount());
 
-				nextSource = m_CacheSRV.Get();
+				nextSource = target.srv.Get();
 			}
 		}
 	};
@@ -225,26 +211,11 @@ public:
 
 class GaussianPostProcess : public PostProcess
 {
-	EventBinder<GaussianPostProcess> m_Binder;
-
 	Ptr<DirectX::BasicPostProcess> m_BasicPostProcess;
-
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;
-
-	Variant loadRTVAndSRV(const Event* event)
-	{
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
-		return true;
-	}
 
 public:
 	GaussianPostProcess()
 	{
-		m_Binder.bind(RootexEvents::WindowResized, this, &GaussianPostProcess::loadRTVAndSRV);
-
-		loadRTVAndSRV(nullptr);
-
 		m_BasicPostProcess.reset(new DirectX::BasicPostProcess(RenderingDevice::GetSingleton()->getDevice()));
 	}
 
@@ -254,40 +225,26 @@ public:
 		if (postProcessingDetails.isGaussianBlur)
 		{
 			RenderingDevice::GetSingleton()->unbindSRVs();
-			RenderingDevice::GetSingleton()->setRTV(m_CacheRTV.Get());
+			const RenderingDevice::RenderTarget& target = RenderingDevice::GetSingleton()->getScratchTarget(nextSource);
+			RenderingDevice::GetSingleton()->setRTV(target.rtv.Get());
 
 			m_BasicPostProcess->SetEffect(DirectX::BasicPostProcess::Effect::GaussianBlur_5x5);
 			m_BasicPostProcess->SetSourceTexture(nextSource);
 			m_BasicPostProcess->SetGaussianParameter(postProcessingDetails.gaussianBlurMultiplier);
 			m_BasicPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
 
-			nextSource = m_CacheSRV.Get();
+			nextSource = target.srv.Get();
 		}
 	}
 };
 
 class MonochromePostProcess : public PostProcess
 {
-	EventBinder<MonochromePostProcess> m_Binder;
-
 	Ptr<DirectX::BasicPostProcess> m_BasicPostProcess;
-
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;
-
-	Variant loadRTVAndSRV(const Event* event)
-	{
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
-		return true;
-	}
 
 public:
 	MonochromePostProcess()
 	{
-		m_Binder.bind(RootexEvents::WindowResized, this, &MonochromePostProcess::loadRTVAndSRV);
-
-		loadRTVAndSRV(nullptr);
-
 		m_BasicPostProcess.reset(new DirectX::BasicPostProcess(RenderingDevice::GetSingleton()->getDevice()));
 	}
 
@@ -297,39 +254,25 @@ public:
 		if (postProcessingDetails.isMonochrome)
 		{
 			RenderingDevice::GetSingleton()->unbindSRVs();
-			RenderingDevice::GetSingleton()->setRTV(m_CacheRTV.Get());
+			const RenderingDevice::RenderTarget& target = RenderingDevice::GetSingleton()->getScratchTarget(nextSource);
+			RenderingDevice::GetSingleton()->setRTV(target.rtv.Get());
 
 			m_BasicPostProcess->SetEffect(DirectX::BasicPostProcess::Effect::Monochrome);
 			m_BasicPostProcess->SetSourceTexture(nextSource);
 			m_BasicPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
 
-			nextSource = m_CacheSRV.Get();
+			nextSource = target.srv.Get();
 		}
 	}
 };
 
 class SepiaPostProcess : public PostProcess
 {
-	EventBinder<SepiaPostProcess> m_Binder;
-
 	Ptr<DirectX::BasicPostProcess> m_BasicPostProcess;
-
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;
-
-	Variant loadRTVAndSRV(const Event* event)
-	{
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
-		return true;
-	}
 
 public:
 	SepiaPostProcess()
 	{
-		m_Binder.bind(RootexEvents::WindowResized, this, &SepiaPostProcess::loadRTVAndSRV);
-
-		loadRTVAndSRV(nullptr);
-
 		m_BasicPostProcess.reset(new DirectX::BasicPostProcess(RenderingDevice::GetSingleton()->getDevice()));
 	}
 
@@ -339,13 +282,14 @@ public:
 		if (postProcessingDetails.isSepia)
 		{
 			RenderingDevice::GetSingleton()->unbindSRVs();
-			RenderingDevice::GetSingleton()->setRTV(m_CacheRTV.Get());
+			const RenderingDevice::RenderTarget& target = RenderingDevice::GetSingleton()->getScratchTarget(nextSource);
+			RenderingDevice::GetSingleton()->setRTV(target.rtv.Get());
 
 			m_BasicPostProcess->SetEffect(DirectX::BasicPostProcess::Effect::Sepia);
 			m_BasicPostProcess->SetSourceTexture(nextSource);
 			m_BasicPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
 
-			nextSource = m_CacheSRV.Get();
+			nextSource = target.srv.Get();
 		}
 	}
 };
@@ -367,12 +311,11 @@ class BloomPostProcess : public PostProcess
 		float height = 1.0f;
 	};
 
-	/// Bright parts at half size, then a tight glow at a quarter and a wide one at an eighth, each blurred back and forth
+	/// Bright parts at half size, then a tight glow at a quarter and a wide one at an eighth, each blurred back and forth.
+	/// Made when bloom is first drawn, as a scene or the player may leave it off
 	Target m_Extract;
 	Target m_Tight[2];
 	Target m_Wide[2];
-	Target m_Combined;
-	Target m_Cache;
 
 	static void Create(Target& target, unsigned int downscale)
 	{
@@ -388,7 +331,7 @@ class BloomPostProcess : public PostProcess
 		target.height = (float)desc.Height;
 	}
 
-	Variant loadRTVAndSRV(const Event* event)
+	void createTargets()
 	{
 		Create(m_Extract, 2);
 		for (int i = 0; i < 2; i++)
@@ -396,8 +339,16 @@ class BloomPostProcess : public PostProcess
 			Create(m_Tight[i], 4);
 			Create(m_Wide[i], 8);
 		}
-		Create(m_Combined, 1);
-		Create(m_Cache, 1);
+	}
+
+	Variant dropTargets(const Event* event)
+	{
+		m_Extract = Target();
+		for (int i = 0; i < 2; i++)
+		{
+			m_Tight[i] = Target();
+			m_Wide[i] = Target();
+		}
 		return true;
 	}
 
@@ -447,9 +398,7 @@ class BloomPostProcess : public PostProcess
 public:
 	BloomPostProcess()
 	{
-		m_Binder.bind(RootexEvents::WindowResized, this, &BloomPostProcess::loadRTVAndSRV);
-
-		loadRTVAndSRV(nullptr);
+		m_Binder.bind(RootexEvents::WindowResized, this, &BloomPostProcess::dropTargets);
 
 		m_BasicPostProcess.reset(new DirectX::BasicPostProcess(RenderingDevice::GetSingleton()->getDevice()));
 		m_DualPostProcess.reset(new DirectX::DualPostProcess(RenderingDevice::GetSingleton()->getDevice()));
@@ -479,6 +428,11 @@ public:
 		D3D11_VIEWPORT screen;
 		RenderingDevice::GetSingleton()->getContext()->RSGetViewports(&viewportCount, &screen);
 
+		if (!m_Extract.rtv)
+		{
+			createTargets();
+		}
+
 		extract(details.bloomThreshold, nextSource, m_Extract);
 		apply(DirectX::BasicPostProcess::Effect::Copy, m_Extract.srv.Get(), m_Tight[0]);
 		blur(m_Tight, details.bloomSize, details.bloomBrightness);
@@ -489,44 +443,32 @@ public:
 
 		// Plain addition. DirectXTK's BloomCombine darkens each channel of the image by that channel of the glow,
 		// which on HDR values swaps hues: a magenta burst comes out green, an orange one blue or black
-		auto combine = [&](ID3D11ShaderResourceView* base, const Target& glow, float strength, float baseStrength, const Target& target) {
-			bindTarget(target);
-			RenderingDevice::GetSingleton()->setViewport(&screen);
+		auto combine = [&](ID3D11ShaderResourceView* base, const Target& glow, float strength, float baseStrength, const RenderingDevice::RenderTarget& target) {
+			RenderingDevice::GetSingleton()->unbindSRVs();
+			RenderingDevice::GetSingleton()->setRTV(target.rtv.Get());
 			m_DualPostProcess->SetEffect(DirectX::DualPostProcess::Effect::Merge);
 			m_DualPostProcess->SetSourceTexture(base);
 			m_DualPostProcess->SetSourceTexture2(glow.srv.Get());
 			m_DualPostProcess->SetMergeParameters(baseStrength, strength);
 			m_DualPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
 		};
-		combine(nextSource, m_Tight[0], details.bloomValue, details.bloomBase, m_Combined);
-		combine(m_Combined.srv.Get(), m_Wide[0], details.bloomValue * 0.8f, 1.0f, m_Cache);
+		const RenderingDevice::RenderTarget& combined = RenderingDevice::GetSingleton()->getScratchTarget(nextSource);
+		combine(nextSource, m_Tight[0], details.bloomValue, details.bloomBase, combined);
+		// May be the target which held the image on the way in, which has been read by now
+		const RenderingDevice::RenderTarget& result = RenderingDevice::GetSingleton()->getScratchTarget(combined.srv.Get());
+		combine(combined.srv.Get(), m_Wide[0], details.bloomValue * 0.8f, 1.0f, result);
 
-		nextSource = m_Cache.srv.Get();
+		nextSource = result.srv.Get();
 	}
 };
 
 class ToneMapPostProcess : public PostProcess
 {
-	EventBinder<ToneMapPostProcess> m_Binder;
-
 	Ptr<DirectX::ToneMapPostProcess> m_ToneMapPostProcess;
-
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;
-
-	Variant loadRTVAndSRV(const Event* event)
-	{
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
-		return true;
-	}
 
 public:
 	ToneMapPostProcess()
 	{
-		m_Binder.bind(RootexEvents::WindowResized, this, &ToneMapPostProcess::loadRTVAndSRV);
-
-		loadRTVAndSRV(nullptr);
-
 		m_ToneMapPostProcess.reset(new DirectX::ToneMapPostProcess(RenderingDevice::GetSingleton()->getDevice()));
 	}
 
@@ -536,7 +478,8 @@ public:
 		if (postProcessingDetails.isToneMap)
 		{
 			RenderingDevice::GetSingleton()->unbindSRVs();
-			RenderingDevice::GetSingleton()->setRTV(m_CacheRTV.Get());
+			const RenderingDevice::RenderTarget& target = RenderingDevice::GetSingleton()->getScratchTarget(nextSource);
+			RenderingDevice::GetSingleton()->setRTV(target.rtv.Get());
 
 			m_ToneMapPostProcess->SetOperator((DirectX::ToneMapPostProcess::Operator)postProcessingDetails.toneMapOperator);
 			m_ToneMapPostProcess->SetHDRSourceTexture(nextSource);
@@ -545,24 +488,17 @@ public:
 			m_ToneMapPostProcess->SetST2084Parameter(postProcessingDetails.toneMapWhiteNits);
 			m_ToneMapPostProcess->Process(RenderingDevice::GetSingleton()->getContext());
 
-			nextSource = m_CacheSRV.Get();
+			nextSource = target.srv.Get();
 		}
 	}
 };
 
 class FXAAPostProcess : public PostProcess
 {
-	EventBinder<FXAAPostProcess> m_Binder;
-
 	Ptr<DirectX::BasicPostProcess> m_BasicPostProcess;
 
 	Shader m_FXAAShader;
 	Shader m_LumaShader;
-
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_LumaCacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_LumaCacheSRV;
-	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_CacheRTV;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_CacheSRV;
 
 	Microsoft::WRL::ComPtr<ID3D11SamplerState> m_LumaSS;
 
@@ -571,18 +507,9 @@ class FXAAPostProcess : public PostProcess
 
 	Microsoft::WRL::ComPtr<ID3D11Buffer> m_FXAAPSCB;
 
-	Variant loadRTVAndSRV(const Event* event)
-	{
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_LumaCacheRTV, m_LumaCacheSRV);
-		return true;
-	}
-
 public:
 	FXAAPostProcess()
 	{
-		m_Binder.bind(RootexEvents::WindowResized, this, &FXAAPostProcess::loadRTVAndSRV);
-
 		BufferFormat fxaaFormat;
 		fxaaFormat.push(VertexBufferElement::Type::FloatFloatFloat, "POSITION", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
 		fxaaFormat.push(VertexBufferElement::Type::FloatFloat, "TEXCOORD", D3D11_INPUT_PER_VERTEX_DATA, 0, false, 0);
@@ -594,8 +521,6 @@ public:
 		m_LumaShader = Shader("rootex/core/renderer/shaders/luma_vertex_shader.hlsl", "rootex/core/renderer/shaders/luma_pixel_shader.hlsl", lumaFormat);
 
 		m_LumaSS = RenderingDevice::GetSingleton()->createSS(RenderingDevice::SamplerState::Anisotropic);
-
-		loadRTVAndSRV(nullptr);
 
 		m_BasicPostProcess.reset(new DirectX::BasicPostProcess(RenderingDevice::GetSingleton()->getDevice()));
 
@@ -622,10 +547,12 @@ public:
 		const PostProcessingDetails& postProcessingDetails = camera->getRenderedPostProcessingDetails();
 		if (postProcessingDetails.isFXAA)
 		{
+			const RenderingDevice::RenderTarget& luma = RenderingDevice::GetSingleton()->getScratchTarget(nextSource);
+			const RenderingDevice::RenderTarget& target = RenderingDevice::GetSingleton()->getScratchTarget(luma.srv.Get());
 			// Convert RGBA to RGBL
 			{
 				RenderingDevice::GetSingleton()->unbindSRVs();
-				RenderingDevice::GetSingleton()->setRTV(m_LumaCacheRTV.Get());
+				RenderingDevice::GetSingleton()->setRTV(luma.rtv.Get());
 				// Copy source to working buffer
 				{
 					m_BasicPostProcess->SetSourceTexture(nextSource);
@@ -645,7 +572,7 @@ public:
 			// Apply FXAA
 			{
 				RenderingDevice::GetSingleton()->unbindSRVs();
-				RenderingDevice::GetSingleton()->setRTV(m_CacheRTV.Get());
+				RenderingDevice::GetSingleton()->setRTV(target.rtv.Get());
 
 				m_FrameVertexBuffer->bind();
 				m_FrameIndexBuffer->bind();
@@ -657,11 +584,12 @@ public:
 				RenderingDevice::GetSingleton()->editBuffer<PSFXAACB>(cb, m_FXAAPSCB.Get());
 				RenderingDevice::GetSingleton()->setPSCB(0, 1, m_FXAAPSCB.GetAddressOf());
 
-				RenderingDevice::GetSingleton()->setPSSRV(0, 1, m_LumaCacheSRV.GetAddressOf());
+				ID3D11ShaderResourceView* lumaSRV = luma.srv.Get();
+				RenderingDevice::GetSingleton()->setPSSRV(0, 1, &lumaSRV);
 				RenderingDevice::GetSingleton()->drawIndexed(m_FrameIndexBuffer->getCount());
 			}
 
-			nextSource = m_CacheSRV.Get();
+			nextSource = target.srv.Get();
 		}
 	}
 };
@@ -675,19 +603,9 @@ struct CustomPostProcessParams
 	Vector4 strength; // ink, halftone, paper
 };
 
-Variant CustomPostProcess::loadRTVAndSRV(const Event* event)
-{
-	RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
-	return true;
-}
-
 CustomPostProcess::CustomPostProcess(const String& path)
 {
 	m_PostProcessPath = path;
-
-	m_Binder.bind(RootexEvents::WindowResized, this, &CustomPostProcess::loadRTVAndSRV);
-
-	loadRTVAndSRV(nullptr);
 
 	m_ParamsCB = RenderingDevice::GetSingleton()->createBuffer<CustomPostProcessParams>(CustomPostProcessParams(), D3D11_BIND_CONSTANT_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
 
@@ -711,7 +629,8 @@ void CustomPostProcess::draw(CameraComponent* camera, ID3D11ShaderResourceView*&
 	if (customPostProcessingDetails[m_PostProcessPath] == true)
 	{
 		RenderingDevice::GetSingleton()->unbindSRVs();
-		RenderingDevice::GetSingleton()->setRTV(m_CacheRTV.Get());
+		const RenderingDevice::RenderTarget& target = RenderingDevice::GetSingleton()->getScratchTarget(nextSource);
+		RenderingDevice::GetSingleton()->setRTV(target.rtv.Get());
 
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> texture = nextSource;
 		// The scene, its depth and the stencil, which is 2 where an animated character was drawn
@@ -737,7 +656,7 @@ void CustomPostProcess::draw(CameraComponent* camera, ID3D11ShaderResourceView*&
 		ID3D11ShaderResourceView* none[3] = {};
 		RenderingDevice::GetSingleton()->setPSSRV(0, 3, none);
 
-		nextSource = m_CacheSRV.Get();
+		nextSource = target.srv.Get();
 	}
 }
 

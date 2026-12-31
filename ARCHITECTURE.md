@@ -80,7 +80,7 @@ link to another scene file. `SceneLoader` (`rootex/framework/scene_loader.cpp`):
 4. Editor pass (editor only), basic pass (models, sprites, grids, particles, animated models with stencil
    2), decals, debug lines, sky, alpha pass.
 
-Scene colour goes to an off screen target. `PostProcessSystem` runs the camera's effects
+Scene colour goes to an off screen target (half float; later passes share two more, `RenderingDevice::getScratchTarget`). `PostProcessSystem` runs the camera's effects
 (`core/renderer/post_processor.cpp`: ASSAO, god rays, bloom, FXAA, custom shaders and others), then
 `VfxSystem`'s full screen pass; UI is drawn after. Shaders are in `rootex/core/renderer/shaders/`
 (`basic_pixel_shader.hlsl` does lighting, shadows and reflection) and are compiled at run time.
@@ -114,7 +114,7 @@ stride warping, look-at, foot locking, reach). It exposes bone transforms. `Bone
 
 `AudioSystem` (`rootex/framework/systems/audio_system.cpp`) over OpenAL Soft with Master, Music and SFX
 buses. `ShortMusicComponent` plays a static buffer (effects), `MusicComponent` a streaming one (loops).
-WAV only. In the game, `tools/audio_entities.py` puts an "Audio" group of voices and tracks in each scene,
+WAV only, memory mapped rather than read in. In the game, `tools/audio_entities.py` puts an "Audio" group of voices and tracks in each scene,
 and `battle/sfx.lua` plays them with ducking, cross-fades and the volumes from `scripts/settings.lua`.
 
 ## Sequencer
