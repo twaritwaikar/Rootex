@@ -16,8 +16,6 @@ local Rhythm = {}
 Rhythm.PERFECT = 0.05
 Rhythm.GOOD = 0.11
 Rhythm.REACH = 0.2
--- What flawless timing is worth: the damage of a move is multiplied by this for every perfect note
-Rhythm.PERFECT_BONUS = 1.2
 -- Faster than this (seconds a beat) a pattern is played at half time, and enemy blows get wider apart
 local FASTEST = 0.36
 local BLOW_GAP = 0.38
@@ -193,8 +191,7 @@ function Rhythm.defend(notes, key, time, windows, scale)
 	return note
 end
 
--- What a move's full damage is multiplied by, for its notes[1..upTo]: the share of keys hit, and the
--- bonus compounded for every perfect one. Also whether every one was perfect, and how many were hit.
+-- The share of a move's notes[1..upTo] which were hit, which its damage is multiplied by. Also whether every one was perfect, and how many were hit.
 function Rhythm.score(notes, upTo)
 	local hit, perfects = 0, 0
 	for i = 1, upTo do
@@ -205,7 +202,7 @@ function Rhythm.score(notes, upTo)
 			hit = hit + 1
 		end
 	end
-	return hit / upTo * Rhythm.PERFECT_BONUS ^ perfects, perfects == upTo, hit
+	return hit / upTo, perfects == upTo, hit
 end
 
 return Rhythm

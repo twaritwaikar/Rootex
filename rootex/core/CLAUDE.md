@@ -16,6 +16,8 @@ Services that don't depend on particular components. The systems in `framework/s
 
 ## Pitfalls
 
+- In the UI, text whose colour has alpha 254 is drawn burning, and images of `rtx_fire.png` as flames
+  (`ui/custom_render_interface.cpp`, `renderer/shaders/ui_fire_*.hlsl`, which read the colour as settings).
 - Shader register slots are shared between C++ and HLSL through
   `renderer/shaders/register_locations_vertex_shader.h` and `register_locations_pixel_shader.h`.
   Lamp and warden light limits live there too; `game/stealth/tools/build_level.py` mirrors them.

@@ -65,6 +65,7 @@
 -- next to this file, wherever the tests are run from
 local here = debug and debug.getinfo(1, "S").source:match("^@(.*[/\\])")
 local Rhythm = dofile((here or "game/stealth/battle/") .. "rhythm.lua")
+local Hype = dofile((here or "game/stealth/battle/") .. "hype.lua")
 
 local Rules = {}
 local Battle = {}
@@ -117,6 +118,7 @@ function Rules.new(data, opts)
 		},
 		enemies = {},
 		turnIndex = 0, -- 0 = player, i = enemy i
+		hype = Hype.new(),
 	}, Battle)
 	self.player.hp = math.min(opts.hp or self.player.maxHp, self.player.maxHp)
 
@@ -446,13 +448,21 @@ function Battle:act(id, target, free)
 	end)
 end
 
+-- A note has its grade: the hype meter counts it, and the event tells where the meter then stands
+function Battle:graded(index, grade, key)
+	local meter, hype = self.hype, self.data.hype
+	Hype.grade(meter, grade, hype.steps)
+	self:emit("note", { index = index, grade = grade, key = key, hype = { level = meter.level,
+		progress = meter.progress, need = hype.steps[meter.level], multiplier = hype.multipliers[meter.level] } })
+end
+
 -- A note let pass is missed
 function Battle:passNotes(notes, scale, onMiss)
 	for i, note in ipairs(notes) do
 		self:at(note.time + Rhythm.GOOD * (scale or 1) + self.rhythm.latency, function()
 			if not note.grade and not self:finished() then
 				note.grade = "miss"
-				self:emit("note", { index = i, grade = "miss", key = note.key })
+				self:graded(i, "miss", note.key)
 				if onMiss then
 					onMiss(note)
 				end
@@ -461,13 +471,14 @@ function Battle:passNotes(notes, scale, onMiss)
 	end
 end
 
--- Full damage x the share of keys hit x 1.2 for every perfect one (Rhythm.score), over the whole
+-- Full damage x the share of keys hit (Rhythm.score) x what the hype meter's level is worth, over the whole
 -- move: a blow which is not the last one counts the notes up to it, and the last one makes up the sum
 function Battle:resolvePlayerHit(action, hit)
 	local s, p = action.skill, self.player
 	local final = hit == s.hits
 	local upTo = #action.notes - s.hits + hit
-	local bonus, perfect, keys = Rhythm.score(action.notes, upTo)
+	local share, perfect, keys = Rhythm.score(action.notes, upTo)
+	local bonus = share * self.data.hype.multipliers[self.hype.level]
 	if final and keys == 0 then
 		action.failed = true
 		self:emit("fail", { who = "player", target = s.target == "self" and "player" or action.target })
@@ -534,7 +545,7 @@ function Battle:pressAttack(key, ahead)
 	end
 	for i, other in ipairs(a.notes) do
 		if other == note then
-			self:emit("note", { index = i, grade = note.grade, key = key })
+			self:graded(i, note.grade, key)
 			local hit = i - (#a.notes - a.skill.hits)
 			if hit >= 1 then
 				self:emit("press", { kind = "attack", result = note.grade == "miss" and "miss" or "good" })
@@ -560,7 +571,7 @@ function Battle:pressDefence(key, ahead)
 	end
 	for i, other in ipairs(a.notes) do
 		if other == note then
-			self:emit("note", { index = i, grade = note.grade, key = note.key })
+			self:graded(i, note.grade, note.key)
 			if note.grade ~= "miss" then
 				self:emit("press", { kind = note.grade == "perfect" and "parry" or "dodge", result = "good" })
 			else

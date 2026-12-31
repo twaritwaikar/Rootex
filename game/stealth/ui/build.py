@@ -129,13 +129,23 @@ def hype():
         /* placed by its box's right bottom corner */
         #badge { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 100% 100%; }
         .ink { image-color: @base@f2; }
+        /* the frame and the pips punch and bob about their own middles; the words never move */
+        #hback { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 56% 66%; }
+        #hpips { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 70% 94%; }
+        #htrack { left: 206px; top: 174px; width: 216px; height: 8px; background-color: @shade@; }
+        #hfill { left: 0px; top: 0px; width: 0px; height: 8px; }
+        #hflame { left: 36px; top: -24px; width: 420px; height: 172px; }
         #hmult { left: 0px; top: -6px; width: 422px; text-align: right; font-size: 74px; font-effect: outline(4px @shade@); }
         #hname { left: 0px; top: 80px; width: 422px; text-align: right; font-size: 52px; font-effect: outline(4px @shade@);
             white-space: nowrap; }
 """
     pips = "".join(img("diamond", 204 + 28 * i, 148, 24, 24, ident="hp%d" % (i + 1)) for i in range(LEVELS))
-    body, colors = classed(img("shard", 40, 74, 420, 80, P["steel"]) + img("shard", 52, 68, 400, 80, cls="ink")
-                           + '<div id="hmult"></div><div id="hname"></div>' + pips)
+    body, colors = classed('<div id="hback">' + img("shard", 40, 74, 420, 80, P["steel"])
+                           + img("shard", 52, 68, 400, 80, cls="ink") + "</div>"
+                           # the flames lie behind the words (hype_view.lua, ui_fire_pixel_shader.hlsl)
+                           + '<img id="hflame" src="img/rtx_fire.png"/>'
+                           + '<div id="hmult"></div><div id="hname"></div><div id="hpips">' + pips + "</div>"
+                           + '<div id="htrack"><div id="hfill"></div></div>')
     sheet = fill(css) + colors
     return ("<rml>\n<head>\n    <title>Hype</title>\n    <style>\n%s%s    </style>\n</head>\n"
             '<body id="hype">\n<div id="badge">%s</div>\n</body>\n</rml>\n') % (sheet, hype_css(sheet, "hype"), body)

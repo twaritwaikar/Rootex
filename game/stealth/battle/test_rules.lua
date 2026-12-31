@@ -458,14 +458,15 @@ test("rhythm: enemy blows and feints fall on beats, never early", function()
 	end
 end)
 
-test("rhythm: damage is the share of keys hit, times 1.2 for every perfect one", function()
+test("rhythm: damage is the share of keys hit, times what the hype level is worth", function()
 	-- offsets of the presses from their notes; nil: not pressed
-	local function play(skill, offsets, keys)
+	local function play(skill, offsets, keys, level)
 		local b = new({ chapter = 3, enemies = { "warden" }, rhythm = { grid = GRID, latency = 0.03 } })
 		b.idle = true
 		untilEvent(b, ofType("command"))
 		b.enemies[1].hp, b.player.ap = 2000, 6
 		local ap = b.player.ap
+		b.hype.level = level or 1
 		assert(b:choose(skill))
 		local list, seen = untilEvent(b, ofType("notes"))
 		for i, note in ipairs(list.notes) do
@@ -489,15 +490,19 @@ test("rhythm: damage is the share of keys hit, times 1.2 for every perfect one",
 	local function near(a, x)
 		assert(math.abs(a - x) <= 1, a .. " is not " .. x)
 	end
-	near(play("strike", { 0, 0.02, 0 }), base * 1.2 ^ 3)
+	-- three perfects reach the third level
+	near(play("strike", { 0, 0.02, 0 }), base * 1.4)
 	near(play("strike", { -0.08, 0.08, 0.08 }), base)
 	near(play("strike", { 0, 0.08, 0.08 }), base * 1.2)
-	near(play("strike", { 0 }), base / 3 * 1.2)
+	-- a key let pass drops the meter to the bottom before the blow lands
+	near(play("strike", { 0 }), base / 3)
 	near(play("strike", { nil, 0.08 }), base / 3)
-	-- three of Umbral Fang's six keys, one of them perfect
-	near(play("umbral_fang", { 0, 0.08, 0.08 }), Data.skills.umbral_fang.damage * 1.25 * 3 / 6 * 1.2)
+	near(play("umbral_fang", { 0, 0.08, 0.08 }), Data.skills.umbral_fang.damage * 1.25 * 3 / 6)
 	-- two blows add up to the same formula over the whole move
-	near(play("blood_thorn", { 0, 0, 0.08, 0, 0.08 }), Data.skills.blood_thorn.damage * 2 * 1.2 ^ 3)
+	near(play("blood_thorn", { 0, 0, 0.08, 0, 0.08 }), Data.skills.blood_thorn.damage * 2 * 1.4)
+	-- the meter is kept from one move to the next; the top level is worth more than a step
+	near(play("strike", { 0.08, 0.08, 0.08 }, nil, 7), base * 2.2)
+	near(play("strike", { 0.08, 0.08, 0.08 }, nil, 8), base * 2.95)
 	-- every key missed: no blow, no effect, and the turn and its cost are gone, with nothing earned
 	for _, skill in ipairs({ "strike", "umbral_fang", "veil" }) do
 		local damage, seen, b, ap = play(skill, {})
@@ -591,17 +596,30 @@ test("rhythm: with the music's hits, notes and blows fall on them", function()
 	end
 end)
 
-test("the hype meter climbs on perfects, holds on a good and drops on a miss", function()
+test("the hype meter takes more perfects for every level, holds on a good and drops on a miss", function()
 	local Hype = dofile(folder .. "hype.lua")
+	local steps, multipliers = Data.hype.steps, Data.hype.multipliers
 	assert(#Hype.LEVELS == 8 and Hype.LEVELS[1] == "BOOOOOOOO" and Hype.LEVELS[8] == "METRONOME")
-	local level = 1
-	for want = 2, 8 do
-		level = Hype.grade(level, "perfect")
-		assert(level == want)
-		assert(Hype.grade(level, "good") == level)
-		assert(Hype.grade(level, "miss") == 1)
+	assert(#steps == 7 and #multipliers == 8)
+	local meter, reached = Hype.new(), {}
+	for perfect = 1, 40 do
+		local level = meter.level
+		Hype.grade(meter, "perfect", steps)
+		if meter.level ~= level then
+			reached[#reached + 1] = perfect
+		end
+		local at, progress = meter.level, meter.progress
+		Hype.grade(meter, "good", steps)
+		assert(meter.level == at and meter.progress == progress)
 	end
-	assert(Hype.grade(8, "perfect") == 8)
+	assert(table.concat(reached, " ") == "1 3 6 10 15 21 28" and meter.level == 8, table.concat(reached, " "))
+	Hype.grade(meter, "miss", steps)
+	assert(meter.level == 1 and meter.progress == 0)
+	Hype.grade(meter, "perfect", steps)
+	Hype.grade(meter, "perfect", steps)
+	assert(meter.level == 2 and meter.progress == 1)
+	Hype.grade(meter, "miss", steps)
+	assert(meter.level == 1 and meter.progress == 0)
 end)
 
 print(passed .. " tests passed")

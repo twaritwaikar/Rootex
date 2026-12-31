@@ -159,7 +159,6 @@ function Ui:place(id, sx, sy, w, h, ax, ay, dx, dy, rotate, pop)
 	local s = self.scale
 	pop = pop or 1
 	local k = s * pop
-	dy = (dy or 0) - (self.bobs and self.bobs[id] or 0) -- the hype meter's bob
 	local x = sx * self.width + (dx or 0) * s - w * ax * k
 	local y = sy * self.height + (dy or 0) * s - h * ay * k
 	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f) rotate(%.2fdeg)",
@@ -321,8 +320,10 @@ function Ui:updateCombatants(dt)
 				1 + pop * 0.8 + (lit and 0 or -0.2)))
 		end
 		local intro = backOut((t - p.since) / 0.45)
-		self:place("player", 0, 1, 700, 280, 0, 1,
-			-10 - 600 * (1 - intro) + noise(math.floor(t * 40)) * 16 * hit, 8 + noise(math.floor(t * 40) + 3) * 10 * hit, -2)
+		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2)
+		-- only the frame behind shakes with a blow, and bobs with the hype meter (hype_view.lua)
+		self:style("pback", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
+			noise(math.floor(t * 40)) * 16 * hit, noise(math.floor(t * 40) + 3) * 10 * hit - (self.bob or 0)))
 	end
 
 	local cards = not self.resultData and self.cards[1] ~= nil
@@ -350,11 +351,13 @@ function Ui:updateCombatants(dt)
 			self:style(card, "top", (i - 1) * 134 .. "px")
 			self:style(card, "opacity", e.hp <= 0 and "0.4" or "1")
 			self:style(card, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg)",
-				600 * (1 - intro) + noise(math.floor(t * 40) + i) * 18 * hit,
-				noise(math.floor(t * 40) + i + 7) * 9 * hit, 1.5))
+				600 * (1 - intro), 0, 1.5))
+			self:style(card .. "back", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
+				noise(math.floor(t * 40) + i) * 18 * hit,
+				noise(math.floor(t * 40) + i + 7) * 9 * hit - (self.bob or 0) * 0.7))
 			self:display(card .. "broken", broken)
 			if broken then
-				self:style(card .. "broken", "transform", string.format("rotate(-6deg) scale(%.3f)", 1.1 + 0.025 * math.sin(t * 3)))
+				self:style(card .. "broken", "transform", "rotate(-6deg) scale(1.1)")
 			end
 		end
 	end
@@ -423,7 +426,13 @@ function Ui:updateMenu()
 	local t = self.time
 	local count = math.min(#m.items, 7)
 	local s, W, H = self.scale, self.width, self.height
+	-- held still while the camera only breathes, or the words would bob with it
 	local ax, ay, b = self:anchor()
+	local function held(name, value, slack)
+		m[name] = clamp(m[name] or value, value - slack, value + slack)
+		return m[name]
+	end
+	ax, ay, b = held("ax", ax, 0.02 * H), held("ay", ay, 0.02 * H), held("b", b, 0.008 * H)
 	local k = s * (count > 5 and 0.8 or 0.9)
 	-- rows apart enough for the chosen banner, which is drawn larger, to keep clear of its neighbours
 	local step = 98 * k
@@ -742,9 +751,8 @@ function Ui:updateSplash(dt)
 	local size = fit * (1 + (style.ribbon and 0.5 or 1.6) * (1 - easeOut(age / 0.16))) * (1 + 0.05 * age)
 	local offsets = { { -14, -4 }, { 14, 5 }, { 0, 0 } }
 	for i = 1, 3 do
-		local jitter = i < 3 and glitch == 1 and noise(tick + i * 11) * 26 or 0
 		self:style("s" .. i, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f) skewX(-10deg)",
-			offsets[i][1] * glitch + jitter + 1800 * leave * leave, offsets[i][2] * glitch, size * SPLASH_TEXT))
+			offsets[i][1] * glitch + 1800 * leave * leave, offsets[i][2] * glitch, size * SPLASH_TEXT))
 	end
 	self:style("sband1", "transform", string.format("translateX(%.0fpx) scaleY(%.3f)", -2200 * (1 - enter) + 2200 * leave, 1 - leave * 0.6))
 	self:style("sband2", "transform", string.format("translateX(%.0fpx) scaleY(%.3f)", 2200 * (1 - enter) - 2200 * leave, 1 - leave * 0.6))
@@ -801,8 +809,7 @@ function Ui:updateTurn(dt)
 	if d then
 		local x = -800 * (1 - backOut(d.age / 0.3)) - 900 * clamp((d.age - 1.15) / 0.25, 0, 1) ^ 2
 		self:place("turn", 0, 0.27, 700, 130, 0, 0.5, x + 30 * d.age, 0, -5, 0.72)
-		self:style("turnmain", "transform", string.format("translateX(%.1fpx) skewX(-9deg)",
-			d.age < 0.4 and noise(math.floor(self.time * 24)) * 18 or 0))
+		self:style("turnmain", "transform", "skewX(-9deg)")
 	end
 end
 
@@ -878,7 +885,7 @@ function Ui:updateResult(dt)
 	local glitch = age < 0.6
 	for i = 1, 3 do
 		local side = i == 1 and -1 or (i == 2 and 1 or 0)
-		local shift = glitch and (14 + noise(tick + i) * 16) or 8
+		local shift = glitch and 14 or 8
 		self:style("r" .. i, "transform", string.format("translateX(%.1fpx) scale(%.3f) skewX(-10deg)",
 			side * shift, 1 + 2 * (1 - easeOut((age - 0.1) / 0.25))))
 	end

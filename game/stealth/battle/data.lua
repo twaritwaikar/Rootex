@@ -119,6 +119,13 @@ Data.enemies = {
 		phases = { { pick("diamond_ray"), pick("mind_shards", 2) }, { pick("diamond_ray"), pick("mind_shards"), pick("false_dream", 2) } } },
 }
 
+-- The hype meter (hype.lua): the perfects each level takes to reach the next, and what each level's
+-- damage (and healing) is multiplied by
+Data.hype = {
+	steps = { 1, 2, 3, 4, 5, 6, 7 },
+	multipliers = { 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.95 },
+}
+
 -- skills = everything the player knows in that chapter; level = what a player usually has there
 Data.chapters = {
 	{ level = 1, skills = { "strike", "umbral_fang", "veil" }, enemies = { "apprentice", "warden" }, boss = "waking_ward" },
