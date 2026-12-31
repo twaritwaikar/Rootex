@@ -24,6 +24,7 @@ local HOLD_SECONDS, AGAIN_SECONDS = 0.8, 2.0
 local W, H = 1600, 900
 
 local Sfx = dofile("game/stealth/battle/sfx.lua")
+local Input = dofile("game/stealth/scripts/input.lua")
 
 local Opening = class("Opening")
 
@@ -167,6 +168,7 @@ function Opening:setup(entity)
 	-- Test scripts skip with injected.CineEscape / CineConfirm = true
 	RaidOpening = self
 	self.injected = {}
+	Input:update()
 
 	-- Every piece is found now, so that the hidden ones are placed before they are shown
 	for _, id in ipairs({ "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "title" }) do
@@ -203,6 +205,10 @@ function Opening:skipInput(dt)
 		self.keys[name] = now
 	end
 	self.injected = {}
+	-- the pad's A or Start, the same way
+	Input:update()
+	pressed = pressed or Input:pressed("RaidConfirm") or Input:pressed("PadPause")
+	down = down or Input:down("RaidConfirm") or Input:down("PadPause")
 	self.armed = math.max(0, self.armed - dt)
 	if pressed then
 		if self.armed > 0 then
@@ -213,7 +219,8 @@ function Opening:skipInput(dt)
 	self.held = down and self.held + dt or 0
 	self:style("holdfill", "width", math.floor(math.min(self.held / HOLD_SECONDS, 1) * 190) .. "px")
 	self:style("holdtrack", "display", (self.armed > 0 or self.held > 0) and "block" or "none")
-	local text = self.armed > 0 and "Press again to skip" or "Hold Esc or Enter to skip"
+	local text = self.armed > 0 and "Press again to skip"
+		or Input:say("Hold Esc or Enter to skip", "Hold {a} to skip", 22)
 	if self.cache.hint ~= text then
 		self.cache.hint = text
 		self:element("hinttext").inner_rml = text

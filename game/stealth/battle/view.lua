@@ -638,14 +638,14 @@ function View:lunge(f, lead, windup)
 		Locomotion.advance(f.model, "run", 1.4, 0.08)
 		self:slide(f, ox, oz, travel, "into")
 	end)
-	-- the strike itself, timed so its middle is the impact
+	-- the strike itself, timed so its contact is the impact
 	local clip = windup or "attack"
-	local duration = Anim.duration(f.model, clip)
 	local swing = math.min(0.4, lead)
+	if Anim.has(clip) then
+		self:strikeAt(f, clip, lead, 0.1)
+	end
 	self:after(lead - swing, function()
-		if Anim.has(clip) then
-			Anim.once(f.model, clip, 0.1, math.max(0.6, duration * 0.45 / math.max(swing, 0.1)))
-		else
+		if not Anim.has(clip) then
 			Anim.once(f.model, "jump", 0.08, 1.5)
 			self:hop(f, 0.45, swing + 0.1)
 		end
@@ -654,6 +654,21 @@ function View:lunge(f, lead, windup)
 	self:after(lead - 0.09, function()
 		self:lean(f, -0.55, 0.32)
 	end)
+end
+
+-- The blow of a clip lands `lead` seconds from now, at an unhurried pace (scripts/anim.lua)
+function View:strikeAt(f, clip, lead, fade, contact)
+	local delay, speed, start = self.Anim.timing(f.model, clip, lead, contact)
+	local function swing()
+		if not f.down then
+			self.Anim.strike(f.model, clip, fade, speed, start)
+		end
+	end
+	if delay > 0.01 then
+		self:after(delay, swing)
+	else
+		swing()
+	end
 end
 
 -- Events --------------------------------------------------------------------
@@ -731,7 +746,7 @@ function Handlers.action(self, e)
 		self:effect("veil", hero, 0.9)
 		self:hop(hero, 0.2, lead)
 	elseif RANGED[e.action] then
-		Anim.once(hero.model, "cast", 0.2, Anim.duration(hero.model, "cast") * 0.6 / math.max(lead, 0.2))
+		self:strikeAt(hero, "cast", lead, 0.2, 0.6)
 		self:effect("aura", hero, 0.2, { color = { 0.6, 0.2, 1.0 } })
 		self:lean(hero, 0.25, lead)
 		self:after(lead - 0.3, function()
@@ -802,7 +817,7 @@ function View:cast(hit, lead)
 	local foe, hero = self.foe, self.hero
 	local gesture = GESTURES[(hit - 1) % #GESTURES + 1]
 	if Anim.has("cast") then
-		Anim.once(foe.model, "cast", 0.12, Anim.duration(foe.model, "cast") * 0.6 / math.max(lead, 0.2))
+		self:strikeAt(foe, "cast", lead, 0.12, 0.6)
 	end
 	self:effect("aura", foe, 1.5, { color = gesture.color, scale = 0.7 })
 	self:lean(foe, gesture.lean, math.max(lead - 0.1, 0.05))
@@ -842,12 +857,13 @@ function Handlers.tell(self, e)
 		foe.punch = 0.35 * t
 	end)
 	local ox, oz = self:reachOffset(foe)
+	local clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack"
+	if Anim.has(clip) then
+		self:strikeAt(foe, clip, lead, 0.08)
+	end
 	self:after(lead - 0.3, function()
 		self.sfx:play(swoosh)
-		local clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack"
-		if Anim.has(clip) then
-			Anim.once(foe.model, clip, 0.08, Anim.duration(foe.model, clip) * 0.45 / 0.3)
-		else
+		if not Anim.has(clip) then
 			Anim.once(foe.model, "jump", 0.1, 1.6)
 		end
 	end)
@@ -886,7 +902,10 @@ function Handlers.press(self, e)
 		if self:beat("press_attack", { good = e.result == "good" }) then
 			return
 		end
-		self.sfx:play(e.result == "good" and "perfect" or "missed")
+		-- (a miss is heard at the press: rhythm_view.lua)
+		if e.result == "good" then
+			self.sfx:play("perfect")
+		end
 	-- quick keys come faster than the body can answer each
 	elseif self.realClock - (self.defended or -1) < 0.3 then
 		return
@@ -966,6 +985,7 @@ function Handlers.damage(self, e)
 	if e.target == "player" then
 		local hero = self.hero
 		local heavy = e.amount >= 30
+		RaidInput:rumble(heavy and 0.8 or 0.4, 0.3, heavy and 0.28 or 0.16)
 		self.sfx:hurt("hurt", e.amount, e.maxHp)
 		if self:beat("damage_player", { heavy = heavy, sound = heavy and "hit_heavy" or "hit_light",
 			knock = 0.35 + e.amount * 0.006, amount = e.amount }) then
@@ -1202,9 +1222,16 @@ end
 
 local CONTROLS = {
 	command = "W / S choose  -  ENTER or SPACE confirm  -  number keys quick pick",
-	player = "Press  W A S D  as each key crosses its socket  -  perfect hits multiply the damage",
-	enemy = "W A S D as each key crosses its socket  -  perfect parries, good dodges (all perfect: COUNTER)",
+	player = "Press  W A S D  as each key reaches the star  -  perfect hits multiply the damage",
+	enemy = "As each key reaches the star: press it to dodge, or F / E to parry (parry them all: COUNTER)",
 	won = "ENTER continue",
+}
+-- the same for the pad, with its buttons drawn
+local PAD_CONTROLS = {
+	command = "{up}{down} choose   {a} confirm",
+	player = "{y}{x}{a}{b} or the d-pad as each note reaches the star  -  perfect hits multiply the damage",
+	enemy = "As each note reaches the star: {y}{x}{a}{b} or d-pad to dodge, {rb} to parry",
+	won = "{a} continue",
 }
 
 function View:updateHud()
@@ -1238,7 +1265,8 @@ function View:updateHud()
 	ui.callAt = { x = math.max(0.72, math.min(0.86, x)), y = math.max(0.34, math.min(0.66, y)),
 		k = math.max(0.75, math.min(1.3, 5 / math.max(far, 1))) }
 
-	self.hud:text("hint", CONTROLS[battle.phase] or "")
+	local phase = battle.phase
+	self.hud:text("hint", RaidInput:say(CONTROLS[phase] or "", PAD_CONTROLS[phase] or "", 24))
 end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame

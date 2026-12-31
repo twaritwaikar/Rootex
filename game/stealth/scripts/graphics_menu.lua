@@ -1,11 +1,19 @@
--- The Graphics page of the start menu: a list over the iron panel (#gfx in ui/menu.rml), worked with the
--- menu's own keys. menu.lua owns it:
+-- The Graphics page, shared by the start menu (menu.lua) and the pause menu (pause.lua): a list on an iron
+-- panel in its own document (ui/graphics.rml), worked by keys or the pad.
 --
---   local page = GraphicsMenu.create(menu)   page:show()   page:input(pressed)   page:update(seconds)
+--   local page = GraphicsMenu.create(sfx, x, y)   -- the panel's corner on a 1600 x 900 stage
+--   page:show()   page:update(seconds)   page:input(pressed)   page:destroy()
+--
+-- pressed: { MenuUp = true, ... } with MenuUp, MenuDown, MenuLeft, MenuRight, MenuConfirm, MenuBack (and
+-- MenuW, MenuS, MenuA, MenuD, MenuSpace for the same).
 --
 -- A change of display mode or resolution is picked with Left/Right, applied with Enter and then undone
 -- unless the player keeps it in time.
 local Graphics = dofile("game/stealth/scripts/graphics.lua")
+local Input = dofile("game/stealth/scripts/input.lua")
+
+local DOCUMENT = "game/stealth/ui/graphics.rml"
+local W, H = 1600, 900
 
 local REVERT_SECONDS = 12
 local MODES = { [0] = "Windowed", "Borderless", "Fullscreen" }
@@ -34,15 +42,55 @@ local ROWS = {
 	{ label = "Back", kind = "back" },
 }
 
-function Page.create(menu)
-	local self = setmetatable({ menu = menu, open = false, selected = 1 }, Page)
+function Page.create(sfx, x, y)
+	return setmetatable({ sfx = sfx, x = x, y = y, open = false, selected = 1 }, Page)
+end
+
+function Page:element(id)
+	local element = self.elements[id]
+	if not element then
+		element = assert(self.document:GetElementById(id), "no element " .. id)
+		self.elements[id] = element
+	end
+	return element
+end
+
+function Page:style(id, property, value)
+	local key = id .. "." .. property
+	if self.cache[key] ~= value then
+		self.cache[key] = value
+		self:element(id).style[property] = value
+	end
+end
+
+function Page:text(id, value)
+	local key = id .. ":text"
+	if self.cache[key] ~= value then
+		self.cache[key] = value
+		self:element(id).inner_rml = value
+	end
+end
+
+function Page:load()
+	self.document = assert(rmlui.contexts["default"]:LoadDocument(DOCUMENT), "could not load " .. DOCUMENT)
+	self.elements, self.cache = {}, {}
 	local parts = {}
 	for i, row in ipairs(ROWS) do
 		parts[i] = string.format('<div id="g%d" class="grow" style="top: %dpx;"><div class="gname">%s</div>'
 			.. '<div id="gv%d" class="gvalue"></div></div>', i, 66 + (i - 1) * 48, row.label, i)
 	end
-	menu:element("glist").inner_rml = table.concat(parts)
-	return self
+	self:element("glist").inner_rml = table.concat(parts)
+	self:style("gfx", "left", self.x .. "px")
+	self:style("gfx", "top", self.y .. "px")
+	self.document:Show()
+end
+
+function Page:destroy()
+	if self.document then
+		self.document:Close()
+		self.document = nil
+	end
+	self.open = false
 end
 
 -- The window as it is chosen on the page, before it is applied
@@ -53,13 +101,18 @@ end
 function Page:show()
 	self.open, self.selected, self.asking = true, 1, nil
 	self:takeDisplay()
+	self:load()
+	self.document:PullToFront()
 	self:draw()
 end
 
 function Page:close()
-	self.open = false
-	self.menu:style("gfx", "display", "none")
-	self.menu.sfx:play("ui_back")
+	-- a window not yet kept goes back
+	if self.asking then
+		self:answer(false)
+	end
+	self:destroy()
+	self.sfx:play("ui_back")
 end
 
 function Page:displayChanged()
@@ -73,7 +126,7 @@ function Page:applyDisplay()
 	end
 	Graphics.display(self.mode, self.width, self.height)
 	self.asking = { left = REVERT_SECONDS, keep = false }
-	self.menu.sfx:play("menu_select")
+	self.sfx:play("menu_select")
 end
 
 function Page:answer(keep)
@@ -81,11 +134,11 @@ function Page:answer(keep)
 	if keep then
 		Graphics.mode, Graphics.width, Graphics.height = self.mode, self.width, self.height
 		Graphics.save()
-		self.menu.sfx:play("menu_select")
+		self.sfx:play("menu_select")
 	else
 		Graphics.display(Graphics.mode, Graphics.width, Graphics.height)
 		self:takeDisplay()
-		self.menu.sfx:play("ui_back")
+		self.sfx:play("ui_back")
 	end
 end
 
@@ -129,7 +182,7 @@ function Page:turn(row, direction)
 	else
 		return
 	end
-	self.menu.sfx:play("ui_move")
+	self.sfx:play("ui_move")
 end
 
 function Page:accept(row)
@@ -138,7 +191,7 @@ function Page:accept(row)
 	elseif row.kind == "reset" then
 		Graphics.reset()
 		self.mode, self.width, self.height = Graphics.WINDOWED, 0, 0
-		self.menu.sfx:play("menu_select")
+		self.sfx:play("menu_select")
 		self:applyDisplay()
 	elseif row.kind == "mode" or row.kind == "resolution" then
 		self:applyDisplay()
@@ -154,7 +207,7 @@ function Page:input(pressed)
 	if self.asking then
 		if up or down or left or right then
 			self.asking.keep = not self.asking.keep
-			self.menu.sfx:play("ui_move")
+			self.sfx:play("ui_move")
 		elseif confirm then
 			self:answer(self.asking.keep)
 		elseif pressed.MenuBack then
@@ -162,7 +215,7 @@ function Page:input(pressed)
 		end
 	elseif up or down then
 		self.selected = (self.selected - 1 + (up and -1 or 1)) % #ROWS + 1
-		self.menu.sfx:play("ui_move")
+		self.sfx:play("ui_move")
 	elseif left or right then
 		self:turn(ROWS[self.selected], left and -1 or 1)
 	elseif confirm then
@@ -194,12 +247,17 @@ function Page:value(row)
 end
 
 function Page:draw()
-	local menu = self.menu
-	menu:style("gfx", "display", "block")
+	-- the stage is fitted to the window, as the menu's is
+	local body = self:element("gbody")
+	local width, height = body.offset_width, body.offset_height
+	if width > 0 and height > 0 then
+		self:style("gstage", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f)",
+			(width - W) / 2, (height - H) / 2, math.min(width / W, height / H)))
+	end
 	for i, row in ipairs(ROWS) do
 		local chosen = i == self.selected
-		menu:style("g" .. i, "background-color", chosen and "#c9a97a" or "transparent")
-		menu:style("g" .. i, "color", chosen and "#0c0b0d" or "#ece6da")
+		self:style("g" .. i, "background-color", chosen and "#c9a97a" or "transparent")
+		self:style("g" .. i, "color", chosen and "#0c0b0d" or "#ece6da")
 		local value = self:value(row)
 		if value and chosen then
 			value = "&lt; " .. value .. " &gt;"
@@ -208,33 +266,35 @@ function Page:draw()
 			or (row.kind == "resolution" and (self.width ~= Graphics.width or self.height ~= Graphics.height)) then
 			value = value .. " *"
 		end
-		menu:text("gv" .. i, value or "")
+		self:text("gv" .. i, value or "")
 	end
 
 	local kind = ROWS[self.selected].kind
-	local hint = "Left / Right to change - Esc goes back"
+	local hint = Input:say("Left / Right to change - Esc goes back", "{up}{down} choose   {left}{right} change   {b} back", 22)
 	if kind == "mode" or kind == "resolution" then
-		hint = "Left / Right to choose - Enter applies it"
+		hint = Input:say("Left / Right to choose - Enter applies it", "{left}{right} choose   {a} apply   {b} back", 22)
 	end
-	menu:text("ghint", hint)
+	self:text("ghint", hint)
 
-	menu:style("gask", "display", self.asking and "block" or "none")
+	self:style("gask", "display", self.asking and "block" or "none")
 	if self.asking then
-		menu:text("gcount", "Reverting in " .. math.ceil(self.asking.left))
+		self:text("gcount", "Reverting in " .. math.ceil(self.asking.left))
 		for id, chosen in pairs({ gkeep = self.asking.keep, grevert = not self.asking.keep }) do
-			menu:style(id, "background-color", chosen and "#c9a97a" or "transparent")
-			menu:style(id, "color", chosen and "#0c0b0d" or "#ece6da")
+			self:style(id, "background-color", chosen and "#c9a97a" or "transparent")
+			self:style(id, "color", chosen and "#0c0b0d" or "#ece6da")
 		end
 	end
 end
 
 function Page:update(seconds)
-	if not (self.open and self.asking) then
+	if not self.open then
 		return
 	end
-	self.asking.left = self.asking.left - seconds
-	if self.asking.left <= 0 then
-		self:answer(false)
+	if self.asking then
+		self.asking.left = self.asking.left - seconds
+		if self.asking.left <= 0 then
+			self:answer(false)
+		end
 	end
 	self:draw()
 end

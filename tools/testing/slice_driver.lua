@@ -65,10 +65,10 @@ local function fight(d, dt)
 		end
 	elseif b.phase == "enemy" and b.attack then
 		for i, n in ipairs(b.attack.notes) do
-			-- some dodged and some parried
+			-- the first dodged by its key, the rest parried
 			if not n.grade and not pressed[n] and b.clock >= n.time - (i == 1 and 0.08 or 0.01) then
 				pressed[n] = true
-				press(d, KEYS[n.key])
+				press(d, i == 1 and KEYS[n.key] or "RaidParry")
 			end
 		end
 	end
@@ -133,7 +133,10 @@ function update(deltaMilliseconds)
 		if t - stepAt > 12 then director:leave() end
 	elseif director == RaidMenu then
 		once("menu")
-		if t - stepAt > 6 then
+		if director.page == "new" then
+			-- New Game asks which slot; a test run's are all empty
+			director:accept(1)
+		elseif t - stepAt > 6 then
 			for i, row in ipairs(director.items) do
 				if tostring(row.label or row.text or ""):lower():find("new") then director:accept(i) end
 			end

@@ -38,8 +38,7 @@
             "type": "sfx"
         },
         {
-            "at": "impact",
-            "offset": -0.3,
+            "at": 0,
             "params": {
                 "clip": "$clip",
                 "fade": 0.08,
@@ -48,8 +47,7 @@
                     "fade": 0.1,
                     "speed": 1.6
                 },
-                "fitFactor": 0.45,
-                "fitSeconds": 0.3,
+                "strikeIn": "$impact",
                 "role": "foe"
             },
             "track": "foe",

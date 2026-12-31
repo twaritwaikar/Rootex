@@ -33,6 +33,18 @@ H.orbit = { start = function(ctx, clip) ctx.view:orbit(clip.params.speed) end }
 H.anim = {
 	start = function(ctx, clip)
 		local v, p = ctx.view, clip.params
+		-- a character without the clip hops to it instead, in the last moments before the blow
+		if p.strikeIn and p.strikeIn > 0.4 and not v.Anim.has(p.clip) then
+			local late = {}
+			for k, value in pairs(p) do
+				late[k] = value
+			end
+			late.strikeIn = 0.4
+			v:after(p.strikeIn - 0.4, function()
+				H.anim.start(ctx, { params = late, data = clip.data })
+			end)
+			return
+		end
 		local f, Anim = fighter(ctx, clip), v.Anim
 		local name, fade, speed = p.clip, p.fade, p.speed
 		if p.unlessDown and f.down then
@@ -49,9 +61,11 @@ H.anim = {
 					v:hop(f, other.hop.height, other.hop.seconds)
 				end
 			end
-		elseif p.fitSeconds then
-			-- fits fitFactor of the clip into fitSeconds
-			speed = math.max(p.minSpeed or 0, Anim.duration(f.model, name) * p.fitFactor / math.max(p.fitSeconds, p.fitFloor or 0.1))
+		end
+		-- a blow or a throw which lands `strikeIn` seconds from now
+		if p.strikeIn and Anim.has(name) and not p.loop then
+			v:strikeAt(f, name, p.strikeIn, fade, p.contact)
+			return
 		end
 		if p.loop then
 			Anim.loop(f.model, name, fade, speed)

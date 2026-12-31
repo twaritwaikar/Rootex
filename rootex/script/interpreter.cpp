@@ -251,6 +251,19 @@ void LuaInterpreter::registerTypes()
 		rootex["GetCurrentScene"] = []() { return SceneLoader::GetSingleton()->getCurrentScene(); };
 	}
 	{
+		// For save files: Lua can't make a folder, and its os.rename won't replace a file
+		rootex["MakeDirectory"] = [](const String& path) {
+			std::error_code error;
+			std::filesystem::create_directories(path, error);
+			return !error;
+		};
+		rootex["ReplaceFile"] = [](const String& from, const String& to) {
+			std::error_code error;
+			std::filesystem::rename(from, to, error);
+			return !error;
+		};
+	}
+	{
 		sol::usertype<InputManager> inputManager = rootex.new_usertype<InputManager>("Input");
 		inputManager["SetEnabled"] = &InputManager::SetEnabled;
 		inputManager["MapBool"] = &InputManager::MapBool;
@@ -261,6 +274,11 @@ void LuaInterpreter::registerTypes()
 		inputManager["GetFloatDelta"] = &InputManager::GetFloatDelta;
 		inputManager["Unmap"] = &InputManager::Unmap;
 		inputManager["GetMousePosition"] = &InputManager::GetMousePosition;
+		inputManager["IsPadConnected"] = &InputManager::IsPadConnected;
+		inputManager["IsPadDown"] = &InputManager::IsPadDown;
+		inputManager["GetPadAxis"] = &InputManager::GetPadAxis;
+		inputManager["IsAnyKeyDown"] = &InputManager::IsAnyKeyDown;
+		inputManager["Rumble"] = &InputManager::Rumble;
 	}
 	{
 		rootex["BakeLightProbes"] = []() { EnvironmentLighting::GetSingleton()->requestBake(); };
@@ -298,6 +316,7 @@ void LuaInterpreter::registerTypes()
 		rootex["SetMouseCaptured"] = &Window::SetMouseCaptured;
 		rootex["IsMouseCaptured"] = &Window::IsMouseCaptured;
 		rootex["GetMouseDelta"] = &Window::GetMouseDelta;
+		rootex["SetMouseShown"] = &Window::SetMouseShown;
 	}
 	RegisterSequencerTypes(rootex);
 	{
@@ -785,6 +804,7 @@ void LuaInterpreter::registerTypes()
 		animatedModelComponent["isTransitioning"] = &AnimatedModelComponent::isTransitioning;
 		animatedModelComponent["getAnimationDuration"] = &AnimatedModelComponent::getAnimationDuration;
 		animatedModelComponent["getCurrentTime"] = &AnimatedModelComponent::getCurrentTime;
+		animatedModelComponent["setCurrentTime"] = &AnimatedModelComponent::setCurrentTime;
 		animatedModelComponent["play"] = &AnimatedModelComponent::play;
 		animatedModelComponent["stop"] = &AnimatedModelComponent::stop;
 		animatedModelComponent["setPlaying"] = &AnimatedModelComponent::setPlaying;

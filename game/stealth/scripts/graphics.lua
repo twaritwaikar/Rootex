@@ -2,11 +2,13 @@
 -- says (GraphicsSettings in the engine). game/startup.lua loads and applies them once; the Graphics page
 -- of the menu (graphics_menu.lua) changes them. One table per run.
 --
--- Kept in %LOCALAPPDATA%\SDSLabs\RootexGame\graphics.cfg. Test runs (RTX_TEST_SCRIPT) neither read nor
--- write it and RTX_NO_SAVE=1 doesn't write it; RTX_GRAPHICS_FILE names another file, which is used fully.
+-- Kept as graphics.cfg beside the saves and settings.cfg (save.lua), with the same rules for test runs:
+-- RTX_SAVE_DIR names another folder, and without it they neither read nor write.
 if RaidGraphics then
 	return RaidGraphics
 end
+
+local Save = dofile("game/stealth/scripts/save.lua")
 
 local Graphics = {}
 RaidGraphics = Graphics
@@ -36,14 +38,6 @@ for key, value in pairs(DEFAULTS) do
 	Graphics[key] = value
 end
 
-local chosen = os.getenv("RTX_GRAPHICS_FILE")
-local appData = os.getenv("LOCALAPPDATA")
-local FILE = chosen
-if not FILE and not os.getenv("RTX_TEST_SCRIPT") and appData then
-	FILE = appData .. "\\SDSLabs\\RootexGame\\graphics.cfg"
-end
-local WRITE = chosen or os.getenv("RTX_NO_SAVE") ~= "1"
-
 local function valid(key, value)
 	if not VALUES[key] then
 		return value >= 0 and value <= 16384
@@ -56,27 +50,20 @@ local function valid(key, value)
 	return false
 end
 
-local file = FILE and io.open(FILE, "r")
-if file then
-	-- only "name = number" lines, so nothing in the file is ever run
-	for name, value in file:read("*a"):gmatch("(%a+)%s*=%s*(%d+)") do
-		value = tonumber(value)
-		if DEFAULTS[name] and valid(name, value) then
-			Graphics[name] = value
-		end
+-- only "name = number" lines, so nothing in the file is ever run
+for name, value in (Save.read_file(Save.path("graphics.cfg")) or ""):gmatch("(%a+)%s*=%s*(%d+)") do
+	value = tonumber(value)
+	if DEFAULTS[name] and valid(name, value) then
+		Graphics[name] = value
 	end
-	file:close()
 end
 
 function Graphics.save()
-	local out = FILE and WRITE and io.open(FILE, "w")
-	if not out then
-		return
-	end
+	local lines = {}
 	for _, key in ipairs(KEYS) do
-		out:write(string.format("%s = %d\n", key, Graphics[key]))
+		lines[#lines + 1] = string.format("%s = %d\n", key, Graphics[key])
 	end
-	out:close()
+	Save.write_file("graphics.cfg", table.concat(lines))
 end
 
 -- Everything but the window, which only changes when asked (Graphics.display)

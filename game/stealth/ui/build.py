@@ -39,7 +39,7 @@ def chapter_css():
     return "\n".join(css)
 
 
-# action points are blue stars in every chapter (battle/ui.lua has the same)
+# action points are blue diamonds in every chapter (battle/ui.lua has the same)
 AP_BLUE, AP_EMPTY = "#4fb0ff", "#3c5a78"
 
 
@@ -99,7 +99,7 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #plag, #phpbar { left: 0px; top: 0px; height: 24px; }
         #plag { background-color: @dim@; }
         #phpbar { background-color: @text@; }
-        #aplabel { left: 62px; top: 176px; font-size: 40px; color: #4fb0ff; }
+        #aplabel { left: 62px; top: 176px; font-size: 40px; color: @sand@; }
 
         /* command menu */
         /* it bursts out of the fighter: battle/ui.lua places every piece on screen */
@@ -187,7 +187,7 @@ def battle():
     a('<div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>')
     a('<div class="t big" id="aplabel">AP</div>')
     for i in range(1, 9):
-        a(img("ap_star", 122 + (i - 1) * 50, 166, 62, 62, AP_EMPTY, ident="ap%d" % i))
+        a(img("diamond", 126 + (i - 1) * 50, 174, 46, 46, AP_EMPTY, ident="ap%d" % i))
     a('</div>')
 
     a('<div id="menu" class="group">')
@@ -201,18 +201,17 @@ def battle():
         a(img("shard", 0, 0, 480, 70, P["base"], ident="m%dbg" % i))
         a(img("shard_tex", 0, 0, 480, 70, P["text"], ident="m%dtex" % i))
         a(img("diamond", 28, 17, 34, 34, P["steel"], ident="m%dico" % i))
-        a(img("ap_star", 438, 16, 34, 34, AP_BLUE, ident="m%dap" % i))
         a('<div class="t big label" id="m%dlabel"></div><div class="t mono cost" id="m%dcost"></div>'
           '<div class="head idesc" id="m%ddesc"></div></div>' % (i, i, i))
     a('</div>')
 
     a('<div id="apring" class="group">')
     for i in range(1, 9):
-        a(img("ap_star", 0, 0, 46, 46, AP_EMPTY, cls="orbit", ident="od%d" % i))
+        a(img("dot", 0, 0, 46, 46, P["text"], cls="orbit", ident="od%d" % i))
     for i in range(1, 9):
         a(img("glow", 0, 0, 100, 100, AP_BLUE, cls="halo", ident="h%d" % i))
     for i in range(1, 9):
-        a(img("ap_star", 0, 0, 46, 46, AP_BLUE, cls="orbit", ident="o%d" % i))
+        a(img("diamond", 0, 0, 46, 46, AP_BLUE, cls="orbit", ident="o%d" % i))
     a('</div>')
 
     for i in range(1, 13):
@@ -311,19 +310,21 @@ HUD = """<rml>
             animation: 1.1s sine-in-out infinite alternate breathe;
         }
 
-        /* what enemies shout, typed out (scripts/barks.lua) */
-        #bark {
-            display: none; position: absolute; left: 28%; width: 40%; top: 17%; padding: 16px 30px 10px 30px;
-            border-left-width: 12px; border-left-color: @rose@; transform: rotate(-1.4deg);
+        /* what enemies shout: scraps cut out and pasted together, which ui/scraps.lua places beside whoever
+           says it. They hold still: nothing here moves by itself */
+        #scraps { position: absolute; left: 0px; top: 0px; width: 100%; height: 100%; }
+        .scrap {
+            display: block; visibility: hidden; position: absolute; left: 0px; top: 0px; padding: 0.02em 0.3em 0.06em 0.3em;
+            white-space: nowrap; line-height: 1em; color: @base@;
+            decorator: image(img/paper.png); image-color: @text@;
         }
-        #barkname {
-            position: absolute; left: 12px; top: -26px; padding: 0px 18px;
-            font-family: @font@; font-size: 26px; color: @base@; background-color: @rose@;
-            transform: rotate(-2.5deg);
-        }
-        #barkline { position: relative; font-size: 27px; }
-        /* in a fight: up between the hint and the enemy's card, clear of the dodge ring */
-        body.battle #bark { left: 35%; width: 24%; top: 4%; }
+        .scrap.card { image-color: @sand@; }
+        .scrap.iron { image-color: @base@; color: @text@; }
+        .scrap.blood { image-color: @rose@; }
+        .scrap.who { image-color: @base@; color: @rose@; }
+        /* a black one needs an edge to be seen against the dark */
+        .edge { display: block; visibility: hidden; position: absolute; left: 0px; top: 0px; decorator: image(img/paper.png);
+            image-color: @sand@; }
 
         .panel {
             position: absolute; left: 18%; width: 56%; padding: 30px 4% 26px 4%;
@@ -344,41 +345,65 @@ HUD = """<rml>
 
         #card { top: 17%; text-align: center; transform: rotate(-1.2deg); }
         #card .continue { animation: 1.4s sine-in-out infinite alternate breathe; }
-        #dialogue { left: 20%; width: 52%; bottom: 7%; display: none; transform: rotate(-1deg); }
+        /* a conversation: a strip torn from a page, pinned up on two chains, its name cut in iron.
+           ui/portraits.lua sets its font size by the screen: everything here is in em of that */
+        #dialogue {
+            display: none; position: absolute; left: 22%; width: 56%; bottom: 7%; padding: 0.55em 4% 0.3em 4%;
+            font-size: 32px; color: @base@; decorator: image(img/paper_fill.png); image-color: @text@;
+        }
+        .tear { position: absolute; left: 0px; width: 100%; height: 0.5em; image-color: @text@; }
+        #teartop { top: -0.48em; decorator: image(img/paper_top.png); }
+        #tearbottom { bottom: -0.48em; decorator: image(img/paper_bottom.png); }
+        .hang { position: absolute; top: -1.75em; width: 2.9em; height: 0.6em; }
+        #hangleft { left: -0.85em; transform: rotate(68deg); }
+        #hangright { right: -0.85em; transform: rotate(112deg); }
+        .pin { position: absolute; top: -0.3em; width: 0.62em; height: 0.62em; }
+        #pinleft { left: 0.3em; }
+        #pinright { right: 0.3em; }
         #speaker {
-            position: absolute; right: 22px; top: -52px; padding: 2px 30px;
-            font-family: @font@; font-size: 40px; color: @text@; background-color: @rose@;
-            transform: rotate(-2deg);
+            position: absolute; right: 1.4em; top: -1.15em; padding: 0em 0.6em 0.02em 0.6em;
+            font-size: 1.2em; line-height: 1.1em; color: @text@; background-color: @base@;
+            border-bottom-width: 0.1em; border-bottom-color: @rose@; transform: rotate(-2deg);
         }
-        #line { position: relative; margin-top: 6px; margin-bottom: 18px; font-size: 26px; }
+        #line { position: relative; margin-bottom: 0.25em; line-height: 1.05em; }
         .choice {
-            position: relative; margin: 6px 0px; padding: 7px 18px; font-size: 22px; color: @text@;
-            background-color: @raise@; border-left-width: 8px; border-left-color: @amber@;
+            display: none; position: relative; margin: 0.18em 0em; padding: 0.12em 0.7em 0.16em 0.7em;
+            font-size: 0.86em; line-height: 1.05em; color: @text@;
+            decorator: image(img/paper.png); image-color: @base@;
         }
-        #advance { right: 14px; bottom: 8px; width: 34px; height: 34px; image-color: @amber@;
-            animation: 0.8s sine-in-out infinite alternate nudge; }
-        @keyframes nudge { from { transform: translateY(-3px); } to { transform: translateY(2px); } }
+        #continue { position: relative; font-size: 0.6em; color: @raise@; text-align: right; padding-right: 1.8em; }
+        #advance { right: 0.6em; bottom: 0.1em; width: 0.8em; height: 0.8em; image-color: @base@; }
+        /* the choice the pad is on */
+        body div.choice.picked { image-color: @amber@; color: @base@; }
+        img.glyph { display: inline-block; position: static; vertical-align: middle; }
+        #pause { top: 9%; left: 30%; width: 32%; display: none; z-index: 20; }
+        #pause h1 { font-size: 52px; margin-bottom: 8px; text-align: center; }
+        .prow {
+            display: block; position: relative; margin: 5px 0px; padding: 7px 18px; font-family: @font@;
+            font-size: 22px; color: @text@; background-color: @raise@; border-left-width: 8px;
+            border-left-color: @amber@;
+        }
+        body div.prow.picked { background-color: @amber@; color: @shade@; border-left-color: @rose@; }
+        .prow .amount { display: block; position: absolute; right: 16px; top: 7px; }
+        #pause .continue { text-align: center; margin-top: 12px; }
 
-        /* the player's own lines: name plate on the left, as their portrait is, in the calm accent */
-        #dialogue.hero { border-left-color: @sand@; border-right-color: @sand@; }
-        #dialogue.hero #speaker { right: auto; left: 22px; background-color: @sand@; color: @base@; }
+        /* the player's own lines: name on the left, as their portrait is, in the calm accent */
+        #dialogue.hero #speaker { right: auto; left: 1.4em; border-bottom-color: @sand@; }
 
         /* GAME sets these on #dialogue when the text advances / somebody else starts talking */
-        @keyframes line-in { from { opacity: 0.1; transform: translateX(34px); } to { opacity: 1; transform: translateX(0px); } }
+        @keyframes line-in { from { opacity: 0.1; } to { opacity: 1; } }
         #dialogue.line-change #line { animation: 0.22s cubic-out line-in; }
         @keyframes plate-left {
-            from { transform: translateX(-90px) rotate(-2deg) scale(1.45); background-color: @text@; }
-            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @sand@; } }
+            from { transform: translateX(-90px) rotate(-2deg) scale(1.45); background-color: @sand@; }
+            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @base@; } }
         @keyframes plate-right {
-            from { transform: translateX(90px) rotate(-2deg) scale(1.45); background-color: @text@; }
-            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @rose@; } }
-        @keyframes chain-run { from { transform: translateX(-48px); image-color: @amber@; } to { transform: translateX(0px); image-color: @steel@; } }
+            from { transform: translateX(90px) rotate(-2deg) scale(1.45); background-color: @rose@; }
+            to { transform: translateX(0px) rotate(-2deg) scale(1.0); background-color: @base@; } }
         #dialogue.speaker-change #speaker { animation: 0.34s back-out plate-right; }
         #dialogue.hero.speaker-change #speaker { animation: 0.34s back-out plate-left; }
 
-        /* who is talking (ui/portraits.lua places them); before the panels, which cover their edges */
-        #portrait-left, #portrait-right, #portrait-bark { display: none; }
-        #dialogue.speaker-change #chain { animation: 0.4s cubic-out chain-run; }
+        /* who is talking (ui/portraits.lua places them); before the strip, which covers their edges */
+        #portrait-left, #portrait-right { display: none; }
 
         #caught { top: 32%; text-align: center; display: none; border-left-color: @rose@; transform: rotate(-1.5deg); }
         #caught h1 { font-size: 100px; color: @rose@; font-effect: shadow(6px 4px @shade@); }
@@ -392,13 +417,9 @@ HUD = """<rml>
 
 <body id="raid-hud">
     <div id="objective" class="solid"></div>
-    <div id="hint" class="solid">WASD move - Shift run - Mouse look - E surprise attack - Esc mouse - R restart</div>
+    <div id="hint" class="solid">WASD move - Shift run - Arrows look - E surprise attack - Esc pause - R restart</div>
     <div id="prompt"></div>
-    <img id="portrait-bark"/>
-    <div id="bark" class="solid">
-        <div id="barkname"></div>
-        <div id="barkline"></div>
-    </div>
+    <div id="scraps"></div>
     <div id="card" class="panel solid">
         <div class="motif"></div>
         <div class="grain"></div>
@@ -408,19 +429,22 @@ HUD = """<rml>
         <p id="card2"></p>
         <p id="card3"></p>
         <p id="card4"></p>
-        <p class="continue">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
+        <p class="continue" id="cardkeys">&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter</p>
     </div>
     <img id="portrait-left"/>
     <img id="portrait-right"/>
-    <div id="dialogue" class="panel solid">
-        <div class="motif"></div>
-        <div class="grain"></div>
-        <div class="chain" id="chain"></div>
+    <div id="dialogue">
+        <img class="hang" id="hangleft" src="img/chain_iron.png"/>
+        <img class="hang" id="hangright" src="img/chain_iron.png"/>
+        <div class="tear" id="teartop"></div>
+        <div class="tear" id="tearbottom"></div>
+        <img class="pin" id="pinleft" src="img/pin.png"/>
+        <img class="pin" id="pinright" src="img/pin.png"/>
         <div id="speaker"></div>
         <div id="line"></div>
         <div id="choice1" class="choice"></div>
         <div id="choice2" class="choice"></div>
-        <div id="continue" class="continue"></div>
+        <div id="continue"></div>
         <img id="advance" src="img/shackle.png"/>
     </div>
     <div id="caught" class="panel solid">
@@ -436,7 +460,19 @@ HUD = """<rml>
         <div class="grain"></div>
         <h1 id="ending_title">THE END</h1>
         <p id="ending_text">The Diamond is dark. Across the islands, sleepers are waking and remembering who they are.</p>
-        <p class="continue">Press Enter to play again from the first chapter</p>
+        <p class="continue" id="endingkeys">Press Enter to play again from the first chapter</p>
+    </div>
+    <div id="pause" class="panel solid">
+        <h1>PAUSED</h1>
+        <div id="pause1" class="prow"></div>
+        <div id="pause2" class="prow"></div>
+        <div id="pause3" class="prow"></div>
+        <div id="pause4" class="prow"></div>
+        <div id="pause5" class="prow"></div>
+        <div id="pause6" class="prow"></div>
+        <div id="pause7" class="prow"></div>
+        <div id="pause8" class="prow"></div>
+        <p id="pausekeys" class="continue"></p>
     </div>
     <div id="shutA"></div>
     <div id="shutB"></div>
@@ -446,7 +482,7 @@ HUD = """<rml>
 
 
 def main():
-    hud = fill(HUD).replace("\n@chapters\n", "\n" + chapter_css() + "\n")
+    hud = fill(HUD).replace("\n@chapters\n", "\n" + re.sub(r", body\.\w+ \.choice", "", chapter_css()) + "\n")
     for name, text in (("battle.rml", battle()), ("hud.rml", hud)):
         with open(os.path.join(HERE, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)

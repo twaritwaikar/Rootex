@@ -13,28 +13,53 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | --- | --- |
 | WASD | Walk, relative to the camera, always crouched |
 | Shift | Run (wardens within a few steps hear you) |
-| Mouse | Look |
+| Arrows | Turn and tilt the camera (it also comes round behind you as you walk) |
 | E | Surprise attack: behind a warden and close, in any light |
-| Esc | Release or capture the mouse |
+| Esc | Pause: resume, volumes, look speed, restart, main menu (in a fight, while choosing a skill) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
-| F1 or ` | Debug panel (mouse or keys): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
+| F1 or ` | Debug panel (mouse or keys; shows the cursor): resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
 | Enter / Space | Continue |
 | 1 / 2 | Pick a reply |
 | 1 - 4 | On the opening card: jump to that chapter |
 
+The game takes no mouse: the cursor is hidden over its window and is never locked. Only feedback (F9) and the
+debug panel (F1) show it and use it.
+
+## Game pad
+
+XInput pads (Xbox and compatible) work everywhere the keyboard does, and can be plugged in or out at any
+time; pulling out the pad in use pauses. Prompts and the notes of a fight show the pad's buttons while it was the
+last thing used, and keys again after a key. The buttons of each action are in `scripts/input.lua`.
+
+| Button | Exploring | Menus, dialogue, fights |
+| --- | --- | --- |
+| Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose (menus, skills, answers) |
+| Right stick | Look | |
+| D-pad | | Choose and change; notes |
+| A | | Confirm, continue, skip; note on the S key |
+| B | | Back, resume; note on the D key |
+| X | Surprise attack | Note on the A key |
+| Y | | Note on the W key |
+| RB / LB | | Parry an enemy's note (F or E on the keyboard) |
+| RT | Run (hold) | |
+| Start | Pause: resume, volumes, look speed, restart level, main menu | In a fight, while choosing a skill |
+
+"Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera. The pad's
+glyphs are drawn by `python game/stealth/ui/gen_pad_art.py`.
+
 ## Graphics settings
 
-Menu → Settings → Graphics: quality preset (Low, Medium, High), display (windowed, borderless, exclusive
+Menu → Settings → Graphics, or Pause → Graphics, by keys or pad: quality preset (Low, Medium, High), display (windowed, borderless, exclusive
 fullscreen), resolution, VSync, frame cap, ambient occlusion, anti-aliasing (FXAA only: the engine has no
 MSAA or TAA), bloom, shadows (sun and lamps; Low halves the maps), floor reflections, collage filter and
 reset. A new display mode or resolution is applied with Enter and reverts after 12 seconds unless kept.
 
-The settings are global, in `%LOCALAPPDATA%\SDSLabs\RootexGame\graphics.cfg` (`scripts/graphics.lua`), and
+The settings are global, in `graphics.cfg` beside the saves (`%LOCALAPPDATA%\TheRaid`, `scripts/graphics.lua`), and
 override what every scene's camera switches on or off; scenes keep how an effect looks. Borderless and a
-maximised window draw at the screen's size (the engine has no render scale). Test runs neither read nor
-write the file unless `RTX_GRAPHICS_FILE` names one; with `RTX_WINDOW` set the saved window is not applied.
-There is no pause menu, so the page is only in the start menu.
+maximised window draw at the screen's size (the engine has no render scale). Test runs keep it only in
+`RTX_SAVE_DIR`; with `RTX_WINDOW` set the saved window is not applied.
+The page is its own document (`ui/graphics.rml`), shared by the two menus.
 
 ## Feedback
 
@@ -54,7 +79,8 @@ the enemy to sleep; losing restarts the level.
 | Key | In a fight |
 | --- | --- |
 | W / S, Enter or Space, 1 - 6 | Choose a skill |
-| W A S D | Your blows, and the guard against the enemy's: press each key as it crosses its socket |
+| W A S D | Your blows: press each key as it reaches the star. Against the enemy's, the same keys dodge |
+| F or E | Parry the key reaching the star (tighter; parry a whole move to counter) |
 
 The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
 
@@ -88,29 +114,30 @@ seconds later; Enter or Space skips it. The guitar is made by `tools/gen_guitar.
 
 ### Rhythm combat
 
-The fight runs on the music's time (without a track, on a steady beat of its own). Four strings cross the
-middle of the screen, one for each of W, A, S and D, and the beat star jumps from the end of the health bar to
-the sockets where they end. Keys slide in along them on the drum hits of the music; within 50 ms is perfect,
+The fight runs on the music's time (without a track, on a steady beat of its own). Keys slide along one lane
+across the middle of the screen into the beat star, each on a real drum hit of the music, down to short
+rolls on the sixteenths (bosses press them closest); within 50 ms is perfect,
 110 ms good. A key bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead of the
 sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
 - A skill does its damage times the share of its keys hit, times 1.2 for every perfect, compounding. With every
   key missed it fails: nothing lands, no AP is gained, and the AP spent stays spent. Veil's healing follows the
   same rule.
-- Every enemy move has its own pattern (`battle/data.lua`), longer for the harder ones. A perfect key parries its
-  share of the damage, a good one dodges it, anything else is taken; a move answered all in perfects is countered.
-  AP is gained for each gesture parried whole.
+- Every enemy move has its own pattern (`battle/data.lua`), longer for the harder ones. Each key is dodged by
+  pressing it (from 180 ms early to 70 ms late) or parried with the parry button (90 ms early to 40 ms late);
+  missed or mistimed, it takes its share of the damage. A gesture parried whole gains AP; a move parried whole
+  is countered.
 - Melee moves (Lantern Cleave, Feigned Cleave, Ward Slam, Yard Combo, Riposte) close in, and their keys spring
-  out near the sockets with little time to react. The rest are cast from a distance, a gesture at a time.
+  out near the star with little time to react. The rest are cast from a distance, a gesture at a time.
 
 | Skill | Keys (the last, or last two for Blood Thorn, land the blow) |
 | --- | --- |
-| Strike, Shadow Strike | A D |
-| Veil | S S W |
-| Blood Thorn | A D A D |
-| Umbral Fang | W A S D W |
-| Snuff | D W A S W |
-| Eclipse | W W A D A D S W |
+| Strike, Shadow Strike | Strike A W D A; Shadow Strike W A D S |
+| Veil | S S A W D |
+| Blood Thorn | A D W A D S W |
+| Umbral Fang | W A S D A D W S |
+| Snuff | D W D A S W S D |
+| Eclipse | W S W A D A D S W S A D S W |
 
 A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
 cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W
@@ -219,16 +246,40 @@ turns it off. `RaidOpening.injected.CineConfirm = true` presses Enter from a tes
 
 ## Start menu
 
-New Game, Continue, Chapters, Settings (master, music and effects volume) and Quit, with keys or the
-mouse. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene. Volumes and the
-chapter reached are kept in `save.lua` (not in git; `RTX_SAVE_FILE` names another, and test runs use
-none without it). `scripts/settings.lua` reads and writes it.
+Continue (the slot saved last), New Game (pick one of three slots; a used one asks before it is
+overwritten), Load Game (the slots with chapter, level, HP, skills, fights won, time played and date, and
+"Delete a Save"), Chapters (played without saving), Settings (master, music and effects volume, look speed) and Quit,
+with keys or a pad. `scripts/menu.lua` and `ui/menu.rml`; `tools/build_menu.py` writes its scene.
+
+## Saves
+
+`scripts/save.lua` keeps `slot1.sav` to `slot3.sav` and `settings.cfg` in `%LOCALAPPDATA%\TheRaid`, each
+written beside itself and then swapped in. A slot has the chapter, level and XP, fights won, time played,
+replies picked, Ink variables and whether the game was finished. It saves as a chapter starts and after
+every won fight, with a small "SAVING" mark.
+
+Loading a slot puts you, after the chapter's opening card:
+
+- at the chapter's start, if no fight has been won in it;
+- else where the last fight you won began, with every warden where they were then and the beaten ones asleep;
+- else, with the boss beaten, at the start of the closing conversation.
+
+R and losing a fight restart the chapter (XP is kept), and save that. The card's 1 - 4 and the debug
+panel's chapter jumps stop saving until a slot is picked again from the menu.
+
+A damaged file, or one of a later version, is shown as such and can be deleted or written over. The single
+`save.lua` of earlier versions becomes slot 1 the first time the game runs from the folder which has it.
+
+`RTX_SAVE_DIR` names another save folder. Without it, test runs (`RTX_TEST_SCRIPT`) read and write none,
+and `RTX_NO_SAVE=1` reads but never writes.
 
 ## Portraits
 
-Whoever speaks has a paper portrait (`ui/portraits.lua` places them): in a conversation the player stands
-on the left and the one they talk to on the right, the listener dimmed, and each name plate sits on its
-portrait's side; a bark has its speaker beside the plate. They are found by the speaker's name as the HUD
+A conversation's line is a strip torn from a page (bone paper, ink type, sized by the screen), pinned up
+on two chains with the speaker's name cut in iron; replies are dark strips under it, picked with 1 and 2.
+Whoever speaks has a paper cut-out (`ui/portraits.lua` places them and sizes the text): the player stands
+on the left and the one they talk to on the right, the listener dimmed, and each name sits on its
+portrait's side. They are found by the speaker's name as the HUD
 shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 `tools/gen_portrait_art.py`, which writes `ui/portraits/` (placeholders, standard library only;
 `--sheet <file>` puts them side by side).
@@ -236,8 +287,10 @@ shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 ## Enemy lines
 
 `barks.lua` holds what each enemy shouts when suspicious, alerted, searching, and at the opening,
-low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight and
-types them out on the HUD's bark plate.
+low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight, and
+`ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
+speaker's head and hold still there, clear of the strings, the commands, the cards and the player. Nothing
+waits for them.
 
 ## Needed locally
 

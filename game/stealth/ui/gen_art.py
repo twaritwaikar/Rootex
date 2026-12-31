@@ -68,6 +68,58 @@ def smooth(edge0, edge1, x):
     return t * t * (3 - 2 * t)
 
 
+def paper():
+    """Torn paper for the dialogue strips and the enemies' scraps: white with a grain, so that a tint
+    keeps it, and the iron pin head which holds a strip up."""
+    rng = random.Random(23)
+
+    def grain(w, h):
+        coarse = [[rng.random() for _ in range(w // 8 + 2)] for _ in range(h // 8 + 2)]
+        out = []
+        for y in range(h):
+            for x in range(w):
+                a, b = coarse[y // 8][x // 8], coarse[y // 8][x // 8 + 1]
+                v = int(236 + 14 * (a + (b - a) * (x % 8) / 8) + rng.random() * 8 - 4)
+                if rng.random() < 0.006:
+                    v -= 60
+                out.append((max(0, min(255, v)),) * 3)
+        return out
+
+    def torn(x0, y0, x1, y1, step, rough):
+        n = max(2, int(math.hypot(x1 - x0, y1 - y0) / step))
+        nx, ny = (y1 - y0), (x0 - x1)
+        length = math.hypot(nx, ny)
+        pts = []
+        for i in range(n):
+            t, d = i / n, rng.uniform(-rough, rough)
+            pts.append((x0 + (x1 - x0) * t + nx / length * d, y0 + (y1 - y0) * t + ny / length * d))
+        return pts
+
+    def save(name, w, h, points):
+        alpha = [0.0] * (w * h)
+        fill(alpha, w, h, points)
+        png(name, w, h, alpha, grain(w, h))
+
+    save("paper", 256, 96, torn(5, 6, 249, 3, 22, 3) + torn(250, 5, 252, 90, 13, 4)
+         + torn(250, 90, 6, 93, 19, 3) + torn(5, 91, 3, 7, 11, 4))
+    save("paper_top", 1024, 32, torn(0, 14, 1024, 12, 15, 10) + [(1024, 32), (0, 32)])
+    save("paper_bottom", 1024, 32, [(0, 0), (1024, 0)] + torn(1024, 19, 0, 17, 15, 10))
+    save("paper_fill", 512, 256, [(0, 0), (512, 0), (512, 256), (0, 256)])
+
+    def pin(x, y):
+        r = math.hypot(x - 32, y - 32)
+        return smooth(29, 27, r)
+
+    colors = []
+    for y in range(64):
+        for x in range(64):
+            lit = smooth(26, 2, math.hypot(x - 24, y - 22))
+            rim = smooth(20, 24, math.hypot(x - 32, y - 32))
+            v = 34 + 150 * lit * lit + 40 * rim
+            colors.append((int(v), int(v * 0.93), int(v * 0.92)))
+    png("pin", 64, 64, [pin(x + 0.5, y + 0.5) for y in range(64) for x in range(64)], colors)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     random.seed(7)
@@ -338,4 +390,5 @@ if __name__ == "__main__":
     wedge()
     shine()
     chain_iron()
+    paper()
     print("art written to", OUT)

@@ -550,16 +550,17 @@ function Battle:pressAttack(key, ahead)
 	return note.grade
 end
 
--- A key against an enemy's: perfect parries it, good dodges it, anything else lets it through
+-- A key, or "parry", against an enemy's: its own key dodges ("good"), the parry button parries ("perfect"),
+-- anything else lets it through
 function Battle:pressDefence(key, ahead)
 	local a = self.attack
-	local note = Rhythm.press(a.notes, key, self.clock + (ahead or 0) - self.rhythm.latency, a.scale)
+	local note = Rhythm.defend(a.notes, key, self.clock + (ahead or 0) - self.rhythm.latency, self.T, a.scale)
 	if not note then
 		return nil
 	end
 	for i, other in ipairs(a.notes) do
 		if other == note then
-			self:emit("note", { index = i, grade = note.grade, key = key })
+			self:emit("note", { index = i, grade = note.grade, key = note.key })
 			if note.grade ~= "miss" then
 				self:emit("press", { kind = note.grade == "perfect" and "parry" or "dodge", result = "good" })
 			else
@@ -572,7 +573,7 @@ function Battle:pressDefence(key, ahead)
 			end
 		end
 	end
-	return note.grade
+	return note.grade, note.key
 end
 
 function Battle:press(key, ahead)
@@ -621,7 +622,7 @@ function Battle:enemyAttack(index)
 	self.attack = attack
 	self.phase = "enemy"
 	local grid, latency = self.rhythm.grid, self.rhythm.latency
-	attack.notes = Rhythm.attack(grid, start, a.hits, a.keys)
+	attack.notes = Rhythm.attack(grid, start, a.hits, a.keys, a.gap)
 	local sight = a.magic and self.T.magicSight or self.T.meleeSight
 	-- each gesture's damage, shared among its notes
 	local share, first = {}, {}

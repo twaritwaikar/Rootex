@@ -1,26 +1,16 @@
--- Says the lines of barks.lua on the HUD's bark plate: from what the wardens are doing while you
--- explore, and from the events of a fight. It only watches; nothing in wardens.lua or rules.lua knows.
+-- Says the lines of barks.lua as scraps beside whoever shouts them (ui/scraps.lua): from what the wardens
+-- are doing while you explore, and from the events of a fight. It only watches, and nothing waits for it:
+-- nothing in wardens.lua, view.lua or rules.lua knows.
 local Lines = dofile("game/stealth/barks.lua")
 local Data = dofile("game/stealth/battle/data.lua")
 
-local CHARS_PER_SECOND = 42 -- as ui/typewriter.lua rolls it out
+local Scraps = dofile("game/stealth/ui/scraps.lua")
 
--- Seconds a line wants to be up: the time to say it, then to read it, longer the longer it is
-local function readTime(line)
-	return #line / CHARS_PER_SECOND + 1.3 + #line * 0.05
+-- Seconds a line stays up: longer the longer it is
+local function upTime(line)
+	return 2.0 + #line * 0.06
 end
 
--- and the plate stays a little after that
-local LINGER = 1.2
--- A fight waits far less: the plate stays up while it goes on. It hears the line out as the words roll
--- out, and at the bookends (the first line and the last) a second longer
-local function holdTime(line, moment)
-	local said = #line / CHARS_PER_SECOND
-	if moment == "opening" or moment == "defeat" then
-		return math.min(said + 1.0, 3.0)
-	end
-	return math.min(said + 0.2, 1.2)
-end
 local AGAIN = 4.0 -- seconds before the same warden speaks again, unless it has just seen you
 local LOW = 0.35
 
@@ -28,11 +18,13 @@ local Barks = {}
 Barks.__index = Barks
 
 function Barks.create(hud, sfx, alertAt)
-	return setmetatable({ hud = hud, sfx = sfx, alertAt = alertAt, left = 0, hold = 0, turn = {}, wardens = {} }, Barks)
+	return setmetatable({ scraps = Scraps.create(hud), sfx = sfx, alertAt = alertAt, left = 0, turn = {}, wardens = {} },
+		Barks)
 end
 
--- delay: seconds until it is said
-function Barks:say(chapter, enemy, moment, delay)
+-- where: a function giving the speaker's head and what to keep clear of (ui/scraps.lua). delay: seconds
+-- until it is said
+function Barks:say(chapter, enemy, moment, where, delay)
 	local override = Lines.chapters[chapter] and Lines.chapters[chapter][enemy]
 	local lines = (override or Lines[enemy] or {})[moment]
 	if not lines then
@@ -40,43 +32,32 @@ function Barks:say(chapter, enemy, moment, delay)
 	end
 	local key = enemy .. "." .. moment
 	self.turn[key] = (self.turn[key] or math.random(#lines)) % #lines + 1
-	self.queued = { name = Data.enemies[enemy].name, line = lines[self.turn[key]], wait = delay or 0, moment = moment }
+	self.queued = { name = Data.enemies[enemy].name, line = lines[self.turn[key]], wait = delay or 0, where = where }
 	return true
 end
 
 function Barks:clear()
-	self.queued, self.left, self.hold = nil, 0, 0
-	self.hud:show("bark", false)
-end
-
--- Seconds still wanted for the line which is up or about to be
-function Barks:reading()
-	local queued = self.queued
-	return queued and queued.wait + holdTime(queued.line, queued.moment) or math.max(0, self.hold)
+	self.queued, self.left = nil, 0
+	self.scraps:hide()
 end
 
 function Barks:update(dt)
-	self.hold = self.hold - dt
 	local queued = self.queued
 	if queued then
 		queued.wait = queued.wait - dt
 		if queued.wait <= 0 then
 			self.queued = nil
-			self.hold = holdTime(queued.line, queued.moment)
-			self.left = readTime(queued.line) + LINGER
-			self.hud:text("barkname", queued.name)
-			-- emptied first, so that a line said twice rolls out twice
-			self.hud.cache.barkline = nil
-			self.hud:text("barkline", queued.line)
-			self.hud:show("bark", true)
+			self.left = upTime(queued.line)
+			self.scraps:show(queued.name, queued.line, queued.where)
 			self.sfx:play("dialogue_speaker", { volume = 0.6 })
 		end
 	elseif self.left > 0 then
 		self.left = self.left - dt
 		if self.left <= 0 then
-			self.hud:show("bark", false)
+			self.scraps:hide()
 		end
 	end
+	self.scraps:update(dt)
 end
 
 -- Called every frame of exploration. enemies: the chapter's list of enemy ids, in warden order.
@@ -108,11 +89,45 @@ function Barks:explore(chapter, enemies, wardens, dt)
 		end
 		if moment and (moment == "alerted" or seen.quiet <= 0) then
 			local enemy = enemies[(i - 1) % #enemies + 1]
-			if self:say(chapter, enemy, moment) then
+			local function where()
+				-- the hero is followed in the middle; the goal hangs top right, the keys along the bottom
+				return { warden.x, 2.1, warden.z }, { { 0.38, 0.34, 0.62, 1 }, { 0.6, 0, 1, 0.17 }, { 0, 0.92, 0.6, 1 } }
+			end
+			if self:say(chapter, enemy, moment, where) then
 				seen.quiet = AGAIN
 			end
 		end
 	end
+end
+
+-- In a fight: the enemy's head, and the screen rectangles (left, top, right, bottom as fractions) which a
+-- scrap stays off: the controls, both cards, the strings, the commands and the player
+function Barks.inFight(view)
+	local foe, hero = view.foe, view.hero
+	local size = rmlui.contexts["default"].dimensions
+	local s = math.max(0.45, math.min(1.6, math.min(size.x / 1600, size.y / 900) * 1.06)) -- as battle/ui.lua
+	local keep = {
+		{ 0, 0, 1, 0.06 },
+		{ 1 - 410 * s / size.x, 0, 1, 120 * s / size.y },
+		{ 0, 1 - 260 * s / size.y, 620 * s / size.x, 1 },
+		{ 0.28, 0.34, 0.72, 0.66 },
+	}
+	if view.menuOpen and view.battle.phase == "command" then
+		keep[#keep + 1] = { 0.34, 0.2, 0.8, 0.95 }
+	end
+	if view.show then
+		-- the result, down the left of the victory dance
+		keep[#keep + 1] = { 0, 0, 0.4, 1 }
+	end
+	if RTX.VFX then
+		local u, top = RTX.VFX.Project(hero.x + hero.ox, hero.y + 1.75, hero.z + hero.oz)
+		local _, feet = RTX.VFX.Project(hero.x + hero.ox, hero.y, hero.z + hero.oz)
+		if u and top and feet then
+			local half = math.abs(feet - top) * 0.22 * size.y / size.x
+			keep[#keep + 1] = { u - half, top, u + half, feet }
+		end
+	end
+	return { foe.x + foe.ox, foe.y + view.foeHeight + 0.1, foe.z + foe.oz }, keep
 end
 
 -- Watches one fight: wraps the view's event handler
@@ -120,32 +135,28 @@ function Barks:watch(view, chapter, enemy)
 	self:clear()
 	self.wardens = {}
 	local hurt, parries = false, 0
-	-- the fight waits between turns while a line is read; skip is a press asking to get on
-	view.reading = function()
-		return self:reading()
-	end
-	view.skipReading = function()
-		self.hold = 0
+	local where = function()
+		return Barks.inFight(view)
 	end
 	local handle = view.handle
 	view.handle = function(v, event)
 		local kind = event.type
 		if kind == "intro" then
-			self:say(chapter, enemy, "opening", 0.9)
+			self:say(chapter, enemy, "opening", where, 0.9)
 		elseif kind == "parry" then
 			parries = parries + 1
 			-- the first, then every third, so it stays a shock
 			if parries % 3 == 1 then
-				self:say(chapter, enemy, "parried", 0.25)
+				self:say(chapter, enemy, "parried", where, 0.25)
 			end
 		elseif kind == "damage" and event.target ~= "player" and not hurt then
 			local foe = v.battle.enemies[1]
 			if foe.hp > 0 and foe.hp <= foe.maxHp * LOW then
 				hurt = true
-				self:say(chapter, enemy, "low", 0.4)
+				self:say(chapter, enemy, "low", where, 0.4)
 			end
 		elseif kind == "defeat" then
-			self:say(chapter, enemy, "defeat", 0.4)
+			self:say(chapter, enemy, "defeat", where, 0.4)
 		end
 		return handle(v, event)
 	end
