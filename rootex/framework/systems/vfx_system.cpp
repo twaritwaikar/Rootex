@@ -60,7 +60,6 @@ Vector3 normalizedOr(Vector3 v, const Vector3& fallback)
 VfxSystem::VfxSystem()
     : System("VfxSystem", UpdateOrder::PostRender, true)
 {
-	m_Binder.bind(RootexEvents::WindowResized, this, &VfxSystem::onWindowResized);
 	m_Binder.bind(RootexEvents::OpenedScene, this, &VfxSystem::onOpenedScene);
 }
 
@@ -68,15 +67,6 @@ VfxSystem* VfxSystem::GetSingleton()
 {
 	static VfxSystem singleton;
 	return &singleton;
-}
-
-Variant VfxSystem::onWindowResized(const Event* event)
-{
-	if (m_IsReady)
-	{
-		RenderingDevice::GetSingleton()->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
-	}
-	return true;
 }
 
 Variant VfxSystem::onOpenedScene(const Event* event)
@@ -128,7 +118,6 @@ void VfxSystem::initializeResources()
 	sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
 	GFX_ERR_CHECK(device->getDevice()->CreateSamplerState(&sampler, &m_Sampler));
 
-	device->createRTVAndSRV(m_CacheRTV, m_CacheSRV);
 	m_Copy.reset(new DirectX::BasicPostProcess(device->getDevice()));
 	m_IsReady = true;
 }
@@ -463,7 +452,8 @@ void VfxSystem::drawScreen()
 	ID3D11DeviceContext* context = device->getContext();
 
 	device->unbindSRVs();
-	device->setRTV(m_CacheRTV.Get());
+	const RenderingDevice::RenderTarget& target = device->getScratchTarget(device->getOffScreenSRV().Get());
+	device->setRTV(target.rtv.Get());
 
 	FrameProfiler::Zone zone("VfxScreen", true);
 	VfxScreenCB cb;
@@ -488,7 +478,7 @@ void VfxSystem::drawScreen()
 
 	device->unbindSRVs();
 	device->setOffScreenRTVOnly();
-	m_Copy->SetSourceTexture(m_CacheSRV.Get());
+	m_Copy->SetSourceTexture(target.srv.Get());
 	m_Copy->SetEffect(DirectX::BasicPostProcess::Effect::Copy);
 	m_Copy->Process(context);
 

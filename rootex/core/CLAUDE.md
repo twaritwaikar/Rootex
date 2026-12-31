@@ -30,4 +30,7 @@ Services that don't depend on particular components. The systems in `framework/s
   shows when the game runs, not when it builds.
 - Loading an animated model can write files: a missing `.anim.rmat` is created under
   `game/assets/materials/<model>/`. Textures embedded in FBX files are not read.
-- Audio files must be 8 or 16 bit PCM WAV.
+- Audio files must be 8 or 16 bit PCM WAV. They are memory mapped, so a loaded one cannot be overwritten
+  while the game or editor has it.
+- Screen sized render targets are what runs the game out of memory at high resolutions. A full screen pass
+  draws into `RenderingDevice::getScratchTarget`, not a target of its own.

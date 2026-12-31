@@ -47,6 +47,16 @@ static btTransform CapsuleBetween(const Vector3& a, const Vector3& b)
 	return btTransform(shortestArcQuat(btVector3(0.0f, 1.0f, 0.0f), VecTobtVector3(axis)), VecTobtVector3((a + b) * 0.5f));
 }
 
+/// Bullet sets pools aside for 4096 contacts a world, several megabytes, where a strap has a handful.
+/// It allocates one by one past the pool's size
+static btDefaultCollisionConstructionInfo SmallPools()
+{
+	btDefaultCollisionConstructionInfo info;
+	info.m_defaultMaxPersistentManifoldPoolSize = 64;
+	info.m_defaultMaxCollisionAlgorithmPoolSize = 64;
+	return info;
+}
+
 struct PhysicsChainComponent::Simulation
 {
 	struct Body
@@ -63,7 +73,7 @@ struct PhysicsChainComponent::Simulation
 		float radius;
 	};
 
-	btDefaultCollisionConfiguration configuration;
+	btDefaultCollisionConfiguration configuration { SmallPools() };
 	btCollisionDispatcher dispatcher { &configuration };
 	btDbvtBroadphase broadphase;
 	btSequentialImpulseConstraintSolver solver;
