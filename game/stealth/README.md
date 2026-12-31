@@ -126,7 +126,7 @@ star, the lane, the frames behind the panels and the fighters' idles. The lane s
 the next note larger. A note bursts as it is hit, a perfect one more brightly. They are drawn a few frames ahead
 of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
 
-- A move of yours is a wind-up of keys, on successive beats (one with nothing struck is let go by), and then its
+- A move of yours is a wind-up of keys, a short figure said again after a beat's rest, and then its
   connect: a parry on the beat the blow lands, shown as a mouse with its left button lit (the bumper on a pad).
   Blood Thorn connects twice, two beats apart. The blow is animated to meet that beat.
 - It does its damage times the share of its notes hit, times what the hype meter's level is worth (below). With
@@ -164,27 +164,34 @@ levels' colours are made by `ui/build.py` (after a palette change also run `ui/g
 
 | Skill | Keys of the wind-up, then connects |
 | --- | --- |
-| Strike, Shadow Strike | 2, then 1 |
-| Veil | 3, then 1 |
-| Blood Thorn | 3, then 2 |
-| Umbral Fang, Snuff | 5, then 1 |
-| Eclipse | 9, then 1 |
+| Strike, Shadow Strike | 2 and 2, then 1 |
+| Veil | 3 and 3, then 1 |
+| Blood Thorn | 3 and 3, then 2 |
+| Umbral Fang, Snuff | 4 and 4, then 1 |
+| Eclipse | 3, four times, then 1 |
 
-A key is that of the drum struck on its beat: A the kick, S the snare, D the cymbals, and W the first beat of a
-bar.
+The patterns are the same every time, so they can be learned. They are written in `battle/patterns.lua` (data
+only; the format is at its top). A is the kick's key and S the snare's, and a move starts up to two beats later
+where more of its notes fall on their drums. How many keys a fight asks for is there too:
+
+| Fights | Chapters 1 and 2 | Chapters 3 and 4 |
+| --- | --- | --- |
+| Regular | A S | A S D |
+| Boss | A S D | A S D W |
 
 A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
 cut in three slight variants played in turn. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W
 and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2 ..."` with the picks
 writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
 
-How many keys each skill takes is in `battle/rhythm.lua`. "Beat latency" in the debug panel is taken off every press, for a
+"Beat latency" in the debug panel is taken off every press, for a
 slow screen or keyboard (the sound device's own delay is already counted). Beat and hit times come from
 `battle/beatmaps.lua`: after changing a combat track, run `python game/stealth/tools/gen_beatmaps.py`
-(add `--clicks <dir>` for copies with a click on every hit, a sound per band, to check by ear, and
-`--plot <dir>` for pictures of the bands, sections and hits). The grid is followed from the sharp attacks of
-the mix, as the tracks' tempo creeps; beat and downbeat come from the low band; the hits come from all three,
-following which drums carry each section. It prints how far the attacks are from the grid. A downbeat heard elsewhere
+(add `--clicks <dir>` for copies with a click on every hit, a sound per drum, to check by ear, and
+`--plot <dir>` for pictures of the kick, snare and hats with a spectrogram). The grid is followed from the sharp
+attacks of the mix, as the tracks' tempo creeps; beat and downbeat come from the low band. A beat has a hit only
+where a kick or a snare strikes clearly on it: held notes are taken out of the spectrum first, and hats and
+cymbals are not counted. It prints what is heard on the beats, and how far the attacks are from the grid. A downbeat heard elsewhere
 than found is moved with `DOWNBEAT_SHIFT` in that script.
 
 ## Being noticed
