@@ -61,6 +61,7 @@ private:
 	int m_Chapter = 0;
 	bool m_BossFight = false;
 
+	int m_Section = 0; /// Which of the track's sections plays, from 1; 0 the whole track
 	int m_StartBeat = 16; /// The first beat of the track on which the pattern's beat 0 may fall
 	/// Shows a move where a fight would start it, which may be a little after m_StartBeat
 	bool m_AsGame = true;
@@ -117,8 +118,12 @@ private:
 	float patternTime(float beat) const { return timeOfBeat(firstBeat() + beat * stride()); }
 	float patternBeat(float time) const { return (beatOfTime(time) - firstBeat()) / stride(); }
 	float lastBeat();
-	float loopStart() { return std::max(0.0f, timeOfBeat((float)m_StartBeat - 2 * stride())); }
+	float loopStart();
 	float loopEnd();
+	/// The chosen section's (start, end); (0, 0) for the whole track
+	std::pair<float, float> section() const;
+	/// Takes a section, and moves the pattern to its start
+	void selectSection(int index);
 	Vector<Target> makeTargets();
 
 	/// Works out m_GameNotes anew, and plays on with them if they changed

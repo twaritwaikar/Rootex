@@ -904,6 +904,41 @@ function Handlers.tell(self, e)
 	end)
 end
 
+-- A free swing while the fight waits for the drums (rules.lua): the enemy steps in, draws back and strikes, the
+-- same way every time, so that it can be read
+function Handlers.swing(self, e)
+	local lead = math.max(0.3, e.contactAt - self.battle.clock)
+	local foe = self.foe
+	local ox, oz = self:reachOffset(foe)
+	Locomotion.advance(foe.model, "walk", 1.6, 0.15)
+	self:slide(foe, ox * 0.75, oz * 0.75, lead * 0.5, "smooth")
+	self:after(lead * 0.5, function()
+		stance(foe, 0.15)
+	end)
+	self:reach(foe, lead)
+	self:effect("aura", foe, 1.6, { color = { 1.0, 0.45, 0.1 }, scale = 0.6 })
+	self:tween(foe, "lean", lead - 0.12, "out", function(t)
+		foe.punch = 0.35 * t
+	end)
+	if Anim.has("attack") then
+		self:strikeAt(foe, "attack", lead, 0.08)
+	end
+	self:after(lead - 0.3, function()
+		self.sfx:play("enemy_heavy")
+		if not Anim.has("attack") then
+			Anim.once(foe.model, "jump", 0.1, 1.6)
+		end
+	end)
+	self:after(lead - 0.12, function()
+		self:slide(foe, ox * 1.12, oz * 1.12, 0.12, "into")
+		self:lean(foe, -0.6, 0.3)
+		self.fx:play("slash", self:aside(self:chest(self.hero, 1.2)), { color = { 1.0, 0.45, 0.1 } })
+	end)
+	self:after(lead + 0.2, function()
+		self:goHome(foe, 0.35)
+	end)
+end
+
 function Handlers.feint(self, e)
 	local lead = math.max(0.1, e.at - self.battle.clock)
 	local foe = self.foe

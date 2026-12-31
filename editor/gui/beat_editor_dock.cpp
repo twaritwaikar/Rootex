@@ -260,8 +260,37 @@ void BeatEditorDock::selectTrack(const String& track)
 	{
 		m_StartBeat -= 4;
 	}
+	// as a fight would play it: a section, unless it is a boss's
+	selectSection(!m_Map->sections.empty() && !m_Game.info.at(entry().id).boss ? 1 : 0);
+}
+
+std::pair<float, float> BeatEditorDock::section() const
+{
+	if (!m_Map || m_Section < 1 || m_Section > (int)m_Map->sections.size())
+	{
+		return { 0.0f, 0.0f };
+	}
+	return m_Map->sections[m_Section - 1];
+}
+
+void BeatEditorDock::selectSection(int index)
+{
+	stop();
+	m_Section = index;
+	m_GameNotes.clear();
+	const auto [start, end] = section();
+	if (end > start)
+	{
+		m_StartBeat = (int)std::ceil(beatOfTime(start));
+	}
 	m_Playhead = loopStart();
 	m_Scroll = std::max(0.0f, m_Playhead - 0.3f);
+}
+
+float BeatEditorDock::loopStart()
+{
+	const float start = std::max(0.0f, timeOfBeat((float)m_StartBeat - 2 * stride()));
+	return std::max(section().first, start);
 }
 
 Pattern& BeatEditorDock::pattern()
@@ -329,8 +358,9 @@ float BeatEditorDock::lastBeat()
 
 float BeatEditorDock::loopEnd()
 {
-	const float end = patternTime(lastBeat() + 2.0f);
-	return m_GameNotes.empty() ? end : std::max(end, m_GameNotes.back().time + 0.8f);
+	float end = patternTime(lastBeat() + 2.0f);
+	end = m_GameNotes.empty() ? end : std::max(end, m_GameNotes.back().time + 0.8f);
+	return section().second > section().first ? std::min(end, section().second) : end;
 }
 
 Vector<BeatEditorDock::Target> BeatEditorDock::makeTargets()
@@ -369,7 +399,7 @@ void BeatEditorDock::place()
 	Vector<Played> played;
 	if (m_AsGame)
 	{
-		played = GameNotes(m_Sheet, pattern(), entry().isMove, m_Track, m_StartBeat, info().lead, keyLimit());
+		played = GameNotes(m_Sheet, pattern(), entry().isMove, m_Track, m_StartBeat, info().lead, keyLimit(), section().first, section().second);
 	}
 	const bool same = std::equal(played.begin(), played.end(), m_GameNotes.begin(), m_GameNotes.end(),
 	    [](const Played& a, const Played& b) { return a.time == b.time && a.key == b.key; });
@@ -840,6 +870,26 @@ void BeatEditorDock::drawTransport()
 	ImGui::SameLine();
 	ImGui::SliderFloat("Your latency (ms)", &m_LatencyMs, -100.0f, 250.0f, "%.0f");
 
+	if (!m_Map->sections.empty())
+	{
+		const String shown = m_Section ? "Section " + std::to_string(m_Section) : String("Whole track");
+		if (ImGui::BeginCombo("Plays", shown.c_str()))
+		{
+			for (int i = 0; i <= (int)m_Map->sections.size(); i++)
+			{
+				const String name = i ? "Section " + std::to_string(i) + " (" + std::to_string((int)m_Map->sections[i - 1].first) + " s to "
+				        + std::to_string((int)m_Map->sections[i - 1].second) + " s)"
+				                      : String("Whole track (bosses)");
+				if (ImGui::Selectable(name.c_str(), i == m_Section))
+				{
+					selectSection(i);
+					again = true;
+				}
+			}
+			ImGui::EndCombo();
+		}
+	}
+
 	const int previous = m_StartBeat;
 	ImGui::InputInt("First beat the pattern may start on", &m_StartBeat, 1, 4);
 	ImGui::PopItemWidth();
@@ -938,6 +988,13 @@ void BeatEditorDock::drawTimeline()
 	draw->AddRectFilled({ xOf(loopStart()), origin.y }, { xOf(loopEnd()), waveTop }, IM_COL32(50, 80, 70, 110));
 	draw->AddRectFilled({ xOf(patternTime(0.0f)), origin.y }, { xOf(patternTime(lastBeat())), waveTop },
 	    IM_COL32(70, 140, 110, 140));
+
+	// the sections a fight loops, the chosen one brighter
+	for (int i = 0; i < (int)m_Map->sections.size(); i++)
+	{
+		draw->AddRectFilled({ xOf(m_Map->sections[i].first), waveTop - 4.0f }, { xOf(m_Map->sections[i].second), waveTop },
+		    i + 1 == m_Section ? IM_COL32(235, 200, 90, 255) : IM_COL32(235, 200, 90, 90));
+	}
 
 	// the waveform, and the rise of loudness over it
 	const Vector<float>& peaks = m_Preview.getPeaks();

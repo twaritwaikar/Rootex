@@ -29,7 +29,30 @@ function BeatClock:mapFor(path)
 	return PLAIN
 end
 
-function BeatClock:tick(component, now)
+-- The map of a stretch of a track, as when only that is played and looped: times are from its start, which
+-- is just before the first hit of a bar
+function BeatClock.section(map, from, to)
+	local out = { bpm = map.bpm, duration = to - from, downbeat = 1, beats = {}, hits = {}, bands = {} }
+	for _, beat in ipairs(map.beats) do
+		if beat >= from and beat < to - 0.1 then
+			out.beats[#out.beats + 1] = beat - from
+		end
+	end
+	for i, hit in ipairs(map.hits or {}) do
+		-- not so close to the end that the first of the next round follows too soon
+		if hit >= from and hit < to then
+			local time = hit - from
+			if not out.hits[1] or time <= out.hits[1] + out.duration - 0.33 then
+				out.hits[#out.hits + 1] = time
+				out.bands[#out.bands + 1] = map.bands[i]
+			end
+		end
+	end
+	return out
+end
+
+-- section: { from, to } of the track, when only that stretch is playing
+function BeatClock:tick(component, now, section)
 	now = now or os.clock()
 	local passed = self.last and math.max(0, now - self.last) or 0
 	self.last = now
@@ -41,8 +64,11 @@ function BeatClock:tick(component, now)
 		self.position = self.position + passed
 		return passed
 	end
-	if path ~= self.path then
-		self.path, self.map = path, self:mapFor(path)
+	if path ~= self.path or section ~= self.part then
+		self.path, self.part, self.map = path, section, self:mapFor(path)
+		if section and self.map ~= PLAIN then
+			self.map = BeatClock.section(self.map, section[1], section[2])
+		end
 		self.position, self.raw = raw, raw
 		return passed
 	end

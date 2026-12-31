@@ -97,7 +97,10 @@ public:
 	void stop() override;
 
 	virtual float getDuration() const override;
+	/// Stops, and has the next play() start at `start` seconds and loop back there from `end`. 0, 0: the whole file
+	void setSection(double start, double end);
 	/// Seconds of audio which have reached the output since play() started from the beginning. Keeps
-	/// counting across loops, so modulo getDuration() is the place in the file.
+	/// counting across loops, so modulo getDuration() is the place in the file (with a section set, modulo its
+	/// length is the place in the section).
 	double getPlaybackPosition() const;
 };

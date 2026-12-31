@@ -155,7 +155,43 @@ function Sfx:key(key, level)
 	return true
 end
 
+-- The stretches of each track which a fight that is not a boss's may play (beatmaps.lua), by file path
+local Maps
+local function sectionsOf(path)
+	Maps = Maps or dofile("game/stealth/battle/beatmaps.lua")
+	path = path:gsub("\\", "/")
+	for key, map in pairs(Maps) do
+		if path:sub(-#key) == key then
+			return map.sections
+		end
+	end
+end
+
+-- Which of `count` sections to play: any but the one played last. random: math.random
+function Sfx.pick(count, last, random)
+	if count < 2 or not last or last > count then
+		return random(count)
+	end
+	local index = random(count - 1)
+	return index >= last and index + 1 or index
+end
+
+-- A regular fight's track begins on one of its sections and loops it
+function Sfx:startSection(track)
+	local sections = track.component.setSection and sectionsOf(track.component:getAudioPath())
+	if not sections then
+		return
+	end
+	RaidLastSection = Sfx.pick(#sections, RaidLastSection, math.random)
+	track.section = sections[RaidLastSection]
+	track.component:setSection(track.section[1], track.section[2])
+	track.playing = false -- stopped by it
+end
+
 function Sfx:music(name)
+	if name == "battle" and self.current ~= name and self.tracks[name] then
+		self:startSection(self.tracks[name])
+	end
 	-- a track which is not on this machine is silence: what was playing still fades out
 	self.current = name
 	local track = self.tracks[name]
@@ -165,6 +201,12 @@ function Sfx:music(name)
 		track.component:play()
 		track.playing = true
 	end
+end
+
+-- The { from, to } of the file which is playing and looping, nil when all of it is
+function Sfx:section()
+	local track = self.tracks[self.current]
+	return track and track.section
 end
 
 -- The component of the music playing now, for its playback position (battle/beatclock.lua)

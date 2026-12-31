@@ -44,6 +44,9 @@ changing anything. How the scripts connect is in "The game" section of the root 
 
 ## Pitfalls
 
+- Secret mechanic: while a move waits for the drums the enemy swings freely, and no
+  parry stops it (`tuning.rest` in `battle/data.lua`).
+  Players are meant to find it out: keep it out of the game's text and the README.
 - Walking and sight are computed in `scripts/world.lua` from boxes, not by physics or by the
   renderer's shadows.
 - Keep in step: `VOICES` in `tools/audio_entities.py` with `VOLUME` in `battle/sfx.lua`.

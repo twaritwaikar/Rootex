@@ -13,6 +13,12 @@ Data.tuning = {
 	-- (and a move parried whole is countered), further off but inside `dodge` it is only got clear of
 	dodge = { early = 0.18, late = 0.07 },
 	parry = { early = 0.09, late = 0.04 },
+	-- While a move or an attack is held back for the drums to come in, the enemy swings freely at her, and nothing
+	-- blocks it: a parry is only for the blows on the drums. A secret of the game: nothing in it says so, no prompt,
+	-- hint or manual. No note, so the hype meter is left alone, and she keeps her last point. Seconds: the first
+	-- contact `first` after the wait begins, one every `gap`, each seen coming for `windup`, none closer than
+	-- `clear` to the end of the wait
+	rest = { damage = 5, first = 1.3, gap = 2.2, windup = 0.9, clear = 0.9 },
 	veilDodgeScale = 1.5, -- both windows during the attack after Veil
 	-- seconds a note of a melee blow is in sight before it is due: it appears close to the player's
 	-- face, where a spell's notes travel the whole lane

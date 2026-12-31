@@ -50,6 +50,14 @@ void MusicComponent::setAudioFile(Ref<AudioResourceFile> audioFile)
 	setupData();
 }
 
+void MusicComponent::setSection(double start, double end)
+{
+	if (m_StreamingAudioSource)
+	{
+		m_StreamingAudioSource->setSection(start, end);
+	}
+}
+
 void MusicComponent::draw()
 {
 	ImGui::BeginGroup();

@@ -17,6 +17,11 @@ class StreamingAudioBuffer : public AudioBuffer
 	const char* m_BufferCursor;
 	int m_BufferQueueLength;
 	const char* m_BufferEnd;
+	/// The stretch of the file which is played, in seconds; all of it when the end is not after the start
+	double m_SectionStart = 0.0;
+	double m_SectionEnd = 0.0;
+	/// Where a pass of the stretch starts
+	const char* m_BufferBegin;
 
 	void initializeBuffers() override;
 	void destroyBuffers() override;
@@ -29,6 +34,11 @@ public:
 	int loadNewBuffers(int count, bool isLooping);
 	/// Go back to the start and fill the initial buffers. None of the buffers may be queued on a source.
 	void rewind(bool isLooping);
+
+	/// Plays, and loops, only this stretch of the file from the next rewind() on
+	void setSection(double start, double end);
+	double getSectionStart() const { return m_SectionStart; }
+	double getSectionEnd() const { return m_SectionEnd; }
 
 	ALuint* getBuffers();
 	int getBufferQueueLength();

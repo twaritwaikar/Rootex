@@ -23,6 +23,8 @@ public:
 	String getAudioPath() const { return m_AudioFile->getPath().generic_string(); }
 	double getPlaybackPosition() const override { return m_StreamingAudioSource ? m_StreamingAudioSource->getPlaybackPosition() : -1.0; }
 	void setAudioFile(Ref<AudioResourceFile> audioFile);
+	/// Stops; the next play() plays and loops this stretch of the file, in seconds (0, 0: all of it)
+	void setSection(double start, double end);
 
 	bool setupData() override;
 	JSON::json getJSON() const override;
