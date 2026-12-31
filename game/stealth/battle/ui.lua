@@ -253,8 +253,8 @@ function Ui:show(visible)
 	end
 end
 
--- action points: held, just gained or about to be spent, and not held (ui/build.py has the same blues)
-local AP_BLUE, AP_NEW, AP_EMPTY = "#4fb0ff", "#dff4ff", "#3c5a78"
+-- action points: held, and just gained or about to be spent (ui/build.py has the same blue); white dots are not held
+local AP_BLUE, AP_NEW = "#4fb0ff", "#dff4ff"
 
 -- Combatants ---------------------------------------------------------------
 
@@ -314,16 +314,18 @@ function Ui:updateCombatants(dt)
 		self:style("pback", "image-color", (hit > 0 or low) and P.rose or P.sand)
 		for i = 1, 8 do
 			local id = "ap" .. i
-			self:display(id, i <= p.maxAp)
 			local lit = i <= p.ap
 			local pop = 0
 			if lit and p.apFrom and i > p.apFrom then
 				pop = 1 - Ease.bang((t - p.apAt) / POPS.pip)
 			end
 			local new = lit and p.apFrom and i > p.apFrom and t - p.apAt < POPS.pip
-			self:style(id, "image-color", lit and (new and AP_NEW or AP_BLUE) or AP_EMPTY)
-			self:style(id, "transform", string.format("scale(%.3f)",
-				1 + pop * 0.8 + (lit and 0 or -0.2)))
+			-- a point not held is a white dot, as in the meter beside the fighter
+			self:display(id, i <= p.maxAp and lit)
+			self:display("apd" .. i, i <= p.maxAp and not lit)
+			self:style("apd" .. i, "transform", "scale(0.28)")
+			self:style(id, "image-color", new and AP_NEW or AP_BLUE)
+			self:style(id, "transform", string.format("scale(%.3f)", 1 + pop * 0.8))
 		end
 		local intro = Ease.bang((t - p.since) / POPS.panel, OUTSIDE)
 		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2)
@@ -378,8 +380,9 @@ function Ui:real()
 	return self
 end
 
-function Ui:beat(pulse)
-	self.pulse = pulse
+-- levels: how loud the music is, 0 to 1, now and at moments before (for the AP meter, lowest first)
+function Ui:beat(pulse, levels)
+	self.pulse, self.levels = pulse, levels
 end
 
 function Ui:menu(items, selected)
@@ -498,12 +501,24 @@ function Ui:updateMenu()
 			self:style(id .. "bg", "height", tall)
 			self:style(id .. "tex", "height", tall)
 			self:style(id .. "shadow", "height", tall)
-			-- on the beat the diamond and the chosen banner bob; the words stay put
-			local bob = chosen and (self.pulse or 0) * (self.lift or 1) or 0
-			local lift = string.format("translateY(%.1fpx)", -8 * bob)
-			self:style(id .. "bg", "transform", lift)
-			self:style(id .. "tex", "transform", lift)
-			self:style(id .. "ico", "transform", string.format("translateY(%.1fpx) scale(%.3f)", -8 * bob, 1 + 0.35 * bob))
+			-- on the beat the banners bob out along the line from the chest, the chosen one furthest; the words
+			-- stay put
+			local bob = (self.pulse or 0) * (self.lift or 1)
+			local out = math.min(chosen and 18 or 11, (chosen and 14 or 8) * bob)
+			local way = math.atan(py - ay, px - ax)
+			-- in the banner's own space, which leans
+			local turned = way - math.rad(lean)
+			local function moved(share)
+				return string.format("translateX(%.1fpx) translateY(%.1fpx)", math.cos(turned) * out * share,
+					math.sin(turned) * out * share)
+			end
+			self:style(id .. "bg", "transform", moved(1))
+			self:style(id .. "tex", "transform", moved(1))
+			self:style(id .. "shadow", "transform", moved(1))
+			-- less for the diamond, which has the words beside it
+			self:style(id .. "ico", "transform",
+				string.format("%s scale(%.3f)", moved(0.4), 1 + (chosen and 0.35 * bob or 0)))
+			local ox, oy = math.cos(way) * out * scale, math.sin(way) * out * scale
 			self:display(id .. "desc", extra[i] > 0.5)
 			self:style(id .. "desc", "opacity", string.format("%.2f", m.open[i]))
 			local base = self.chapter.base
@@ -516,10 +531,10 @@ function Ui:updateMenu()
 			-- the sliver which ties the command to the body; the chosen one hangs on the chain instead
 			local fromX, fromY = ax + b * 0.1, ay + b * 0.25 + d * b * 0.3
 			if chosen then
-				-- the chain lifts with the banner on the beat
-				sx, sy, ex, ey = fromX, fromY, px + 22 * scale, py - 8 * bob * scale
+				-- the chain is pulled out with its banner on the beat
+				sx, sy, ex, ey = fromX, fromY, px + 22 * scale + ox, py + oy
 			else
-				self:strip(link, fromX, fromY, px + 31 * scale, py, 256, 64, 1)
+				self:strip(link, fromX, fromY, px + 31 * scale + ox, py + oy, 256, 64, 1)
 				self:style(link, "image-color", self.chapter.base)
 			end
 		end
@@ -546,7 +561,9 @@ end
 local AP_SHOW = 1.4 -- seconds the ring stays after a change with the menu closed
 local BURN, FALL = 0.25, 0.55
 
--- The points circle the other shoulder, slot 1 lowest, held ones filling up from the bottom. What
+-- The points are stacked close beside the other shoulder, slot 1 lowest, held ones filling up from the
+-- bottom. The music runs up the stack: each held diamond stretches with how loud it was a moment after the
+-- one below did, and all swell on the beat. What
 -- the chosen command costs is lit at the bottom; spending it burns those away and the rest trickle
 -- down, leaving white dots on top. Gains land on top of the stack.
 function Ui:updateAp()
@@ -567,17 +584,16 @@ function Ui:updateAp()
 	local cost = item and item.cost or 0
 	local grow = Ease.bang((t - self.apSince) / POPS.ring)
 	local burnt = burnAge < AP_SHOW and p.burnN or 0
-	-- where slot i (which may be between two) is on the ring
+	-- where slot i (which may be between two) is in the stack
 	local function at(i)
-		local a = math.rad(135 + (i - 1) * 14)
-		local r = b * 1.3 * grow
-		return ax + math.cos(a) * r, ay + math.sin(a) * r
+		return ax - (b * 1.35 + (i - 1) * 2 * s) * grow, ay + b * 0.7 - (i - 1) * 29 * s * grow
 	end
-	local function put(id, i, half, scale)
+	local function put(id, i, half, scale, wide, tall)
 		local x, y = at(i)
-		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
-			x - half, y - half, s * scale))
+		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f, %.3f)",
+			x - half, y - half, s * scale * (wide or 1), s * scale * (tall or 1)))
 	end
+	local swell = 1 + 0.2 * math.max(0, self.pulse or 0)
 	for i = 1, 8 do
 		local id, halo, dot = "o" .. i, "h" .. i, "od" .. i
 		local slot = i <= p.maxAp
@@ -597,6 +613,7 @@ function Ui:updateAp()
 		local burning = not lit and burnt > 0 and i <= burnt and burnAge < BURN
 		self:display(id, lit or burning)
 		self:display(halo, lit or burning)
+		self:display("rim" .. i, lit or burning)
 		if lit or burning then
 			local spent = lit and i <= cost
 			local pop = 0
@@ -606,13 +623,20 @@ function Ui:updateAp()
 			local size = spent and 0.95 or 0.75
 			local new = lit and p.apFrom and i > p.apFrom and gainAge < POPS.pip
 			local color = (spent or new) and AP_NEW or AP_BLUE
-			local glow = spent and "d0" or "90"
+			local loud = self.levels and self.levels[i] or 0
+			local wide, tall = 0.8 + 1.7 * loud, 0.82
+			local glow = string.format("%02x", int(40 + (spent and 190 or 140) * loud))
 			if burning then
 				local u = burnAge / BURN
-				size, color, glow = 0.95 * (1 - u * 0.7), AP_NEW, "ff"
+				size, color, glow, wide, tall = 0.95 * (1 - u * 0.7), AP_NEW, "ff", 1, 1
+			else
+				size = size * swell
 			end
-			put(id, where, 23, size + pop * 0.8)
-			put(halo, where, 50, spent and 1.0 or burning and 1.0 + burnAge * 3 or size)
+			put(id, where, 23, size + pop * 0.8, wide, tall)
+			-- a dark edge, which keeps one diamond apart from the next
+			put("rim" .. i, where, 23, size + pop * 0.8, wide + 0.2, tall + 0.2)
+			self:style("rim" .. i, "image-color", self.chapter.base)
+			put(halo, where, 50, burning and 1.0 + burnAge * 3 or size, burning and 1 or wide, burning and 1 or 0.8)
 			self:style(id, "image-color", color)
 			self:style(halo, "image-color", color .. glow)
 		end
