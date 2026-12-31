@@ -7,6 +7,7 @@
 --   Mouse.clicked   the hit of what was clicked, "" elsewhere, nil without a click
 --   Mouse.hovered   the hit of what the mouse has just been moved over ("" elsewhere), nil while it rests,
 --                   so that a resting cursor never takes the highlight from the keys or the pad
+--   Mouse.wheel     notches the wheel was turned, down positive
 -- A click is a press and a release on the same thing under the same pointer mode: one which began on
 -- another screen, in the debug panel or in feedback does nothing.
 --
@@ -30,6 +31,7 @@ RaidMouse = Mouse
 function Mouse:reset()
 	self.down, self.from, self.pendingClick, self.pendingHover = nil, nil, nil, nil
 	self.clicked, self.hovered = nil, nil
+	self.pendingWheel, self.wheel = 0, 0
 end
 
 function Mouse:set(mode)
@@ -64,6 +66,7 @@ end
 function Mouse:update()
 	self.clicked, self.hovered = self.pendingClick, self.pendingHover
 	self.pendingClick, self.pendingHover = nil, nil
+	self.wheel, self.pendingWheel = self.pendingWheel or 0, 0
 end
 
 -- The number in "name:number", nil for anything else
@@ -116,6 +119,13 @@ listen("mouseup", function(event)
 	if down and not ignored() and hitOf(event.target_element) == down then
 		-- innermost wins: a row's arrow is not the row
 		Mouse.pendingClick = down
+		Input.device = "keyboard"
+	end
+end)
+
+listen("mousescroll", function(event)
+	if not ignored() then
+		Mouse.pendingWheel = (Mouse.pendingWheel or 0) + event.parameters.wheel_delta
 		Input.device = "keyboard"
 	end
 end)

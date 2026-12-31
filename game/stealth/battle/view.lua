@@ -733,6 +733,25 @@ function Handlers.action(self, e)
 	if e.target ~= "player" and not RANGED[e.action] then
 		self:reach(self.hero, lead)
 	end
+	-- a move with more than one blow swings again, to connect on each of their beats
+	for i = 2, e.impacts and #e.impacts or 1 do
+		-- begun once the first blow's hit-stop is over, and timed from the battle's clock then
+		self:after(lead + e.impacts[i - 1] - e.impacts[1] + 0.15, function()
+			local left = e.impacts[i] - self.battle.clock
+			if not RANGED[e.action] then
+				self:strikeAt(self.hero, "attack", left, 0.05)
+				self.sfx:play("swing")
+				return
+			end
+			self:strikeAt(self.hero, "cast", left, 0.1, 0.6)
+			self:after(left - 0.3, function()
+				self.sfx:play("spell")
+				local from, to = self:chest(self.hero), self:chest(self.foe)
+				self.fx:play("spell_fang", to, { from = from, impactAt = 0.3,
+					dir = { x = to.x - from.x, y = 0, z = to.z - from.z } })
+			end)
+		end)
+	end
 	local beat = (e.target == "player" and "skill_veil") or (RANGED[e.action] and "skill_ranged")
 		or (e.finisher and "skill_eclipse") or (e.action == "ambush" and "skill_ambush") or "skill_strike"
 	if self:beat(beat, { name = e.name, camera = e.camera, impact = lead, ["end"] = e.duration,
@@ -1195,6 +1214,10 @@ function View:pointer()
 	if self.show then
 		return "confirm"
 	end
+	-- the cursor stays held while notes play: only a held mouse parries (RTX.WasMouseClicked)
+	if self.battle.phase == "player" or self.battle.phase == "enemy" then
+		return nil
+	end
 	if self.menuOpen and self.battle.phase == "command" and not self.ending then
 		return "menu"
 	end
@@ -1253,15 +1276,15 @@ end
 
 local CONTROLS = {
 	command = "Click a skill, or W / S and ENTER  -  number keys quick pick",
-	player = "Press  W A S D  as each key reaches the star  -  perfect hits multiply the damage",
-	enemy = "As each key reaches the star: press it to dodge, or F / E to parry (parry them all: COUNTER)",
+	player = "W A S D as each key reaches the star, then {mouse} on the beat your blow lands",
+	enemy = "{mouse} (or F) as each mark reaches the star, on the beat the hit lands: parry them all to COUNTER",
 	won = "Click or ENTER to continue",
 }
 -- the same for the pad, with its buttons drawn
 local PAD_CONTROLS = {
 	command = "{up}{down} choose   {a} confirm",
-	player = "{y}{x}{a}{b} or the d-pad as each note reaches the star  -  perfect hits multiply the damage",
-	enemy = "As each note reaches the star: {y}{x}{a}{b} or d-pad to dodge, {rb} to parry",
+	player = "{y}{x}{a}{b} or d-pad as each note reaches the star, then {rb} on the beat your blow lands",
+	enemy = "{rb} as each mark reaches the star, on the beat the hit lands: parry them all to COUNTER",
 	won = "{a} continue",
 }
 
@@ -1297,7 +1320,8 @@ function View:updateHud()
 		k = math.max(0.75, math.min(1.3, 5 / math.max(far, 1))) }
 
 	local phase = battle.phase
-	self.hud:text("hint", RaidInput:say(CONTROLS[phase] or "", PAD_CONTROLS[phase] or "", 24))
+	local keys = (CONTROLS[phase] or ""):gsub("{mouse}", RaidInput.mouse_glyph(24))
+	self.hud:text("hint", RaidInput:say(keys, PAD_CONTROLS[phase] or "", 24))
 end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame

@@ -323,7 +323,10 @@ void LuaInterpreter::registerTypes()
 		rootex["IsMouseConfined"] = &Window::IsMouseConfined;
 		rootex["InjectMouseMove"] = &Window::InjectMouseMove;
 		rootex["InjectMouseButton"] = &Window::InjectMouseButton;
+		rootex["InjectMouseWheel"] = &Window::InjectMouseWheel;
 		rootex["InjectMouseDelta"] = &Window::InjectMouseDelta;
+		rootex["WasMouseClicked"] = &Window::WasMouseClicked;
+		rootex["InjectMouseClick"] = &Window::InjectMouseClick;
 	}
 	RegisterSequencerTypes(rootex);
 	{

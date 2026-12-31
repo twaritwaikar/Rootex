@@ -28,6 +28,9 @@ class Window
 	static inline bool s_IsMouseCaptured = false;
 	static inline Vector2 s_PendingMouseDelta;
 	static inline Vector2 s_MouseDelta;
+	static inline bool s_PendingMouseClick = false;
+	static inline bool s_MouseClick = false;
+	static inline ULONGLONG s_CapturedSince = 0;
 	static inline bool s_IsMouseless = false;
 	static inline bool s_IsMouseShown = false;
 	static inline bool s_IsMouseConfineRequested = false;
@@ -117,10 +120,17 @@ public:
 	static Vector2 GetMouseDelta() { return s_IsMouseCaptured ? s_MouseDelta : Vector2(); }
 	/// Stands in for the mouse in a test run: counts as movement in the next frame, if captured
 	static void InjectMouseDelta(float x, float y);
+	/// The left button went down in the current frame while the mouse was captured. A click just as the
+	/// mouse is taken, such as the one which gives the window its focus back, doesn't count
+	static bool WasMouseClicked() { return s_IsMouseCaptured && s_MouseClick; }
+	/// Stands in for a left click in a test run: seen in the next frame, if captured
+	static void InjectMouseClick();
 	/// Stand in for the pointer in a test run, which ignores the real one: goes through the same handling as
 	/// a real message. x, y are client pixels.
 	static void InjectMouseMove(int x, int y);
 	static void InjectMouseButton(int x, int y, bool down);
+	/// Turns the wheel in a test run; down is positive
+	static void InjectMouseWheel(int notches);
 
 	void show();
 	std::optional<int> processMessages();

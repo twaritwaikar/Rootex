@@ -41,6 +41,8 @@ std::optional<int> Window::processMessages()
 	// Latched once per frame so that every read within a frame agrees
 	s_MouseDelta = s_PendingMouseDelta;
 	s_PendingMouseDelta = Vector2();
+	s_MouseClick = s_PendingMouseClick;
+	s_PendingMouseClick = false;
 	UpdateMouseCapture();
 
 	return {};
@@ -255,6 +257,9 @@ void Window::UpdateMouseCapture()
 		s_IsMouseClipped = false;
 		s_PendingMouseDelta = Vector2();
 		s_MouseDelta = Vector2();
+		s_PendingMouseClick = false;
+		s_MouseClick = false;
+		s_CapturedSince = GetTickCount64();
 		if (!IsTestRun())
 		{
 			ShowCursor(FALSE);
@@ -298,6 +303,14 @@ void Window::InjectMouseDelta(float x, float y)
 	}
 }
 
+void Window::InjectMouseClick()
+{
+	if (IsTestRun() && s_IsMouseCaptured)
+	{
+		s_PendingMouseClick = true;
+	}
+}
+
 void Window::InjectMouseMove(int x, int y)
 {
 	if (IsTestRun())
@@ -314,6 +327,16 @@ void Window::InjectMouseButton(int x, int y, bool down)
 	{
 		s_IsInjectingMouse = true;
 		SendMessage(s_CaptureWindow, down ? WM_LBUTTONDOWN : WM_LBUTTONUP, down ? MK_LBUTTON : 0, MAKELPARAM(x, y));
+		s_IsInjectingMouse = false;
+	}
+}
+
+void Window::InjectMouseWheel(int notches)
+{
+	if (IsTestRun())
+	{
+		s_IsInjectingMouse = true;
+		SendMessage(s_CaptureWindow, WM_MOUSEWHEEL, MAKEWPARAM(0, -notches * WHEEL_DELTA), 0);
 		s_IsInjectingMouse = false;
 	}
 }
@@ -495,6 +518,12 @@ LRESULT CALLBACK Window::WindowsProc(HWND windowHandler, UINT msg, WPARAM wParam
 	{
 		SetCursor(nullptr);
 		return TRUE;
+	}
+
+	// Read ahead of the blocking below: a captured mouse is the game's, whose cursor stays hidden
+	if (msg == WM_LBUTTONDOWN && s_IsMouseCaptured && !IsTestRun() && GetTickCount64() - s_CapturedSince > 150)
+	{
+		s_PendingMouseClick = true;
 	}
 
 	if (ImGui_ImplWin32_WndProcHandler(windowHandler, msg, wParam, lParam))

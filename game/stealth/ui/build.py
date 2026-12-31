@@ -575,6 +575,7 @@ HUD = """<rml>
         <div id="line"></div>
         <div id="choice1" class="choice" hit="choice:1"></div>
         <div id="choice2" class="choice" hit="choice:2"></div>
+        <div id="choice3" class="choice" hit="choice:3"></div>
         <div id="continue"></div>
         <img id="advance" src="img/shackle.png"/>
     </div>

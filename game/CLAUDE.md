@@ -15,11 +15,14 @@ The C++ here is thin; the game itself is Lua and data in `stealth/` (see `stealt
 
 - `Feedback::update()` must stay last in `GameApplication::process`, so the screenshot is of the finished frame.
 
-- The mouse only turns the exploring camera. The game is otherwise mouseless (`Window::SetMouseless`): no cursor
-  and no mouse messages, except while something asks with `Window::SetMouseShown` (feedback, the debug panel).
-  `Raid:holdMouse` captures the mouse (`Window::SetMouseCaptured`, raw movement) while exploring, fighting and
-  talking, so a stray click can't take the focus; only exploring reads it. Don't add clicking, hovering or mouse buttons. With `RTX_NO_FOCUS` the real cursor is never touched
-  and only `Window::InjectMouseDelta` moves it.
+- The game's cursor is the engine's "mouseless" mode (`Window::SetMouseless`): no cursor and no mouse messages
+  until something asks with `Window::SetMouseShown`. `stealth/scripts/mouse.lua` asks, each frame, for one of
+  held (`SetMouseCaptured`), shown and kept in the window (`SetMouseConfined`) or shown and free; feedback
+  restores what it found. Every screen which can be chosen from takes the mouse: give new ones `hit`
+  attributes, read `Mouse.clicked`/`hovered` in the director (hover only on movement), and put
+  `pointer-events: none` on the body of any overlay document, or it covers the others. The parry click is
+  `Window::WasMouseClicked`, seen only while held. With `RTX_NO_FOCUS` the real mouse is ignored and only the
+  `Inject*` functions stand in for it.
 
 ## Game style
 

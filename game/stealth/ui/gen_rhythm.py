@@ -8,7 +8,7 @@ import os
 from build import FONT, FONT_SCALE, HERE, P, hype_css
 from gen_art import png
 
-NOTES, TICKS = 20, 6
+NOTES, TICKS, SLOTS = 20, 6, 14
 BURSTS, SHARDS = 6, 8  # keys bursting as they are hit (battle/rhythm_ui.lua)
 
 
@@ -50,6 +50,10 @@ def rml():
         '<div class="note" id="rn%d"><img class="back" id="rb%d" src="img/rhythm_note.png"/>'
         '<img class="face" id="rf%d" src="img/rhythm_note.png"/><div class="key" id="rk%d"></div></div>' % (i, i, i, i)
         for i in range(1, NOTES + 1))
+    slots = "".join(
+        '<div class="note" id="pn%d"><img class="back" id="pb%d" src="img/rhythm_note.png"/>'
+        '<img class="face" id="pf%d" src="img/rhythm_note.png"/><div class="key" id="pk%d"></div></div>' % (i, i, i, i)
+        for i in range(1, SLOTS + 1))
     bursts = "".join(
         '<img class="boom" id="be%d" src="img/rhythm_flare.png"/><img class="ring" id="bg%d" src="img/rhythm_socket.png"/>'
         % (i, i)
@@ -62,6 +66,7 @@ def rml():
         img.glyph { display: inline-block; position: static; vertical-align: middle; }
         #lane, .tick { display: none; left: 0px; top: 0px; background-color: %(sand)s90; transform-origin: 0px 0px; }
         .tick { width: 3px; height: 22px; }
+        #lglow { display: none; left: 0px; top: 0px; background-color: %(sand)s; transform-origin: 0px 0px; }
         .note { display: none; left: 0px; top: 0px; width: 0px; height: 0px; }
         .note .back { left: -40px; top: -40px; width: 80px; height: 80px; image-color: %(shade)s; }
         .note .face { left: -34px; top: -34px; width: 68px; height: 68px; image-color: %(steel)s; }
@@ -77,7 +82,7 @@ def rml():
         .core { width: 128px; height: 128px; image-color: #ffffff; }
         #grade { display: none; left: 0px; top: 0px; width: 300px; text-align: center; font-size: %(grade)dpx;
             font-effect: outline(4px %(shade)s); transform-origin: 50%% 50%%; }
-""" % dict(P, font=FONT, key=font(34), half=font(34) // 2 + 2, grade=font(44))
+""" % dict(P, font=FONT, key=font(42), half=font(42) // 2 + 2, grade=font(44))
     css += hype_css(css, "rhythm")
     return """<rml>
 <head>
@@ -85,16 +90,18 @@ def rml():
     <style>%s    </style>
 </head>
 <body id="rhythm">
+    <div id="lglow"></div>
     <div id="lane"></div>%s
     <img id="starback" src="img/rhythm_star.png"/>
     <img id="star" src="img/rhythm_star.png"/>
     <img id="flare" src="img/rhythm_flare.png"/>
     %s
     %s
+    %s
     <div id="grade"></div>
 </body>
 </rml>
-""" % (css, ticks, bursts, notes)
+""" % (css, ticks, bursts, notes, slots)
 
 
 def main():

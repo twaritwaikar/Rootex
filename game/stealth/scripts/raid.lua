@@ -39,6 +39,8 @@ local function exploreHint()
 end
 -- What the player has earned, kept from level to level
 RaidProgress = RaidProgress or { level = 1, xp = 0 }
+-- replies on screen at once
+local CHOICES = 3
 local Raid = class("Raid")
 
 function Raid:initialize(entity)
@@ -219,6 +221,11 @@ function Raid:readKeys()
 			-- the pad's share of the source is for menus: notes take their own buttons
 			local key = self.keys[source]
 			pressed = pressed or (key and key.pressed and not Input:pressed(source)) or false
+		end
+		-- the left mouse button parries. The game holds the cursor in a fight, and not while paused, in a
+		-- menu or with the feedback or debug panel up, so no click of theirs gets here
+		if name == "NoteParry" then
+			pressed = pressed or RTX.WasMouseClicked()
 		end
 		self.keys[name] = { down = Input:down(name), pressed = pressed }
 	end
@@ -621,12 +628,9 @@ function Raid:showInk(node, problem)
 	self.opening = false
 	local choices
 	if node.choices then
-		if #node.choices > 2 then
-			print("[ink] " .. self.inkPath .. ": only 2 of " .. #node.choices .. " choices fit on screen")
-		end
 		choices = {}
-		for i = 1, math.min(#node.choices, 2) do
-			choices[i] = { text = self:rml(node.choices[i]), next = i }
+		for i, text in ipairs(node.choices) do
+			choices[i] = { text = self:rml(text), next = i }
 		end
 	end
 	self:showLine({
@@ -677,28 +681,34 @@ function Raid:showLine(node)
 	self.cue = changed and "speaker-change" or "line-change"
 	self.hud:text("speaker", node.speaker)
 	self.hud:text("line", node.line)
-	-- the choice the pad is on, and the one the mouse was moved to
-	self.picked, self.pointed = 1, nil
+	-- the highlighted choice, and the topmost one on screen
+	self.picked, self.first = 1, 1
 	self:showAnswers()
 end
 
--- The choices and what to press, for whichever of keyboard and pad is in use
+-- The choices and what to press, for whichever of keyboard and pad is in use. A list longer than the
+-- box scrolls to keep the highlighted one in it
 function Raid:showAnswers()
 	local node, pad = self.node, Input.device == "pad"
-	for i = 1, 2 do
+	local count = node.choices and #node.choices or 0
+	self.first = math.max(1, self.picked - CHOICES + 1, math.min(self.first, self.picked))
+	for slot = 1, CHOICES do
+		local i = self.first + slot - 1
 		local choice = node.choices and node.choices[i]
 		local mark = pad and (i == self.picked and Input.glyph("a", 22) .. "  " or "") or (i .. ".  ")
-		self.hud:text("choice" .. i, choice and (mark .. choice.text) or "")
-		local element = self.hud.document:GetElementById("choice" .. i)
+		self.hud:text("choice" .. slot, choice and (mark .. choice.text) or "")
+		local element = self.hud.document:GetElementById("choice" .. slot)
 		if element then
-			element:SetClass("picked", (pad and i == self.picked) or (not pad and i == self.pointed))
+			element:SetClass("picked", i == self.picked)
 		end
-		self.hud:show("choice" .. i, choice ~= nil)
+		self.hud:show("choice" .. slot, choice ~= nil)
 	end
 	local footer = Input:say("Click or press Enter", "Press {a}")
 	if node.choices then
-		footer = Input:say(node.choices[2] and "Click a reply, or press 1 or 2" or "Click the reply, or press 1",
-			"{up}{down} choose   {a} answer")
+		footer = Input:say("Up / Down or wheel to choose, Enter or click to answer", "{up}{down} choose   {a} answer")
+		if count > CHOICES then
+			footer = footer .. "   (" .. self.picked .. " of " .. count .. ")"
+		end
 	elseif not node.next then
 		footer = Input:say("To be continued - click or press Enter", "To be continued - press {a}")
 	end
@@ -729,35 +739,42 @@ end
 
 function Raid:updateCapture()
 	local node = self.node
-	if Mouse.hovered then
-		self.pointed = Mouse.number(Mouse.hovered, "choice")
-		self.picked = self.pointed or self.picked
+	local choices = node.choices
+	local slot = Mouse.number(Mouse.clicked, "choice")
+	local hovered = Mouse.number(Mouse.hovered, "choice")
+	if choices and hovered and choices[self.first + hovered - 1] then
+		self.picked = self.first + hovered - 1
 	end
-	local clicked = Mouse.number(Mouse.clicked, "choice")
-	if self:skipTyping(self:confirmed() or self:pressed("RaidChoice1") or self:pressed("RaidChoice2")
-		or Mouse.clicked ~= nil) then
+	local keyed
+	for i = 1, choices and math.min(#choices, 6) or 0 do
+		if self:pressed("RaidChoice" .. i) then
+			keyed = i
+		end
+	end
+	if self:skipTyping(self:confirmed() or keyed ~= nil or Mouse.clicked ~= nil) then
+		return
+	end
+	if choices then
+		-- arrows, W and S, the d-pad and stick, and the wheel
+		local move = ((self:pressed("RaidDown") or self:pressed("RaidBack")) and 1 or 0)
+			- ((self:pressed("RaidUp") or self:pressed("RaidForward")) and 1 or 0)
+		if move == 0 and Mouse.wheel ~= 0 then
+			move = Mouse.wheel > 0 and 1 or -1
+		end
+		if move ~= 0 and #choices > 1 then
+			self.picked = (self.picked - 1 + move) % #choices + 1
+			self.sfx:play("ui_move")
+		end
+		self:showAnswers()
+		local answer = keyed or (slot and self.first + slot - 1) or (self:confirmed() and self.picked)
+		if answer and choices[answer] then
+			table.insert(self.said, choices[answer].text)
+			self:follow(choices[answer].next)
+		end
 		return
 	end
 	self:showAnswers()
-	if node.choices then
-		if Input.device == "pad" then
-			if node.choices[2] and (self:pressed("RaidUp") or self:pressed("RaidDown")) then
-				self.picked = 3 - self.picked
-				self.sfx:play("ui_move")
-				return
-			elseif self:pressed("RaidConfirm") then
-				self:follow(node.choices[self.picked].next)
-				return
-			end
-		end
-		for i = 1, 2 do
-			if node.choices[i] and (self:pressed("RaidChoice" .. i) or clicked == i) then
-				table.insert(self.said, node.choices[i].text)
-				self:follow(node.choices[i].next)
-				return
-			end
-		end
-	elseif self:confirmed() or Mouse.clicked then
+	if self:confirmed() or Mouse.clicked then
 		if node.ink then
 			self:showInk(self.ink:next())
 		elseif node.next then

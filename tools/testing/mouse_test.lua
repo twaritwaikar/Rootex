@@ -1,6 +1,6 @@
 -- Turns the exploring camera with a pretend mouse (RTX.InjectMouseDelta), then points at and clicks every
 -- screen which takes it (RTX.InjectMouseMove and InjectMouseButton), checking what the pointer is on each:
--- held (exploring, timed notes), a cursor kept in the window (card, conversation, choosing a skill) or free
+-- held (exploring, timed notes, where a left click parries: RTX.InjectMouseClick), a cursor kept in the window (card, conversation, choosing a skill) or free
 -- (pause, graphics, debug panel, feedback, start menu), and that a resting cursor and stray clicks do
 -- nothing. Test runs only: the real cursor is never touched. Run in raid.scene.json with RTX_SAVE_DIR set
 -- to an empty folder; look for "[mouse] RESULT PASS" in the log.
@@ -96,6 +96,9 @@ local function settle(hit)
 	find(hit)
 	frames(20)
 	local x, y = find(hit)
+	-- inside it rather than on its edge, which bobs with the beat
+	x, y = x + 8, y + 12
+	RTX.InjectMouseMove(x, y)
 	frames(3)
 	return x, y
 end
@@ -107,6 +110,13 @@ end
 
 local function near(value, expected)
 	return math.abs(value - expected) < 1e-4
+end
+
+-- Clicks as the parry reads it, and tells whether the game got the click
+local function parry()
+	RTX.InjectMouseClick()
+	frames(1)
+	return RTX.WasMouseClicked()
 end
 
 local function explore()
@@ -251,36 +261,74 @@ local function run()
 	d:startCapture()
 	frames(3)
 	ignored("conversation", "window")
-	local choices = 0
+	local function rolled()
+		waitFor(900, "the line", function() return not d.ui:typing() end)
+		frames(5)
+	end
 	local lines = 0
 	for _ = 1, 40 do
-		if d.state ~= "cutscene" then
+		if d.node.choices then
 			break
 		end
 		local node = d.node
-		if node.choices then
-			choices = choices + 1
-			local hit = "choice:" .. #node.choices
-			-- the replies come up after the line has rolled out
-			waitFor(900, "the line", function() return not d.ui:typing() end)
-			frames(5)
-			x, y = find(hit)
-			frames(3)
-			check(d.pointed == #node.choices, "moving onto a reply marks it")
-			click(x, y)
-			if d.node == node then
-				click(x, y)
-			end
-			check(d.node ~= node or d.state ~= "cutscene", "a reply is picked by a click")
-			break
-		end
 		click(400, 150)
 		if d.node ~= node then
 			lines = lines + 1
 		end
 		frames(10)
 	end
-	check(lines > 0 and choices > 0, "clicks go through the conversation: " .. lines .. " lines")
+	check(lines > 0 and d.node.choices ~= nil, "clicks go through to the replies: " .. lines .. " lines")
+	rolled()
+
+	-- arrows and the wheel move the highlight, and leave the camera alone
+	local count, yaw = #d.node.choices, d.yaw
+	local function marked(i)
+		return d.picked == i and d.hud.document:GetElementById("choice" .. (i - d.first + 1)):IsClassSet("picked")
+	end
+	check(marked(1), "the first reply is highlighted")
+	d.injected.RaidDown = true
+	frames(3)
+	check(marked(2), "Down moves the highlight")
+	d.injected.RaidUp = true
+	frames(3)
+	check(marked(1), "Up moves it back")
+	RTX.InjectMouseWheel(1)
+	frames(3)
+	check(marked(2), "the wheel moves it: " .. d.picked)
+	RTX.InjectMouseWheel(-1)
+	frames(3)
+	check(marked(1), "and back")
+	check(d.yaw == yaw, "the camera stays")
+
+	-- a list too long for the box scrolls
+	local node = d.node
+	local long = {}
+	for i = 1, 5 do
+		long[i] = { text = "reply " .. i, next = node.choices[(i - 1) % count + 1].next }
+	end
+	d:showLine({ speaker = node.speaker, line = node.line, choices = long, ink = node.ink })
+	rolled()
+	for _ = 1, 3 do
+		d.injected.RaidDown = true
+		frames(3)
+	end
+	check(marked(4) and d.first == 2, "the list scrolls down to the highlight: " .. d.picked .. " from " .. d.first)
+	d.injected.RaidDown = true
+	frames(3)
+	d.injected.RaidDown = true
+	frames(3)
+	check(marked(1) and d.first == 1, "and wraps to the top")
+	d.node, d.picked = node, 1
+	d:showAnswers()
+	rolled()
+
+	local x, y = settle("choice:2")
+	check(d.picked == 2, "moving onto a reply marks it")
+	click(x, y)
+	if d.node == node then
+		click(x, y)
+	end
+	check(d.node ~= node, "a reply is picked by a click")
 
 	d:restart()
 	waitFor(3000, "the restart", function() return RaidDirector and RaidDirector ~= d end)
@@ -309,6 +357,7 @@ local function run()
 	frames(3)
 	check(d.pause.open, "paused in the fight")
 	still("pause menu in a fight")
+	check(not parry(), "no parry from a click in pause")
 	clickOn("pause:1")
 	check(not d.pause.open and view.menuOpen, "Resume takes no skill with it")
 	x, y = settle("cmd:1")
@@ -320,6 +369,22 @@ local function run()
 	check(not view.menuOpen, "a click takes the skill")
 	waitFor(600, "the notes", function() return view.battle.phase == "player" end)
 	ignored("timed notes", "held")
+	frames(30)
+	check(parry(), "a click while notes play is the parry")
+	frames(1)
+	check(not RTX.WasMouseClicked(), "a click lasts one frame")
+	-- notes can't be paused, but the debug panel and feedback can come up over them
+	d.injected.RaidDebug = true
+	frames(3)
+	check(not parry(), "no parry from a click on the debug panel")
+	d.injected.RaidDebug = true
+	frames(3)
+	Feedback.open()
+	frames(3)
+	check(not parry(), "no parry from a click in feedback")
+	Feedback.cancel()
+	frames(3)
+	check(parry(), "parries again after the panel and feedback")
 
 	d:load("game/stealth/scenes/menu.scene.json")
 	waitFor(3000, "the menu", function() return RaidMenu and RaidMenu.items end)
