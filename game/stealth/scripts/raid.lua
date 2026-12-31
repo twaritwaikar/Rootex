@@ -10,6 +10,7 @@ local Beats = dofile("game/stealth/battle/beats.lua")
 Beats.register(dofile("game/stealth/battle/clips_story.lua"))
 local Debug = dofile(folder .. "debug.lua")
 local Barks = dofile(folder .. "barks.lua")
+local Save = dofile(folder .. "save.lua")
 local Settings = dofile(folder .. "settings.lua")
 local Shutter = dofile(folder .. "shutter.lua")
 local Ink = dofile(folder .. "ink.lua")
@@ -94,7 +95,6 @@ function Raid:setup(entity)
 	self.hud = Hud.create(actors.HUD)
 	self.shutter = Shutter.create(self.hud)
 	self.barks = Barks.create(self.hud, self.sfx, Config.warden.alertAt)
-	Settings.reached(Level.chapter, RaidProgress)
 	self.keys = {}
 	Input:update()
 	for _, name in ipairs(KEYS) do
@@ -120,6 +120,12 @@ function Raid:setup(entity)
 	self.hud:text("hint", exploreHint())
 	self.pause = Pause.create(self)
 	self.state = "intro"
+	-- a loaded game goes back to where it was; otherwise this saves the start of the chapter
+	self.bossDown = false
+	local point = Save.enter(Level.chapter, RaidProgress)
+	if point then
+		self:resume(point)
+	end
 	-- F1 or `: the debug panel
 	self.debug = Debug.attach(self, { config = Config, level = Level, world = World, wardens = Wardens }, entity)
 	self.card = self:story("card_" .. self.name)
@@ -127,6 +133,30 @@ function Raid:setup(entity)
 	if preview then
 		self:previewSequence(preview:match("([^/\\]+)%.seq%.json$") or preview)
 	end
+end
+
+-- Puts the level back to a save's checkpoint (save.lua): after the last fight won in it
+function Raid:resume(point)
+	if point.boss then
+		-- the conversation follows the opening card
+		self.bossDown = true
+		return
+	end
+	local player, at = self.player, point.player
+	if at then
+		player.x, player.z = World.collide(at.x, at.z, Config.player.radius)
+		player.yaw = at.yaw
+		self.yaw = at.yaw - 0.35
+		self:placePlayer()
+	end
+	Wardens.restore(self.wardens, point.wardens)
+end
+
+function Raid:checkpoint()
+	Save.checkpoint(RaidProgress, {
+		player = { x = self.player.x, z = self.player.z, yaw = self.player.yaw },
+		wardens = Wardens.snapshot(self.wardens),
+	})
 end
 
 -- Story sequences stop at each card or line until the player answers. nil: there is no such file
@@ -509,6 +539,7 @@ function Raid:updateBattle(dt)
 		warden.sleepFor = 2.0
 		Anim.loop(warden.model, "sleep", 0.3)
 		Wardens.calm(self.wardens)
+		self:checkpoint()
 		-- back where the fight started, out of the hub
 		self.shutter:open()
 		self.hud:show("objective", true)
@@ -516,6 +547,7 @@ function Raid:updateBattle(dt)
 		self.state = "play"
 	else
 		self.actors.BossModel.animatedModel:setVisible(false)
+		Save.checkpoint(RaidProgress, { boss = true })
 		self.hud:show("objective", true)
 		self:startCapture()
 	end
@@ -546,10 +578,12 @@ function Raid:startCapture()
 	-- Lines and choices come from the chapter's Ink story if it has one, else from say clips of the
 	-- sequence, else from the level's own dialogue
 	self.node = nil
+	-- the replies picked, for the save
+	self.said = {}
 	self.talk = self:story("dialogue_" .. self.name)
 	self.inkPath = "game/stealth/story/" .. self.name .. ".ink"
 	local problem
-	self.ink, problem = Ink.open(self.inkPath)
+	self.ink, problem = Ink.open(self.inkPath, Save.vars())
 	if self.ink then
 		self.opening = true
 		self:showInk(self.ink:next())
@@ -604,6 +638,7 @@ function Raid:inkFailed(problem)
 end
 
 function Raid:endTalk()
+	Save.story(Level.chapter, table.concat(self.said or {}, " | "), self.ink and self.ink:variables())
 	if self.talk then
 		self.talk:stop()
 		self.talk = nil
@@ -649,6 +684,7 @@ function Raid:showAnswers()
 		if element then
 			element:SetClass("picked", pad and i == self.picked)
 		end
+		self.hud:show("choice" .. i, choice ~= nil)
 	end
 	local footer = Input:say("Press Enter", "Press {a}")
 	if node.choices then
@@ -700,6 +736,7 @@ function Raid:updateCapture()
 		end
 		for i = 1, 2 do
 			if node.choices[i] and self:pressed("RaidChoice" .. i) then
+				table.insert(self.said, node.choices[i].text)
 				self:follow(node.choices[i].next)
 				return
 			end
@@ -733,6 +770,7 @@ end
 
 function Raid:showEnding(name)
 	self.state = "ending"
+	Save.finish()
 	self.finale = self:story(name)
 	if not self.finale then
 		self.hud:show("dialogue", false)
@@ -778,6 +816,7 @@ function Raid:update(entity, delta)
 	self.hud:text("cardkeys", Input:say("&gt;&gt; Press Enter or Space - 1 to 4 picks a chapter", "&gt;&gt; Press {a}"))
 	self.hud:text("endingkeys",
 		Input:say("Press Enter to play again from the first chapter", "Press {a} to play again from the first chapter"))
+	Save.tick(dt)
 	self.shutter:update(dt)
 	if self.cue then
 		self:lineClass(self.cue)
@@ -798,6 +837,8 @@ function Raid:update(entity, delta)
 	if self.state == "intro" then
 		for i = 1, 4 do
 			if self:pressed("RaidChoice" .. i) and Level.chapters[i] then
+				-- jumping about is not saved over the game in the slot
+				Save.detach()
 				self:load(Level.chapters[i])
 				return
 			end
@@ -809,6 +850,11 @@ function Raid:update(entity, delta)
 			end
 			self.hud:show("card", false)
 			self.state = "play"
+			if self.bossDown then
+				self.actors.BossModel.animatedModel:setVisible(false)
+				self:startCapture()
+				return
+			end
 		end
 	elseif self.state == "play" then
 		self:updatePlay(dt)
@@ -838,6 +884,8 @@ function Raid:destroy(entity)
 	if RaidDirector == self then
 		RaidDirector = nil
 	end
+	-- the time played since the last save
+	Save.write(true)
 	if self.fx then
 		self.fx:clear()
 	end

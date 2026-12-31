@@ -171,7 +171,19 @@ function Ink:choose(index)
 	end)
 end
 
-function Ink.open(path)
+-- The story's variables of plain values, for a save
+function Ink:variables()
+	local values = {}
+	for name, value in pairs(self.story.variables) do
+		if type(value) == "number" or type(value) == "boolean" or type(value) == "string" then
+			values[name] = value
+		end
+	end
+	return values
+end
+
+-- vars (from a save): values for variables the story declares, as earlier chapters left them
+function Ink.open(path, vars)
 	local file = io.open(path, "r")
 	if not file then
 		return nil
@@ -184,6 +196,11 @@ function Ink.open(path)
 			error(problem, 0)
 		end
 		local story = narrator().init_story(book)
+		for name, value in pairs(vars or {}) do
+			if story.variables[name] ~= nil then
+				story.variables[name] = value
+			end
+		end
 		story:begin()
 		return setmetatable({ story = story, queue = {}, speaker = "", line = "" }, Ink)
 	end)

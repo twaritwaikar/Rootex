@@ -49,6 +49,10 @@ function View.create(opts)
 				local time, band = clock:nextHit(t + self.offset)
 				return time - self.offset, band
 			end,
+			nextOnset = function(_, t)
+				local time = clock:nextOnset(t + self.offset)
+				return time - self.offset
+			end,
 		},
 	}
 	return self

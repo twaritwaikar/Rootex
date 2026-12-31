@@ -2,6 +2,7 @@
 -- exploring, pause, unplugging, a surprise attack, a fight by its skills and notes, the boss and the
 -- conversation after it. Run from the opening with RTX_MENU=1 and RTX_CINEMATIC=1; look for
 -- "[pad] RESULT PASS" in the log. It saves pictures through the feedback capture, under feedback/.
+-- Set RTX_SAVE_DIR to an empty folder first: it starts a game in a slot, loads it and goes through deleting.
 -- Only two things are not done with the pad: standing the player next to the warden and at the goal,
 -- and lowering the boss's health.
 local failures = 0
@@ -145,6 +146,7 @@ local function run()
 
 	local menu = RaidMenu
 	wait(2.0)
+	assert(not dofile("game/stealth/scripts/save.lua").hasAny(), "RTX_SAVE_DIR must name an empty folder")
 	local function goTo(label)
 		for _ = 1, #menu.items do
 			if menu.items[menu.selected].label == label then
@@ -168,6 +170,9 @@ local function run()
 	tap("b")
 	check(menu.page == "main", "B goes back")
 	goTo("New Game")
+	tap("a")
+	check(menu.page == "new", "A opens the save slots")
+	shot("new game slots")
 	tap("a")
 
 	waitFor(120, "the level", function() return RaidDirector and RaidDirector.state == "intro" end)
@@ -262,6 +267,45 @@ local function run()
 	waitFor(20, "to be back exploring", function() return d.state == "play" end)
 	check(true, "the warden fight is won and left")
 	check((RaidInput.rumbled or 0) > 0, "the pad rumbled")
+
+	-- out to the menu by the pause menu, round the save pages, and on again from the slot
+	wait(2.5)
+	tap("start")
+	check(d.pause.open, "Start pauses after a fight")
+	tap("up")
+	shot("pause main menu")
+	tap("a")
+	waitFor(60, "the start menu", function() return RaidMenu and RaidMenu ~= menu and RaidMenu.items end)
+	menu = RaidMenu
+	wait(2.0)
+	check(menu.items[menu.selected].label == "Continue", "the menu offers Continue")
+	goTo("Load Game")
+	tap("a")
+	check(menu.page == "load", "A opens Load Game")
+	shot("load slots")
+	goTo("Delete a Save")
+	tap("a")
+	check(menu.page == "delete", "A opens Delete a Save")
+	tap("a")
+	check(menu.page == "erase" and menu.items[menu.selected].label == "No, keep it", "deleting asks, No chosen")
+	shot("delete question")
+	tap("a")
+	check(menu.page == "delete", "No goes back to the slots")
+	tap("b")
+	tap("b")
+	check(menu.page == "main", "B backs out to the first page")
+	goTo("Continue")
+	local old = d
+	tap("a")
+	waitFor(120, "the loaded level", function()
+		return RaidDirector and RaidDirector ~= old and RaidDirector.state == "intro"
+	end)
+	d = RaidDirector
+	wait(2.0)
+	tap("a")
+	tap("a")
+	waitFor(5, "the card to close", function() return d.state == "play" end)
+	check(d.wardens[1].asleep, "Continue loads the checkpoint")
 
 	-- the boss, and the conversation after
 	for _, other in ipairs(d.wardens) do

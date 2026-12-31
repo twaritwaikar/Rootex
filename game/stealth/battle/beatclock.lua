@@ -106,9 +106,10 @@ end
 
 -- The first hit at or after `position`, and its band (1 low, 2 mid, 3 high); a track without hits has one
 -- on every beat
-function BeatClock:nextHit(position)
+function BeatClock:nextHit(position, onsets)
 	local map = self.map
-	local hits = map.hits or map.beats
+	local hits = onsets and map.onsets or map.hits or map.beats
+	local bands = onsets and map.onsets and map.onsetBands or map.bands
 	local round = math.floor(position / map.duration)
 	local inside = position - round * map.duration - 1e-4
 	local low, high = 1, #hits + 1
@@ -123,7 +124,12 @@ function BeatClock:nextHit(position)
 	if low > #hits then
 		round, low = round + 1, 1
 	end
-	return round * map.duration + hits[low], map.bands and map.bands[low]
+	return round * map.duration + hits[low], bands and bands[low]
+end
+
+-- The same among every drum hit heard, for dense key patterns
+function BeatClock:nextOnset(position)
+	return self:nextHit(position, true)
 end
 
 function BeatClock:period(position)

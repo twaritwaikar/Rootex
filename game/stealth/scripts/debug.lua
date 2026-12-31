@@ -449,6 +449,7 @@ function Debug:act(id)
 		director:restart()
 	elseif id == "newGame" then
 		RaidProgress = { level = 1, xp = 0 }
+		dofile("game/stealth/scripts/save.lua").detach()
 		self:close()
 		director:load(level.firstScene)
 	elseif chapter then
@@ -456,6 +457,7 @@ function Debug:act(id)
 			return self:say("No such chapter")
 		end
 		self:close()
+		dofile("game/stealth/scripts/save.lua").detach()
 		director:load(level.chapters[chapter])
 	elseif id == "warden" or id == "ambush" or id == "boss" then
 		self:fight(id)
