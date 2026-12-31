@@ -189,13 +189,18 @@ the bottom and clears it, and it lasts for the fight. Each level takes one more 
 | BOOOOOOOO | 0 | x1 |
 | BOOOOOORING | 1 | x1.2 |
 | YAWNING | 3 | x1.4 |
-| HUH | 6 | x1.6 |
-| WOAH | 10 | x1.8 |
-| WOW | 15 | x2 |
-| HELL YEA | 21 | x2.2 |
+| AWAKE | 6 | x1.6 |
+| SHAKING | 10 | x1.8 |
+| BLAZING | 15 | x2 |
+| HELL YEA! | 21 | x2.2 |
 | METRONOME | 28 | x2.95 |
 
 The badge names the level and shows the way to the next; the multipliers are not shown on screen.
+
+Each name acts itself out, letter by letter (`battle/hype_names.lua`; names and which act each has in
+`battle/hype.lua`): BOOOOOOOO jeers and sags, BOOOOOORING is pressed down by a run of itself scrolling in from
+above, YAWNING opens like a mouth, AWAKE snaps open, SHAKING quakes, BLAZING has a flare running along it,
+HELL YEA! is shouted in, and METRONOME is laid in travelling purple mosaic (the fire shader's alpha 253).
 
 A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
 half way. Each level bobs the badge and the chosen skill harder on the beat and sharpens the colours; METRONOME

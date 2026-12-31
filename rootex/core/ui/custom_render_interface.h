@@ -31,6 +31,8 @@ class CustomRenderInterface : public Rml::RenderInterface
 	static unsigned int s_TextureCount;
 	/// Text coloured with this alpha burns: fire_pixel_shader.hlsl reads its red, green and blue
 	static constexpr unsigned char FIRE_ALPHA = 254;
+	/// Text coloured with this alpha is laid in travelling purple mosaic, by the same shader
+	static constexpr unsigned char MOSAIC_ALPHA = 253;
 
 	Ptr<Shader> m_Shader;
 	Ptr<Shader> m_FireShader;

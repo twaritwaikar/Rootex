@@ -1,6 +1,7 @@
-// Fire in the UI (CustomRenderInterface). Two uses, told apart by `flames`:
+// Fire in the UI (CustomRenderInterface). Three uses, told apart by `flames` and the colour's alpha:
 //  - text coloured with alpha 254 burns from the bottom up: red is how much of it, green turns the fire purple,
 //    blue is a white-hot burst
+//  - text coloured with alpha 253 is laid in purple mosaic tiles which travel across it
 //  - an image of rtx_fire.png is flames rising from its bottom edge: red is their height, green and blue as above
 #include "register_locations_pixel_shader.h"
 
@@ -51,6 +52,23 @@ float3 ramp(float t, float purple)
     return t < 0.5f ? lerp(hot, mid, t * 2.0f) : lerp(mid, tip, t * 2.0f - 1.0f);
 }
 
+// Square tiles of purples with dark joints, sliding across the screen so that they run on from letter to letter,
+// and a band of pale ones sweeping over them
+float3 mosaic(float2 screen, float size)
+{
+    float2 at = float2(screen.x - time * size * 4.0f, screen.y) / size;
+    float2 cell = floor(at);
+    float2 in_ = frac(at);
+    float pick = hash(cell);
+    float3 color = pick < 0.33f ? float3(0.55f, 0.27f, 0.94f) : (pick < 0.66f ? float3(0.68f, 0.45f, 1.0f) : float3(0.82f, 0.68f, 1.0f));
+    float band = frac((cell.x + cell.y * 0.6f) / 17.0f - time * 0.35f);
+    color = lerp(color, float3(0.98f, 0.95f, 1.0f), smoothstep(0.22f, 0.0f, band));
+    // a lit corner and a shaded one give each tile its thickness
+    color *= 1.12f - 0.24f * (in_.x + in_.y) * 0.5f;
+    float joint = step(0.12f, in_.x) * step(0.12f, in_.y);
+    return lerp(float3(0.16f, 0.05f, 0.32f), color, joint);
+}
+
 float4 main(UIPixelInput input) : SV_TARGET
 {
     float amount = input.color.r;
@@ -72,6 +90,13 @@ float4 main(UIPixelInput input) : SV_TARGET
 
     float cover = ShaderTexture.Sample(SampleType, input.tex).a;
     clip(cover - 0.001f);
+    if (input.color.a < 253.5f / 255.0f)
+    {
+        // five or so tiles up a capital, whatever the size on screen
+        float tall = max(bottom - top, 1.0f);
+        float size = tall / 6.0f * length(ddx(input.screenPosition.xy)) / max(length(ddx(input.local)), 0.001f);
+        return float4(mosaic(input.screenPosition.xy, max(size, 3.0f)), cover);
+    }
     float up = saturate((bottom - input.local.y) / max(bottom - top, 1.0f));
     float2 at = float2(input.local.x * 0.08f, input.local.y * 0.07f + time * 2.8f);
     float n = turbulence(at);
