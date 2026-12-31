@@ -10,17 +10,18 @@ only; the click tracks need ffmpeg.
 The downloaded tracks in game/assets/music are not in git; a track which is missing keeps the entry it
 already has in beatmaps.lua. Only times are committed, never audio.
 
-Tempo, beats and downbeat: only the low band votes (the track is low-passed first), so guitars and cymbals
-cannot move them:
-1. Onsets: how sharply the low band's level rises, measured against the loudest rises of the few seconds
-   around, so quiet and loud sections weigh the same.
-2. Tempo: the beat whose own lag and four-beat lag the onsets repeat at best.
-3. Beats: one constant grid if the onsets stay on it through the whole track, else a tracker which
-   follows the drift (Ellis, "Beat Tracking by Dynamic Programming", 2007).
+Tempo and beats, from the attacks of the whole mix and of its highs, timed to a millisecond or two:
+1. Tempo: the beat whose own lag and four-beat lag the low band's onsets repeat at best, as a first guess.
+2. Grid: the sixteenths the attacks fall on, followed from the clearest stretch outwards in overlapping
+   windows and then smoothed. These tracks' tempo creeps (boss.wav from 137 to 140 BPM), and a beat which is
+   only half a sixteenth out is already heard. Nothing is timed by the onsets of steps 1, 4 and 6: those
+   are seen through long windows, some tens of milliseconds late.
+3. Beats: the one of the four sixteenths which the low band's onsets (kick and bass) fall on the most.
 4. Downbeat: the beat of four which carries the strongest low hits (Davies and Plumbley, EUSIPCO 2006,
-   likewise let each of the four positions collect evidence over the whole track).
+   likewise let each of the four positions collect evidence over the whole track). Low: kick and bass.
 
-The hits to play on, from three bands (low: kick and bass, mid: the crack of snare and clap, high: cymbals and hats):
+The hits to play on, from three bands (low: kick and bass, mid: the crack of snare and clap, high: cymbals and hats),
+all placed on the grid:
 5. Sections: where the sound's shape over 4 bars differs most from the 4 before, the instruments changed
    (Foote's novelty, 2000).
 6. In each section a band counts as much as it is heard there and as regularly as it hits the same
@@ -28,8 +29,8 @@ The hits to play on, from three bands (low: kick and bass, mid: the crack of sna
    just before, so a sliding or wavering note is not an onset (as in Boeck and Widmer's SuperFlux).
 7. Pattern: per bar, the eighths with a hit, strongest first, thinned to a playable density, each given
    to the band which carries it. Enemy blows are placed on these.
-8. Onsets: every clear hit on a sixteenth, in any band, at its own time. The keys of a move are placed on
-   these.
+8. Onsets: every beat with a clear hit, and every eighth between beats with a strong one. The notes of a
+   move are placed on these.
 """
 import array
 import bisect
@@ -58,6 +59,8 @@ CUTOFFS = (100, 150, 250)  # Hz; the one whose onsets repeat best is used
 HOP = 0.01  # seconds between points of the envelope
 CLOSEST = 0.36  # seconds: hits of the pattern are no closer than this
 BANDS = ("low", "mid", "high")
+LATE = 0.035  # seconds the low band's onsets are seen after the attack
+WINDOW = 16.0  # seconds: of attacks, from which the grid is fitted at a place
 METRE = (2.0, 1.0, 1.3, 1.0, 1.5, 1.0, 1.3, 1.0)  # the eighths of a bar, by how much they matter
 MID, HIGH = (1500, 5000), (6000, 11000)  # Hz: the snare's crack; cymbals and hats
 
@@ -226,44 +229,101 @@ def at(envelope, position):
     return envelope[i] + (envelope[i + 1] - envelope[i]) * (position - i)
 
 
-def constant_grid(onset, peaks, bpm, duration):
-    """The one grid near bpm which the onsets sit on best, as (period, phase) in seconds, and the share of
-    12 second stretches in which they stay within 30 ms of it."""
-    def folded(bar):
-        slots, count = [0.0] * 96, [0] * 96
-        for i, v in enumerate(onset):
-            k = int(i * HOP / bar % 1 * 96)
-            slots[k] += v
-            count[k] += 1
-        mean = [s / max(1, c) for s, c in zip(slots, count)]
-        average = sum(mean) / 96
-        return sum((m - average) ** 2 for m in mean)
+def attacks(samples, rate):
+    """(seconds, strength) of every sharp rise of the level, to a millisecond or two: 6 ms windows, 1 ms apart."""
+    total = [0.0]
+    for v in samples:
+        total.append(total[-1] + v * v)
+    half, n = int(rate * 0.003), int(len(samples) * 1000 / rate)
+    envelope = []
+    for i in range(n):
+        centre = int(i * rate / 1000)
+        a, b = max(0, centre - half), min(len(samples), centre + half)
+        envelope.append(math.log1p(math.sqrt(max(0.0, total[b] - total[a]) / max(1, b - a)) * 32768 / 300))
+    rise = [0.0] * n
+    for i in range(10, n - 10):
+        rise[i] = max(0.0, sum(envelope[i:i + 8]) - sum(envelope[i - 8:i])) / 8
+    top = sorted(rise)[int(n * 0.995)] or 1.0
+    return [(i / 1000, rise[i] / top) for i in range(30, n - 30)
+            if rise[i] > 0.25 * top and rise[i - 1] < rise[i] == max(rise[i - 30:i + 31])]
 
-    bar = max((240 / bpm * (1 + k * 0.0001) for k in range(-100, 101)), key=folded)
-    period = bar / 4
 
-    def offsets(a, b, phase):
-        out = []
-        for t, v in peaks:
-            d = (t - phase + period / 2) % period - period / 2
-            if a <= t < b and abs(d) < 0.06:
-                out.append((d, v))
-        return out
+def sixteenths(found, bpm, duration):
+    """The times of the track's sixteenths, from its attacks (in order), for a tempo near bpm which may creep."""
+    times = [t for t, _ in found]
 
-    phase = max((k * 0.005 for k in range(int(period / 0.005))),
-                key=lambda p: sum(v for _, v in offsets(0, duration, p)))
-    for _ in range(3):
-        near = offsets(0, duration, phase)
-        phase += sum(d * v for d, v in near) / sum(v for _, v in near)
-    good = windows = 0
-    a = 0.0
-    while a < duration - 6:
-        near = sorted(d for d, _ in offsets(a, a + 12, phase))
-        if len(near) >= 6:
-            windows += 1
-            good += abs(near[len(near) // 2]) <= 0.025
-        a += 12
-    return period, phase % period, good / max(1, windows)
+    def fit(centre, periods, expected=None):
+        """(how much the attacks agree, period, a time on the grid) for the best period around centre."""
+        window = found[bisect.bisect_left(times, centre - WINDOW / 2):bisect.bisect_left(times, centre + WINDOW / 2)]
+        if len(window) < 10:
+            return None
+        total = sum(v for _, v in window)
+        best = None
+        for period in periods:
+            z = sum(v * cmath.exp(2j * math.pi * (t - centre) / period) for t, v in window) / total
+            anchor = centre + cmath.phase(z) / (2 * math.pi) * period
+            score = abs(z)
+            if expected is not None:
+                off = (anchor - expected + period / 2) % period - period / 2
+                score -= (off / 0.03) ** 2 * 0.1
+                anchor = expected + off
+            if best is None or score > best[0]:
+                best = (score, period, anchor)
+        return best
+
+    first = 60 / bpm / 4
+    centres = [WINDOW / 2 + k * WINDOW / 4 for k in range(int((duration - WINDOW) / (WINDOW / 4)) + 1)]
+    free = [fit(c, [first * (1 + k * 0.0002) for k in range(-100, 101)]) for c in centres]
+    seed = max((i for i in range(len(centres)) if free[i]), key=lambda i: free[i][0])
+    # (index of a sixteenth, its time, weight), the seed's anchor being number 0
+    anchors = [(0, free[seed][2], free[seed][0] ** 2)]
+    for step in (1, -1):
+        number, anchor, period = 0, free[seed][2], free[seed][1]
+        i = seed + step
+        while 0 <= i < len(centres):
+            ahead = round((centres[i] - anchor) / period)
+            found_here = fit(centres[i], [period * (1 + k * 0.0002) for k in range(-20, 21)],
+                             anchor + ahead * period)
+            # a stretch with little to hear is carried on at the tempo before it
+            if found_here and found_here[0] > 0.12:
+                score, period, anchor = found_here
+                number += ahead
+                anchors.append((number, anchor, score ** 2))
+            i += step
+    anchors.sort()
+
+    def time_of(number):
+        """A straight line through the anchors near this sixteenth, the nearer the heavier."""
+        spread = WINDOW / first
+        near = [(n, t, w * math.exp(-0.5 * ((n - number) / spread) ** 2)) for n, t, w in anchors]
+        if sum(w for _, _, w in near) < 1e-6:
+            near = [(n, t, 1.0) for n, t, _ in (anchors[:6] if number < anchors[0][0] else anchors[-6:])]
+        total = sum(w for _, _, w in near)
+        x, y = sum(w * n for n, _, w in near) / total, sum(w * t for _, t, w in near) / total
+        slope = sum(w * (n - x) * (t - y) for n, t, w in near) / sum(w * (n - x) ** 2 for n, _, w in near)
+        return y + slope * (number - x)
+
+    number = anchors[0][0] - int(anchors[0][1] / first) - 8
+    out = []
+    while True:
+        t = time_of(number)
+        if t >= duration - 0.001:
+            return out
+        if t >= 0:
+            out.append(t)
+        number += 1
+
+
+def on_grid(peaks, grid):
+    """The onsets moved by the median of how far the clear ones are from the grid: they are seen late."""
+    off = []
+    for t, v in peaks:
+        i = bisect.bisect(grid, t)
+        d = min((t - grid[j] for j in (i - 1, i) if 0 <= j < len(grid)), key=abs)
+        if v > 0.5:
+            off.append(d)
+    shift = sorted(off)[len(off) // 2] if off else 0.0
+    return [(t - shift, v) for t, v in peaks]
 
 
 def strength_at(peaks, times, t, reach=0.05):
@@ -384,8 +444,7 @@ def pattern(bars, starts, weights, peaks, duration):
             top = max(low, mid, high)
             band = 1 if mid > low and mid >= 0.75 * top else 0 if low >= 0.75 * top else 1 if mid >= 0.75 * top else 2
             on = heard[band][i][s][1] > 0
-            # the low band's own onsets are what the grid was fitted to; the others are put on the grid
-            t = heard[0][i][s][0] if band == 0 and on else bar[s]
+            t = bar[s]
             if after - t >= CLOSEST and all(abs(t - u) >= CLOSEST for u, _, _ in chosen) and (not hits or t - hits[-1] >= CLOSEST):
                 chosen.append((t, band, on))
         # a stretch without hits still has to be playable: the first and third beat
@@ -400,77 +459,28 @@ def pattern(bars, starts, weights, peaks, duration):
     return hits, chosen_bands, real / max(1, len(hits))
 
 
-def fine_onsets(beats, weights, starts, bars, peaks):
-    """Every drum hit heard on the sixteenths, for dense key patterns: (seconds, band). The time is the
-    onset's own, not the grid's; of the bands which have one there, the one carrying the section wins."""
-    sixteenths = []
+def clear_onsets(beats, weights, starts, bars, peaks):
+    """The hits a move's notes are put on: (seconds, band) of every beat with a clear hit and every eighth
+    between beats with a strong one. Of the bands which have one there, the one carrying the section wins."""
+    eighths = []
     for a, b in zip(beats, beats[1:]):
-        sixteenths += [a + (b - a) * k / 4 for k in range(4)]
+        eighths += [(a, True), ((a + b) / 2, False)]
     times = [[t for t, _ in band] for band in peaks]
     begins = [next(t for t in bars[i] if t is not None) for i in starts]
     out = []
-    for slot in sixteenths:
+    for slot, beat in eighths:
         section = max(0, bisect.bisect(begins, slot + 0.01) - 1)
         best = None
         for band in range(3):
-            t, v = strength_at(peaks[band], times[band], slot, 0.035)
+            v = strength_at(peaks[band], times[band], slot, 0.04)[1]
             score = v * max(0.25, weights[section][band])
             # cymbals ring through everything: only a clear tick counts
-            if v >= (0.55 if band == 2 else 0.4) and (best is None or score > best[0]):
-                best = (score, t, band)
-        if best and (not out or best[1] - out[-1][0] >= 0.07):
-            out.append((best[1], best[2]))
+            needed = (0.4 if beat else 0.55) + (0.15 if band == 2 else 0.0)
+            if v >= needed and (best is None or score > best[0]):
+                best = (score, band)
+        if best:
+            out.append((slot, best[1]))
     return out
-
-
-def track_beats(envelope, period):
-    """Beat frames which follow the music: the chain of strong onsets about a period apart which collects
-    the most (Ellis's dynamic programming), then each beat put on a straight line fitted to its
-    neighbours. Takes up a tempo which creeps, as these tracks' does."""
-    n = len(envelope)
-    low, high = int(period * 0.85), int(period * 1.15) + 1
-    penalty = [60.0 * math.log(gap / period) ** 2 for gap in range(low, high)]
-    score, back = [0.0] * n, [-1] * n
-    for t in range(n):
-        best, source = 0.0, -1
-        for gap in range(low, min(high, t + 1)):
-            value = score[t - gap] - penalty[gap - low]
-            if value > best:
-                best, source = value, t - gap
-        score[t], back[t] = envelope[t] + best, source
-    t = max(range(max(0, n - high), n), key=score.__getitem__)
-    chain = []
-    while t >= 0:
-        chain.append(t)
-        t = back[t]
-    chain.reverse()
-    # to sub-frame: the top of the parabola through the peak
-    beats, weights = [], []
-    for t in chain:
-        offset = 0.0
-        if 0 < t < n - 1:
-            a, b, c = envelope[t - 1], envelope[t], envelope[t + 1]
-            if b >= a and b >= c and a - 2 * b + c < 0:
-                offset = 0.5 * (a - c) / (a - 2 * b + c)
-        beats.append(t + offset)
-        weights.append(envelope[t] ** 2 + 0.02)
-    smooth = []
-    for i in range(len(beats)):
-        near = range(max(0, i - 10), min(len(beats), i + 11))
-        total = sum(weights[j] for j in near)
-        x = sum(weights[j] * j for j in near) / total
-        y = sum(weights[j] * beats[j] for j in near) / total
-        spread = sum(weights[j] * (j - x) ** 2 for j in near)
-        slope = sum(weights[j] * (j - x) * (beats[j] - y) for j in near) / spread if spread else period
-        smooth.append(y + slope * (i - x))
-    # back to the start and on to the end, at the tempo found there
-    step = (smooth[8] - smooth[0]) / 8
-    while smooth[0] - step >= -2:
-        smooth.insert(0, smooth[0] - step)
-    step = (smooth[-1] - smooth[-9]) / 8
-    while smooth[-1] + step < n:
-        smooth.append(smooth[-1] + step)
-    return smooth
 
 
 def local_tempo(beats):
@@ -594,13 +604,18 @@ def analyse(job):
         bpm, repeats = tempo(onset)
         tried.append((repeats, cutoff, bpm, envelope, onset))
     repeats, cutoff, bpm, envelope, onset = max(tried, key=lambda t: t[0])
-    peaks = peaks_of(onset)
-    period, phase, steady = constant_grid(onset, peaks, bpm, duration)
-    if steady >= 0.85:
-        beats = [phase + k * period for k in range(int((duration - phase) / period - 0.01) + 1)]
-    else:
-        frames = track_beats(onset, 60 / bpm / HOP)
-        beats = [max(0.0, f * HOP) for f in frames if -0.02 <= f * HOP < duration - 0.001]
+    highs = [v - w for v, w in zip(samples, lowpass(samples, rate, 1500))]
+    sharp = sorted(attacks(samples, rate) + attacks(highs, rate))
+    grid = sixteenths(sharp, bpm, duration)
+    rises, energies, shape = spectra(full)
+    by_band = [on_grid(found, grid) for found in [peaks_of(onset)] + [peaks_of(normalise(r)) for r in rises]]
+    # the beats are the sixteenths, every fourth, under the low band's onsets, which are seen LATE
+    low = peaks_of(onset)
+    heard = [t for t, _ in low]
+    carried = [sum(strength_at(low, heard, t + LATE, LATE)[1] for t in grid[k::4]) for k in range(4)]
+    first = carried.index(max(carried))
+    beats = grid[first::4]
+    peaks = by_band[0]
     gaps = sorted(b - a for a, b in zip(beats, beats[1:]))
     beat = gaps[len(gaps) // 2]
     # The loop: the gap from the last beat round to the first should be about a beat
@@ -610,27 +625,24 @@ def analyse(job):
     order = sorted(range(4), key=lambda k: -profile[k])
     found = order[0]
     downbeat = (found + DOWNBEAT_SHIFT.get(path, 0)) % 4
-    rises, energies, shape = spectra(full)
     # the low band's level comes from the filtered signal, as above
     energies = [envelope, energies[0], energies[1]]
-    by_band = [peaks]
-    eighth = beat / 2
-    grid = sorted([t for t in beats] + [(a + b) / 2 for a, b in zip(beats, beats[1:])])
-    for rise in rises:
-        found = peaks_of(normalise(rise))
-        # a spectral rise is seen half a window early or so: the grid says by how much
-        late = sorted(d for d in (t - grid[min(len(grid) - 1, bisect.bisect(grid, t - eighth / 2))]
-                                  for t, v in found if v > 0.5) if abs(d) < eighth / 2)
-        shift = late[len(late) // 2] if late else 0.0
-        by_band.append([(t - shift, v) for t, v in found])
     bars = bar_slots(beats, downbeat, duration)
     starts = sections(bars, shape)
     weights = band_weights(bars, starts, by_band, energies)
     hits, bands, real = pattern(bars, starts, weights, by_band, duration)
-    onsets = [(t, b) for t, b in fine_onsets(beats, weights, starts, bars, by_band) if 0 <= t < duration - 0.001]
+    onsets = [(t, b) for t, b in clear_onsets(beats, weights, starts, bars, by_band) if 0 <= t < duration - 0.001]
     section_times = [next(t for t in bars[i] if t is not None) for i in starts]
+    times = [t for t, _ in sharp]
+    off = []
+    for t in (a + (b - a) * k / 2 for a, b in zip(beats, beats[1:]) for k in range(2)):
+        near = sharp[bisect.bisect_left(times, t - 0.05):bisect.bisect_right(times, t + 0.05)]
+        if near:
+            off.append(max(near, key=lambda p: p[1])[0] - t)
+    off.sort()
     stats = {
-        "cutoff": cutoff, "repeats": repeats, "steady": steady, "profile": profile, "agree": agree,
+        "cutoff": cutoff, "repeats": repeats, "carried": [round(c / max(carried), 2) for c in carried],
+        "off": (off[len(off) // 2], sorted(map(abs, off))[len(off) // 2]), "profile": profile, "agree": agree,
         "confidence": 1 - profile[order[1]] / profile[order[0]], "bpm": 60.0 / beat,
         "tried": [(t[1], t[2], round(t[0], 2)) for t in tried], "range": local_tempo(beats),
         "loop_gap": (duration - beats[-1] + beats[0]) / beat, "real": real,
@@ -686,15 +698,16 @@ def main():
         for path, track, s in pool.map(analyse, jobs):
             old[path] = entry(path, track)
             print("%s: low-pass %d Hz (tried (cutoff, BPM, repeat score) %s)" % (path, s["cutoff"], s["tried"]))
-            print("    %.2f BPM, %d beats, %.1f to %.1f over 16 beats, loop gap %.2f beats, constant grid held"
-                  " in %s of stretches" % (s["bpm"], len(track["beats"]), s["range"][0], s["range"][1],
-                                          s["loop_gap"], "%d%%" % (s["steady"] * 100)))
+            print("    %.2f BPM, %d beats, %.1f to %.1f over 16 beats, loop gap %.2f beats" % (
+                s["bpm"], len(track["beats"]), s["range"][0], s["range"][1], s["loop_gap"]))
+            print("    low band on each sixteenth of a beat %s; attack after an eighth: median %+.0f ms, "
+                  "half within %.0f ms" % (s["carried"], s["off"][0] * 1000, s["off"][1] * 1000))
             print("    accent of beats 0..3: %s; downbeat = beat %d, %d%% clear of the next, agreed by %d%% of"
                   " 8 bar stretches" % (" ".join("%.2f" % v for v in s["profile"]), track["downbeat"] - 1,
                                         s["confidence"] * 100, s["agree"] * 100))
             print("    %d hits (%.2f a second), %d%% on an onset heard there" % (
                 len(track["hits"]), len(track["hits"]) / track["duration"], s["real"] * 100))
-            print("    %d onsets on sixteenths (%.2f a second)" % (
+            print("    %d onsets on eighths (%.2f a second)" % (
                 len(track["onsets"]), len(track["onsets"]) / track["duration"]))
             print("    hits by band low/mid/high %s; sections (from, weights low mid high): %s" % (s["keys"], s["sections"]))
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
