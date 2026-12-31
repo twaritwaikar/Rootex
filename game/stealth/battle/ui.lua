@@ -328,7 +328,7 @@ function Ui:updateCombatants(dt)
 			self:style(id, "transform", string.format("scale(%.3f)", 1 + pop * 0.8))
 		end
 		local intro = Ease.bang((t - p.since) / POPS.panel, OUTSIDE)
-		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2)
+		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2, self.playerScale)
 		-- only the frame behind shakes with a blow
 		self:style("pback", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
 			noise(math.floor(t * 40)) * 16 * hit, noise(math.floor(t * 40) + 3) * 10 * hit))
@@ -400,6 +400,13 @@ function Ui:menu(items, selected)
 		m.selected, m.picked = selected, self.time
 	end
 	m.items = items
+end
+
+-- The instrument duel's layout. share: the player's panel is drawn at this share of its size, to leave the
+-- note lane room (nil: as usual). The action points then stay up beside the fighter with the commands
+-- closed
+function Ui:compact(share)
+	self.playerScale = share
 end
 
 -- Where the fighter is on screen: its chest, and the chest-to-head distance which sizes everything
@@ -561,9 +568,8 @@ end
 local AP_SHOW = 1.4 -- seconds the ring stays after a change with the menu closed
 local BURN, FALL = 0.25, 0.55
 
--- The points are stacked close beside the other shoulder, slot 1 lowest, held ones filling up from the
--- bottom. The music runs up the stack: each held diamond stretches with how loud it was a moment after the
--- one below did, and all swell on the beat. What
+-- The points circle the other shoulder, slot 1 lowest, held ones filling up from the bottom. Held ones
+-- ride gently up and down with how loud the music is, each a moment after the one below. What
 -- the chosen command costs is lit at the bottom; spending it burns those away and the rest trickle
 -- down, leaving white dots on top. Gains land on top of the stack.
 function Ui:updateAp()
@@ -571,7 +577,7 @@ function Ui:updateAp()
 	local t = self.time
 	local burnAge = p and p.burnAt and t - p.burnAt or 99
 	local gainAge = p and t - p.apAt or 99
-	local show = p and not self.resultData and (m ~= nil or burnAge < AP_SHOW or gainAge < AP_SHOW)
+	local show = p and not self.resultData and (m ~= nil or self.playerScale or burnAge < AP_SHOW or gainAge < AP_SHOW)
 	self:display("apring", show and true or false)
 	if not show then
 		self.apSince = nil
@@ -584,16 +590,21 @@ function Ui:updateAp()
 	local cost = item and item.cost or 0
 	local grow = Ease.bang((t - self.apSince) / POPS.ring)
 	local burnt = burnAge < AP_SHOW and p.burnN or 0
-	-- where slot i (which may be between two) is in the stack
+	-- where slot i (which may be between two) is on the ring
 	local function at(i)
-		return ax - (b * 1.35 + (i - 1) * 2 * s) * grow, ay + b * 0.7 - (i - 1) * 29 * s * grow
+		local a = math.rad(135 + (i - 1) * 14)
+		local r = b * 1.3 * grow
+		return ax + math.cos(a) * r, ay + math.sin(a) * r
 	end
-	local function put(id, i, half, scale, wide, tall)
+	local function put(id, i, half, scale, rise)
 		local x, y = at(i)
-		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f, %.3f)",
-			x - half, y - half, s * scale * (wide or 1), s * scale * (tall or 1)))
+		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
+			x - half, y - half - (rise or 0), s * scale))
 	end
-	local swell = 1 + 0.2 * math.max(0, self.pulse or 0)
+	-- the loudness is followed slowly, so that the diamonds ride it and do not jitter
+	local follow = 1 - math.exp(-7 * clamp(t - (self.apAtTime or t), 0, 0.1))
+	self.apAtTime = t
+	self.apLoud = self.apLoud or {}
 	for i = 1, 8 do
 		local id, halo, dot = "o" .. i, "h" .. i, "od" .. i
 		local slot = i <= p.maxAp
@@ -613,30 +624,20 @@ function Ui:updateAp()
 		local burning = not lit and burnt > 0 and i <= burnt and burnAge < BURN
 		self:display(id, lit or burning)
 		self:display(halo, lit or burning)
-		self:display("rim" .. i, lit or burning)
+		local loud = self.levels and self.levels[i] or 0
+		self.apLoud[i] = lerp(self.apLoud[i] or 0, loud, follow)
 		if lit or burning then
 			local spent = lit and i <= cost
-			local pop = 0
-			if lit and p.apFrom and i > p.apFrom then
-				pop = 1 - Ease.bang(gainAge / POPS.pip)
-			end
 			local size = spent and 0.95 or 0.75
-			local new = lit and p.apFrom and i > p.apFrom and gainAge < POPS.pip
-			local color = (spent or new) and AP_NEW or AP_BLUE
-			local loud = self.levels and self.levels[i] or 0
-			local wide, tall = 0.8 + 1.7 * loud, 0.82
-			local glow = string.format("%02x", int(40 + (spent and 190 or 140) * loud))
+			local color = spent and AP_NEW or AP_BLUE
+			local glow = spent and "d0" or "90"
+			local rise = self.apLoud[i] * 22 * s
 			if burning then
-				local u = burnAge / BURN
-				size, color, glow, wide, tall = 0.95 * (1 - u * 0.7), AP_NEW, "ff", 1, 1
-			else
-				size = size * swell
+				-- a spent point shrinks away
+				size, rise = 0.95 * (1 - burnAge / BURN * 0.7), 0
 			end
-			put(id, where, 23, size + pop * 0.8, wide, tall)
-			-- a dark edge, which keeps one diamond apart from the next
-			put("rim" .. i, where, 23, size + pop * 0.8, wide + 0.2, tall + 0.2)
-			self:style("rim" .. i, "image-color", self.chapter.base)
-			put(halo, where, 50, burning and 1.0 + burnAge * 3 or size, burning and 1 or wide, burning and 1 or 0.8)
+			put(id, where, 23, size, rise)
+			put(halo, where, 50, spent and 1.0 or size, rise)
 			self:style(id, "image-color", color)
 			self:style(halo, "image-color", color .. glow)
 		end

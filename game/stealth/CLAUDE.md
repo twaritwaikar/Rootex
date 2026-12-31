@@ -26,6 +26,7 @@ changing anything. How the scripts connect is in "The game" section of the root 
 | `ui/gen_rhythm.py` | `ui/rhythm.rml`, `ui/img/rhythm_*.png` |
 | `tools/gen_rhythm_sfx.py --install` | `audio/key_*.wav` |
 | `tools/gen_beatmaps.py` (needs the local music for its entries) | `battle/beatmaps.lua` |
+| `tools/gen_duel_charts.py` (needs the local stems and numpy) | `battle/duel_charts.lua` |
 | `tools/gen_loudness.py` (needs the local music for its entries) | `battle/loudness.lua` |
 | `ui/gen_combat_art.py` | `ui/img/` timing shards |
 | `ui/gen_pad_art.py` | `ui/img/pad_*.png` |

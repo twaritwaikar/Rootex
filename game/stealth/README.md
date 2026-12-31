@@ -158,9 +158,9 @@ them (`SECTIONED`, `BARS`) and writes them as `sections` in `battle/beatmaps.lua
 track with `MusicComponent:setSection`, so the game needs a build with it (else the whole track plays). The beat
 editor's **Plays** picks a section or the whole track.
 
-The chosen skill's banner and chain bob out along the line from her chest; the others are still. The action points are diamonds stacked
-beside her shoulder (white dots for those not held), which double as a meter of the music: each stretches with how
-loud the track was, a moment later for each step up, and all swell on the beat. The loudness is measured ahead,
+The chosen skill's banner and chain bob out along the line from her chest; the others are still. The action points are diamonds in an
+arc beside her shoulder (white dots for those not held), riding gently up and down with how loud the track is,
+each a moment after the one below. The loudness is measured ahead,
 into `battle/loudness.lua`: after changing a combat track, also run `python game/stealth/tools/gen_loudness.py`.
 
 - Every note sits on a drum hit of the track, and its key is that drum's: A the kick, S the snare, D a tom or
@@ -195,6 +195,8 @@ the bottom and clears it, and it lasts for the fight. Each level takes one more 
 | WOW | 15 | x2 |
 | HELL YEA | 21 | x2.2 |
 | METRONOME | 28 | x2.95 |
+
+The badge names the level and shows the way to the next; the multipliers are not shown on screen.
 
 A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
 half way. Each level bobs the badge and the chosen skill harder on the beat and sharpens the colours; METRONOME
@@ -242,6 +244,30 @@ strikes left, the clearest are kept, no closer than a third of a second. The scr
 prints each track's stretches without drums. The grid of beats, which only moves what is seen and spaces the
 patterns, is followed from the sharp attacks of the mix; a downbeat heard elsewhere than found is moved with
 `DOWNBEAT_SHIFT` in that script.
+
+### Instrument duel (a first slice, off by default)
+
+A second fight design, played on the same stage with the same HUD. Turn it on with F1 → Toggles →
+"Instrument duel"; a regular fight is then the duel against a Warden (340 HP), and Balthazar's fight
+(Chapter 4) is a duel too. It needs the track's stems in `game/assets/music/stems/<boss|boss_final>/`
+(drums, bass, guitar, piano, other, vocals: 16 bit WAV). They are made from licensed music and are
+local only; without them fights stay as they are.
+
+A turn is five two-bar slices of the track: CHOOSE a skill, LISTEN to the enemy's phrase, ECHO it (the
+defence), then ATTACK twice on the chosen skill's instrument. The echo and the attack each end on a click,
+which finishes the spell.
+
+| | Keyboard and mouse | Pad |
+| --- | --- | --- |
+| On the beat / off the beat (hold the long ones) | Space / W | RB or A / LB or d-pad up |
+| The closing click | Left button | RT |
+| Strike, Blood Thorn, Umbral Fang, Snuff, Veil | 1 - 5 | X, Y, B, LB, RB |
+| Move and confirm | W / S, Enter | d-pad or stick, A |
+
+Notes in a row raise the hype meter, a level for every four, which is also what multiplies the damage
+(x1.25 from HUH, x1.5 from WOW, x1.75 at METRONOME from 28). A miss drops to the bottom. Numbers and moves:
+`battle/duel_data.lua`; rules: `battle/duel_rules.lua`; note times: `battle/duel_charts.lua`, written by
+`tools/gen_duel_charts.py`. Tests: `texlua game/stealth/battle/test_duel.lua`.
 
 ### Beat Editor
 

@@ -9,6 +9,9 @@
 --   local ui = RhythmUi.create()
 --   ui:draw{ beat, period, dt, lead, bob, rest, notes = { {away, key, sight, blow, enemy} }, pattern = { {key, grade} },
 --            ticks = {away}, grade, gradeAge, defending, bursts = { {key, grade, age} } }
+-- The instrument duel (duel_view.lua) draws with it too: keys "beat", "off" and "click", notes may carry
+-- hold (seconds of a tail) and ghost (only listened to); centre = {x, y} (shares of the screen) moves the
+-- lane from the middle and stretch spreads it (times the usual pixels a second)
 --   ui:hide()                     "away" is seconds until the press
 local RhythmUi = {}
 RhythmUi.__index = RhythmUi
@@ -16,6 +19,7 @@ RhythmUi.__index = RhythmUi
 local P = dofile("game/stealth/ui/palette.lua")
 
 local NOTES, TICKS, SLOTS = 20, 6, 14
+local HOLDS = 8
 local BURSTS, SHARDS = 6, 8
 local SPEED = 300 -- design pixels a second
 local AHEAD = 1.7 -- seconds of the lane, centred: longer would lie over the enemy
@@ -33,7 +37,11 @@ local CROUCH = 0.22 -- the share of it spent gathering to spring
 -- A note's look by its key: colour, turn of its face, size
 -- Keys are square caps, each its own colour; the parry is a pale diamond with the mouse on it
 local LOOKS = { left = { P.amber, 45, 1.1 }, down = { P.snare, 45, 1.1 }, right = { P.cymbal, 45, 1.1 },
-	up = { "#b678ff", 45, 1.1 }, parry = { "#f4ecdc", 0, 1.3 } }
+	up = { "#b678ff", 45, 1.1 }, parry = { "#f4ecdc", 0, 1.3 },
+	beat = { P.amber, 45, 1.2 }, off = { "#b678ff", 45, 1.2 }, click = { "#f4ecdc", 0, 1.5 } }
+-- the duel's keys: on the pad its button, on the desk what is written on the cap
+local DUEL = { beat = { "rb", '<span style="font-size: 0.5em;">SPACE</span>' }, off = { "lb", "W" }, click = { "rt" } }
+local GHOST = "#8a8274"
 -- A key bursts as it is hit, a perfect one far more brightly: seconds, shards thrown and how far, and the size of
 -- the flash and of the ring, in design pixels and as shares of their pictures
 -- beam: height of the strike of light through the star; lane: thickness of the flash along the lane
@@ -59,6 +67,10 @@ local Ease = dofile("game/stealth/ui/ease.lua")
 -- What a note carries: its key's letter or its button on the pad; the parry, the mouse or the bumper
 local function label(key, size)
 	local pad = Input.device == "pad"
+	local duel = DUEL[key]
+	if duel then
+		return pad and Input.glyph(duel[1], size) or duel[2] or Input.mouse_glyph(size)
+	end
 	if key == "parry" then
 		return pad and Input.glyph("rb", size) or Input.mouse_glyph(size)
 	end
@@ -192,7 +204,7 @@ function RhythmUi:flash(list, drums, x, y, s, any)
 	if any and u and u < 1 then
 		local height = math.floor(boom.lane * (burst.smash and 1.4 or 1) * s * (1 - 0.6 * u))
 		self:style("lflash", "display", "block")
-		self:style("lflash", "width", math.floor(AHEAD * SPEED * s) .. "px")
+		self:style("lflash", "width", math.floor(AHEAD * self.speed * s) .. "px")
 		self:style("lflash", "height", height .. "px")
 		self:style("lflash", "image-color", burst.grade == "miss" and P.rose or LOOKS[burst.key][1])
 		self:style("lflash", "opacity", string.format("%.2f", 0.8 * (1 - u) ^ 1.5))
@@ -261,6 +273,7 @@ function RhythmUi:hide()
 end
 
 function RhythmUi:draw(state)
+	self.speed = SPEED * (state.stretch or 1)
 	-- over the battle HUD, which pulls itself to the front as a fight begins
 	if not self.front then
 		self.front = true
@@ -271,7 +284,9 @@ function RhythmUi:draw(state)
 	-- follows the screen up to 4K, so that the lane keeps to the same part of the picture
 	local s = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 2.6)
 	-- the star's place: the lane it ends is centred
-	local x, y = (size.x - AHEAD * SPEED * s) / 2, size.y / 2
+	local centre = state.centre
+	local x = (centre and size.x * centre[1] or size.x / 2) - AHEAD * self.speed * s / 2
+	local y = centre and size.y * centre[2] or size.y / 2
 	local grade = state.grade and state.gradeAge < 0.5 and (state.defending and DEFENCE or GRADES)[state.grade]
 	local lead = state.lead or 0
 	local busy = #state.notes > 0 or grade
@@ -292,7 +307,7 @@ function RhythmUi:draw(state)
 	local a = self.away
 	local flare
 	for _, note in ipairs(state.notes) do
-		if math.abs(note.away - lead) <= 0.075 then
+		if not note.ghost and math.abs(note.away - lead) <= 0.075 then
 			flare = note
 		end
 	end
@@ -341,7 +356,7 @@ function RhythmUi:draw(state)
 	local any = #state.notes > 0
 	if any then
 		self:style("lane", "display", "block")
-		self:style("lane", "width", math.floor(AHEAD * SPEED * s) .. "px")
+		self:style("lane", "width", math.floor(AHEAD * self.speed * s) .. "px")
 		-- swells on every beat, more on the bar's first, and thins as it swings back
 		-- and on every drum, more as the hype climbs
 		local heat = drums and drums.heat or 0
@@ -349,7 +364,7 @@ function RhythmUi:draw(state)
 		self:style("lane", "height", string.format("%.1fpx", thick))
 		self:place("lane", x, y - thick / 2)
 		self:style("lglow", "display", "block")
-		self:style("lglow", "width", math.floor(AHEAD * SPEED * s) .. "px")
+		self:style("lglow", "width", math.floor(AHEAD * self.speed * s) .. "px")
 		self:style("lglow", "height", string.format("%dpx", math.floor(62 * s)))
 		self:style("lglow", "opacity", string.format("%.2f", math.min(1, 0.04 + 0.22 * math.max(0, bob) ^ 2 + (0.12 + 0.25 * heat) * thud)))
 		self:place("lglow", x, y - math.floor(62 * s) / 2)
@@ -360,14 +375,29 @@ function RhythmUi:draw(state)
 	for i = 1, TICKS do
 		local away = any and state.ticks[i] and state.ticks[i] - lead
 		if away and away >= 0 and away <= AHEAD then
-			self:place("rt" .. i, x + away * SPEED * s, y - 11, 0, 1)
+			self:place("rt" .. i, x + away * self.speed * s, y - 11, 0, 1)
 		else
 			self:style("rt" .. i, "display", "none")
 		end
 	end
 	self:flash(state.bursts or {}, drums, x, y, s, any)
 	self:bursts(state.bursts or {}, x, y, s)
-	local shown = 0
+	local shown, holds = 0, 0
+	for _, note in ipairs(state.notes) do
+		local from = note.away - lead
+		if note.hold and note.hold > 0 and holds < HOLDS and from <= AHEAD then
+			holds = holds + 1
+			local id = "rh" .. holds
+			local a = math.max(0, from)
+			self:style(id, "width", math.floor(math.max(0, math.min(AHEAD, from + note.hold) - a) * self.speed * s) .. "px")
+			self:style(id, "height", math.floor(26 * s) .. "px")
+			self:style(id, "background-color", (note.ghost and GHOST or LOOKS[note.key][1]) .. "a0")
+			self:place(id, x + a * self.speed * s, y - 13 * s)
+		end
+	end
+	for i = holds + 1, HOLDS do
+		self:style("rh" .. i, "display", "none")
+	end
 	for _, note in ipairs(state.notes) do
 		local away = note.away - lead
 		if away <= math.min(AHEAD, note.sight or AHEAD) and shown < NOTES then
@@ -377,9 +407,10 @@ function RhythmUi:draw(state)
 			local look = LOOKS[note.key]
 			-- a melee blow's keys spring out close to the face
 			local pop = note.sight and note.sight < AHEAD and 1 + clamp((away - note.sight + 0.12) / 0.12, 0, 1) * 0.7 or 1
-			local size = (due and 1.2 or 1.0) * look[3] * pop
-			self:place(id, x + away * SPEED * s, y, 0, s * size)
-			self:style("rf" .. shown, "image-color", look[1])
+			local size = (due and not note.ghost and 1.2 or 1.0) * look[3] * pop * (note.ghost and 0.72 or 1)
+			-- a held one stays in the star while its tail runs out
+			self:place(id, x + (note.hold and math.max(0, away) or away) * self.speed * s, y, 0, s * size)
+			self:style("rf" .. shown, "image-color", note.ghost and GHOST or look[1])
 			-- the enemy's keys are rimmed in its colour
 			self:style("rb" .. shown, "image-color", note.enemy and P.rose or P.shade)
 			local turn = string.format("rotate(%ddeg)", look[2])
@@ -392,7 +423,7 @@ function RhythmUi:draw(state)
 		self:style("rn" .. i, "display", "none")
 	end
 
-	self:pattern(any and state.pattern or {}, x + AHEAD * SPEED * s / 2, y + 98 * s, s)
+	self:pattern(any and state.pattern or {}, x + AHEAD * self.speed * s / 2, y + 98 * s, s)
 
 	if grade then
 		self:text("grade", grade[1])

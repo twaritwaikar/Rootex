@@ -1,4 +1,4 @@
--- The hype meter on screen (rules.lua keeps it): the level's name, its damage multiplier and a bar filling
+-- The hype meter on screen (rules.lua keeps it): the level's name and a bar filling
 -- towards the next in the bottom right corner (ui/hype.rml), and what the level does to the combat UI.
 -- A collage of iron and torn paper (ui/img/frame.png, corner.png) lies round the screen, under the rest of the
 -- UI, and closes in a step with every level. It eases there, falls back on a miss and leaves with the fight. At
@@ -237,10 +237,8 @@ function View:update(dt, hidden)
 	if self.shown ~= level then
 		self.shown = level
 		self.document:GetElementById("hname").inner_rml = Hype.LEVELS[level]
-		self.document:GetElementById("hmult").inner_rml = string.format("x%g", Data.hype.multipliers[level])
 	end
 	local colour = themed(level, NAMES[level])
-	self:style("hmult", "color", self.age < 0.09 and "#ffffff" or colour)
 	-- the way to the next level; the top one burns full
 	local full = level == #Hype.LEVELS and 1 or self.progress / Data.hype.steps[level]
 	self:burn(dt, full, level == #Hype.LEVELS and 255 or 0)

@@ -10,6 +10,7 @@ from build import FONT, FONT_SCALE, HERE, P, hype_css
 from gen_art import png
 
 NOTES, TICKS, SLOTS = 20, 6, 14
+HOLDS = 8  # tails of held notes (the instrument duel)
 BURSTS, SHARDS = 6, 8  # keys bursting as they are hit (battle/rhythm_ui.lua)
 
 
@@ -85,6 +86,7 @@ def edge(name, width, height):
 def rml():
     font = lambda n: round(n * FONT_SCALE)
     ticks = "".join('<div class="tick" id="rt%d"></div>' % i for i in range(1, TICKS + 1))
+    holds = "".join('<div class="hold" id="rh%d"></div>' % i for i in range(1, HOLDS + 1))
     notes = "".join(
         '<div class="note" id="rn%d"><img class="back" id="rb%d" src="img/rhythm_note.png"/>'
         '<img class="face" id="rf%d" src="img/rhythm_note.png"/><div class="key" id="rk%d"></div></div>' % (i, i, i, i)
@@ -107,6 +109,7 @@ def rml():
         img.glyph { display: inline-block; position: static; vertical-align: middle; }
         #lane, .tick { display: none; left: 0px; top: 0px; background-color: %(sand)s90; transform-origin: 0px 0px; }
         .tick { width: 3px; height: 22px; }
+        .hold { display: none; left: 0px; top: 0px; width: 10px; height: 26px; }
         #lglow { display: none; left: 0px; top: 0px; background-color: %(sand)s; transform-origin: 0px 0px; }
         .note { display: none; left: 0px; top: 0px; width: 0px; height: 0px; }
         .note .back { left: -40px; top: -40px; width: 80px; height: 80px; image-color: %(shade)s; }
@@ -139,6 +142,7 @@ def rml():
     <img id="lflash" src="img/rhythm_beam_h.png"/>
     <div id="lglow"></div>
     <div id="lane"></div>%s
+    %s
     <img id="starback" src="img/rhythm_star.png"/>
     <img id="star" src="img/rhythm_star.png"/>
     <img id="flare" src="img/rhythm_flare.png"/>
@@ -148,7 +152,7 @@ def rml():
     <div id="grade"></div>
 </body>
 </rml>
-""" % (css, ticks, bursts, notes, slots)
+""" % (css, ticks, holds, bursts, notes, slots)
 
 
 def main():

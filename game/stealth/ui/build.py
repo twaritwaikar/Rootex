@@ -121,7 +121,7 @@ def theme_lua():
 
 
 def hype():
-    """The hype meter's badge: name, multiplier and a pip for each level (battle/hype_view.lua)."""
+    """The hype meter's badge: name and a pip for each level (battle/hype_view.lua)."""
     css = """        body { font-family: @font@; color: @text@; width: 100%; height: 100%; pointer-events: none; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
@@ -134,7 +134,6 @@ def hype():
         #htrack { left: 206px; top: 174px; width: 216px; height: 8px; background-color: @shade@; }
         #hfill { left: 0px; top: 0px; width: 0px; height: 8px; }
         #hflame { left: 36px; top: -24px; width: 420px; height: 172px; }
-        #hmult { left: 0px; top: -6px; width: 422px; text-align: right; font-size: 74px; font-effect: outline(4px @shade@); }
         #hname { left: 0px; top: 80px; width: 422px; text-align: right; font-size: 52px; font-effect: outline(4px @shade@);
             white-space: nowrap; }
 """
@@ -143,7 +142,7 @@ def hype():
                            + img("shard", 52, 68, 400, 80, cls="ink") + "</div>"
                            # the flames lie behind the words (hype_view.lua, ui_fire_pixel_shader.hlsl)
                            + '<img id="hflame" src="img/rtx_fire.png"/>'
-                           + '<div id="hmult"></div><div id="hname"></div><div id="hpips">' + pips + "</div>"
+                           + '<div id="hname"></div><div id="hpips">' + pips + "</div>"
                            + '<div id="htrack"><div id="hfill"></div></div>')
     sheet = fill(css) + colors
     return ("<rml>\n<head>\n    <title>Hype</title>\n    <style>\n%s%s    </style>\n</head>\n"
@@ -369,9 +368,7 @@ def battle():
         a(img("dot", 0, 0, 46, 46, P["text"], cls="orbit", ident="od%d" % i))
     for i in range(1, 9):
         a(img("glow", 0, 0, 100, 100, AP_BLUE, cls="halo", ident="h%d" % i))
-    # each over the one below it, with its edge between them
     for i in range(1, 9):
-        a(img("diamond", 0, 0, 46, 46, P["base"], cls="orbit", ident="rim%d" % i))
         a(img("diamond", 0, 0, 46, 46, AP_BLUE, cls="orbit", ident="o%d" % i))
     a('</div>')
 
