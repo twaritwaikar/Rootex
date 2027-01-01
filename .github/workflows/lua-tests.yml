@@ -1,0 +1,51 @@
+name: Lua tests
+
+on: [push]
+
+# The game's headless tests (game/stealth/**/test_*.lua), run with the engine's own Lua
+# built from rootex/vendor/Lua. No C++ build, assets or downloads are needed.
+jobs:
+  lua-tests:
+    runs-on: windows-2022
+    timeout-minutes: 10
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: build the interpreter
+      shell: pwsh
+      run: |
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+        Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+        Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+
+        # As in the engine (rootex/script/interpreter.cpp): no LUA_* compatibility defines, plus LPeg,
+        # which Narrator needs to parse Ink. Here LPeg is a DLL, so lua.exe has to export the Lua API.
+        $out = "$env:RUNNER_TEMP\lua"
+        New-Item -ItemType Directory -Force $out | Out-Null
+        $lua = (Get-ChildItem rootex/vendor/Lua/src/*.c | Where-Object Name -ne 'luac.c').FullName
+        cl /nologo /O2 /MD /DLUA_BUILD_AS_DLL "/Fo$out\\" "/Fe$out\lua.exe" $lua
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $lpeg = (Get-ChildItem rootex/vendor/LPeg/*.c).FullName
+        cl /nologo /O2 /MD /LD /DLUA_BUILD_AS_DLL /Irootex/vendor/Lua/src "/Fo$out\\" "/Fe$out\lpeg.dll" $lpeg "$out\lua.lib" /link /EXPORT:luaopen_lpeg
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        & "$out\lua.exe" -v
+
+    - name: run the tests
+      shell: pwsh
+      run: |
+        $tests = Get-ChildItem game/stealth -Recurse -Filter test_*.lua
+        if (-not $tests) { throw "No tests found" }
+        $failed = @()
+        foreach ($test in $tests) {
+          # from the repository root, as the tests expect
+          $path = Resolve-Path -Relative $test.FullName
+          Write-Host "== $path"
+          & "$env:RUNNER_TEMP\lua\lua.exe" $path
+          if ($LASTEXITCODE) { $failed += $path }
+        }
+        if ($failed) {
+          Write-Host "FAILED: $($failed -join ', ')"
+          exit 1
+        }
+        Write-Host "$($tests.Count) test files passed"
