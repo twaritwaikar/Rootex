@@ -220,8 +220,9 @@ function View:update(dt, hidden)
 	local size = rmlui.contexts["default"].dimensions
 	local s = math.max(0.45, math.min(math.min(size.x / 1600, size.y / 900) * 1.06, 2.6))
 	-- the box's right bottom corner stays by the screen's
+	-- or, where the bottom is taken (the ether combat's lanes), with its top at self.top of the screen
 	self:style("badge", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f) rotate(-4deg)",
-		size.x - 470 - 24 * s, size.y - 190 - 30 * s, s))
+		size.x - 470 - 24 * s, self.top and size.y * self.top - 170 * (1 - s) or size.y - 190 - 30 * s, s))
 	-- a punch on a change, of the badge's frame and pips: large and crooked into place, a drop sags
 	local punch = 1 - Ease.bang(self.age / POP)
 	local x, y, turn, scale = 0, -lift * 1.3, -3 * heat * pulse, 1 + 0.07 * heat * pulse

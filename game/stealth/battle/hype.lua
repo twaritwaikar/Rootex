@@ -3,7 +3,7 @@
 -- one fight, and the level is what multiplies the player's damage (rules.lua). Pure Lua.
 local Hype = {}
 
-Hype.LEVELS = { "BOOOOOOOO", "BOOOOOORING", "YAWNING", "AWAKE", "SHAKING", "BLAZING", "HELL YEA!", "METRONOME" }
+Hype.LEVELS = { "BOOOOOOOO", "BOOOOOORING", "YAWNING", "AWAKE", "SHAKING", "BLAZING", "HELL YEA!", "ETHEREAL" }
 -- how each name is animated on the badge (hype_names.lua), so that a name can change on its own
 Hype.ACTS = { "boo", "boring", "yawn", "snap", "quake", "flare", "shout", "mosaic" }
 

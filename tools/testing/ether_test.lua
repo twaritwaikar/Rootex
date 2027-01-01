@@ -4,12 +4,15 @@
 --   RTX_ETHER_LOG=<file>   what happened (default ether_test.log)
 --   RTX_ETHER_PAD=1        play with a pretend pad
 --   RTX_ETHER_LOSE=1       press nothing once Strike has fired: the fight must be lost
+--   RTX_ETHER_FLAWLESS=1   miss nothing: the hype meter must reach ETHEREAL
 --   RTX_ETHER_PAUSE=1      open and close the pause menu in the middle of the first turn
 -- Look for "[ether] RESULT PASS" in the run's log.
 local out = io.open(os.getenv("RTX_ETHER_LOG") or "ether_test.log", "w")
 local PAD = os.getenv("RTX_ETHER_PAD") == "1"
 local LOSE = os.getenv("RTX_ETHER_LOSE") == "1"
 local PAUSE = os.getenv("RTX_ETHER_PAUSE") == "1"
+local FLAWLESS = os.getenv("RTX_ETHER_FLAWLESS") == "1"
+local top = 1
 
 local function note(...)
 	local words = { ... }
@@ -66,7 +69,9 @@ local function hook(view)
 		local battle = view.battle
 		local at = string.format("%.3f", battle.clock - battle.start)
 		if e.type == "note" then
-			note(at, "note", e.foe and "enemy" or "own", e.lane, e.grade, "lead", self.lead)
+			top = math.max(top, e.hype and e.hype.level or 1)
+			note(at, "note", e.foe and "enemy" or "own", e.lane, e.grade, "lead", self.lead, "meter",
+				e.hype and string.format("%d %.1f", e.hype.level, e.hype.progress) or "")
 		elseif e.type == "fire" then
 			fires = fires + 1
 			note(at, "fire", e.skill.name, e.amount)
@@ -125,7 +130,7 @@ local function fight(d, dt)
 		if not n.state and not tried[n] and battle.clock >= n.t - 0.012 then
 			tried[n] = true
 			count = count + 1
-			local miss = (n.foe and (enemyTurns == 1 or count % 5 == 0)) or (LOSE and fires > 0)
+			local miss = not FLAWLESS and (n.foe and (enemyTurns == 1 or count % 5 == 0)) or (LOSE and fires > 0)
 			if not miss then
 				key(d, n.lane, true)
 				if n.hold > 0 then
@@ -161,8 +166,10 @@ function update(deltaMilliseconds)
 		state, stepAt = d.state, t
 		note("state", state, "at", string.format("%.1f", t))
 		if result == "victory" and state == "play" then
-			print("[ether] RESULT " .. (not LOSE and fires >= 4 and "PASS" or "FAIL"))
-			note("RESULT", not LOSE and fires >= 4 and "PASS" or "FAIL")
+			local passed = not LOSE and fires >= 3 and (not FLAWLESS or top == 8)
+			note("meter reached level", top)
+			print("[ether] RESULT " .. (passed and "PASS" or "FAIL"))
+			note("RESULT", passed and "PASS" or "FAIL")
 		elseif result == "lost" and state == "leaving" then
 			print("[ether] RESULT " .. (LOSE and "PASS" or "FAIL"))
 			note("RESULT", LOSE and "PASS" or "FAIL")

@@ -9,6 +9,8 @@ local Beats = dofile(folder .. "beatmaps.lua")
 local Input = dofile("game/stealth/scripts/input.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
 local RhythmView = dofile(folder .. "rhythm_view.lua")
+-- the beat star is the other fights' (the hype meter too, which view.lua sets up)
+local RhythmUi = dofile(folder .. "rhythm_ui.lua")
 local Pulse = dofile(folder .. "pulse.lua")
 local P = dofile("game/stealth/ui/palette.lua")
 
@@ -18,6 +20,8 @@ View.__index = View
 local MUSIC = "game/assets/music/"
 -- the player's panel is drawn at this share of its usual size, which gives the lanes their room
 View.PANEL = 0.6
+-- the star's seconds of flare after a hit, and where the hype meter's badge stands (a share of the height)
+local FLARE, BADGE = 0.2, 0.34
 -- design pixels (ui/gen_ether.py): the strike line, the lanes' ends and middles, the notes of the pool
 local STRIKE, LEFT, RIGHT, LANE, NOTES, BURSTS = 150, 106, 1130, { 36, 140 }, 40, 8
 -- seconds of a lane in sight ahead of the strike line: calm, and angry notes which come faster
@@ -88,6 +92,18 @@ function View.create(opts, data)
 	self.battle = Ether.new(data, { D = Data, maps = maps, grid = Ether.grid(beats.beats, beats.downbeat),
 		enemy = opts.enemy, opening = opts.opening, level = opts.level, xp = opts.xp, latency = latency })
 	self:choices()
+	-- what the hype meter dresses in its level's colours (hype_view.lua sets skin.tint)
+	self.skin = { document = document }
+	local function tint(id, property, value)
+		return self.skin.tint and self.skin.tint(id, property, value) or value
+	end
+	self.stars = {}
+	for lane = 1, 2 do
+		local star = RhythmUi.attach(document, tostring(lane - 1))
+		star.tint = tint
+		self.stars[lane] = star
+	end
+	self.badge, self.kick = BADGE, 0
 	document:Hide()
 	return self
 end
@@ -222,16 +238,24 @@ function View:event(e, sfx)
 			end
 			return
 		end
-		-- the game's own key sounds, which do not touch the music's level
+		-- the game's own key sounds, which do not touch the music's level; chunkier with the hype meter's
+		local heat = e.hype and e.hype.punch or 0
 		local key = e.foe and "parry" or (e.lane == 0 and "up" or "down")
-		sfx:key(key, 1, self.track)
+		sfx:key(key, 1 + 7 * heat, self.track)
 		RaidInput:rumble(0, 0.25, 0.05)
-		self.pulse:hit(1, 0.6)
-		table.insert(self.bursts, 1, { lane = e.lane, age = 0 })
+		self.pulse:hit(1, 0.6 + 0.4 * heat)
+		if e.grade == "good" then
+			self.kick = math.max(self.kick, heat)
+		end
+		table.insert(self.bursts, 1, { lane = e.lane, age = 0, heat = heat, perfect = e.perfect })
 		self.bursts[BURSTS + 1] = nil
 	elseif e.type == "fire" then
 		sfx:play("crit")
-	elseif e.type == "victory" or e.type == "lost" then
+	end
+	if e.hype then
+		self.pulse:level(e.hype.level, 8)
+	end
+	if e.type == "victory" or e.type == "lost" then
 		self.over = 0
 		self.level = self.level or 0
 		self:hide()
@@ -251,6 +275,10 @@ end
 
 function View:style(id, property, value)
 	local key = id .. "." .. property
+	-- the notes keep their colours whatever the level: they tell own from enemy's and calm from angry
+	if self.skin.tint and not (id:match("^n%a%d") or id:match("^t%d")) then
+		value = self.skin.tint(id, property, value)
+	end
 	if self.cache[key] ~= value then
 		self.cache[key] = value
 		self:element(id).style[property] = value
@@ -331,14 +359,49 @@ function View:drawNotes(now)
 	for i = 1, BURSTS do
 		local burst = self.bursts[i]
 		local age = burst and burst.age
-		if age and age < 0.2 then
+		-- bigger and longer with the hype meter's level
+		local time = age and 0.2 + 0.16 * burst.heat
+		if age and age < time then
+			local u = age / time
 			self:style("b" .. i, "display", "block")
-			self:style("b" .. i, "image-color", P.amber)
-			self:style("b" .. i, "opacity", string.format("%.2f", 1 - age / 0.2))
-			self:move("b" .. i, STRIKE - 55, LANE[burst.lane + 1] - 55)
+			self:style("b" .. i, "image-color", (burst.perfect and burst.heat > 0.5) and P.text or P.amber)
+			self:style("b" .. i, "opacity", string.format("%.2f", 1 - u))
+			self:move("b" .. i, STRIKE - 55, LANE[burst.lane + 1] - 55,
+				(0.9 + 1.3 * burst.heat + (burst.perfect and 0.25 or 0)) * (0.7 + 0.5 * u))
 		else
 			self:style("b" .. i, "display", "none")
 		end
+	end
+end
+
+-- The beat stars (rhythm_ui.lua's): where the notes strike, one to a lane, while there are notes; else both
+-- at rest on the health bar, as one. size, s, ox, oy: the screen, the lanes' scale and place on it
+function View:drawStars(now, beat, bob, dt, size, s, ox, oy)
+	local battle = self.battle
+	local busy, due = false, {}
+	for _, n in ipairs(battle.notes) do
+		local away = n.t - now
+		if n.state ~= "done" and n.state ~= "missed" and away < (n.angry and SEEN_ANGRY or SEEN) and away + n.hold > -0.1 then
+			busy = true
+			if math.abs(away) <= 0.075 then
+				due[n.lane] = { enemy = n.foe, close = math.abs(away) < 0.035 }
+			end
+		end
+	end
+	for _, burst in ipairs(self.bursts) do
+		if burst.age < 0.5 then
+			busy = true
+		end
+		if burst.age < FLARE then
+			due[burst.lane] = { close = true, boost = 1 + 0.6 * burst.heat }
+		end
+	end
+	-- the health bar's end, as the drum fights have it, with the panel small: in the lanes' own pixels
+	local u = math.max(0.45, math.min(1.6, math.min(size.x / 1600, size.y / 900) * 1.06))
+	local rest = { x = (600 * u * View.PANEL - ox) / s, y = (size.y - 134 * u * View.PANEL - oy) / s }
+	local state = { beat = beat, bob = bob, drums = self.pulse, rest = rest, dt = dt }
+	for lane, star in ipairs(self.stars) do
+		star:beatStar(state, STRIKE, LANE[lane], 1, busy, due[lane - 1])
 	end
 end
 
@@ -398,7 +461,7 @@ function View:update(view, frozen)
 		end
 	end
 	self.pulse:update(dt)
-	view.ui:beat(0, nil)
+	view.ui:beat(bob, nil)
 	RhythmView.sway(view, bob, self.pulse, beat, period, dt, frozen)
 
 	for _, burst in ipairs(self.bursts) do
@@ -417,9 +480,13 @@ function View:update(view, frozen)
 	end
 	local size = rmlui.contexts["default"].dimensions
 	local s = math.max(0.45, math.min(2.4, math.min(size.x / 1600, size.y / 900)))
-	self:move("lanes", size.x - 1150 * s, size.y - 196 * s, s)
+	-- knocked down a little by a hit, harder with the hype meter's level
+	self.kick = self.kick * math.exp(-14 * math.min(dt, 0.05))
+	local ox, oy = size.x - 1150 * s, size.y - 196 * s
+	self:move("lanes", ox, oy + 9 * s * (self.kick > 0.02 and self.kick or 0), s)
 	self:move("head", size.x / 2, size.y * 0.02, s)
 	self:move("side", size.x * 0.016, size.y * 0.2, s)
+	self:drawStars(now, beat, bob, dt, size, s, ox, oy)
 	self:drawNotes(now)
 	self:drawText(battle)
 end

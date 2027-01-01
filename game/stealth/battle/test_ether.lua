@@ -166,6 +166,8 @@ do
 	end, function(e)
 		if e.type == "turn" and e.foe and not before then
 			before = { from = battle.foeAt, hp = battle.player.hp }
+			-- at the meter's bottom, where a miss costs the least
+			battle.hype.level, battle.hype.progress, battle.run = 1, 0, 0
 		elseif e.type == "note" and e.foe and e.grade == "miss" and turns == 0 then
 			misses = misses + 1
 		elseif e.type == "turn" and not e.foe and turns == 0 then
@@ -280,7 +282,8 @@ do
 			seen[e.type] = (seen[e.type] or 0) + 1
 		end)
 		equal(D.skills[i].name .. " alone wins", battle.phase, "won")
-		equal(D.skills[i].name .. " fired", seen.fire, math.ceil(700 / D.skills[i].damage))
+		check(D.skills[i].name .. " fired, sooner with the hype meter", seen.fire >= 1
+			and seen.fire < math.ceil(700 / D.skills[i].damage))
 		check("victory is told", seen.victory == 1 and seen.defeat == 1)
 		equal("enemy is down", battle.enemies[1].hp, 0)
 	end
@@ -288,6 +291,141 @@ do
 	run(battle, 220)
 	equal("doing nothing loses", battle.phase, "lost")
 	equal("at 0 HP", battle.player.hp, 0)
+end
+
+-- the hype meter: the other fights' steps and multipliers, climbed and lost the ether fight's way
+do
+	local steps, worth, M = Data.hype.steps, Data.hype.multipliers, D.meter
+	local top = #worth
+	local function perfect(battle, n)
+		for _ = 1, n or 1 do
+			battle:climb(true)
+		end
+		return battle
+	end
+	local function at(level, progress)
+		local battle = new()
+		battle.clock, battle.gen, battle.turnStart = GRID[65], 9999, 8
+		battle.hype.level, battle.hype.progress = level, progress or 0
+		return battle
+	end
+	-- lets a note (foe: a parry) pass
+	local function miss(battle, foe)
+		battle.player.hp, battle.phase = 100, "player"
+		battle.notes = { { t = battle.clock + 0.2, lane = 0, hold = 0, foe = foe, skill = 1 } }
+		local seen
+		for _, e in ipairs(battle:update(0.2 + D.tuning.window + 0.01)) do
+			seen = e.type == "note" and e or seen
+		end
+		return battle, seen
+	end
+	local function press(level, off)
+		local battle = at(level)
+		battle.notes = { { t = battle.clock + 0.5, lane = 0, hold = 0, skill = 1 } }
+		battle:update(0.5 + off)
+		battle:press(0)
+		return battle
+	end
+	equal("a perfect press builds it", press(1, 0).hype.level, 2)
+	equal("a good one holds it", press(3, D.tuning.perfect + 0.02).hype.progress, 0)
+	equal("a level takes its step of perfects", press(3, 0).hype.progress, 1)
+	equal("eight levels, as the other fights have", top, #steps + 1)
+
+	-- from the top, one miss is one level
+	for _, foe in ipairs({ false, true }) do
+		local battle, seen = miss(at(top), foe)
+		equal("one miss leaves the top", battle.hype.level, top - 1)
+		equal("and the event says so", seen.hype.level, top - 1)
+		miss(battle, foe)
+		equal("the next does not drop again", battle.hype.level, top - 1)
+	end
+	-- below it, one miss only drains
+	for level = 2, top - 1 do
+		for _, progress in ipairs({ steps[level], steps[level] / 2, 0 }) do
+			local battle, seen = miss(at(level, progress), false)
+			equal("one miss at level " .. level .. " with " .. progress, battle.hype.level, level)
+			check("it drains", seen.hype.progress < progress or progress == 0)
+			check("and shows nothing under empty", seen.hype.progress >= 0)
+		end
+		local battle = at(level, steps[level])
+		local misses = 0
+		while battle.hype.level == level and misses < 20 do
+			miss(battle, misses % 2 == 1)
+			misses = misses + 1
+		end
+		equal("misses in a row to lose level " .. level .. " from full", misses, 5)
+		equal("one level only", battle.hype.level, level - 1)
+		equal("with its bar part filled", battle.hype.progress, M.refill * steps[level - 1])
+		if level > 2 then
+			miss(battle)
+			equal("so that one more does not drop it again", battle.hype.level, level - 1)
+		end
+		battle = at(level)
+		miss(battle)
+		battle:climb(false)
+		miss(battle)
+		equal("misses apart, on an empty bar, lose nothing", battle.hype.level, level)
+		miss(battle)
+		equal("two in a row on it do", battle.hype.level, level - 1)
+	end
+	equal("the bottom is the bottom", miss(at(1)).hype.level, 1)
+
+	local cost = { 4, 4, 5, 5, 5, 5, 6, 8 }
+	for level = 1, top do
+		local battle = miss(at(level, 1), true)
+		equal("a parry missed at level " .. level .. " costs", 100 - battle.player.hp, cost[level])
+		equal("an own note missed costs nothing", miss(at(level, 1)).player.hp, 100)
+	end
+
+	-- the top is only for a flawless run
+	local need = M.flawless
+	local total = 0
+	for _, step in ipairs(steps) do
+		total = total + step
+	end
+	check("as long as the other fights' top takes, at least", need >= total)
+	equal("one short of the run is not there", perfect(new(), need - 1).hype.level, top - 1)
+	equal("the whole run is", perfect(new(), need).hype.level, top)
+	local battle = perfect(new(), need - 2)
+	battle:climb(false)
+	battle:climb(false)
+	equal("a good note adds nothing to the run", battle.hype.level, top - 1)
+	battle = perfect(at(1), need)
+	miss(battle)
+	equal("after a miss it takes the whole run again", perfect(battle, need - 1).hype.level, top - 1)
+	equal("which gets it back", perfect(battle).hype.level, top)
+	battle = at(1)
+	local best = 1
+	for _ = 1, 20 do
+		perfect(battle, need - 1)
+		best = math.max(best, battle.hype.level)
+		miss(battle, true)
+	end
+	equal("broken runs never reach the top", best, top - 1)
+
+	for _, level in ipairs({ 1, 4, top }) do
+		for i, skill in ipairs(D.skills) do
+			battle = at(level)
+			battle.locked = i
+			battle:fire()
+			local amount = math.floor(skill.damage * (level == top and worth[top - 1] * M.damage or worth[level]) + 0.5)
+			local hit
+			for _, e in ipairs(battle:update(D.tuning.land + 0.01)) do
+				hit = (e.type == "damage" and e.target == 1) and e or hit
+			end
+			equal(skill.name .. " at level " .. level, hit and hit.amount, math.min(700, amount))
+		end
+	end
+	battle = new()
+	local punch = {}
+	for level = 1, top do
+		battle.hype.level = level
+		punch[level] = battle:meter().punch
+		check("the multiplier rises at level " .. level, level == 1 or battle:worth(level) > battle:worth(level - 1))
+	end
+	check("the top is a jump of its own", battle:worth(top) - battle:worth(top - 1)
+		> 3 * (battle:worth(top - 1) - battle:worth(top - 2)))
+	check("and lands a clear step harder", punch[top] == 1 and punch[top - 1] < 0.6 and punch[1] == 0)
 end
 
 print(string.format("%d checks, %d failures", checks, failures))

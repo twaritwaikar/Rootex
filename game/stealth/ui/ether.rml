@@ -23,6 +23,11 @@
         .angryrim { left: -13px; top: -13px; width: 70px; height: 70px; transform: rotate(180deg);
             image-color: #030304; }
         .tail { display: none; left: 0px; top: 0px; height: 18px; }
+        /* the other fights' beat star (battle/rhythm_ui.lua moves it), one to a lane */
+        .star, .flare { display: none; left: 0px; top: 0px; transform-origin: 50% 50%; }
+        .star { width: 128px; height: 128px; }
+        .starback { image-color: #030304; }
+        .flare { width: 192px; height: 192px; }
         .burst { display: none; left: 0px; top: 0px; width: 110px; height: 110px; }
         #title { left: -500px; top: 0px; width: 1000px; text-align: center; font-size: 40px;
             font-effect: outline(4px #030304); }
@@ -45,6 +50,139 @@
         #fervorbox { left: 0px; top: 212px; width: 260px; height: 14px; background-color: #0c0b0de0; }
         #fervorbar { left: 0px; top: 0px; width: 0px; height: 14px; background-color: #ff4d6d; }
         #log { left: 0px; top: 236px; width: 340px; font-size: 22px; font-effect: outline(3px #030304); }
+        body#ether.hype2 { color: #f4efe6; }
+        body#ether.hype2 .ink { image-color: #080708f0; }
+        body#ether.hype2 .chain { image-color: #665a5d; }
+        body#ether.hype2 .label { color: #a39a91; }
+        body#ether.hype2 #strikeiron { image-color: #d2af7c; }
+        body#ether.hype2 .rim { image-color: #000000; }
+        body#ether.hype2 .angryrim { image-color: #000000; }
+        body#ether.hype2 .starback { image-color: #000000; }
+        body#ether.hype2 #etherbox { background-color: #080708e0; }
+        body#ether.hype2 #etherbar { background-color: #ffb02e; }
+        body#ether.hype2 .skill { background-color: #080708e0; border-left-color: #665a5d; }
+        body#ether.hype2 .skill.next { background-color: #231f23f0; border-left-color: #ffb02e; }
+        body#ether.hype2 .sname { color: #a39a91; }
+        body#ether.hype2 .skill.next .sname { color: #f4efe6; }
+        body#ether.hype2 .skey { color: #a39a91; }
+        body#ether.hype2 .sneed { color: #d2af7c; }
+        body#ether.hype2 .snow { color: #ffb02e; }
+        body#ether.hype2 #fervorbox { background-color: #080708e0; }
+        body#ether.hype2 #fervorbar { background-color: #ff4d6d; }
+        body#ether.hype3 { color: #faf8f4; }
+        body#ether.hype3 .ink { image-color: #030304f0; }
+        body#ether.hype3 .chain { image-color: #685b5d; }
+        body#ether.hype3 .label { color: #a89f95; }
+        body#ether.hype3 #strikeiron { image-color: #dab580; }
+        body#ether.hype3 .rim { image-color: #000000; }
+        body#ether.hype3 .angryrim { image-color: #000000; }
+        body#ether.hype3 .starback { image-color: #000000; }
+        body#ether.hype3 #etherbox { background-color: #030304e0; }
+        body#ether.hype3 #etherbar { background-color: #ffb02e; }
+        body#ether.hype3 .skill { background-color: #030304e0; border-left-color: #685b5d; }
+        body#ether.hype3 .skill.next { background-color: #211c21f0; border-left-color: #ffb02e; }
+        body#ether.hype3 .sname { color: #a89f95; }
+        body#ether.hype3 .skill.next .sname { color: #faf8f4; }
+        body#ether.hype3 .skey { color: #a89f95; }
+        body#ether.hype3 .sneed { color: #dab580; }
+        body#ether.hype3 .snow { color: #ffb02e; }
+        body#ether.hype3 #fervorbox { background-color: #030304e0; }
+        body#ether.hype3 #fervorbar { background-color: #ff4d6d; }
+        body#ether.hype4 { color: #ffffff; }
+        body#ether.hype4 .ink { image-color: #000000f0; }
+        body#ether.hype4 .chain { image-color: #6a5b5e; }
+        body#ether.hype4 .label { color: #aea499; }
+        body#ether.hype4 #strikeiron { image-color: #e1bb84; }
+        body#ether.hype4 .rim { image-color: #000000; }
+        body#ether.hype4 .angryrim { image-color: #000000; }
+        body#ether.hype4 .starback { image-color: #000000; }
+        body#ether.hype4 #etherbox { background-color: #000000e0; }
+        body#ether.hype4 #etherbar { background-color: #ffb02e; }
+        body#ether.hype4 .skill { background-color: #000000e0; border-left-color: #6a5b5e; }
+        body#ether.hype4 .skill.next { background-color: #1e1a1ef0; border-left-color: #ffb02e; }
+        body#ether.hype4 .sname { color: #aea499; }
+        body#ether.hype4 .skill.next .sname { color: #ffffff; }
+        body#ether.hype4 .skey { color: #aea499; }
+        body#ether.hype4 .sneed { color: #e1bb84; }
+        body#ether.hype4 .snow { color: #ffb02e; }
+        body#ether.hype4 #fervorbox { background-color: #000000e0; }
+        body#ether.hype4 #fervorbar { background-color: #ff4d6d; }
+        body#ether.hype5 { color: #ffffff; }
+        body#ether.hype5 .ink { image-color: #000000f0; }
+        body#ether.hype5 .chain { image-color: #6c5c5f; }
+        body#ether.hype5 .label { color: #b3a89e; }
+        body#ether.hype5 #strikeiron { image-color: #e8c188; }
+        body#ether.hype5 .rim { image-color: #000000; }
+        body#ether.hype5 .angryrim { image-color: #000000; }
+        body#ether.hype5 .starback { image-color: #000000; }
+        body#ether.hype5 #etherbox { background-color: #000000e0; }
+        body#ether.hype5 #etherbar { background-color: #ffb02e; }
+        body#ether.hype5 .skill { background-color: #000000e0; border-left-color: #6c5c5f; }
+        body#ether.hype5 .skill.next { background-color: #1b171bf0; border-left-color: #ffb02e; }
+        body#ether.hype5 .sname { color: #b3a89e; }
+        body#ether.hype5 .skill.next .sname { color: #ffffff; }
+        body#ether.hype5 .skey { color: #b3a89e; }
+        body#ether.hype5 .sneed { color: #e8c188; }
+        body#ether.hype5 .snow { color: #ffb02e; }
+        body#ether.hype5 #fervorbox { background-color: #000000e0; }
+        body#ether.hype5 #fervorbar { background-color: #ff4d6d; }
+        body#ether.hype6 { color: #ffffff; }
+        body#ether.hype6 .ink { image-color: #000000f0; }
+        body#ether.hype6 .chain { image-color: #6e5c60; }
+        body#ether.hype6 .label { color: #b8ada2; }
+        body#ether.hype6 #strikeiron { image-color: #eec78e; }
+        body#ether.hype6 .rim { image-color: #000000; }
+        body#ether.hype6 .angryrim { image-color: #000000; }
+        body#ether.hype6 .starback { image-color: #000000; }
+        body#ether.hype6 #etherbox { background-color: #000000e0; }
+        body#ether.hype6 #etherbar { background-color: #ffb02e; }
+        body#ether.hype6 .skill { background-color: #000000e0; border-left-color: #6e5c60; }
+        body#ether.hype6 .skill.next { background-color: #191419f0; border-left-color: #ffb02e; }
+        body#ether.hype6 .sname { color: #b8ada2; }
+        body#ether.hype6 .skill.next .sname { color: #ffffff; }
+        body#ether.hype6 .skey { color: #b8ada2; }
+        body#ether.hype6 .sneed { color: #eec78e; }
+        body#ether.hype6 .snow { color: #ffb02e; }
+        body#ether.hype6 #fervorbox { background-color: #000000e0; }
+        body#ether.hype6 #fervorbar { background-color: #ff4d6d; }
+        body#ether.hype7 { color: #ffffff; }
+        body#ether.hype7 .ink { image-color: #000000f0; }
+        body#ether.hype7 .chain { image-color: #715c60; }
+        body#ether.hype7 .label { color: #bdb2a7; }
+        body#ether.hype7 #strikeiron { image-color: #f3cd94; }
+        body#ether.hype7 .rim { image-color: #000000; }
+        body#ether.hype7 .angryrim { image-color: #000000; }
+        body#ether.hype7 .starback { image-color: #000000; }
+        body#ether.hype7 #etherbox { background-color: #000000e0; }
+        body#ether.hype7 #etherbar { background-color: #ffb02e; }
+        body#ether.hype7 .skill { background-color: #000000e0; border-left-color: #715c60; }
+        body#ether.hype7 .skill.next { background-color: #161216f0; border-left-color: #ffb02e; }
+        body#ether.hype7 .sname { color: #bdb2a7; }
+        body#ether.hype7 .skill.next .sname { color: #ffffff; }
+        body#ether.hype7 .skey { color: #bdb2a7; }
+        body#ether.hype7 .sneed { color: #f3cd94; }
+        body#ether.hype7 .snow { color: #ffb02e; }
+        body#ether.hype7 #fervorbox { background-color: #000000e0; }
+        body#ether.hype7 #fervorbar { background-color: #ff4d6d; }
+        body#ether.hype8 { color: #ffffff; }
+        body#ether.hype8 .ink { image-color: #2b0a57f0; }
+        body#ether.hype8 .chain { image-color: #8a4be0; }
+        body#ether.hype8 .label { color: #e4d8ff; }
+        body#ether.hype8 #strikeiron { image-color: #ffffff; }
+        body#ether.hype8 .rim { image-color: #14032e; }
+        body#ether.hype8 .angryrim { image-color: #14032e; }
+        body#ether.hype8 .starback { image-color: #14032e; }
+        body#ether.hype8 #etherbox { background-color: #2b0a57e0; }
+        body#ether.hype8 #etherbar { background-color: #ffffff; }
+        body#ether.hype8 .skill { background-color: #2b0a57e0; border-left-color: #8a4be0; }
+        body#ether.hype8 .skill.next { background-color: #4a1c8cf0; border-left-color: #ffffff; }
+        body#ether.hype8 .sname { color: #e4d8ff; }
+        body#ether.hype8 .skill.next .sname { color: #ffffff; }
+        body#ether.hype8 .skey { color: #e4d8ff; }
+        body#ether.hype8 .sneed { color: #ffffff; }
+        body#ether.hype8 .snow { color: #ffffff; }
+        body#ether.hype8 #fervorbox { background-color: #2b0a57e0; }
+        body#ether.hype8 #fervorbar { background-color: #ffffff; }
     </style>
 </head>
 <body id="ether">
@@ -58,6 +196,12 @@
         <img class="chain" src="img/chain.png" style="top: 168px;"/>
         <div class="label" id="label1" style="top: 104px;"></div>
         <div id="strike"><img id="strikeiron" src="img/chain_iron.png"/></div>
+        <img id="starback0" class="star starback" src="img/rhythm_star.png"/>
+        <img id="star0" class="star" src="img/rhythm_star.png"/>
+        <img id="flare0" class="flare" src="img/rhythm_flare.png"/>
+        <img id="starback1" class="star starback" src="img/rhythm_star.png"/>
+        <img id="star1" class="star" src="img/rhythm_star.png"/>
+        <img id="flare1" class="flare" src="img/rhythm_flare.png"/>
         <div class="tail" id="t1"></div>
         <div class="tail" id="t2"></div>
         <div class="tail" id="t3"></div>

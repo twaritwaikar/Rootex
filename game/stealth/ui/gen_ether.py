@@ -7,7 +7,7 @@ Run from anywhere: python game/stealth/ui/gen_ether.py (standard library only).
 import os
 import re
 
-from build import FONT, HERE, P
+from build import FONT, HERE, P, hype_css
 
 NOTES = 40
 BURSTS = 8
@@ -33,6 +33,11 @@ STYLE = """
         .angryrim { left: -13px; top: -13px; width: 70px; height: 70px; transform: rotate(180deg);
             image-color: @shade@; }
         .tail { display: none; left: 0px; top: 0px; height: 18px; }
+        /* the other fights' beat star (battle/rhythm_ui.lua moves it), one to a lane */
+        .star, .flare { display: none; left: 0px; top: 0px; transform-origin: 50% 50%; }
+        .star { width: 128px; height: 128px; }
+        .starback { image-color: @shade@; }
+        .flare { width: 192px; height: 192px; }
         .burst { display: none; left: 0px; top: 0px; width: 110px; height: 110px; }
         #title { left: -500px; top: 0px; width: 1000px; text-align: center; font-size: 40px;
             font-effect: outline(4px @shade@); }
@@ -74,6 +79,10 @@ def main():
         body.append('        %s' % img("chain", cls="chain", style="top: %dpx;" % (top + 64)))
         body.append('        <div class="label" id="label%d" style="top: %dpx;"></div>' % (lane, top))
     body.append('        <div id="strike">%s</div>' % img("chain_iron", ident="strikeiron"))
+    for lane in (0, 1):
+        body.append('        %s' % img("rhythm_star", "starback%d" % lane, "star starback"))
+        body.append('        %s' % img("rhythm_star", "star%d" % lane, "star"))
+        body.append('        %s' % img("rhythm_flare", "flare%d" % lane, "flare"))
     for i in range(1, NOTES + 1):
         body.append('        <div class="tail" id="t%d"></div>' % i)
     for i in range(1, NOTES + 1):
@@ -110,7 +119,10 @@ def main():
 """ % (STYLE, "\n".join(body))
     with open(os.path.join(HERE, "ether.rml"), "w", encoding="utf-8", newline="\n") as f:
         # the palette's colours and font; the sizes are design pixels as written
-        f.write(re.sub(r"@(\w+)@", lambda m: dict(P, font=FONT)[m.group(1)], page))
+        page = re.sub(r"@(\w+)@", lambda m: dict(P, font=FONT)[m.group(1)], page)
+        # and the same rules again in the colours of each of the hype meter's levels
+        style = page[page.index("<style>") + 7:page.index("    </style>")]
+        f.write(page.replace("    </style>", hype_css(style, "ether") + "    </style>"))
 
 
 if __name__ == "__main__":

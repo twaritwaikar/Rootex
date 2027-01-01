@@ -335,7 +335,7 @@ def baked(name, w, h, ink, marks, shade, steel):
 
 
 def frame():
-    """The frame in the colours it has below METRONOME and, with build.py's TOP_FRAME, in the purple ones."""
+    """The frame in the colours it has below ETHEREAL and, with build.py's TOP_FRAME, in the purple ones."""
     import build
 
     # one picture for levels 1 to 7, whose colours barely differ: level 4's

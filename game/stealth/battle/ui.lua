@@ -657,6 +657,7 @@ local NUMBERS = {
 	heal = { color = P.text, size = 1.0, tag = "RECOVER", sign = "+" },
 	hurt = { color = P.rose, size = 1.25, tag = "DAMAGE" },
 	["break"] = { color = P.amber, size = 1.5, tag = "BREAK!" },
+	ethereal = { color = P.amber, size = 2.1, tag = "ETHEREAL!" },
 }
 
 function Ui:damage(amount, x, y, kind)
@@ -678,6 +679,8 @@ function Ui:damage(amount, x, y, kind)
 		self.hurt = 1
 	elseif kind == "crit" or kind == "break" then
 		self.flash = math.max(self.flash, 0.45)
+	elseif kind == "ethereal" then
+		self.flash = math.max(self.flash, 0.8)
 	end
 end
 

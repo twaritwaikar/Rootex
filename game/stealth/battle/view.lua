@@ -316,10 +316,11 @@ function View.create(opts)
 	self.ether = opts.ether and EtherView.create(opts, Data) or nil
 	if self.ether then
 		self.rhythm, self.battle = self.ether, self.ether.battle
-		-- it has no hype meter
-		self.hype = { update = function() end, event = function() end, close = function() end }
 		self.ui:compact(EtherView.PANEL)
 		self.sfx = quieted(self, opts.sfx)
+		-- the same meter; the lanes have the bottom of the screen, so its badge stands higher
+		self.hype = HypeView.create(self.ui:real(), self.ether.skin)
+		self.hype.top = self.ether.badge
 	elseif self.duel then
 		self.rhythm, self.battle = self.duel, self.duel.battle
 		-- the same meter, fed by the duel's run of notes
@@ -1164,8 +1165,9 @@ function Handlers.damage(self, e)
 	end
 	local action = self.actionInfo
 	local finisher = action and action.finisher and self.battle.action
-	local big = e.weak or e.perfect or e.broken or finisher
-	local kind = finisher and "crit" or (e.perfect and "perfect" or (e.weak and "weak") or (e.broken and "break"))
+	-- e.top: a blow at the hype meter's top, in the ether fight, which is told apart
+	local big = e.weak or e.perfect or e.broken or finisher or e.top
+	local kind = e.top and "ethereal" or finisher and "crit" or (e.perfect and "perfect" or (e.weak and "weak") or (e.broken and "break"))
 	local blast = action and BLASTS[action.action]
 	local sound = big and "crit" or blast or (e.amount >= 30 and "hit_heavy" or "hit_light")
 	if blast and big then

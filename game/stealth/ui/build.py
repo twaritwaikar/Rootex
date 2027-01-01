@@ -278,10 +278,10 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
 """
 
 
-# METRONOME shows a plain soft purple vignette in place of the hype meter's frame. True brings back the frame
+# ETHEREAL shows a plain soft purple vignette in place of the hype meter's frame. True brings back the frame
 # there, in purple: set it and run this script, which then draws that art too (ui/gen_art.py)
 TOP_FRAME = False
-# the colour the fight's own vignette turns at METRONOME (battle/hype_view.lua)
+# the colour the fight's own vignette turns at ETHEREAL (battle/hype_view.lua)
 SOFT = "#4a1c8c"
 
 # copies of the strip along each edge: enough for the longest screen (battle/hype_view.lua)

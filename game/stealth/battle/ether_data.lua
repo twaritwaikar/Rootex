@@ -14,11 +14,32 @@ Data.fallback = "Drums"
 -- which fight can be an ether fight, and its song (ether_maps.lua, game/assets/music/stems/<song>/)
 Data.enemies = { warden = { track = "boss" } }
 
+-- The hype meter in the ether fight: everything it is worth here. Below the top, a level deals what data.lua's
+-- multipliers say and is climbed by its steps; the top one, ETHEREAL, is a stage of its own. A high meter is a
+-- risk as well: a parry let through costs more (rounded to whole HP; the Fervor is not touched by it)
+Data.meter = {
+	-- the top is only for flawless play: this many perfect notes with no note or parry missed among them (data.lua's
+	-- steps add up to as many)
+	flawless = 28,
+	-- A miss (a note, or a parry) at the top drops to the level below. Lower down it drains `drain` of the bar of
+	-- the level, which the meter shows; a level is lost only by a miss which would take the bar more than `grace`
+	-- past empty, and the bar of the level below is then `refill` full. A hit of any kind forgives what is past
+	-- empty. So four misses in a row empty a full bar, the next loses the level, and one alone never does
+	drain = 0.3, grace = 0.3, refill = 0.5,
+	-- damage dealt at the top: this many times that of the level below it
+	damage = 1.5,
+	-- a missed parry at the bottom level, at the level below the top (rising evenly between), and at the top
+	parryMiss = 4, parryMissHigh = 5.5, parryMissTop = 8,
+	-- how hard a note lands on screen and in the ears, 0 to 1: rising to `punch` below the top, all of it there
+	punch = 0.55,
+}
+
 Data.tuning = {
 	hp = 100, enemyHp = 700,
 	-- a note is met this far either side of its time; a held one may be let go this early
 	window = 0.12, holdSlack = 0.2,
-	parryMiss = 4,
+	-- and this close it is a perfect one, which the hype meter counts (the drum fights' window: rhythm.lua)
+	perfect = 0.05,
 	-- a skill not filled within this many bars: the enemy strikes first
 	patience = 14,
 	-- bars of an enemy's turn

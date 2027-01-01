@@ -194,23 +194,23 @@ the bottom and clears it, and it lasts for the fight. Each level takes one more 
 | SHAKING | 10 | x1.8 |
 | BLAZING | 15 | x2 |
 | HELL YEA! | 21 | x2.2 |
-| METRONOME | 28 | x2.95 |
+| ETHEREAL | 28 | x2.95 |
 
 The badge names the level and shows the way to the next; the multipliers are not shown on screen.
 
 Each name acts itself out, letter by letter (`battle/hype_names.lua`; names and which act each has in
 `battle/hype.lua`): BOOOOOOOO jeers and sags, BOOOOOORING is pressed down by a run of itself scrolling in from
 above, YAWNING opens like a mouth, AWAKE snaps open, SHAKING quakes, BLAZING has a flare running along it,
-HELL YEA! is shouted in, and METRONOME is laid in travelling purple mosaic (the fire shader's alpha 253).
+HELL YEA! is shouted in, and ETHEREAL is laid in travelling purple mosaic (the fire shader's alpha 253).
 
 A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
-half way. Each level bobs the badge and the chosen skill harder on the beat and sharpens the colours; METRONOME
+half way. Each level bobs the badge and the chosen skill harder on the beat and sharpens the colours; ETHEREAL
 turns the combat UI purple and white, all but the health bars and action points, and burns purple. No text,
 number or note bobs. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
 UI and closes in a step with every level (2.6% of the screen's height at the bottom level, 10.7% at HELL YEA).
-At METRONOME it draws back out and the fight's soft vignette turns purple in its place. It eases, falls back on a miss
+At ETHEREAL it draws back out and the fight's soft vignette turns purple in its place. It eases, falls back on a miss
 and leaves with the fight (`battle/hype_view.lua`, art by `ui/gen_art.py`; `TOP_FRAME` in `ui/build.py` brings
-the frame back at METRONOME, in purple). Rule in `battle/hype.lua` and `battle/rules.lua`, staging in `battle/hype_view.lua`; the
+the frame back at ETHEREAL, in purple). Rule in `battle/hype.lua` and `battle/rules.lua`, staging in `battle/hype_view.lua`; the
 levels' colours are made by `ui/build.py` (after a palette change also run `ui/gen_rhythm.py`); the fire is
 `rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl` (text with alpha 254, and images of
 `ui/img/rtx_fire.png`).
@@ -270,7 +270,7 @@ which finishes the spell.
 | Move and confirm | W / S, Enter | d-pad or stick, A |
 
 Notes in a row raise the hype meter, a level for every four, which is also what multiplies the damage
-(x1.25 from HUH, x1.5 from WOW, x1.75 at METRONOME from 28). A miss drops to the bottom. Numbers and moves:
+(x1.25 from HUH, x1.5 from WOW, x1.75 at ETHEREAL from 28). A miss drops to the bottom. Numbers and moves:
 `battle/duel_data.lua`; rules: `battle/duel_rules.lua`; note times: `battle/duel_charts.lua`, written by
 `tools/gen_duel_charts.py`. Tests: `texlua game/stealth/battle/test_duel.lua`.
 
@@ -280,9 +280,16 @@ Turn it on with F1 → Toggles → "Ether combat"; a fight with a warden is then
 700 HP with you at 100. It wins over "Instrument duel" if both are on. It needs the boss track's stems in
 `game/assets/music/stems/boss/` (as the duel does); without them fights stay as they are.
 
+The hype meter is in it, with the other fights' steps and damage multipliers: a press within 50 ms builds it, and
+every note lands harder the higher it stands. Its top, ETHEREAL, is a stage of its own, only for flawless play
+(28 perfect notes with nothing missed): half as much damage again as the level below, but a parry let through
+costs 8 HP (4 at the bottom, 6 just below). A miss at ETHEREAL drops one level. Lower down it drains the level's
+bar, and a level is lost only by missing on an empty one (five in a row from a full bar). `Data.meter` in
+`ether_data.lua`.
+
 The song plays once, from near its start, with the instrument you follow far in front. Two lanes of notes
 come in: hit them on your turn to fill the ether of a skill, which fires when full. The Warden then answers
-for two bars: parry their notes, 4 HP for each let through. A skill not filled in 14 bars and they strike
+for two bars: parry their notes, 4 HP for each let through (up to 6 with a high meter). A skill not filled in 14 bars and they strike
 first. Staying on the ether builds Fervor (+5 a bar, +4 a missed note of yours, -4 an enemy bar); full, it
 lashes out for 20 HP at the end of an enemy turn. A song which runs out is a lost fight.
 

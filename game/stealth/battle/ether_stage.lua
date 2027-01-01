@@ -70,17 +70,27 @@ return function(Handlers)
 		if e.grade == "miss" then
 			return
 		end
+		-- the hype meter's level: every note lands harder as it climbs
+		-- (ETHEREAL is a clear step above the levels below it)
+		local heat = e.hype and e.hype.punch or 0
+		if heat > 0 and e.grade == "good" then
+			self:impulse(0.14 * heat, 0.015 + 0.055 * heat)
+			RaidInput:rumble(0.15 + 0.35 * heat, 0.25, 0.06)
+		end
 		if e.foe then
 			self.fx:play("parry_spark", self:aside(between(self, 0.45)))
-			foe.shudder = math.max(foe.shudder, 0.4)
+			if heat >= 0.5 then
+				self.fx:play("note_hit", between(self, 0.45), { perfect = e.perfect, heat = heat })
+			end
+			foe.shudder = math.max(foe.shudder, 0.4 + 0.5 * heat)
 			self:impulse(0, 0.03)
 			if Anim.has("parry") and spaced(self, "parried_", 0.35) then
 				Anim.once(hero.model, "parry", 0.05, 2.2)
 			end
 			return
 		end
-		self.fx:play("note_hit", self:chest(foe, 1.2), { perfect = true, heat = 0.4 })
-		foe.shudder = math.max(foe.shudder, 0.35)
+		self.fx:play("note_hit", self:chest(foe, 1.2), { perfect = e.perfect, heat = heat })
+		foe.shudder = math.max(foe.shudder, 0.35 + 0.5 * heat)
 		self:lean(hero, -0.14, 0.2)
 		if spaced(self, "struck_", 0.5) and Anim.has("attack") then
 			self:strikeAt(hero, "attack", 0.12, 0.05)
@@ -126,6 +136,11 @@ return function(Handlers)
 		self:effect("impact", hero, 1.15)
 		self:lean(hero, 0.25, 0.25)
 		hero.shudder = math.max(hero.shudder, 0.6)
+		-- at ETHEREAL one let through is dear, and is shown to be
+		if e.top then
+			self:number(hero, e.amount, "hurt")
+			self:recoil(hero, 0.35, true)
+		end
 	end
 
 	function Ether.fervor(self)

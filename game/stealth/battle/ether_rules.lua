@@ -7,12 +7,15 @@
 --
 -- The clock is the song's time: the view advances it by what has been heard. Events:
 --   intro                        notes   foe, notes (a bar's, as it is set down)
---   note   lane, grade ("good" | "miss" | "hold"), foe, angry
---   turn   foe, forced           fire    skill, index, amount
+--   note   lane, grade ("good" | "miss" | "hold"), perfect, foe, angry, hype
+--   turn   foe, forced           fire    skill, index, amount (with the hype meter's worth), hype
 --   fervor                       damage  as rules.lua's
 --   defeat, victory, level_up, lost (why)
 local here = debug and debug.getinfo(1, "S").source:match("^@(.*[/\\])")
 local Rules = dofile((here or "game/stealth/battle/") .. "rules.lua")
+-- the hype meter is the other fights': its rule, and data.lua's steps and multipliers (the top level, and what
+-- a miss does, are the ether fight's own: ether_data.lua's meter)
+local Hype = dofile((here or "game/stealth/battle/") .. "hype.lua")
 
 local Ether = {}
 Ether.__index = Ether
@@ -110,7 +113,7 @@ function Ether.new(data, opts)
 	local self = setmetatable({
 		data = data, D = D, T = T, maps = opts.maps, grid = opts.grid, per = opts.per or 1,
 		latency = opts.latency or 0, uses = opts.uses or {}, events = {}, notes = {}, queue = {},
-		pick = 1, locked = 1, held = {}, fervor = 0, ether = 0, streak = 0, log = "", lastBar = -1,
+		hype = Hype.new(), run = 0, pick = 1, locked = 1, held = {}, fervor = 0, ether = 0, streak = 0, log = "", lastBar = -1,
 		phase = "intro", foeAt = nil, turnStart = nil,
 		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp, ap = 0, maxAp = 0 },
 		enemies = { { id = id, def = def, name = def.name, boss = def.boss or false, hp = T.enemyHp,
@@ -255,17 +258,90 @@ function Ether:lose(why)
 end
 
 -- The player is hurt; true when that ends it
-function Ether:hurt(amount, why, fervor)
+function Ether:hurt(amount, why, fervor, top)
 	local p = self.player
 	local dealt = math.min(p.hp, amount)
 	p.hp = p.hp - dealt
 	self:emit("damage", { who = 1, target = "player", amount = dealt, hp = p.hp, maxHp = p.maxHp, fervor = fervor,
-		shake = fervor and 0.6 or 0.2 })
+		shake = fervor and 0.6 or (top and 0.45 or 0.2), top = top })
 	if p.hp <= 0 then
 		self:lose(why)
 		return true
 	end
 	return false
+end
+
+-- What a skill's damage is multiplied by at a level of the hype meter
+function Ether:worth(level)
+	local list = self.data.hype.multipliers
+	if level >= #list then
+		return list[#list - 1] * self.D.meter.damage
+	end
+	return list[level]
+end
+
+-- Where the hype meter stands, as the events tell it. progress: towards the next level, in data.lua's steps
+-- (a part of one after a miss). top: ETHEREAL; punch: how hard a note lands, 0 to 1
+function Ether:meter()
+	local meter, hype = self.hype, self.data.hype
+	local top = meter.level >= #hype.multipliers
+	return { level = meter.level, progress = math.max(0, meter.progress), need = hype.steps[meter.level],
+		multiplier = self:worth(meter.level), top = top,
+		punch = top and 1 or self.D.meter.punch * (meter.level - 1) / (#hype.multipliers - 2) }
+end
+
+-- A note met, counted into the meter. A perfect one builds the level's bar, a good one holds it. The top is
+-- only reached by a flawless run; until then the level below it fills its bar and stays
+function Ether:climb(perfect)
+	local meter, steps = self.hype, self.data.hype.steps
+	local top = #self.data.hype.multipliers
+	-- what a miss took past empty is forgiven
+	meter.progress = math.max(0, meter.progress)
+	if not perfect then
+		return
+	end
+	self.run = self.run + 1
+	if self.run >= self.D.meter.flawless then
+		meter.level, meter.progress = top, 0
+	elseif meter.level < top then
+		meter.progress = meter.progress + 1
+		if meter.progress >= steps[meter.level] then
+			if meter.level < top - 1 then
+				meter.level, meter.progress = meter.level + 1, 0
+			else
+				meter.progress = steps[meter.level]
+			end
+		end
+	end
+end
+
+-- A miss (ether_data.lua's meter): from the top one level at once; lower down the bar drains, and only a
+-- miss past empty takes a level, never more than one. The flawless run begins again whichever it was
+function Ether:slip()
+	local M, meter, steps = self.D.meter, self.hype, self.data.hype.steps
+	local top = #self.data.hype.multipliers
+	self.run = 0
+	if meter.level >= top then
+		meter.level = top - 1
+		meter.progress = M.refill * steps[meter.level]
+		return
+	end
+	meter.progress = meter.progress - M.drain * steps[meter.level]
+	if meter.level == 1 then
+		meter.progress = math.max(0, meter.progress)
+	elseif meter.progress < -M.grace * steps[meter.level] - 1e-9 then
+		meter.level = meter.level - 1
+		meter.progress = M.refill * steps[meter.level]
+	end
+end
+
+-- What a parry let through costs at the meter's level
+function Ether:parryCost()
+	local M, top = self.D.meter, #self.data.hype.multipliers
+	if self.hype.level >= top then
+		return M.parryMissTop
+	end
+	return math.floor(M.parryMiss + (M.parryMissHigh - M.parryMiss) * (self.hype.level - 1) / (top - 2) + 0.5)
 end
 
 -- The skill `locked` fires: its blow is on the way, and the enemy answers from the next bar which leaves
@@ -274,11 +350,13 @@ function Ether:fire()
 	local T = self.T
 	local skill = self:skill()
 	local foe = self.enemies[1]
-	self.log = skill.name .. " fires for " .. skill.damage
-	self:emit("fire", { skill = skill, index = self.locked, amount = skill.damage })
+	local level = self.hype.level
+	local amount = math.floor(skill.damage * self:worth(level) + 0.5)
+	self.log = skill.name .. " fires for " .. amount
+	self:emit("fire", { skill = skill, index = self.locked, amount = amount, hype = self:meter() })
 	local t = self.clock - self.latency
-	local deadly = skill.damage >= foe.hp
-	self.queue[#self.queue + 1] = { at = self.clock + T.land, amount = skill.damage }
+	local deadly = amount >= foe.hp
+	self.queue[#self.queue + 1] = { at = self.clock + T.land, amount = amount, base = skill.damage, level = level }
 	-- what has not yet come is taken away
 	local kept = {}
 	for _, n in ipairs(self.notes) do
@@ -327,7 +405,8 @@ function Ether:land()
 		local amount = math.min(foe.hp, blow.amount)
 		foe.hp = foe.hp - amount
 		self:emit("damage", { who = "player", target = 1, amount = amount, hp = foe.hp, maxHp = foe.maxHp,
-			shake = blow.amount >= 200 and 0.8 or 0.45, hitStop = 0.05 })
+			shake = (blow.base >= 200 and 0.8 or 0.45) + 0.04 * (blow.level - 1), hitStop = 0.05,
+			perfect = blow.level >= 5, top = blow.level >= #self.data.hype.multipliers, hype = self:meter() })
 		if foe.hp <= 0 then
 			self:emit("defeat", { target = 1 })
 			self:win()
@@ -338,7 +417,9 @@ end
 function Ether:good(note)
 	note.state = "done"
 	self.streak = self.streak + 1
-	self:emit("note", { lane = note.lane, grade = "good", foe = note.foe, angry = note.angry })
+	self:climb(note.perfect)
+	self:emit("note", { lane = note.lane, grade = "good", perfect = note.perfect, foe = note.foe, angry = note.angry,
+		hype = self:meter() })
 	if not note.foe and (not self.foeAt or note.t >= self:barAt(self.foeAt + self.T.enemyBars) - 0.02) then
 		self.ether = self.ether + 1
 		if self.ether >= self:skill(note.skill).need then
@@ -351,9 +432,12 @@ end
 function Ether:bad(note)
 	note.state = "missed"
 	self.streak = 0
-	self:emit("note", { lane = note.lane, grade = "miss", foe = note.foe, angry = note.angry })
+	-- the cost is that of the level the miss was made at
+	local cost, top = self:parryCost(), self.hype.level >= #self.data.hype.multipliers
+	self:slip()
+	self:emit("note", { lane = note.lane, grade = "miss", foe = note.foe, angry = note.angry, hype = self:meter() })
 	if note.foe then
-		self:hurt(self.T.parryMiss, self.enemies[1].name .. " takes you")
+		self:hurt(cost, self.enemies[1].name .. " takes you", false, top)
 	else
 		self.fervor = math.min(self.T.fervor.full, self.fervor + self.T.fervor.miss)
 	end
@@ -376,6 +460,8 @@ function Ether:press(lane, ahead)
 		self.streak = 0
 		return nil
 	end
+	-- how good the press was counts when the note is done (a held one, at its end)
+	best.perfect = math.abs(best.t - now) <= self.T.perfect
 	if best.hold > 0 then
 		best.state = "holding"
 		self.held[lane] = best
