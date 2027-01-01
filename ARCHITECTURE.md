@@ -171,4 +171,5 @@ sounds and music live in `game/assets/`, outside git, and the builders use them 
 `movement_test.lua`. Test scripts run inside the game through `RTX_TEST_SCRIPT` and press keys through
 `RaidDirector.injected`, `RaidMenu.injected` and the `Feedback` table. Separately, the battle rules have
 headless tests (`game/stealth/battle/test_rally.lua`). CI (`.github/workflows/`) builds and checks
-formatting on push.
+formatting on push. It also runs the game's headless
+Lua tests (`game/stealth/**/test_*.lua`) with an interpreter built from `rootex/vendor` (`lua-tests.yml`).
