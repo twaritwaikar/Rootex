@@ -5,21 +5,22 @@
         body { font-family: Teko Light; color: #ece6da; width: 100%; height: 100%; pointer-events: none; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
-        /* laid over the screen's right top corner (battle/hype_view.lua); the backing runs off both edges */
-        #badge { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 100% 0%; }
+        /* laid over the screen's right top corner (battle/hype_view.lua); the backing runs off both edges. The name
+           stands low enough that the tallest of its acts (hype_names.lua) stays on the screen */
+        #badge { left: 0px; top: 0px; width: 446px; height: 200px; transform-origin: 100% 0%; }
         .ink { image-color: #0c0b0df2; }
         /* the backing and the pips stand still: only the name moves */
-        #hback { left: 0px; top: 0px; width: 446px; height: 170px; }
-        #hpips { left: 0px; top: 0px; width: 446px; height: 170px; }
-        #htrack { left: 206px; top: 112px; width: 216px; height: 8px; background-color: #030304; }
+        #hback { left: 0px; top: 0px; width: 446px; height: 200px; }
+        #hpips { left: 0px; top: 0px; width: 446px; height: 200px; }
+        #htrack { left: 206px; top: 142px; width: 216px; height: 8px; background-color: #030304; }
         #hfill { left: 0px; top: 0px; width: 0px; height: 8px; }
-        #hflame { left: 36px; top: -82px; width: 420px; height: 172px; }
-        #hname { left: 0px; top: 22px; width: 422px; text-align: right; font-size: 69px; font-effect: outline(4px #030304);
+        #hflame { left: 36px; top: -52px; width: 420px; height: 172px; }
+        #hname { left: 0px; top: 52px; width: 422px; text-align: right; font-size: 69px; font-effect: outline(4px #030304);
             white-space: nowrap; }
         /* each letter is moved on its own (battle/hype_names.lua) */
         #hname span { display: inline-block; transform-origin: 50% 60%; }
         #hname span.gap { width: 16px; height: 1px; }
-        .hrow { left: 0px; top: 22px; width: 422px; text-align: right; font-size: 53px; font-effect: outline(3px #030304);
+        .hrow { left: 0px; top: 52px; width: 422px; text-align: right; font-size: 53px; font-effect: outline(3px #030304);
             color: #9d958d; white-space: nowrap; }
         .k-steel { image-color: #645a5c; }
         .k-text { image-color: #ece6da; }
@@ -68,6 +69,6 @@
     </style>
 </head>
 <body id="hype">
-<div id="badge"><div id="hback"><img class="k-steel" src="img/shard.png" style="left:16px;top:-30px;width:560px;height:170px;"/><img src="img/shard.png" style="left:44px;top:-46px;width:540px;height:174px;" class="ink"/><img class="k-text" src="img/shard_tex.png" style="left:44px;top:-46px;width:540px;height:174px;"/></div><img id="hflame" src="img/rtx_fire.png"/><div class="hrow" id="hrow1"></div><div class="hrow" id="hrow2"></div><div class="hrow" id="hrow3"></div><div class="hrow" id="hrow4"></div><div id="hname"></div><div id="hpips"><img src="img/diamond.png" style="left:204px;top:86px;width:24px;height:24px;" id="hp1"/><img src="img/diamond.png" style="left:232px;top:86px;width:24px;height:24px;" id="hp2"/><img src="img/diamond.png" style="left:260px;top:86px;width:24px;height:24px;" id="hp3"/><img src="img/diamond.png" style="left:288px;top:86px;width:24px;height:24px;" id="hp4"/><img src="img/diamond.png" style="left:316px;top:86px;width:24px;height:24px;" id="hp5"/><img src="img/diamond.png" style="left:344px;top:86px;width:24px;height:24px;" id="hp6"/><img src="img/diamond.png" style="left:372px;top:86px;width:24px;height:24px;" id="hp7"/><img src="img/diamond.png" style="left:400px;top:86px;width:24px;height:24px;" id="hp8"/></div><div id="htrack"><div id="hfill"></div></div></div>
+<div id="badge"><div id="hback"><img class="k-steel" src="img/shard.png" style="left:16px;top:-30px;width:560px;height:200px;"/><img src="img/shard.png" style="left:44px;top:-46px;width:540px;height:204px;" class="ink"/><img class="k-text" src="img/shard_tex.png" style="left:44px;top:-46px;width:540px;height:204px;"/></div><img id="hflame" src="img/rtx_fire.png"/><div class="hrow" id="hrow1"></div><div class="hrow" id="hrow2"></div><div id="hname"></div><div id="hpips"><img src="img/diamond.png" style="left:204px;top:116px;width:24px;height:24px;" id="hp1"/><img src="img/diamond.png" style="left:232px;top:116px;width:24px;height:24px;" id="hp2"/><img src="img/diamond.png" style="left:260px;top:116px;width:24px;height:24px;" id="hp3"/><img src="img/diamond.png" style="left:288px;top:116px;width:24px;height:24px;" id="hp4"/><img src="img/diamond.png" style="left:316px;top:116px;width:24px;height:24px;" id="hp5"/><img src="img/diamond.png" style="left:344px;top:116px;width:24px;height:24px;" id="hp6"/><img src="img/diamond.png" style="left:372px;top:116px;width:24px;height:24px;" id="hp7"/><img src="img/diamond.png" style="left:400px;top:116px;width:24px;height:24px;" id="hp8"/></div><div id="htrack"><div id="hfill"></div></div></div>
 </body>
 </rml>

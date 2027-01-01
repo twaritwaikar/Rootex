@@ -24,6 +24,9 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 `rally_test.lua` (run.ps1 `-TestScript`, in a chapter's scene) plays a patrol or boss fight to victory or defeat (see its
 head); look for `[rally] RESULT PASS`. `debug_preview_test.lua` shows the F1 panel's examples in a fight.
 
+`hype_test.lua` (run.ps1 `-TestScript`, in `raid.scene.json`) saves a picture of each hype level's name where it
+reaches furthest, to look that it is whole and readable; try more than one `-Window` size.
+
 ## Environment variables
 
 | Variable | Effect |
