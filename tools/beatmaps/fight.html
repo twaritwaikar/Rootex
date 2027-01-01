@@ -1,0 +1,147 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Energy</title><style>
+body{margin:0;background:#0b0a09;color:#d9d2c3;font:15px Georgia,serif;text-align:center;user-select:none}
+h1{font-size:20px;letter-spacing:6px;margin:10px 0 4px}p{margin:5px;color:#9a9385}
+canvas{display:block;margin:8px auto;border:3px double #5a554c;background:#111}
+button{background:#1c1a17;color:#d9d2c3;border:2px solid #8a8274;padding:7px 12px;margin:3px;font:inherit;cursor:pointer;vertical-align:top}
+#skills button{width:210px;min-height:64px}button small{display:block;color:#9a9385;font-size:12px}button.on{border-color:#7fd0ff;background:#10202b}
+#follow{margin:6px}select{background:#1c1a17;color:#d9d2c3;border:1px solid #8a8274;font:inherit;margin-right:14px}
+textarea{width:700px;height:60px;background:#151311;color:#9a9385;display:none}
+</style></head><body>
+<h1>ENERGY</h1>
+<p><b>W</b> strikes the top lane, <b>Space</b> the bottom. On your turn, fill the energy. On the vampire's, parry its energy away.</p>
+<canvas id="c" width="760" height="360"></canvas>
+<div id="skills"></div><div id="follow"></div>
+<p><button id="go">Fight</button></p>
+<p><button id="rec">Record my own beats</button><button id="copy">Copy my beats</button><label> Difficulty <select id="level" onchange="this.blur()"><option value="1" selected>Easy (1/4 notes)</option><option value="2">Normal (1/8)</option><option value="4">Hard (1/16)</option><option value="8">Expert (1/32)</option></select></label><label> Sound <select id="punch" onchange="this.blur()"><option value="kick">1. Kick on every hit</option><option value="bass">2. Bass in front (like "brace")</option><option value="lift" selected>3. Your instrument far in front</option><option value="follow">4. Your instrument a little in front</option><option value="flat">5. All equal</option></select></label><label> Open a song folder <input type="file" id="open" webkitdirectory></label><label><input type="checkbox" id="mine"> fight with my beats</label>
+&nbsp; <label><input type="checkbox" id="sfx" checked> hit sounds</label></p>
+<textarea id="out" readonly></textarea>
+<script>
+const D=__DATA__;  // grid: half-beat times; bars: [[half-beat in bar, hold in half-beats]]
+const STEMS=__STEMS__;
+const WIN=0.12,GRID=D.grid,LAST=D.bars.length;
+const SKILLS=[{name:'Strike',need:8,dmg:60,text:'8 energy. Quick and safe.'},
+ {name:'Rage',need:16,dmg:120,anger:true,text:'16 energy. Anger: fast, dense beats.'},
+ {name:'Flood',need:32,dmg:280,text:'32 energy. Huge, but you stay in long.'}];
+const FOE=700;
+let ac,bufs,gains={},front='',mode='',t0=0,pick=0,maps=null,uses=[0,1,2],songId='boss',S={hp:100,foe:FOE,strain:0,notes:[],log:'Press Fight'},mine=[];
+try{mine=JSON.parse(localStorage.getItem('beats'))||[];}catch(e){}
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+const now=()=>ac.currentTime-(ac.outputLatency||ac.baseLatency||0)-t0;
+const barAt=k=>GRID[k*8];
+function blip(f,len,level){if(!$('sfx').checked)return;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f/2,t+len);
+ v.gain.setValueAtTime(level,t);v.gain.exponentialRampToValueAtTime(0.001,t+len);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len);}
+async function load(){if(ac)ac.close();mode='';ac=new AudioContext();const c=ac;S.log='Loading the song...';
+ if(!bufs){const names=Object.keys(STEMS),all=await Promise.all(names.map(n=>ac.decodeAudioData(Uint8Array.from(atob(STEMS[n]),x=>x.charCodeAt(0)).buffer)));bufs=Object.fromEntries(names.map((n,i)=>[n,all[i]]));}return c===ac;}
+// every instrument plays as its own part, all started on the same sample
+function playFrom(from){const at=ac.currentTime+0.4;gains={};front='';for(const n in bufs){const s=ac.createBufferSource(),v=ac.createGain();s.buffer=bufs[n];v.gain.value=0.8;s.connect(v);v.connect(ac.destination);s.start(at,from);gains[n]=v;}
+ t0=at-from;mix(0,true);}
+// the mixes tried in the earlier demo: [level of the leading instrument, level of the rest]
+const MIXES={kick:[0.8,0.6],bass:[0.8,0.6],lift:[1.35,0.45],follow:[0.8,0.6],flat:[0.8,0.8]};
+let lead='drums';
+function mix(t,atOnce){const kind=MIXES[$('punch').value]?$('punch').value:'kick',foe=S.foeAt!==null&&S.foeAt!==undefined&&t>=barAt(S.foeAt);lead='drums';
+ if($('mine').checked&&maps){const name=maps[(foe?0:uses[S.locked||0])%maps.length].name.toLowerCase();lead=Object.keys(gains).find(n=>name.includes(n.replace(/s$/,'')))||'drums';}
+ if(kind==='bass')lead='bass';
+ const key=kind+' '+lead;if(key===front&&!atOnce)return;front=key;
+ for(const n in gains){const level=MIXES[kind][n===lead?0:1],v=gains[n].gain;v.cancelScheduledValues(0);if(atOnce)v.value=level;else v.setTargetAtTime(level,ac.currentTime,0.25);}}
+// the first demo's punch: the leading instrument jumps on a hit, then settles back over a third of a second
+function kick(){if($('punch').value!=='kick'||!gains[lead])return;const v=gains[lead].gain,t=ac.currentTime;v.cancelScheduledValues(t);v.setValueAtTime(1.6,t);v.linearRampToValueAtTime(MIXES.kick[0],t+0.33);}
+// difficulty is the grid your notes land on (steps per beat: 1, 2, 4 or 8). Notes that land on the same
+// step merge into one, so the easier grids are thinner. The saved map is never changed.
+function slot(t,per){let i=0;while(i+2<GRID.length&&GRID[i+1]<=t)i++;   // GRID holds half beats; even ones are beats
+ if(per===1){i-=i%2;const a=GRID[i],z=GRID[Math.min(i+2,GRID.length-1)];return t-a<z-t?a:z;}
+ const a=GRID[i],step=(GRID[i+1]-a)/(per/2);return a+Math.round((t-a)/step)*step;}
+function grid(list,per){const moved=list.map(n=>{const t=slot(n.t,per),end=n.hold?slot(n.t+n.hold,per):t;return{t,lane:n.lane,hold:Math.max(0,end-t),off:Math.abs(t-n.t)};});
+ const keep=[];   // long notes first, then whichever was closest to the step
+ for(const n of moved.sort((a,b)=>(b.hold>0)-(a.hold>0)||a.off-b.off)){
+   if(keep.some(m=>Math.abs(m.t-n.t)<0.02||(m.lane===n.lane&&n.t>m.t&&n.t<m.t+m.hold+0.02)||(n.lane===m.lane&&m.t>n.t&&m.t<n.t+n.hold+0.02)))continue;
+   keep.push({t:n.t,lane:n.lane,hold:n.hold});}
+ return keep.sort((a,b)=>a.t-b.t);}
+// notes of one bar: either the player's own taps or the ones taken from the song's instruments
+function barNotes(k,angry,skill){const a=barAt(k),z=barAt(k+1);let out;
+ const own=$('mine').checked&&maps&&maps.length?maps[uses[skill]%maps.length].notes:null;
+ const per=+$('level').value||1,mineOnly=list=>list.filter(n=>n.t>=a-0.02&&n.t<z-0.02);
+ const inBar=list=>mineOnly(grid(list.filter(n=>n[0]>=a-1&&n[0]<z+1).map(n=>({t:n[0],lane:n[1],hold:n[2]||0})),per));
+ // a bar your chosen track leaves empty borrows the first track's notes
+ if(own){out=inBar(own);if(!out.length)out=inBar(maps[0].notes);}
+ else if($('mine').checked&&mine.length)out=inBar(mine);
+ else out=mineOnly(grid(D.bars[k].map(([h,d])=>({t:GRID[k*8+h],lane:1-h%2,hold:d?GRID[k*8+h+d]-GRID[k*8+h]:0})),per));
+ if(angry){for(const h of [0,2,3,4,6,7]){const t=GRID[k*8+h];if(!out.some(n=>Math.abs(n.t-t)<0.14||(n.hold&&t>n.t&&t<n.t+n.hold+0.1)))out.push({t,lane:1-h%2,hold:0});}}
+ return angry?mineOnly(grid(out,per)):out;}
+async function fight(){if(!await load())return;const first=8+4*Math.floor(Math.random()*8);
+ S={hp:100,foe:FOE,strain:0,energy:0,notes:[],gen:first,foeAt:null,locked:pick,log:'Fill the energy.',held:{},streak:0,flash:-9,col:''};
+ playFrom(barAt(first)-2.6);mode='fight';}
+const enemyBar=k=>S.foeAt!==null&&k>=S.foeAt&&k<S.foeAt+2;
+function feed(t){while(mode==='fight'&&S.gen<LAST-1&&barAt(S.gen)<t+2.7){const k=S.gen++;
+  if(S.foeAt===null){if(S.turnStart===undefined)S.turnStart=k;
+    else if(k-S.turnStart>=14){S.foeAt=k;S.log='Too slow: the vampire strikes first. Parry!';}}
+  const foe=enemyBar(k);if(foe)S.turnStart=S.foeAt+2;if(!foe)S.locked=pick;
+  const sk=SKILLS[S.locked],angry=foe||!!sk.anger;   // the vampire is angry; you only feel it if you use it
+  for(const n of barNotes(k,angry,foe?0:S.locked))S.notes.push({...n,foe,angry,skill:S.locked,state:0});}
+ if(S.gen>=LAST-1&&t>barAt(LAST-2))stop(S.foe?'The song ran out.':S.log);}
+function stop(msg){S.log=msg;mode='';setTimeout(()=>{if(mode==='')ac.suspend();},2500);}
+function flash(c){S.flash=now();S.col=c;}
+function fire(){const sk=SKILLS[S.locked];S.foe=Math.max(0,S.foe-sk.dmg);flash('#7fd0ff');blip(110,0.6,0.4);
+ if(!S.foe)return stop(sk.name+' breaks the vampire. You win.');
+ // the vampire answers from the next bar that leaves you time to get ready
+ const t=now();let k=0;while(barAt(k)<t+1.7)k++;S.notes=S.notes.filter(n=>n.t<t);S.gen=k;S.foeAt=k;S.energy=0;S.turnStart=k+2;S.log=sk.name+' fires for '+sk.dmg+'. Now parry!';}
+function good(n){n.state=1;S.streak++;kick();blip(n.foe?220:n.lane?520:700,0.07,0.18);
+ if(!n.foe&&(S.foeAt===null||n.t>=barAt(S.foeAt+2)-0.02)){S.energy++;if(S.energy>=SKILLS[n.skill].need){S.locked=n.skill;fire();}}}
+function bad(n){n.state=2;S.streak=0;
+ if(n.foe){S.hp=Math.max(0,S.hp-4);flash('#d0463a');blip(70,0.25,0.35);if(!S.hp)stop('The vampire takes you.');}
+ else S.strain=Math.min(100,S.strain+4);}
+function tick(t){feed(t);mix(t);
+ for(const n of S.notes){if(mode!=='fight')return;if(!n.state&&t>n.t+WIN){bad(n);}if(n.state===3&&t>n.t+n.hold){n.state=0;good(n);}}
+ S.notes=S.notes.filter(n=>n.t+n.hold>t-1);
+ if(S.foeAt!==null&&t>barAt(S.foeAt+2)){S.foeAt=null;S.log='Your turn. Fill the energy.';
+   if(S.strain>=100){S.hp=Math.max(0,S.hp-20);S.strain=40;flash('#8e2f6b');S.log='The Strain lashes out at you!';if(!S.hp)stop('The Strain takes you.');}}}
+// staying connected to the energy builds Strain, bar by bar
+let lastBar=-1;
+function strain(t){const k=GRID.findIndex(x=>x>t)>>3;if(k!==lastBar){lastBar=k;if(S.foeAt===null)S.strain=Math.min(100,S.strain+5);else S.strain=Math.max(0,S.strain-4);}}
+const laneOf=e=>e.code==='KeyW'?0:e.code==='Space'?1:null;
+let taps={};
+addEventListener('keydown',e=>{if(/^Digit[1-3]$/.test(e.code)){pick=+e.code[5]-1;return;}const l=laneOf(e);if(l===null)return;e.preventDefault();if(e.repeat||!mode)return;const t=now();
+ if(mode==='rec'){taps[l]=t;return;}
+ const n=S.notes.filter(n=>!n.state&&n.lane===l&&Math.abs(n.t-t)<WIN).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];
+ if(!n){S.streak=0;return;}if(n.hold){n.state=3;S.held[l]=n;blip(400,0.1,0.15);}else good(n);});
+addEventListener('keyup',e=>{const l=laneOf(e);if(l===null)return;
+ if(mode==='rec'&&taps[l]!==undefined){const a=taps[l],d=now()-a;delete taps[l];mine.push([+a.toFixed(3),l,d>0.3?+d.toFixed(3):0]);mine.sort((x,y)=>x[0]-y[0]);save();return;}
+ const n=S.held&&S.held[l];if(!n)return;delete S.held[l];if(n.state!==3||mode!=='fight')return;n.state=0;if(now()>n.t+n.hold-0.2)good(n);else bad(n);});
+function save(){try{localStorage.setItem('beats',JSON.stringify(mine));}catch(e){}}
+$('rec').onclick=async e=>{e.target.blur();if(mode==='rec'){mode='';ac.suspend();e.target.textContent='Record my own beats';S.log=mine.length+' beats saved. Tick "fight with my beats".';return;}
+ if(!await load())return;maps=null;$('follow').innerHTML='';mine=[];taps={};S={hp:100,foe:FOE,strain:0,notes:[],log:'Tap W and Space to the song. Hold for long notes.'};playFrom(0);mode='rec';e.target.textContent='Stop recording';};
+$('copy').onclick=e=>{e.target.blur();const text=JSON.stringify(mine),o=$('out');o.style.display='inline';o.value=text;o.select();if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});S.log=mine.length+' beats copied.';};
+async function readFolder(files){const byName={};for(const f of files)byName[f.name]=f;
+ let names=Object.keys(byName).filter(n=>n.endsWith('.json')&&n!=='tracks.json'),song='';
+ if(byName['tracks.json']){const index=JSON.parse(await byName['tracks.json'].text());song=index.song;names=index.tracks.filter(n=>byName[n]);}
+ const tracks=[];for(const n of names){const j=JSON.parse(await byName[n].text());if(!j.track||!j.notes)continue;song=song||j.song;tracks.push({name:j.track,notes:j.notes});}
+ if(!tracks.length)throw 0;return{song,tracks};}
+$('open').onchange=async e=>{const files=[...e.target.files];e.target.blur();if(!files.length)return;try{const j=await readFolder(files);
+ const list=j.tracks.filter(t=>t.notes.length).map(t=>({name:t.name,notes:t.notes.map(n=>[n.at??n.t,n.lane,n.len??n.hold??0]).sort((x,y)=>x[0]-y[0])}));if(!list.length)throw 0;
+ const rank=t=>{const i=['drum','guitar','choir'].findIndex(w=>t.name.toLowerCase().includes(w));return i<0?3:i;};maps=list.sort((x,y)=>rank(x)-rank(y));$('mine').checked=true;songId=j.song||'boss';pairUp();S.log='Choose which track each skill follows, then press Fight.';}
+ catch(x){S.log='No beat map tracks in that folder.';}e.target.value='';};
+// which track each skill follows, remembered for each song
+function pairUp(){let saved={};try{saved=JSON.parse(localStorage.getItem('follow:'+songId))||{};}catch(e){}
+ uses=SKILLS.map((k,i)=>{const at=maps.findIndex(m=>m.name===saved[k.name]);return at<0?i%maps.length:at;});
+ const box=$('follow');box.innerHTML='';SKILLS.forEach((k,i)=>{const label=document.createElement('label'),list=document.createElement('select');label.textContent=' '+k.name+' follows ';
+   maps.forEach((m,n)=>{const o=document.createElement('option');o.value=n;o.textContent=m.name;list.appendChild(o);});list.value=uses[i];
+   list.onchange=()=>{uses[i]=+list.value;list.blur();saved[k.name]=maps[uses[i]].name;try{localStorage.setItem('follow:'+songId,JSON.stringify(saved));}catch(e){}};label.appendChild(list);box.appendChild(label);});}
+$('go').onclick=e=>{e.target.blur();e.target.textContent='Restart';$('rec').textContent='Record my own beats';fight();};
+SKILLS.forEach((k,i)=>{const b=document.createElement('button');b.innerHTML=(i+1)+'. '+k.name+' <small>'+k.text+'</small>';b.onclick=()=>{b.blur();pick=i;};$('skills').appendChild(b);});
+function bar(x,y,w,v,max,col,label){g.fillStyle='#222';g.fillRect(x,y,w,10);g.fillStyle=col;g.fillRect(x,y,w*v/max,10);g.fillStyle='#d9d2c3';g.font='13px Georgia';g.textAlign='left';g.fillText(label,x,y-5);}
+function say(s,y,col,font){g.fillStyle=col;g.font=font;g.textAlign='center';g.fillText(s,380,y);}
+function draw(){let t=0;if(mode){t=now();if(mode==='fight'){strain(t);tick(t);}}
+ g.clearRect(0,0,760,360);if(mode==='fight'&&t-S.flash<0.25){g.globalAlpha=0.25*(1-(t-S.flash)/0.25);g.fillStyle=S.col;g.fillRect(0,0,760,360);g.globalAlpha=1;}
+ bar(20,28,220,S.hp,100,'#c9952f','You '+S.hp);bar(270,28,220,S.strain,100,'#8e2f6b','Strain '+S.strain);bar(520,28,220,S.foe,FOE,'#a8322a','Vampire '+S.foe);
+ const foeNow=S.foeAt!==null,sk=SKILLS[S.locked||0];
+ if(mode==='fight'){say(foeNow?"THE VAMPIRE'S ANGER: PARRY":'CUT INTO THE ENERGY: '+sk.name.toUpperCase(),70,foeNow?'#d0463a':'#7fd0ff','bold 21px Georgia');
+   if(!foeNow)bar(230,96,300,S.energy,sk.need,'#7fd0ff','Energy '+S.energy+' / '+sk.need);else say('Next: '+SKILLS[pick].name+' (change with 1 2 3)',98,'#9a9385','14px Georgia');}
+ for(const [l,y] of [[0,160],[1,240]]){g.fillStyle='#191714';g.fillRect(20,y-28,720,56);g.fillStyle='#6b655a';g.fillRect(128,y-28,4,56);g.fillStyle='#9a9385';g.font='14px Georgia';g.textAlign='left';g.fillText(l?'SPACE':'W',30,y+5);}
+ g.save();g.beginPath();g.rect(80,125,660,155);g.clip();
+ for(const n of S.notes){const speed=n.angry?390:250,x=130+(n.t-t)*speed,y=n.lane?240:160,end=x+n.hold*speed;if(Math.max(x,end)<80||x>750||n.state===1)continue;
+   const col=n.state===2?'#444':n.foe?'#d0463a':n.angry?'#ff8a4a':'#7fd0ff';g.fillStyle=col;
+   if(n.hold){const from=n.state===3?130:x;g.globalAlpha=0.55;g.fillRect(from,y-8,end-from,16);g.globalAlpha=1;}
+   if(n.state!==3){g.beginPath();if(n.foe){g.moveTo(x,y-18);g.lineTo(x+18,y);g.lineTo(x,y+18);g.lineTo(x-18,y);}else g.arc(x,y,14,0,7);g.fill();}}
+ g.restore();say(mode==='rec'?S.log+'  ('+mine.length+')':S.log,320,'#d9d2c3','15px Georgia');
+ [...$('skills').children].forEach((b,i)=>b.className=i===pick?'on':'');requestAnimationFrame(draw);}
+draw();
+</script></body></html>
