@@ -19,27 +19,30 @@ View.__index = View
 local MUSIC = "game/assets/music/"
 -- the player's panel at this share of its usual size
 View.PANEL = 0.6
--- design pixels, as ui/gen_rally.py: the cursors and the lines by their number (0 down .. 3 up)
+-- design pixels, as ui/gen_rally.py: the cursors and the two lines by their number (0 down, 3 up)
 local MINE, FOE = 430, 1110
-local LINE = { [0] = 838, 790, 742, 694 }
-local BALLS, LINKS, PIPS = 28, 8, 10
+local LINE = { [0] = 814, [3] = 730 }
+local ROWS = { 0, 3 }
+local BALLS, LINKS, PIPS, SMASHES = 28, 8, 10, 4
+-- seconds a smash shows on the lanes
+local SMASH = 0.4
 local STAR_SIZE, FLARE = 0.52, 0.22
 -- the lanes are drawn this much larger than designed, their middle (LANES_X, LANES_Y in the design) moved up
 -- to LANES_AT: the lower middle of the screen
 local LANES_K, LANES_X, LANES_Y, LANES_AT = 1.28, 662, 766, 625
 -- the arrows' actions (scripts/raid.lua) by line, and each skill's key and pad button
-local ARROWS = { [0] = "RallyDown", "RallyLeft", "RallyRight", "RallyUp" }
+local ARROWS = { [0] = "RallyDown", [3] = "RallyUp" }
 local SKILL_KEYS = { "RaidLeft", "RaidForward", "RaidRight", "RaidBack", "RaidSpace" }
 local SKILL_PAD = { "RallySkill1", "RallySkill2", "RallySkill3", "RallySkill4", "RallySkill5" }
 local KEY_NAMES = { "A", "W", "D", "S", "SPACE" }
 local PAD_NAMES = { "lb", "rb", "lt", "rt", "down" }
 -- each line's colour: what comes at you wears it, and so does your star on
 -- the line. What you send back is pale, rimmed with it
-local LINE_COLOUR = { [0] = Star.COLOURS.down, Star.COLOURS.left, Star.COLOURS.right, Star.COLOURS.up }
+local LINE_COLOUR = { [0] = Star.COLOURS.down, [3] = Star.COLOURS.up }
 local SENT = "#f4ecdc"
 -- the arrow picture points right
-local TURN = { [0] = 90, 180, 0, 270 }
-local FACES = { [0] = "a", "x", "b", "y" }
+local TURN = { [0] = 90, [3] = 270 }
+local FACES = { [0] = "a", [3] = "y" }
 -- further off than this (seconds) the smoothed clock jumps to the sound's
 local SNAP = 0.08
 -- things are drawn ahead by what stands between a drawn frame and the eye
@@ -82,7 +85,7 @@ function View.create(opts)
 		or rmlui.contexts["default"]:LoadDocument("game/stealth/ui/rally.rml")
 	local self = setmetatable({
 		audio = audio, chart = chart, track = foe.track, document = document, config = config,
-		elements = {}, cache = {}, pulse = Pulse.create(), flares = {}, position = 0, frame = 1 / 60,
+		elements = {}, cache = {}, pulse = Pulse.create(), flares = {}, smashes = {}, position = 0, frame = 1 / 60,
 		passed = 0, real = 0, smooth = 0, waited = 0, ahead = 0, now_ = 0, master = Data.mix.master,
 		gradeAge = 9,
 	}, View)
@@ -93,7 +96,7 @@ function View.create(opts)
 	-- what the hype meter dresses in its level's colours (hype_view.lua sets skin.tint)
 	self.skin = { document = document }
 	self.stars = {}
-	for line = 0, 3 do
+	for _, line in ipairs(ROWS) do
 		local star = Star.attach(document, tostring(line))
 		star.colour = LINE_COLOUR[line]
 		self.stars[line] = star
@@ -202,7 +205,7 @@ function View:input(battle, input)
 	if not self.playing or self.over then
 		return
 	end
-	for line = 0, 3 do
+	for _, line in ipairs(ROWS) do
 		if input(ARROWS[line]) then
 			battle:press(line, self.ahead)
 		end
@@ -221,6 +224,12 @@ function View:event(e)
 		self.pulse:hit(1, 1)
 		self:grade("PERFECT", P.amber)
 		RaidInput:rumble(0.15, 0.3, 0.06)
+	elseif e.type == "smashed" then
+		self.smashes[#self.smashes + 1] = { age = 0, line = e.ball.line, x = MINE + (FOE - MINE) * e.f }
+		if #self.smashes > SMASHES then
+			table.remove(self.smashes, 1)
+		end
+		self.pulse:hit(3, 0.7)
 	elseif e.type == "mistimed" then
 		self:grade(e.early and "EARLY" or "LATE", P.dim)
 		self.flares[e.line] = { age = 0.1, enemy = true }
@@ -361,6 +370,28 @@ function View:drawBalls(now)
 	end
 end
 
+-- Where the faster one met a blow: a burst which opens and fades, and the word for it
+function View:drawSmashes(dt)
+	for i = #self.smashes, 1, -1 do
+		local x = self.smashes[i]
+		x.age = x.age + dt
+		if x.age >= SMASH then
+			table.remove(self.smashes, i)
+		end
+	end
+	for i = 1, SMASHES do
+		local x = self.smashes[i]
+		self:show("m" .. i, x ~= nil)
+		if x then
+			local u = x.age / SMASH
+			self:move("m" .. i, x.x, LINE[x.line], 0.6 + 0.9 * math.sqrt(u))
+			local fade = string.format("%02x", math.floor(255 * math.min(1, 2.5 * (1 - u))))
+			self:style("mf" .. i, "image-color", LINE_COLOUR[x.line] .. fade, true)
+			self:style("mr" .. i, "image-color", SENT .. fade, true)
+		end
+	end
+end
+
 -- The beat star is your cursor, one to a line in play: a step round each beat, flaring as a blow is met
 function View:drawStars(now, beat, bob, dt, s, ox, oy)
 	local lines = {}
@@ -374,7 +405,7 @@ function View:drawStars(now, beat, bob, dt, s, ox, oy)
 			due[b.line] = { enemy = true, close = math.abs(b.at - now) < 0.035 }
 		end
 	end
-	for line = 0, 3 do
+	for _, line in ipairs(ROWS) do
 		local flare = self.flares[line]
 		if flare then
 			flare.age = flare.age + dt
@@ -465,8 +496,8 @@ function View:drawText(battle)
 			self:class(id, "on", k <= battle.fill[i])
 		end
 	end
-	self:text("gear", Input:say("HOLD a key to charge.<br/>Arrows parry. [ ] timing",
-		"HOLD to charge.<br/>{y}{x}{a}{b} parry", 20))
+	self:text("gear", Input:say("HOLD a key to charge.<br/>Up, Down parry. [ ] timing",
+		"HOLD to charge.<br/>{y}{a} parry", 20))
 end
 
 -- After the stage has moved: the fighters move with the music, the HUD
@@ -516,6 +547,7 @@ function View:update(view, frozen)
 	self:move("head", size.x / 2, size.y * 0.135, s)
 	self:drawStars(now, beat, bob, dt, s, ox, oy)
 	self:drawBalls(now)
+	self:drawSmashes(dt)
 	self:drawText(battle)
 end
 

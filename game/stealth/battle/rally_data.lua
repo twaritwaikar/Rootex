@@ -2,14 +2,14 @@
 -- The numbers are the playable demo's; what the enemy plays is rally_charts.lua (tools/gen_rally_charts.py).
 local Data = {}
 
--- lines: 0 down, 1 left, 2 right, 3 up
+-- lines: 0 down, 3 up (two at most)
 -- rows: the lines in play. gap: closest blows. answers: how often a return is thrown back. quick: beats taken off
 -- a return's flight for each exchange. twin, heavy: every so many blows
 Data.levels = {
 	{ name = "Novice", rows = { 0 }, gap = 0.8, answers = 0.25, quick = 0, twin = 0, heavy = 0 },
 	{ name = "Duelist", rows = { 0, 3 }, gap = 0.55, answers = 0.5, quick = 0.25, twin = 0, heavy = 0 },
-	{ name = "Magus", rows = { 0, 1, 2, 3 }, gap = 0.4, answers = 0.6, quick = 0.25, twin = 0, heavy = 5 },
-	{ name = "Warden", rows = { 0, 1, 2, 3 }, gap = 0.35, answers = 0.75, quick = 0.3, twin = 3, heavy = 5 },
+	{ name = "Magus", rows = { 0, 3 }, gap = 0.4, answers = 0.6, quick = 0.25, twin = 0, heavy = 5 },
+	{ name = "Warden", rows = { 0, 3 }, gap = 0.35, answers = 0.75, quick = 0.3, twin = 3, heavy = 5 },
 }
 
 -- in the order of the keys A W D S Space (pad: LB RB LT RT and d-pad down). need: perfect parries, while held,

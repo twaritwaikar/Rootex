@@ -802,14 +802,14 @@ function View:pointer()
 end
 
 local CONTROLS = {
-	player = "Hold A W D S or SPACE  -  parry with the arrows",
-	enemy = "Parry with the arrows  -  only a perfect one",
+	player = "Hold A W D S or SPACE  -  parry with Up and Down",
+	enemy = "Parry with Up and Down  -  only a perfect one",
 	won = "Click or ENTER to continue",
 }
 -- the same for the pad, with its buttons drawn
 local PAD_CONTROLS = {
-	player = "Hold {lb} {rb} {lt} {rt} {down}  -  parry {y}{x}{a}{b}",
-	enemy = "Parry {y}{x}{a}{b}",
+	player = "Hold {lb} {rb} {lt} {rt} {down}  -  parry {y}{a}",
+	enemy = "Parry {y}{a}",
 	won = "{a} continue",
 }
 

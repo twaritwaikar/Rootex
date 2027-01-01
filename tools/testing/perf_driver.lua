@@ -6,7 +6,7 @@ local t, started, stepAt, pressed, state = 0, nil, 0, {}, ""
 local ROAM, FIGHT = tonumber(os.getenv("RTX_PERF_ROAM") or "25"), tonumber(os.getenv("RTX_PERF_FIGHT") or "45")
 
 -- The arrow of each line a blow comes on (0 down, 1 left, 2 right, 3 up)
-local ARROW = { [0] = "RallyDown", "RallyLeft", "RallyRight", "RallyUp" }
+local ARROW = { [0] = "RallyDown", [3] = "RallyUp" }
 
 local function press(owner, name) owner.injected[name] = true end
 

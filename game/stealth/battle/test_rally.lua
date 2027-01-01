@@ -109,7 +109,7 @@ do
 	local b = bare({ rng = never })
 	blow(b, 11, 0)
 	blow(b, 11.049, 0)
-	blow(b, 11.02, 2)
+	blow(b, 11.02, 3)
 	blow(b, 11.12, 0)
 	b:hold(1, true)
 	b.clock = 11
@@ -131,6 +131,109 @@ do
 	b.clock = 10.94
 	b:press(0)
 	equal("taken together from an early press", b:meter().level >= 1 and b.run, 2)
+end
+
+-- The faster one smashes what it meets ---------------------------------------
+do
+	local function out(b, line, start, flight, extra)
+		local ball = { line = line, dir = "out", start = start, at = start + flight, dmg = 10, rally = 1, bats = false }
+		for k, v in pairs(extra or {}) do
+			ball[k] = v
+		end
+		return b:push(ball)
+	end
+	-- a return of 0.8 s and a blow of 1.6 s, both on their way: they meet where each has come as far from its end
+	local mine, theirs = { start = 10, at = 10.8 }, { start = 9.6, at = 11.2 }
+	local met = Rally.crossing(mine, theirs)
+	near("they meet", met, 10.4)
+	near("where the two are", (met - mine.start) / 0.8, 1 - (met - theirs.start) / 1.6)
+	equal("the slower never smashes", Rally.crossing({ start = 10, at = 11.8 }, theirs), nil)
+	equal("nor one as fast", Rally.crossing({ start = 10, at = 11.6 }, theirs), nil)
+	equal("one which has passed is not met", Rally.crossing({ start = 11.3, at = 12 }, theirs), nil)
+
+	-- the user's case: a return is on its way when the enemy sends another
+	local b = bare({ rng = never })
+	blow(b, 11)
+	b.clock = 11
+	b:press(0)
+	local back = b.balls[#b.balls]
+	local second = blow(b, 12.9, 0, { heavy = true, hurt = 12 })
+	local other = blow(b, 20, 3)
+	b:hold(1, true)
+	b.events = {}
+	local fill, progress, run_, hp = b.fill[1], b.hype.progress, b.run, b.player.hp
+	local events = run(b, back.at - b.clock - 0.02)
+	local smash = find(events, "smashed")
+	check("it is smashed", smash and smash.ball == second and smash.by == back and second.done)
+	check("somewhere along the line", smash and smash.f > 0 and smash.f < 1)
+	near("where both were", smash.f, 1 - (back.start + smash.f * (back.at - back.start) - second.start) / 1.6, 1e-6)
+	check("mine flies on", not back.done)
+	check("the other line is untouched", not other.done)
+	equal("no damage", b.player.hp, hp)
+	equal("no skill filled", b.fill[1], fill)
+	equal("nothing on the meter", b.hype.progress, progress)
+	equal("nor on the run", b.run, run_)
+	b.clock = second.at
+	equal("there is nothing to parry", b:press(0), nil)
+	equal("and no miss for it", types(run(b, 0.2)).damage, 1) -- (my return landing on them)
+	equal("only theirs is hurt", b.player.hp, hp)
+	check("it lands", b.enemies[1].hp < 200)
+
+	-- a slower return smashes nothing
+	b = bare()
+	out(b, 0, 10, 1.6)
+	blow(b, 11)
+	equal("a slow one goes by", types(run(b, 0.9)).smashed, nil)
+
+	-- a skill's projectile smashes the same way, as many as it meets
+	b = bare({ rng = never })
+	b:fire(1, b.clock)
+	local fire = b.balls[#b.balls]
+	local a, c = blow(b, 10.9, fire.line), blow(b, 11.4, fire.line)
+	b.events = {}
+	local events = run(b, fire.at - b.clock + 0.02)
+	equal("Fire smashes both", types(events).smashed, 2)
+	check("they are gone", a.done and c.done)
+	equal("and lands", types(events).damage, 1)
+	equal("unhurt", b.player.hp, 200)
+
+	-- one press and twins: a smashed twin leaves its partner to be parried
+	b = bare({ rng = never })
+	out(b, 0, 10, 0.8)
+	local low, high = blow(b, 11.2, 0), blow(b, 11.2, 3)
+	low.twin, high.twin = high.id, low.id
+	run(b, 0.6)
+	check("one twin smashed", low.done and not high.done)
+	b.clock = 11.2
+	equal("the other still parries", b:press(3), "perfect")
+
+	-- the edge: the crossing would be at the moment the blow is already due
+	b = bare({ rng = never })
+	local due = blow(b, 11)
+	equal("leaving as it arrives meets nothing", Rally.crossing({ start = 11, at = 11.8 }, due), nil)
+	out(b, 0, 11, 0.8)
+	b.clock = 11
+	equal("it is still there to parry", b:press(0), "perfect")
+	b = bare()
+	due = blow(b, 11)
+	out(b, 0, 11, 0.8)
+	local events = run(b, 2)
+	equal("or to be hit by", types(events).damage, 2) -- theirs on me, mine on them
+	equal("not smashed", types(events).smashed, nil)
+	equal("I am hit", b.player.hp, 194)
+	b = bare()
+	due = blow(b, 11)
+	out(b, 0, 10.99, 0.8)
+	events = run(b, 1.2)
+	equal("just before it is due, it is smashed", types(events).smashed, 1)
+	equal("and I am not hit", b.player.hp, 200)
+	-- a long frame which steps over both the meeting and the arrival still smashes
+	b = bare()
+	blow(b, 11)
+	out(b, 0, 10.2, 0.8)
+	local list = b:update(1.2)
+	equal("smashed in one long frame", types(list).smashed, 1)
+	equal("unhurt by it", b.player.hp, 200)
 end
 
 -- Rallies --------------------------------------------------------------------
@@ -409,6 +512,17 @@ do
 			check(what .. ": at most 6 blows an attack", most <= 6)
 			equal(what .. ": every 5th heavy", heavies, level.heavy > 0 and count // level.heavy or 0)
 			check(what .. ": twins", level.twin == 0 and twins == 0 or twins > 0)
+			for _, ball in ipairs(all) do
+				ok = ok and (ball.line == 0 or ball.line == 3)
+				if ball.twin then
+					for _, o in ipairs(all) do
+						if o.id == ball.twin then
+							ok = ok and o.line == 3 - ball.line and o.at == ball.at
+						end
+					end
+				end
+			end
+			check(what .. ": two lines, a twin on both", ok and #level.rows <= 2)
 		end
 	end
 end

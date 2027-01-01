@@ -30,8 +30,8 @@ local function note(...)
 	out:flush()
 end
 
-local ARROW = { [0] = "RallyDown", "RallyLeft", "RallyRight", "RallyUp" }
-local FACE = { [0] = "a", "x", "b", "y" }
+local ARROW = { [0] = "RallyDown", [3] = "RallyUp" }
+local FACE = { [0] = "a", [3] = "y" }
 local SKILL = { "RaidLeft", "RaidForward", "RaidRight", "RaidBack", "RaidSpace" }
 local SHOULDER = { "lb", "rb", "lt", "rt", "down" }
 
@@ -43,7 +43,9 @@ local pausedAt, pauseDone, clockAtPause
 
 local function hold(d, skill, down)
 	if PAD then
-		fake[SHOULDER[skill]] = down or nil
+		-- (the triggers are axes, the rest buttons)
+		local name = SHOULDER[skill]
+		fake[name] = down and ((name == "lt" or name == "rt") and 1 or true) or nil
 	else
 		d.held = d.held or {}
 		d.held[SKILL[skill]] = down or nil

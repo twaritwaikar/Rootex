@@ -31,7 +31,7 @@ local function reach(d, beat)
 end
 
 -- Plays the fight with well timed presses, so that every move's choreography shows
-local ARROW = { [0] = "RallyDown", "RallyLeft", "RallyRight", "RallyUp" }
+local ARROW = { [0] = "RallyDown", [3] = "RallyUp" }
 local function fight(d)
 	local battle = d.battleView and d.battleView.battle
 	if not battle then

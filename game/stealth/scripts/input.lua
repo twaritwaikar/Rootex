@@ -43,8 +43,6 @@ Input.ACTIONS = {
 	-- the rally combat: parries by the face button in the blow's direction, a skill held on each shoulder,
 	-- trigger and the d-pad's down
 	RallyUp = { "y" },
-	RallyLeft = { "x" },
-	RallyRight = { "b" },
 	RallyDown = { "a" },
 	RallySkill1 = { "lb" },
 	RallySkill2 = { "rb" },
