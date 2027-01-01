@@ -1,0 +1,142 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Beat map maker</title><style>
+body{margin:0;background:#0f0e0c;color:#d9d2c3;font:14px Georgia,serif;user-select:none}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px}
+button,select,input{background:#1c1a17;color:#d9d2c3;border:1px solid #8a8274;padding:5px 9px;font:inherit}
+button{cursor:pointer}button.on{background:#d9d2c3;color:#111}
+canvas{display:block;width:100%;cursor:crosshair}#over{cursor:pointer}
+small{color:#9a9385;padding:0 10px;display:block;line-height:1.6}#said{color:#e0b040}
+</style></head><body>
+<div class="row"><b>BEAT MAP MAKER: __SONG__</b><button id="play">Play (Enter)</button><span id="clock">0:00</span>
+ Speed <select id="speed"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select>
+ Snap <select id="snap"><option value="4">1/16 note</option><option value="8" selected>1/32 note</option><option value="2">1/8 note</option><option value="1">1/4 note (beat)</option><option value="0">off</option></select>
+ <button id="zin">Zoom +</button><button id="zout">Zoom -</button>
+ <label><input type="checkbox" id="tick" checked> tick on notes</label><label><input type="checkbox" id="metro"> metronome</label></div>
+<div class="row" id="tracks"></div>
+<canvas id="over" height="34"></canvas><canvas id="c" height="420"></canvas>
+<div class="row"><button id="undo">Undo (Ctrl+Z)</button><button id="fill">Fill all instruments</button><button id="refill">Refill this track only</button><button id="clear">Empty this track</button><button id="wipe">Remove all dots</button>
+ <button id="save">Save song folder</button><label>Open a song folder <input type="file" id="open" webkitdirectory></label><span id="said"></span></div>
+<div class="row">Another song: <input type="file" id="songfile" accept="audio/*"> BPM <input id="bpm" size="5"> first beat at <input id="first" size="5"> s</div>
+<small><b>Tap:</b> while it plays, <b>W</b> adds a top note and <b>Space</b> a bottom note to the chosen track. Hold the key for a long note.<br>
+<b>Edit:</b> click a track to add a note, drag to make it long, click a note to remove it. Mouse wheel or arrow keys move through the song.<br>
+<b>Snap</b> pulls notes onto the beat. It never loses what you tapped: set it to "off" to see your raw timing.</small>
+<audio id="au"></audio>
+<script>
+const D=__DATA__;
+const FILL=__FILL__;
+const STEMS=__STEMS__;
+const $=id=>document.getElementById(id),au=$('au'),cv=$('c'),g=cv.getContext('2d'),ov=$('over'),og=ov.getContext('2d');
+let beats=D.grid,songName='__SONG__',tracks=[{name:'Melody',notes:[]}],cur=0,zoom=170,history=[],held={},drag=null,ac,lastT=0;
+const store=()=>'beatmap:'+songName;
+const clone=()=>JSON.stringify(tracks);
+function keep(){history.push(clone());if(history.length>200)history.shift();}
+function persist(){try{localStorage.setItem(store(),clone());}catch(e){}}
+function restore(){tracks=[{name:'Melody',notes:[]}];try{const s=JSON.parse(localStorage.getItem(store()));if(s&&s.length)tracks=s;}catch(e){}cur=0;history=[];tabs();}
+// grid lines for the chosen snap: beats[] holds half beats, and follows the song where it drifts
+function snapTo(t){const d=+$('snap').value;if(!d)return t;const step=d===1?2:1;
+ let lo=0,hi=beats.length-1;while(hi-lo>1){const m=(lo+hi)>>1;beats[m]<=t?lo=m:hi=m;}
+ const a=lo-lo%step,z=Math.min(beats.length-1,a+step),marks=[beats[a],beats[z]];
+ for(let k=1;k<d/2;k++)marks.push(beats[a]+(beats[z]-beats[a])*k/(d/2));
+ return marks.reduce((x,y)=>Math.abs(y-t)<Math.abs(x-t)?y:x);}
+const at=n=>snapTo(n.t);
+const length=n=>n.hold>0.25?Math.max(0,snapTo(n.t+n.hold)-at(n)):0;
+function add(track,t,lane,hold){track.notes.push({t:+t.toFixed(3),lane,hold:+(hold||0).toFixed(3)});track.notes.sort((a,b)=>a.t-b.t);persist();}
+// the file keeps every track apart: what you tapped (t, hold) and where Snap puts it (at, len)
+function exported(){return{song:songName,tracks:tracks.filter(tr=>tr.notes.length).map(tr=>({name:tr.name,notes:tr.notes.map(n=>({t:n.t,lane:n.lane,hold:n.hold,at:+at(n).toFixed(3),len:+length(n).toFixed(3)}))}))};}
+// solo: hear one track's instrument on its own, and only its ticks
+let solo=null,heard='mix';const urls={};
+const stemOf=tr=>songName==='__SONG__'&&tr?['drum','bass','guitar','synth','piano','choir'].map((w,n)=>[w,['drums','bass','guitar','synth','piano','choir'][n]]).find(([w])=>tr.name.toLowerCase().includes(w))?.[1]:null;
+function urlOf(key){return urls[key]=urls[key]||URL.createObjectURL(new Blob([Uint8Array.from(atob(key==='mix'?D.song:STEMS[key]),c=>c.charCodeAt(0))],{type:'audio/ogg'}));}
+function listen(){if(songName!=='__SONG__')return;const key=stemOf(solo)||'mix';if(key===heard)return;heard=key;const t=au.currentTime,going=!au.paused;
+ au.addEventListener('loadedmetadata',()=>{au.currentTime=t;lastT=t;au.playbackRate=+$('speed').value;if(going)au.play();},{once:true});au.src=urlOf(key);}
+function toggleSolo(){solo=solo===tracks[cur]?null:tracks[cur];listen();tabs();
+ $('said').textContent=!solo?'Playing the whole song.':stemOf(solo)?'Solo: only the '+solo.name+' of the song.':'Solo: only this track\'s ticks. There is no separate sound for "'+solo.name+'".';}
+function tabs(){if(solo&&!tracks.includes(solo)){solo=tracks.find(t=>t.name===solo.name)||null;listen();}const box=$('tracks');box.innerHTML='';
+ tracks.forEach((tr,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+tr.name+' ('+tr.notes.length+')';b.className=i===cur?'on':'';b.onclick=()=>{b.blur();cur=i;tabs();};box.appendChild(b);});
+ const sb=document.createElement('button');sb.textContent=solo===tracks[cur]?'Solo: on (S)':'Solo this track (S)';sb.className=solo===tracks[cur]?'on':'';sb.onclick=()=>{sb.blur();toggleSolo();};box.appendChild(sb);
+ for(const [label,fn] of [['+ Add track',()=>{const name=prompt('Name the track','Track '+(tracks.length+1));if(name){keep();tracks.push({name,notes:[]});cur=tracks.length-1;}}],
+   ['Rename',()=>{const name=prompt('Rename the track',tracks[cur].name);if(name){keep();tracks[cur].name=name;}}],
+   ['Delete track',()=>{if(tracks.length>1&&confirm('Delete the track "'+tracks[cur].name+'" and its notes?')){keep();tracks.splice(cur,1);cur=0;}}]]){
+   const b=document.createElement('button');b.textContent=label;b.onclick=()=>{b.blur();fn();persist();tabs();};box.appendChild(b);}}
+function blip(f,len){ac=ac||new AudioContext();const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.value=f;v.gain.setValueAtTime(0.25,t);v.gain.exponentialRampToValueAtTime(0.001,t+len);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len);}
+function toggle(){ac=ac||new AudioContext();ac.resume();au.paused?au.play():au.pause();}
+function seek(t){au.currentTime=Math.max(0,Math.min(au.duration||beats.at(-1),t));lastT=au.currentTime;}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='text')return;
+ if(e.ctrlKey&&e.code==='KeyZ'){e.preventDefault();undo();return;}
+ const lane=e.code==='KeyW'?0:e.code==='Space'?1:null;
+ if(lane!==null){e.preventDefault();if(!e.repeat&&!au.paused){held[lane]={t:au.currentTime,track:tracks[cur]};blip(lane?500:700,0.05);}return;}
+ if(e.code==='Enter'){e.preventDefault();toggle();}
+ else if(e.code==='ArrowLeft'){e.preventDefault();seek(au.currentTime-1.724);}else if(e.code==='ArrowRight'){e.preventDefault();seek(au.currentTime+1.724);}
+ else if(e.code==='KeyS'&&!e.repeat){toggleSolo();}
+ else if(/^Digit[1-9]$/.test(e.code)&&tracks[+e.code[5]-1]){cur=+e.code[5]-1;tabs();}});
+addEventListener('keyup',e=>{const lane=e.code==='KeyW'?0:e.code==='Space'?1:null;const h=lane===null?null:held[lane];if(!h)return;delete held[lane];
+ keep();const d=au.currentTime-h.t;add(h.track,h.t,lane,d>0.25?d:0);tabs();});
+function undo(){if(!history.length)return;tracks=JSON.parse(history.pop());cur=Math.min(cur,tracks.length-1);persist();tabs();}
+const HEAD=0.25,rowH=()=>Math.max(44,Math.min(90,(cv.height-20)/tracks.length));
+const xOf=(t,now)=>cv.width*HEAD+(t-now)*zoom,tOf=(x,now)=>now+(x-cv.width*HEAD)/zoom;
+const point=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];};
+cv.addEventListener('mousedown',e=>{const[x,y]=point(e),i=Math.floor((y-20)/rowH());if(e.button!==0||!tracks[i])return;cur=i;
+ const lane=(y-20)%rowH()<rowH()/2?0:1,t=tOf(x,au.currentTime),tr=tracks[i];
+ const hit=tr.notes.find(n=>n.lane===lane&&xOf(at(n),au.currentTime)-9<x&&x<xOf(at(n)+length(n),au.currentTime)+9);
+ if(hit){keep();tr.notes.splice(tr.notes.indexOf(hit),1);persist();}else drag={tr,lane,from:Math.max(0,snapTo(t)),to:t};tabs();});
+addEventListener('mousemove',e=>{if(drag)drag.to=tOf(point(e)[0],au.currentTime);});
+addEventListener('mouseup',()=>{if(!drag)return;keep();const d=snapTo(drag.to)-drag.from;add(drag.tr,drag.from,drag.lane,d>0.25?d:0);blip(drag.lane?500:700,0.05);drag=null;tabs();});
+cv.addEventListener('wheel',e=>{e.preventDefault();seek(au.currentTime+(e.deltaY+e.deltaX)/zoom);},{passive:false});
+ov.addEventListener('click',e=>{const r=ov.getBoundingClientRect();seek((e.clientX-r.left)/r.width*(au.duration||beats.at(-1)));});
+$('play').onclick=e=>{e.target.blur();toggle();};$('undo').onclick=e=>{e.target.blur();undo();};
+$('zin').onclick=()=>zoom=Math.min(600,zoom*1.4);$('zout').onclick=()=>zoom=Math.max(50,zoom/1.4);
+$('speed').onchange=e=>{au.playbackRate=+e.target.value;e.target.blur();};for(const id of ['snap','tick','metro'])$(id).onchange=e=>e.target.blur();
+$('clear').onclick=e=>{e.target.blur();if(confirm('Remove every note in "'+tracks[cur].name+'"?')){keep();tracks[cur].notes=[];persist();tabs();}};
+$('wipe').onclick=e=>{e.target.blur();if(confirm('Remove every dot on every track? Undo brings them back.')){keep();for(const tr of tracks)tr.notes=[];persist();tabs();$('said').textContent='All dots removed.';}};
+$('fill').onclick=e=>{e.target.blur();if(songName!=='__SONG__'){$('said').textContent='Filling only works on the __SONG__ song so far.';return;}
+ if(tracks.some(t=>t.notes.length&&FILL.some(f=>f.name===t.name))&&!confirm('Replace the notes on the instrument tracks? Undo brings them back.'))return;
+ keep();for(const f of FILL){let tr=tracks.find(t=>t.name===f.name);if(!tr)tracks.push(tr={name:f.name,notes:[]});tr.notes=f.notes.map(n=>({...n}));}
+ if(tracks.length>FILL.length)tracks=tracks.filter(t=>t.name!=='Melody'||t.notes.length);const order=FILL.map(f=>f.name);tracks.sort((a,b)=>(order.indexOf(a.name)+1||99)-(order.indexOf(b.name)+1||99));cur=0;persist();tabs();$('said').textContent='Filled. These are guesses: click away the ones that sound wrong.';};
+const safe=name=>name.replace(/[\\/:*?"<>|]+/g,'-').trim()||'track';
+let home=null;  // the folder picked to hold all the songs, asked for once a visit
+function songFiles(){const files={},list=[];for(const tr of exported().tracks){let name=safe(tr.name)+'.json',n=2;while(files[name]||name==='tracks.json')name=safe(tr.name)+' '+n++ +'.json';
+  files[name]=JSON.stringify({song:songName,track:tr.name,notes:tr.notes});list.push(name);}
+ files['tracks.json']=JSON.stringify({song:songName,tracks:list});return files;}
+$('refill').onclick=e=>{e.target.blur();const tr=tracks[cur],f=songName==='__SONG__'&&FILL.find(f=>f.name===tr.name);
+ if(!f){$('said').textContent='Pick an instrument track on the __SONG__ song first.';return;}
+ keep();tr.notes=f.notes.map(n=>({...n}));persist();tabs();$('said').textContent=f.name+' refilled with '+f.notes.length+' notes. Undo brings the old ones back.';};
+$('save').onclick=async e=>{e.target.blur();const files=songFiles(),count=Object.keys(files).length-1;if(!count){$('said').textContent='Nothing to save yet.';return;}
+ if(!window.showDirectoryPicker){$('said').textContent='This browser cannot make folders. Use Edge or Chrome.';return;}
+ try{home=home||await showDirectoryPicker({mode:'readwrite',id:'beatmaps',startIn:'documents'});
+  const own=home.name===safe(songName),dir=own?home:await home.getDirectoryHandle(safe(songName),{create:true});
+  for(const name in files){const w=await(await dir.getFileHandle(name,{create:true})).createWritable();await w.write(files[name]);await w.close();}
+  $('said').textContent=count+' track files saved in '+(own?home.name:home.name+'/'+safe(songName));}
+ catch(x){if(x.name!=='AbortError'){home=null;$('said').textContent='Could not save: '+x.message;}}};
+async function readFolder(files){const byName={};for(const f of files)byName[f.name]=f;
+ let names=Object.keys(byName).filter(n=>n.endsWith('.json')&&n!=='tracks.json'),song='';
+ if(byName['tracks.json']){const index=JSON.parse(await byName['tracks.json'].text());song=index.song;names=index.tracks.filter(n=>byName[n]);}
+ const tracks=[];for(const n of names){const j=JSON.parse(await byName[n].text());if(!j.track||!j.notes)continue;song=song||j.song;tracks.push({name:j.track,notes:j.notes});}
+ if(!tracks.length)throw 0;return{song,tracks};}
+$('open').onchange=async e=>{const files=[...e.target.files];e.target.blur();if(!files.length)return;
+ try{const j=await readFolder(files);if(j.song&&j.song!==songName&&!confirm('This folder is for "'+j.song+'", not "'+songName+'". Open it anyway?'))return;
+  keep();tracks=j.tracks;cur=0;persist();tabs();$('said').textContent='Opened '+tracks.map(t=>t.name).join(', ');}
+ catch(x){$('said').textContent='No beat map tracks in that folder.';}e.target.value='';};
+function regrid(){const bpm=+$('bpm').value,first=+$('first').value||0;if(!bpm)return;const end=au.duration||300;beats=[];for(let t=first;t<end+1;t+=30/bpm)beats.push(t);}
+$('songfile').onchange=e=>{const f=e.target.files[0];e.target.blur();if(!f)return;au.pause();songName=f.name.replace(/\.[^.]+$/,'');solo=null;heard='other';au.src=URL.createObjectURL(f);au.playbackRate=+$('speed').value;
+ $('bpm').value=$('bpm').value||139;au.onloadedmetadata=()=>{regrid();restore();$('said').textContent='Set this song\'s BPM and first beat below.';};};
+$('bpm').onchange=$('first').onchange=regrid;
+function draw(){const t=au.currentTime,dur=au.duration||beats.at(-1);
+ if(cv.width!==cv.clientWidth){cv.width=cv.clientWidth;ov.width=ov.clientWidth;}
+ if(!au.paused){if($('tick').checked)for(const tr of solo?[solo]:tracks)for(const n of tr.notes){const a=at(n);if(a>lastT&&a<=t)blip(n.lane?500:700,0.05);}
+   if($('metro').checked)for(let i=0;i<beats.length;i+=2)if(beats[i]>lastT&&beats[i]<=t)blip(1500,0.03);
+   const left=t-lastT;if(left>0)$('play').textContent='Pause (Enter)';}else $('play').textContent='Play (Enter)';
+ lastT=t;$('clock').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+ og.clearRect(0,0,ov.width,34);og.fillStyle='#191714';og.fillRect(0,0,ov.width,34);og.fillStyle='#c9952f';
+ for(const tr of tracks)for(const n of tr.notes)og.fillRect(n.t/dur*ov.width,n.lane?18:6,2,10);og.fillStyle='#fff';og.fillRect(t/dur*ov.width,0,2,34);
+ const h=rowH();g.clearRect(0,0,cv.width,cv.height);
+ tracks.forEach((tr,i)=>{const y=20+i*h;g.fillStyle=i===cur?'#231f18':'#171512';g.globalAlpha=solo&&solo!==tr?0.4:1;g.fillRect(0,y+1,cv.width,h-2);});
+ g.globalAlpha=1;{const parts=+$('snap').value/2;if(parts>1){g.fillStyle='#221f1b';for(let i=0;i+1<beats.length;i++)for(let k=1;k<parts;k++){const x=xOf(beats[i]+(beats[i+1]-beats[i])*k/parts,t);if(x>=0&&x<=cv.width)g.fillRect(x,20,1,tracks.length*h);}}}
+ for(let i=0;i<beats.length;i++){const x=xOf(beats[i],t);if(x<0||x>cv.width)continue;const bar=i%8===0,beat=i%2===0;g.fillStyle=bar?'#8a8274':beat?'#4a463f':'#2c2a26';g.fillRect(x,20,bar?2:1,tracks.length*h);
+   if(bar){g.fillStyle='#9a9385';g.font='11px Georgia';g.fillText('bar '+(i/8+1),x+3,13);}}
+ tracks.forEach((tr,i)=>{const y=20+i*h,list=drag&&drag.tr===tr?[...tr.notes,{t:drag.from,lane:drag.lane,hold:Math.max(0,drag.to-drag.from)}]:tr.notes;
+   for(const n of list){const x=xOf(at(n),t),w=length(n)*zoom;if(x+w<-10||x>cv.width+10)continue;const ny=y+(n.lane?h*0.75:h*0.25);g.fillStyle=n.lane?'#d0463a':'#7fd0ff';
+     if(w){g.globalAlpha=0.5;g.fillRect(x,ny-5,w,10);g.globalAlpha=1;}g.beginPath();g.arc(x,ny,8,0,7);g.fill();}
+   g.fillStyle='#9a9385';g.font='12px Georgia';g.fillText(tr.name+'  (top: W / bottom: Space)',6,y+h/2+4);});
+ g.fillStyle='#fff';g.fillRect(cv.width*HEAD,14,2,cv.height);
+ requestAnimationFrame(draw);}
+au.src=urlOf('mix');restore();draw();
+</script></body></html>
