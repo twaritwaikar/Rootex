@@ -24,7 +24,7 @@ jobs:
         $out = "$env:RUNNER_TEMP\lua"
         New-Item -ItemType Directory -Force $out | Out-Null
         $lua = (Get-ChildItem rootex/vendor/Lua/src/*.c | Where-Object Name -ne 'luac.c').FullName
-        cl /nologo /O2 /MD /DLUA_BUILD_AS_DLL "/Fo$out\\" "/Fe$out\lua.exe" $lua
+        cl /nologo /O2 /MD /DLUA_BUILD_AS_DLL "/Fo$out\\" "/Fe$out\lua.exe" $lua /link /IGNORE:4217
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         $lpeg = (Get-ChildItem rootex/vendor/LPeg/*.c).FullName
         cl /nologo /O2 /MD /LD /DLUA_BUILD_AS_DLL /Irootex/vendor/Lua/src "/Fo$out\\" "/Fe$out\lpeg.dll" $lpeg "$out\lua.lib" /link /EXPORT:luaopen_lpeg
