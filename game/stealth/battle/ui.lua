@@ -285,6 +285,7 @@ function Ui:setCombatants(list)
 				elseif c.hp < e.hp then
 					e.hit = self.time
 				end
+				e.plain = c.plain -- much health, but no boss
 				e.name, e.hp, e.maxHp, e.brk, e.maxBrk = c.name, c.hp, c.maxHp, c.brk or 0, c.maxBrk or 0
 			end
 		end
@@ -303,6 +304,8 @@ function Ui:updateCombatants(dt)
 		p.lag = p.lag > f and math.max(f, p.lag - dt * (t - p.hit > 0.35 and 0.8 or 0)) or f
 		local hit = math.max(0, 1 - (t - p.hit) / 0.45)
 		local low = f <= 0.3
+		-- a fight without action points has no word for them either
+		self:display("aplabel", p.maxAp > 0)
 		self:text("pname", (p.name or ""):upper())
 		self:text("php", tostring(int(p.hp)))
 		self:text("pmax", "/ " .. int(p.maxHp) .. " HP")
@@ -350,7 +353,7 @@ function Ui:updateCombatants(dt)
 			local broken = e.maxBrk > 0 and e.brk >= e.maxBrk
 			local intro = Ease.bang((t - e.since) / POPS.panel, OUTSIDE)
 			self:text(card .. "name", (e.name or ""):upper())
-			self:text(card .. "tag", e.maxHp >= 400 and "!! BOSS" or ("ID_0" .. i))
+			self:text(card .. "tag", e.maxHp >= 400 and not e.plain and "!! BOSS" or ("ID_0" .. i))
 			self:text(card .. "num", int(e.hp) .. "/" .. int(e.maxHp))
 			self:width_(card .. "hp", 370 * f)
 			self:width_(card .. "lag", 370 * e.lag)
@@ -654,6 +657,7 @@ local NUMBERS = {
 	heal = { color = P.text, size = 1.0, tag = "RECOVER", sign = "+" },
 	hurt = { color = P.rose, size = 1.25, tag = "DAMAGE" },
 	["break"] = { color = P.amber, size = 1.5, tag = "BREAK!" },
+	ethereal = { color = P.amber, size = 2.1, tag = "ETHEREAL!" },
 }
 
 function Ui:damage(amount, x, y, kind)
@@ -675,6 +679,8 @@ function Ui:damage(amount, x, y, kind)
 		self.hurt = 1
 	elseif kind == "crit" or kind == "break" then
 		self.flash = math.max(self.flash, 0.45)
+	elseif kind == "ethereal" then
+		self.flash = math.max(self.flash, 0.8)
 	end
 end
 

@@ -127,6 +127,12 @@ function Barks.inFight(view)
 		keep[#keep + 1] = { 0, 0.18, 0.3, 0.42 }
 		keep[#keep + 1] = { 0.3, 0.68, 0.75, 1 }
 	end
+	if view.ether and not view.show then
+		-- the ether fight's heading, skills and lanes (battle/ether_view.lua)
+		keep[#keep + 1] = { 0.25, 0, 0.75, 0.16 }
+		keep[#keep + 1] = { 0, 0.18, 0.24, 0.52 }
+		keep[#keep + 1] = { 0.25, 0.76, 1, 1 }
+	end
 	if view.show then
 		-- the result, down the left of the victory dance
 		keep[#keep + 1] = { 0, 0, 0.4, 1 }

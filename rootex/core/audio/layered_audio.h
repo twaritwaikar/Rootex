@@ -13,6 +13,8 @@ class AudioResourceFile;
 /// Plays several files of one length (the stems of a track) as one stream, each at its own volume. It is mixed
 /// in software, so the layers cannot drift apart by even a sample. What plays is a schedule of segments: from a
 /// time on the stream's clock, a stretch of the files at a gain per layer. Between segments it is silent.
+/// Each layer also has a live gain (1 unless set) which multiplies its segments' and is eased to, for a mix which
+/// changes while a long segment plays.
 /// The mix is not limited or compressed: keep the master low enough for the loudest sum (see getPeak()).
 /// Needs keepAlive() while the game runs, and pauses itself without it (a menu, a hitch).
 class LayeredAudio
@@ -28,6 +30,13 @@ public:
 	/// Play `length` seconds of the files from `from`, starting at `at` on the stream's clock
 	void schedule(double at, double from, double length, const Vector<float>& gains);
 	void setMaster(float master);
+	/// The live gains to go to, one per layer (missing ones stay as they are). They are eased with the time
+	/// constant of setGainTime, or taken at once
+	void setGains(const Vector<float>& gains, bool atOnce);
+	/// Seconds of the easing's time constant
+	void setGainTime(float seconds);
+	/// Holds the stream where it is (a pause menu), and lets it go on from there
+	void setHeld(bool held);
 
 	void play();
 	void stop();
@@ -72,6 +81,13 @@ private:
 	bool m_Paused = false;
 
 	Vector<Segment> m_Segments;
+	/// Live gain of each layer, and what it is easing to
+	Vector<float> m_Gains;
+	Vector<float> m_Targets;
+	float m_GainTime = 0.25f;
+	/// This buffer's live gains, layer after layer
+	Vector<float> m_Ramps;
+	std::atomic<bool> m_Held { false };
 	float m_Master = 1.0f;
 	/// Frames mixed, and frames which have left the queue
 	long long m_Rendered = 0;

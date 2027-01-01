@@ -55,4 +55,7 @@ return {
 	-- Fights to the music's beat (battle/rhythm_view.lua); latency in milliseconds is taken off every
 	-- press, for a screen or keyboard which is slow. The sound device's own delay is already counted
 	rhythm = { latency = 0 },
+	-- The ether combat (battle/ether_view.lua): the track each skill follows (1 Drums, 2 Bass, 3 Guitar,
+	-- 4 Synth, 5 Piano, 6 Choir) and the difficulty, 1 to 4: the grid notes land on (battle/ether_data.lua)
+	ether = { strike = 1, rage = 3, flood = 6, difficulty = 1 },
 }

@@ -113,9 +113,16 @@ function RhythmUi:place(id, x, y, rotate, scale)
 		x, y, rotate or 0, scale or 1))
 end
 
+-- The star alone, on a page which has its own "starback", "star" and "flare" pictures (the ether combat's,
+-- one for each lane): suffix is what their ids end in there
+function RhythmUi.attach(document, suffix)
+	return setmetatable({ document = document, elements = {}, cache = {}, away = 0, suffix = suffix }, RhythmUi)
+end
+
 -- The star's two layers, stretched by `long` along the direction `along` (degrees)
 function RhythmUi:star(x, y, turn, size, along, long)
-	for id, k in pairs({ starback = 1.18, star = 1 }) do
+	for name, k in pairs({ starback = 1.18, star = 1 }) do
+		local id = name .. (self.suffix or "")
 		self:style(id, "display", "block")
 		self:style(id, "transform", string.format(
 			"translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg) scale(%.3f, %.3f) rotate(%.1fdeg) scale(%.3f)",
@@ -272,25 +279,11 @@ function RhythmUi:hide()
 	self.away = 0
 end
 
-function RhythmUi:draw(state)
-	self.speed = SPEED * (state.stretch or 1)
-	-- over the battle HUD, which pulls itself to the front as a fight begins
-	if not self.front then
-		self.front = true
-		self.document:Show()
-		self.document:PullToFront()
-	end
-	local size = rmlui.contexts["default"].dimensions
-	-- follows the screen up to 4K, so that the lane keeps to the same part of the picture
-	local s = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 2.6)
-	-- the star's place: the lane it ends is centred
-	local centre = state.centre
-	local x = (centre and size.x * centre[1] or size.x / 2) - AHEAD * self.speed * s / 2
-	local y = centre and size.y * centre[2] or size.y / 2
-	local grade = state.grade and state.gradeAge < 0.5 and (state.defending and DEFENCE or GRADES)[state.grade]
-	local lead = state.lead or 0
-	local busy = #state.notes > 0 or grade
-
+-- The star's own motion, for the drum fights' lane and the ether combat's. It turns a step on every beat of
+-- state.beat, and swells with state.bob and state.drums. section: there is something to press, so it is at
+-- its place x, y (at scale s); otherwise it rests at state.rest, and jumps between the two over state.dt.
+-- flare: nil, or { enemy, close, boost } while a note is due or just met
+function RhythmUi:beatStar(state, x, y, s, section, flare)
 	-- on round by a step a beat, at rest too: it draws back and slams home on the beat. It swells and shrinks with the bob
 	local beat = math.floor(state.beat)
 	local into = state.beat - beat
@@ -302,15 +295,9 @@ function RhythmUi:draw(state)
 
 	-- away: 0 at rest on the health bar, 1 at the lane's end
 	local dt = state.dt or 0
-	local section = busy and true or false
+	local flareId, starId = "flare" .. (self.suffix or ""), "star" .. (self.suffix or "")
 	self.away = clamp(self.away + (section and dt or -dt) / LEAP, 0, 1)
 	local a = self.away
-	local flare
-	for _, note in ipairs(state.notes) do
-		if not note.ghost and math.abs(note.away - lead) <= 0.075 then
-			flare = note
-		end
-	end
 	local rest = state.rest
 	local sx, sy, along, long = x, y, 90, 1
 	local k = (section and STAR or RESTING) * s * pulse
@@ -344,14 +331,45 @@ function RhythmUi:draw(state)
 		end
 	end
 	self:star(sx, sy, angle, k, along, long)
-	self:style("star", "image-color",
+	self:style(starId, "image-color",
 		flare and (flare.enemy and P.rose or P.amber) or (bob > 0.5 and P.text or P.sand))
 	if flare and a >= 1 then
-		self:place("flare", x - 96, y - 96, -angle, s * STAR * (math.abs(flare.away - lead) < 0.035 and 1.5 or 1.15))
-		self:style("flare", "image-color", flare.enemy and P.rose or P.amber)
+		self:place(flareId, x - 96, y - 96, -angle, s * STAR * (flare.close and 1.5 or 1.15) * (flare.boost or 1))
+		self:style(flareId, "image-color", flare.enemy and P.rose or P.amber)
 	else
-		self:style("flare", "display", "none")
+		self:style(flareId, "display", "none")
 	end
+end
+
+function RhythmUi:draw(state)
+	self.speed = SPEED * (state.stretch or 1)
+	-- over the battle HUD, which pulls itself to the front as a fight begins
+	if not self.front then
+		self.front = true
+		self.document:Show()
+		self.document:PullToFront()
+	end
+	local size = rmlui.contexts["default"].dimensions
+	-- follows the screen up to 4K, so that the lane keeps to the same part of the picture
+	local s = clamp(math.min(size.x / 1600, size.y / 900) * 1.06, 0.45, 2.6)
+	-- the star's place: the lane it ends is centred
+	local centre = state.centre
+	local x = (centre and size.x * centre[1] or size.x / 2) - AHEAD * self.speed * s / 2
+	local y = centre and size.y * centre[2] or size.y / 2
+	local grade = state.grade and state.gradeAge < 0.5 and (state.defending and DEFENCE or GRADES)[state.grade]
+	local lead = state.lead or 0
+	local busy = #state.notes > 0 or grade
+
+	local flare
+	for _, note in ipairs(state.notes) do
+		if not note.ghost and math.abs(note.away - lead) <= 0.075 then
+			flare = { enemy = note.enemy, close = math.abs(note.away - lead) < 0.035 }
+		end
+	end
+	local bob = state.bob or 0
+	local drums = state.drums
+	local thud = drums and math.max(drums.kick, drums.snare * 0.7) or 0
+	self:beatStar(state, x, y, s, busy and true or false, flare)
 
 	local any = #state.notes > 0
 	if any then

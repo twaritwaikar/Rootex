@@ -55,6 +55,12 @@ Input.ACTIONS = {
 	DuelPick3 = { "b" },
 	DuelPick4 = { "lb" },
 	DuelPick5 = { "rb" },
+	-- the ether combat's two lanes, and a button for each skill
+	EtherTop = { "rb" },
+	EtherBottom = { "a" },
+	EtherPick1 = { "left" },
+	EtherPick2 = { "up" },
+	EtherPick3 = { "right" },
 	-- the click which ends a phrase (the left mouse button on the desk)
 	DuelClick = { "rt" },
 }

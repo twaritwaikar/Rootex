@@ -12,7 +12,7 @@ Data.tuning = {
 	-- damage is times 1 + bonus for every `step` notes in a row, `most` times at the most
 	streak = { step = 8, bonus = 0.25, most = 3 },
 	-- the hype meter shows that run: a level for every `notes` in a row, so two levels to each step of the
-	-- damage above, and METRONOME from 28. A miss drops to the bottom, as in the other fight
+	-- damage above, and ETHEREAL from 28. A miss drops to the bottom, as in the other fight
 	hype = { notes = 4, levels = 8 },
 	-- a note met this close is shown as PERFECT (it counts the same)
 	perfect = 0.05,

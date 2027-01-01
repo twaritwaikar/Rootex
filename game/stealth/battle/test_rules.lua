@@ -878,7 +878,7 @@ end)
 test("the hype meter takes more perfects for every level, holds on a good and drops on a miss", function()
 	local Hype = dofile(folder .. "hype.lua")
 	local steps, multipliers = Data.hype.steps, Data.hype.multipliers
-	assert(#Hype.ACTS == 8 and #Hype.LEVELS == 8 and Hype.LEVELS[1] == "BOOOOOOOO" and Hype.LEVELS[8] == "METRONOME")
+	assert(#Hype.ACTS == 8 and #Hype.LEVELS == 8 and Hype.LEVELS[1] == "BOOOOOOOO" and Hype.LEVELS[8] == "ETHEREAL")
 	assert(#steps == 7 and #multipliers == 8)
 	local meter, reached = Hype.new(), {}
 	for perfect = 1, 40 do

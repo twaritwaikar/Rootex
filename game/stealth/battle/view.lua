@@ -14,6 +14,7 @@ local Stage = dofile(folder .. "stage.lua")
 local Entrance = dofile(folder .. "entrance.lua")
 local Victory = dofile(folder .. "victory.lua")
 local DuelView = dofile(folder .. "duel_view.lua")
+local EtherView = dofile(folder .. "ether_view.lua")
 
 local DESCRIPTIONS = {
 	strike = "Steel. A hit gains 1 AP.",
@@ -264,13 +265,17 @@ end
 -- lost fight's are added to it, so that nothing is piled on a full mix
 local HEARD = { ui_move = true, ui_select = true, ui_back = true, victory = true, defeat = true, body_fall = true }
 
+-- the ether fight's own short ones: a parry let through, and a skill's blow
+local ETHER_HEARD = { missed = true, crit = true }
+
 local function quieted(view, sfx)
 	local function loud()
-		return not (view.duel and view.duel.playing and not view.duel.over)
+		local layered = view.duel or view.ether
+		return not (layered and layered.playing and not layered.over)
 	end
 	return setmetatable({
 		play = function(_, name, opts)
-			if loud() or HEARD[name] then
+			if loud() or HEARD[name] or (view.ether and ETHER_HEARD[name]) then
 				return sfx:play(name, opts)
 			end
 		end,
@@ -307,7 +312,16 @@ function View.create(opts)
 	-- the instrument duel (opts.duel, and only where DuelView.available says it can be) has rules, sound and
 	-- a HUD of its own; the stage is the same
 	self.duel = opts.duel and DuelView.create(opts, Data) or nil
-	if self.duel then
+	-- and so has the ether combat (opts.ether, where EtherView.available says it can be)
+	self.ether = opts.ether and EtherView.create(opts, Data) or nil
+	if self.ether then
+		self.rhythm, self.battle = self.ether, self.ether.battle
+		self.ui:compact(EtherView.PANEL)
+		self.sfx = quieted(self, opts.sfx)
+		-- the same meter; the lanes have the bottom of the screen, so its badge stands higher
+		self.hype = HypeView.create(self.ui:real(), self.ether.skin)
+		self.hype.top = self.ether.badge
+	elseif self.duel then
 		self.rhythm, self.battle = self.duel, self.duel.battle
 		-- the same meter, fed by the duel's run of notes
 		self.hype = HypeView.create(self.ui:real(), self.rhythm.ui)
@@ -1151,8 +1165,9 @@ function Handlers.damage(self, e)
 	end
 	local action = self.actionInfo
 	local finisher = action and action.finisher and self.battle.action
-	local big = e.weak or e.perfect or e.broken or finisher
-	local kind = finisher and "crit" or (e.perfect and "perfect" or (e.weak and "weak") or (e.broken and "break"))
+	-- e.top: a blow at the hype meter's top, in the ether fight, which is told apart
+	local big = e.weak or e.perfect or e.broken or finisher or e.top
+	local kind = e.top and "ethereal" or finisher and "crit" or (e.perfect and "perfect" or (e.weak and "weak") or (e.broken and "break"))
 	local blast = action and BLASTS[action.action]
 	local sound = big and "crit" or blast or (e.amount >= 30 and "hit_heavy" or "hit_light")
 	if blast and big then
@@ -1315,13 +1330,15 @@ function Handlers.lost(self, e)
 end
 
 local DUEL_HANDLERS = dofile(folder .. "duel_stage.lua")(Handlers, Data)
+local ETHER_HANDLERS = dofile(folder .. "ether_stage.lua")(Handlers)
 
 function View:handle(e)
-	local handler = self.duel and DUEL_HANDLERS[e.type] or Handlers[e.type]
+	local own = (self.duel and DUEL_HANDLERS) or (self.ether and ETHER_HANDLERS)
+	local handler = own and own[e.type] or Handlers[e.type]
 	if handler then
 		handler(self, e)
 	end
-	self.rhythm:event(e)
+	self.rhythm:event(e, self.sfx)
 	self.hype:event(e)
 	-- Splashes which the handlers above don't raise themselves
 	if e.splash and (e.type == "damage" or e.type == "break") then
@@ -1358,6 +1375,10 @@ end
 
 function View:input(input)
 	local battle = self.battle
+	-- no menu: the skill is chosen while the notes play
+	if self.ether then
+		return self.ether:input(battle, input, self.sfx)
+	end
 	local duel = self.duel
 	if duel then
 		duel:input(battle, input)
@@ -1449,6 +1470,17 @@ local PAD_CONTROLS = {
 	won = "{a} continue",
 }
 
+local ETHER_CONTROLS = {
+	player = "W  SPACE  -  1 2 3",
+	enemy = "Parry: W  SPACE",
+	won = "Click or ENTER to continue",
+}
+local ETHER_PAD = {
+	player = "{rb} {a}  -  {left}{up}{right}",
+	enemy = "Parry: {rb} {a}",
+	won = "{a} continue",
+}
+
 function View:updateHud()
 	local battle, ui = self.battle, self.ui
 	local p, e = battle.player, battle.enemies[1]
@@ -1459,7 +1491,7 @@ function View:updateHud()
 			{ id = "player", name = "You", hp = p.hp, maxHp = p.maxHp, ap = p.ap, maxAp = p.maxAp, brk = 0, maxBrk = 0,
 				isPlayer = true },
 			{ id = 1, name = e.name, hp = e.hp, maxHp = e.maxHp, ap = 0, maxAp = 0, brk = e.brk, maxBrk = e.breakMax,
-				isPlayer = false },
+				isPlayer = false, plain = self.ether ~= nil },
 		})
 	end
 	if self.menuOpen and not self.picked and battle.phase == "command" then
@@ -1481,8 +1513,10 @@ function View:updateHud()
 		k = math.max(0.75, math.min(1.3, 5 / math.max(far, 1))) }
 
 	local phase = battle.phase
-	local keys = ((self.duel and DUEL_CONTROLS or CONTROLS)[phase] or ""):gsub("{mouse}", RaidInput.mouse_glyph(24))
-	self.hud:text("hint", RaidInput:say(keys, (self.duel and DUEL_PAD or PAD_CONTROLS)[phase] or "", 24))
+	local words = (self.ether and ETHER_CONTROLS) or (self.duel and DUEL_CONTROLS) or CONTROLS
+	local buttons = (self.ether and ETHER_PAD) or (self.duel and DUEL_PAD) or PAD_CONTROLS
+	local keys = (words[phase] or ""):gsub("{mouse}", RaidInput.mouse_glyph(24))
+	self.hud:text("hint", RaidInput:say(keys, buttons[phase] or "", 24))
 end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame
@@ -1499,7 +1533,7 @@ function View:update(dt, input)
 
 	-- Between turns the rules wait for an enemy's line to be read; the stage plays on
 	-- the duel runs on the music, which nothing holds up
-	local stalled = not self.previewing and not self.duel and not self.ending and self.reading and self.reading() > 0
+	local stalled = not self.previewing and not self.duel and not self.ether and not self.ending and self.reading and self.reading() > 0
 		and (battle.phase == "intro" or battle.phase == "busy") and not (self.blowAt and battle.clock < self.blowAt)
 	self.stalled = stalled
 	-- Rhythm combat runs on the music's time, not the frame's
@@ -1784,4 +1818,5 @@ View.Data = Data
 View.Stage = Stage
 View.Entrance = Entrance
 View.Duel = DuelView
+View.Ether = EtherView
 return View
