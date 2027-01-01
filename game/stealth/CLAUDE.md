@@ -29,6 +29,8 @@ changing anything. How the scripts connect is in "The game" section of the root 
 | `tools/gen_duel_charts.py` (needs the local stems and numpy) | `battle/duel_charts.lua` |
 | `tools/gen_ether_maps.py` (needs the local beat mapper saves) | `battle/ether_maps.lua` |
 | `ui/gen_ether.py` | `ui/ether.rml` |
+| `tools/gen_rally_charts.py` (needs the local stems, numpy, soundfile and the drum beat map) | `battle/rally_charts.lua` |
+| `ui/gen_rally.py` | `ui/rally.rml` |
 | `tools/gen_loudness.py` (needs the local music for its entries) | `battle/loudness.lua` |
 | `ui/gen_combat_art.py` | `ui/img/` timing shards |
 | `ui/gen_pad_art.py` | `ui/img/pad_*.png` |
@@ -66,4 +68,5 @@ changing anything. How the scripts connect is in "The game" section of the root 
 - Saves are `scripts/save.lua` (format and where it goes: "Saves" in `README.md`), headless tests in
   `scripts/test_save.lua`. Anything new that counts as progress goes into its slot data; bump `VERSION`
   only when old files would be read wrongly.
-- Battle rules have headless tests: `texlua battle/test_rules.lua` (or `lua`), `battle/test_duel.lua`, `battle/test_ether.lua`.
+- Battle rules have headless tests: `texlua battle/test_rules.lua` (or `lua`), `battle/test_duel.lua`, `battle/test_ether.lua`,
+  `battle/test_rally.lua`.

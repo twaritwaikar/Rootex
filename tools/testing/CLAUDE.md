@@ -24,6 +24,9 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 `ether_test.lua` (run.ps1 `-TestScript`, in `raid.scene.json`) plays the ether combat to victory, or with a
 pretend pad, a pause or a defeat (see its head); look for `[ether] RESULT PASS`.
 
+`rally_test.lua` (run.ps1 `-TestScript`, in `raid.scene.json`) plays the rally combat to victory or defeat (see its
+head); look for `[rally] RESULT PASS`. `debug_preview_test.lua` shows the F1 panel's examples in a rally fight.
+
 `duel_test.lua` (run.ps1 `-TestScript`) plays an instrument duel; `duel_sync.py` measures a recording of it
 for layer sync, gains and clipping. Both say how at the top.
 

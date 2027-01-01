@@ -44,6 +44,7 @@ bool LayeredAudio::load(const Vector<String>& paths)
 	m_Layers.clear();
 	m_Gains.clear();
 	m_Targets.clear();
+	m_Peaks.clear();
 	m_Held = false;
 	for (const String& path : paths)
 	{
@@ -70,6 +71,7 @@ bool LayeredAudio::load(const Vector<String>& paths)
 	m_Rate = (int)m_Layers.front()->getFrequency();
 	m_Gains.assign(m_Layers.size(), 1.0f);
 	m_Targets.assign(m_Layers.size(), 1.0f);
+	m_Peaks.assign(m_Layers.size(), Peak());
 	return true;
 }
 
@@ -110,6 +112,31 @@ void LayeredAudio::setGainTime(float seconds)
 {
 	std::lock_guard<std::mutex> lock(m_Mutex);
 	m_GainTime = std::max(seconds, 0.001f);
+}
+
+void LayeredAudio::setPeak(int layer, float frequency, float q, float gain)
+{
+	std::lock_guard<std::mutex> lock(m_Mutex);
+	if (layer < 0 || layer >= (int)m_Peaks.size())
+	{
+		return;
+	}
+	Peak& peak = m_Peaks[layer];
+	if (gain == 0.0f || frequency <= 0.0f || frequency >= m_Rate / 2.0f || q <= 0.0f)
+	{
+		peak = Peak();
+		return;
+	}
+	const double amplitude = std::pow(10.0, gain / 40.0);
+	const double omega = 2.0 * 3.14159265358979323846 * frequency / m_Rate;
+	const double alpha = std::sin(omega) / (2.0 * q);
+	const double a0 = 1.0 + alpha / amplitude;
+	peak.on = true;
+	peak.b0 = (1.0 + alpha * amplitude) / a0;
+	peak.b1 = -2.0 * std::cos(omega) / a0;
+	peak.b2 = (1.0 - alpha * amplitude) / a0;
+	peak.a1 = peak.b1;
+	peak.a2 = (1.0 - alpha / amplitude) / a0;
 }
 
 void LayeredAudio::setHeld(bool held)
@@ -268,6 +295,17 @@ void LayeredAudio::fill(ALuint buffer)
 		m_Gains[layer] = std::abs(gain - target) < 1e-4f ? target : gain;
 	}
 
+	// a filtered layer is gathered on its own first, so that the filter hears only that layer
+	Vector<float> filtered;
+	for (int layer = 0; layer < (int)m_Layers.size(); layer++)
+	{
+		if (m_Peaks[layer].on)
+		{
+			filtered.resize(m_Layers.size() * BUFFER_FRAMES * 2, 0.0f);
+			break;
+		}
+	}
+
 	for (const Segment& segment : m_Segments)
 	{
 		const long long begin = std::max(first, segment.at);
@@ -286,6 +324,7 @@ void LayeredAudio::fill(ALuint buffer)
 				continue;
 			}
 			const float* live = &m_Ramps[layer * BUFFER_FRAMES];
+			float* into = m_Peaks[layer].on ? &filtered[layer * BUFFER_FRAMES * 2] : mix;
 			for (long long frame = begin; frame < end; frame++)
 			{
 				const long long inside = frame - segment.at;
@@ -298,9 +337,30 @@ void LayeredAudio::fill(ALuint buffer)
 				const float fade = std::min(1.0f, (float)std::min(inside, toEnd) / edge);
 				const float scale = gain * live[frame - first] * fade / 32768.0f;
 				const int out = (int)(frame - first) * 2;
-				mix[out] += samples[source * 2] * scale;
-				mix[out + 1] += samples[source * 2 + 1] * scale;
+				into[out] += samples[source * 2] * scale;
+				into[out + 1] += samples[source * 2 + 1] * scale;
 			}
+		}
+	}
+
+	// over every buffer, silent ones too, so that the filter rings out
+	for (int layer = 0; layer < (int)m_Layers.size(); layer++)
+	{
+		Peak& filter = m_Peaks[layer];
+		if (!filter.on)
+		{
+			continue;
+		}
+		const float* in = &filtered[layer * BUFFER_FRAMES * 2];
+		for (int i = 0; i < BUFFER_FRAMES * 2; i++)
+		{
+			// transposed direct form II
+			double* z = filter.state[i % 2];
+			const double x = in[i];
+			const double y = filter.b0 * x + z[0];
+			z[0] = filter.b1 * x - filter.a1 * y + z[1];
+			z[1] = filter.b2 * x - filter.a2 * y;
+			mix[i] += (float)y;
 		}
 	}
 

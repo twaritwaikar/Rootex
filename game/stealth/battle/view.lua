@@ -15,6 +15,7 @@ local Entrance = dofile(folder .. "entrance.lua")
 local Victory = dofile(folder .. "victory.lua")
 local DuelView = dofile(folder .. "duel_view.lua")
 local EtherView = dofile(folder .. "ether_view.lua")
+local RallyView = dofile(folder .. "rally_view.lua")
 
 local DESCRIPTIONS = {
 	strike = "Steel. A hit gains 1 AP.",
@@ -37,6 +38,8 @@ local IMPACTS = {
 local CRIES = { waking_ward = "hurt_ward", caster = "hurt_caster" }
 
 local APART = 3.6 -- metres between the fighters
+-- the rally stands them this far apart (metres), to fill both sides of the picture
+local RALLY_APART = 5.4
 local REACH = 1.15 -- how close a melee blow lands
 local FOV = 0.9
 
@@ -268,6 +271,30 @@ local HEARD = { ui_move = true, ui_select = true, ui_back = true, victory = true
 -- the ether fight's own short ones: a parry let through, and a skill's blow
 local ETHER_HEARD = { missed = true, crit = true }
 
+-- a rally fight is heard as it is played: every sound of the stage's, and no music but the song
+local function unscored(sfx)
+	return setmetatable({
+		play = function(_, name, opts)
+			return sfx:play(name, opts)
+		end,
+		hurt = function(_, ...)
+			return sfx:hurt(...)
+		end,
+		key = function(_, ...)
+			return sfx:key(...)
+		end,
+		music = function(_, name)
+			return sfx:music((name == "battle" or name == "boss") and "none" or name)
+		end,
+		track = function()
+			return sfx:track()
+		end,
+		section = function()
+			return sfx:section()
+		end,
+	}, { __index = sfx })
+end
+
 local function quieted(view, sfx)
 	local function loud()
 		local layered = view.duel or view.ether
@@ -314,14 +341,20 @@ function View.create(opts)
 	self.duel = opts.duel and DuelView.create(opts, Data) or nil
 	-- and so has the ether combat (opts.ether, where EtherView.available says it can be)
 	self.ether = opts.ether and EtherView.create(opts, Data) or nil
-	if self.ether then
+	-- and the rally combat (opts.rally, where RallyView.available says it can be)
+	self.rally = opts.rally and RallyView.create(opts, Data) or nil
+	if self.rally then
+		self.rhythm, self.battle = self.rally, self.rally.battle
+		self.ui:compact(RallyView.PANEL)
+		self.sfx = unscored(opts.sfx)
+		self.hype = HypeView.create(self.ui:real(), self.rally.skin)
+			elseif self.ether then
 		self.rhythm, self.battle = self.ether, self.ether.battle
 		self.ui:compact(EtherView.PANEL)
 		self.sfx = quieted(self, opts.sfx)
 		-- the same meter; the lanes have the bottom of the screen, so its badge stands higher
 		self.hype = HypeView.create(self.ui:real(), self.ether.skin)
-		self.hype.top = self.ether.badge
-	elseif self.duel then
+			elseif self.duel then
 		self.rhythm, self.battle = self.duel, self.duel.battle
 		-- the same meter, fed by the duel's run of notes
 		self.hype = HypeView.create(self.ui:real(), self.rhythm.ui)
@@ -344,6 +377,18 @@ function View.create(opts)
 	self.arena = arena
 	self.fx_, self.fz_ = arena.fx, arena.fz
 	local half = APART / 2
+	if opts.rally then
+		-- further apart, to stand at opposite sides of the picture: as far as there is floor both ways
+		half = RALLY_APART / 2
+		for _, way in ipairs({ 1, -1 }) do
+			local far = RALLY_APART / 2 + 0.8
+			local hit = opts.World.raycast(arena.cx, 1, arena.cz, arena.cx + arena.fx * far * way, 1,
+				arena.cz + arena.fz * far * way)
+			if hit then
+				half = math.max(APART / 2, math.min(half, hit.distance - 0.8))
+			end
+		end
+	end
 	self.hero = fighter(opts.player, arena.cx - arena.fx * half, arena.cz - arena.fz * half, arena.yaw)
 	self.hero.isPlayer = true
 	self.foe = fighter(opts.foe, arena.cx + arena.fx * half, arena.cz + arena.fz * half, arena.yaw + math.pi)
@@ -469,6 +514,14 @@ function View:shotFraming(name)
 		return { px + (fx * math.cos(a) + rx * math.sin(a)) * 2.6, 1.0, pz + (fz * math.cos(a) + rz * math.sin(a)) * 2.6 },
 			{ px, 1.15, pz }
 	end
+	if name == "rally" then
+		-- both from the side and in the upper part of the picture, clear of the lanes under them; a long rally
+		-- draws the camera in
+		local bx, bz = (hero.x + foe.x) / 2, (hero.z + foe.z) / 2
+		local apart = math.sqrt((foe.x - hero.x) ^ 2 + (foe.z - hero.z) ^ 2)
+		local out = math.max(4.8, apart * 1.5) + 1.5 * e - 0.08 * math.min(5, self.rallyRun or 0)
+		return { bx - fz * out, 1.5 - 0.2 * e, bz + fx * out }, { bx, 0.5 * tall, bz }
+	end
 	if name == "side" then
 		-- the instrument duel's phrases: the player on the left, the enemy on the right. From where the two
 		-- stand, not where a lunge has them, so that the camera holds still
@@ -508,6 +561,10 @@ function View:shot(name, speed)
 	if step and step.kind ~= "choose" then
 		name, speed = "side", 3
 	end
+	-- the rally is all seen from the side too, its flights crossing the picture
+	if self.rally and not self.ending then
+		name, speed = "rally", 3
+	end
 	if name ~= self.shotName then
 		self.shotName, self.shotAge = name, 0
 	end
@@ -532,6 +589,113 @@ function View:breath(dt)
 	self.breathWeight = self.breathWeight + (want - self.breathWeight) * (1 - math.exp(-dt * 1.5))
 	self.breathPhase = (self.breathPhase + dt / self.breathPeriod) % 1
 	return math.sin(self.breathPhase * 2 * math.pi) * self.breathWeight
+end
+
+-- Turns the camera, and widens its view when turning is not enough, until the enemy is wholly in the picture
+-- (knocked back, with a wall behind the camera, at any window shape). x, y, z, yaw, pitch: where the camera is
+-- going; returns the yaw and pitch to use. The correction comes at once and is eased out of
+local SIDE_LIMIT, HEAD_LIMIT, FOOT_LIMIT, WIDEST = 0.84, 0.74, -0.92, 1.3
+-- the rally keeps both small and above its lanes: the enemy this tall (2 is the whole height of the picture),
+-- feet on this line (0 the middle, -1 the bottom), the view as wide as that takes
+local RALLY_SPAN, RALLY_FEET, RALLY_WIDEST = 0.55, -0.08, 1.45
+function View:keepInView(dt, x, y, z, yaw, pitch)
+	local lens = self.camera.camera
+	if not self.restFov then
+		self.restFov = lens and lens:getFoV() or FOV
+		self.fix = { turn = 0, tip = 0, wide = 0 }
+	end
+	local need = { turn = 0, tip = 0, wide = 0 }
+	if (self.rhythm or self.duel) and not self.show and not self.entry and self.shotName ~= "hero" then
+		local size = rmlui.contexts["default"].dimensions
+		local aspect = size.x / math.max(1, size.y)
+		local fx, fz = self.World.forward(yaw)
+		local cp, sp = math.cos(pitch), math.sin(pitch)
+		-- the angles of a point off the middle of the picture: to the right, and up
+		local function angles(px, py, pz)
+			local dx, dy, dz = px - x, py - y, pz - z
+			local depth = math.max(0.2, dx * fx * cp + dy * sp + dz * fz * cp)
+			local right = dx * -fz + dz * fx
+			local up = -dx * fx * sp + dy * cp - dz * fz * sp
+			return math.atan(right / depth), math.atan(up / depth)
+		end
+		local left, right, top = math.huge, -math.huge, -math.huge
+		local heroLeft, foot = math.huge, math.huge
+		for _, f in ipairs({ self.foe, self.hero }) do
+			local px, pz = f.x + f.ox, f.z + f.oz
+			local tall = f == self.foe and self.foeHeight or 1.6 * f.scale / 0.9
+			local half = 0.55 * f.scale / 0.9
+			for _, side in ipairs({ -half, half }) do
+				local qx, qz = px - fz * side, pz + fx * side
+				for _, height in ipairs({ 0.05, tall }) do
+					local a, b = angles(qx, height, qz)
+					if f == self.foe then
+						left, right, top = math.min(left, a), math.max(right, a), math.max(top, b)
+						foot = math.min(foot, b)
+					else
+						heroLeft = math.min(heroLeft, a)
+					end
+				end
+			end
+		end
+		local base = self.restFov
+		local rally = self.rally and self.shotName == "rally"
+		if rally then
+			local dx, dz = self.foe.x + self.foe.ox - x, self.foe.z + self.foe.oz - z
+			local depth = math.max(1, dx * fx + dz * fz)
+			base = math.min(RALLY_WIDEST, math.max(base, 2 * math.atan(self.foeHeight / (depth * RALLY_SPAN))))
+			need.wide = base - self.restFov
+		end
+		local tanHalf = math.tan(base / 2)
+		local function limit(edge, across)
+			return math.atan(edge * tanHalf * across)
+		end
+		local side = limit(SIDE_LIMIT, aspect)
+		-- as little turning as puts the enemy inside
+		local turn = right > side and right - side or (left < -side and left + side or 0)
+		local widen = 0
+		-- the hero stays in too: a wider view where both do not fit
+		local span = right - math.min(left, heroLeft)
+		if span > 2 * side then
+			turn = (right + math.min(left, heroLeft)) / 2
+			widen = math.tan(span / 2) / math.tan(side)
+		end
+		local head, feet = limit(HEAD_LIMIT, 1), limit(FOOT_LIMIT, 1)
+		local tip = top > head and top - head or (foot < feet and foot - feet or 0)
+		if top - foot > head - feet then
+			tip = (top + foot) / 2 - (head + feet) / 2
+			widen = math.max(widen, math.tan((top - foot) / 2) / math.tan((head - feet) / 2))
+		end
+		if rally then
+			local _, ground = angles((self.foe.x + self.hero.x) / 2, 0, (self.foe.z + self.hero.z) / 2)
+			tip = ground - limit(RALLY_FEET, 1)
+			-- the two mirrored about the middle, player left and enemy right, knocked back or not
+			local mine = angles(self.hero.x + self.hero.ox, 1, self.hero.z + self.hero.oz)
+			local theirs = angles(self.foe.x + self.foe.ox, 1, self.foe.z + self.foe.oz)
+			turn = (mine + theirs) / 2
+			local half = math.max(right - turn, turn - math.min(left, heroLeft))
+			widen = half > side and math.tan(half) / math.tan(side) or 0
+		end
+		need.turn, need.tip = turn, tip
+		if widen > 1 then
+			need.wide = math.min(rally and RALLY_WIDEST or WIDEST, 2 * math.atan(tanHalf * widen)) - self.restFov
+		end
+	end
+	local fix = self.fix
+	for key, value in pairs(need) do
+		local now = fix[key]
+		if math.abs(value) > math.abs(now) and value * now >= 0 then
+			fix[key] = value
+		else
+			fix[key] = now + (value - now) * (1 - math.exp(-dt * 3))
+		end
+	end
+	if lens then
+		lens:setFoV(self.restFov + math.max(0, fix.wide))
+	end
+	-- the turn, as a direction: which way yaw grows is the world's business
+	local fx, fz = self.World.forward(yaw)
+	local c, s = math.cos(fix.turn), math.sin(fix.turn)
+	return self.World.yawTo(fx * c - fz * s, fz * c + fx * s), pitch + fix.tip
 end
 
 function View:updateCamera(dt)
@@ -566,6 +730,7 @@ function View:updateCamera(dt)
 	local back = rise * 0.022
 	x, y, z = x - self.World.forward(yaw) * back, y + rise * 0.018, z - select(2, self.World.forward(yaw)) * back
 	pitch = pitch - rise * 0.0025
+	yaw, pitch = self:keepInView(dt, x, y, z, yaw, pitch)
 	self.camera.transform:setPosition(vec(x, y, z))
 	self.camera.transform:setRotation(yaw + shake * 0.03 * math.sin(t * 47), pitch + shake * 0.03 * math.sin(t * 71),
 		self.roll + shake * 0.05 * math.sin(t * 43))
@@ -1331,9 +1496,10 @@ end
 
 local DUEL_HANDLERS = dofile(folder .. "duel_stage.lua")(Handlers, Data)
 local ETHER_HANDLERS = dofile(folder .. "ether_stage.lua")(Handlers)
+local RALLY_HANDLERS = dofile(folder .. "rally_stage.lua")(Handlers)
 
 function View:handle(e)
-	local own = (self.duel and DUEL_HANDLERS) or (self.ether and ETHER_HANDLERS)
+	local own = (self.duel and DUEL_HANDLERS) or (self.ether and ETHER_HANDLERS) or (self.rally and RALLY_HANDLERS)
 	local handler = own and own[e.type] or Handlers[e.type]
 	if handler then
 		handler(self, e)
@@ -1378,6 +1544,9 @@ function View:input(input)
 	-- no menu: the skill is chosen while the notes play
 	if self.ether then
 		return self.ether:input(battle, input, self.sfx)
+	end
+	if self.rally then
+		return self.rally:input(battle, input)
 	end
 	local duel = self.duel
 	if duel then
@@ -1481,6 +1650,17 @@ local ETHER_PAD = {
 	won = "{a} continue",
 }
 
+local RALLY_CONTROLS = {
+	player = "Hold A W D S or SPACE  -  parry with the arrows",
+	enemy = "Parry with the arrows  -  only a perfect one",
+	won = "Click or ENTER to continue",
+}
+local RALLY_PAD = {
+	player = "Hold {lb} {rb} {lt} {rt} {down}  -  parry {y}{x}{a}{b}",
+	enemy = "Parry {y}{x}{a}{b}",
+	won = "{a} continue",
+}
+
 function View:updateHud()
 	local battle, ui = self.battle, self.ui
 	local p, e = battle.player, battle.enemies[1]
@@ -1491,7 +1671,7 @@ function View:updateHud()
 			{ id = "player", name = "You", hp = p.hp, maxHp = p.maxHp, ap = p.ap, maxAp = p.maxAp, brk = 0, maxBrk = 0,
 				isPlayer = true },
 			{ id = 1, name = e.name, hp = e.hp, maxHp = e.maxHp, ap = 0, maxAp = 0, brk = e.brk, maxBrk = e.breakMax,
-				isPlayer = false, plain = self.ether ~= nil },
+				isPlayer = false, plain = self.ether ~= nil or self.rally ~= nil },
 		})
 	end
 	if self.menuOpen and not self.picked and battle.phase == "command" then
@@ -1513,8 +1693,9 @@ function View:updateHud()
 		k = math.max(0.75, math.min(1.3, 5 / math.max(far, 1))) }
 
 	local phase = battle.phase
-	local words = (self.ether and ETHER_CONTROLS) or (self.duel and DUEL_CONTROLS) or CONTROLS
-	local buttons = (self.ether and ETHER_PAD) or (self.duel and DUEL_PAD) or PAD_CONTROLS
+	local words = (self.rally and RALLY_CONTROLS) or (self.ether and ETHER_CONTROLS) or (self.duel and DUEL_CONTROLS)
+		or CONTROLS
+	local buttons = (self.rally and RALLY_PAD) or (self.ether and ETHER_PAD) or (self.duel and DUEL_PAD) or PAD_CONTROLS
 	local keys = (words[phase] or ""):gsub("{mouse}", RaidInput.mouse_glyph(24))
 	self.hud:text("hint", RaidInput:say(keys, buttons[phase] or "", 24))
 end
@@ -1533,7 +1714,7 @@ function View:update(dt, input)
 
 	-- Between turns the rules wait for an enemy's line to be read; the stage plays on
 	-- the duel runs on the music, which nothing holds up
-	local stalled = not self.previewing and not self.duel and not self.ether and not self.ending and self.reading and self.reading() > 0
+	local stalled = not self.previewing and not self.duel and not self.ether and not self.rally and not self.ending and self.reading and self.reading() > 0
 		and (battle.phase == "intro" or battle.phase == "busy") and not (self.blowAt and battle.clock < self.blowAt)
 	self.stalled = stalled
 	-- Rhythm combat runs on the music's time, not the frame's
@@ -1614,6 +1795,17 @@ function View:update(dt, input)
 		local pulse = rhythm.pulse
 		self.light.pointLight:setDiffuseIntensity(KEY_LIGHT * (1 + (0.12 + 0.45 * pulse.heat) * pulse.kick
 			+ (0.08 + 0.3 * pulse.heat) * pulse.snare))
+	end
+	if self.rally then
+		local longest = 0
+		for _, b in ipairs(battle.balls) do
+			longest = math.max(longest, b.rally)
+		end
+		self.rallyRun = longest
+		if not self.ending then
+			self:shot("rally", 3)
+		end
+		RALLY_HANDLERS.frame(self)
 	end
 	self.hype:update(dt, self.ending or self.show)
 	self:updateCamera(dt)
@@ -1698,6 +1890,9 @@ function View:close()
 	self:stopSequences()
 	self.rhythm:close()
 	self.hype:close()
+	if self.restFov and self.camera.camera then
+		self.camera.camera:setFoV(self.restFov)
+	end
 	self.ui:compact(nil)
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
@@ -1819,4 +2014,5 @@ View.Stage = Stage
 View.Entrance = Entrance
 View.Duel = DuelView
 View.Ether = EtherView
+View.Rally = RallyView
 return View

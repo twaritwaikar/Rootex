@@ -8,13 +8,12 @@
 -- out above it; a new level goes up in a burst and a miss puts it out (the engine draws it:
 -- rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl). Each name also acts itself out, letter by letter
 -- (hype_names.lua).
--- Every level bobs the badge and the chosen command a little harder on the beat and sharpens the colours; the
+-- Every level bobs the chosen command a little harder on the beat and sharpens the colours; the
 -- top one turns the UI purple and white, all but the health bars and action points. No number moves, and
 -- neither do the notes. The colours are those of ui/hype_theme.lua, written by ui/build.py.
 -- view.lua calls this.
 local Hype = dofile("game/stealth/battle/hype.lua")
 local Data = dofile("game/stealth/battle/data.lua")
-local Ease = dofile("game/stealth/ui/ease.lua")
 local Names = dofile("game/stealth/battle/hype_names.lua")
 local THEME = dofile("game/stealth/ui/hype_theme.lua")
 local P = dofile("game/stealth/ui/palette.lua")
@@ -29,7 +28,6 @@ local KEPT = { phpbar = true, hurtvig = true }
 local BEHIND = { turnbg = true, sband2 = true }
 -- the name's colour at each level
 local NAMES = { P.dim, P.dim, P.text, P.sand, P.sand, P.amber, P.amber, P.text }
-local POP = 0.45 -- seconds for the badge to slam home on a change of level
 local BURST = 0.5 -- seconds of the burst of fire on a new level
 local BAR = 216 -- pixels of the progress bar (ui/build.py)
 -- how far the frame reaches into the screen at each level, as a share of its height (of a 16:9 height in a
@@ -52,7 +50,7 @@ end
 function View.create(ui, rhythm)
 	local context = rmlui.contexts["default"]
 	local document = context.documents["hype"] or context:LoadDocument("game/stealth/ui/hype.rml")
-	local self = setmetatable({ ui = ui, rhythm = rhythm, document = document, level = 1, progress = 0, age = POP,
+	local self = setmetatable({ ui = ui, rhythm = rhythm, document = document, level = 1, progress = 0, age = 1,
 		fell = false, fire = 0, reach = 0, soft = 0, cache = {} }, View)
 	local function tint(id, property, value)
 		if self.level == #Hype.LEVELS and property == "image-color" and (BEHIND[id] or id:match("^rf%d")) then
@@ -65,7 +63,7 @@ function View.create(ui, rhythm)
 	end
 	ui.tint, rhythm.tint = tint, tint
 	self:set(1)
-	self.age = POP
+	self.age = 1
 	return self
 end
 
@@ -212,31 +210,15 @@ function View:update(dt, hidden)
 	local heat = (level - 1) / (#Hype.LEVELS - 1)
 	self.age = self.age + dt
 	local pulse = self.ui.pulse or 0 -- swings about 1 on the beat and below 0 between (rhythm_view.lua)
-	-- the badge and the chosen command's banner jump on the beat, harder with every level; the panels and all
-	-- words stay where they are
-	local lift = 12 * heat * pulse
+	-- the chosen command's banner jumps on the beat, harder with every level. The badge's backing and pips
+	-- stand still: only the level's name moves (View:act)
 	self.ui.lift = 1 + 1.5 * heat
 
 	local size = rmlui.contexts["default"].dimensions
 	local s = math.max(0.45, math.min(math.min(size.x / 1600, size.y / 900) * 1.06, 2.6))
-	-- the box's right bottom corner stays by the screen's
-	-- or, where the bottom is taken (the ether combat's lanes), with its top at self.top of the screen
-	self:style("badge", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f) rotate(-4deg)",
-		size.x - 470 - 24 * s, self.top and size.y * self.top - 170 * (1 - s) or size.y - 190 - 30 * s, s))
-	-- a punch on a change, of the badge's frame and pips: large and crooked into place, a drop sags
-	local punch = 1 - Ease.bang(self.age / POP)
-	local x, y, turn, scale = 0, -lift * 1.3, -3 * heat * pulse, 1 + 0.07 * heat * pulse
-	if self.fell then
-		y = y + 30 * punch
-		turn = turn + 10 * punch
-		scale = scale * (1 - 0.2 * punch)
-	else
-		turn = turn - 9 * punch
-		scale = scale * (1 + (0.35 + 0.35 * heat) * punch)
-	end
-	self:style("hback", "transform",
-		string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f) rotate(%.2fdeg)", x, y, scale, turn))
-	self:style("hpips", "transform", string.format("translateY(%.1fpx) scale(%.4f)", y * 0.3, scale))
+	-- laid over the screen's right top corner, its backing running off both edges
+	self:style("badge", "transform", string.format("translateX(%.1fpx) translateY(0px) scale(%.4f)",
+		size.x - 446, s))
 	if self.shown ~= level then
 		self:spell(level)
 	end

@@ -359,6 +359,10 @@ void LuaInterpreter::registerTypes()
 		};
 		layered["setGainTime"] = &LayeredAudio::setGainTime;
 		layered["setHeld"] = &LayeredAudio::setHeld;
+		// layers count from 1, as in Lua
+		layered["setPeak"] = [](LayeredAudio& stream, int layer, float frequency, float q, float gain) {
+			stream.setPeak(layer - 1, frequency, q, gain);
+		};
 		layered["play"] = &LayeredAudio::play;
 		layered["stop"] = &LayeredAudio::stop;
 		layered["keepAlive"] = &LayeredAudio::keepAlive;

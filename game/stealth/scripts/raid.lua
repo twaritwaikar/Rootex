@@ -36,9 +36,14 @@ local NOTES = {
 	-- the ether combat's two lanes
 	EtherTop = { "RaidForward" }, EtherBottom = { "RaidSpace" },
 }
+-- the rally combat's arrows (the pad's face buttons) and timing keys: gainput's codes, mapped in Raid:setup
+local RALLY_KEYS = { RallyLeft = 97, RallyRight = 98, RallyUp = 99, RallyDown = 100,
+	-- [ and ] (Windows maps them to the keyboard's "extra" codes)
+	RallyEarlier = 171, RallyLater = 172 }
 -- Actions only the pad has, which no input scheme maps
 local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true, DuelPick1 = true, DuelPick2 = true,
-	DuelPick3 = true, DuelPick4 = true, DuelPick5 = true, EtherPick1 = true, EtherPick2 = true, EtherPick3 = true }
+	DuelPick3 = true, DuelPick4 = true, DuelPick5 = true, EtherPick1 = true, EtherPick2 = true, EtherPick3 = true,
+	RallySkill1 = true, RallySkill2 = true, RallySkill3 = true, RallySkill4 = true, RallySkill5 = true }
 
 local function exploreHint()
 	return Input:say("WASD move - Shift run - Mouse or arrows look - E surprise attack (from behind) - Esc pause - R restart",
@@ -121,6 +126,13 @@ function Raid:setup(entity)
 		self.keys[name] = { down = down, keyboard = down, pressed = false }
 	end
 	self.turnSpeed, self.tiltSpeed = 0, 0
+	for name, button in pairs(RALLY_KEYS) do
+		RTX.Input.MapBool(name, 1, button)
+		local down = RTX.Input.IsPressed(name)
+		self.keys[name] = { down = down, keyboard = down, pressed = false }
+	end
+	-- read by the fights as they are fought (the debug panel and test scripts change it)
+	self.config = Config
 
 	self.hud:text("title", Level.title)
 	for i = 1, 4 do
@@ -501,7 +513,11 @@ function Raid:startBattle(warden, opening)
 	local duel = false
 	-- the ether combat (the debug panel's toggle, or director.ether): the Warden's fight, ahead of the duel
 	local ether = false
-	if self.ether and warden and View.Ether.available("warden") then
+	-- the rally combat (the debug panel's toggle, or director.rally): the Warden's fight, ahead of all others
+	local rally = false
+	if self.rally and warden and View.Rally.available("warden") then
+		rally, enemy = true, "warden"
+	elseif self.ether and warden and View.Ether.available("warden") then
 		ether, enemy = true, "warden"
 	elseif self.duel then
 		local wanted = warden and "warden" or enemy
@@ -510,7 +526,7 @@ function Raid:startBattle(warden, opening)
 		end
 	end
 	self.battleView = View.create({
-		duel = duel, ether = ether,
+		duel = duel, ether = ether, rally = rally,
 		config = Config, World = World, arenas = self.name, chapter = Level.chapter, enemy = enemy, opening = opening,
 		boss = not warden, level = math.max(chapter.level, RaidProgress.level), xp = RaidProgress.xp,
 		stage = Level.stage, stageRoot = actors.BossStage,

@@ -274,6 +274,20 @@ Notes in a row raise the hype meter, a level for every four, which is also what 
 `battle/duel_data.lua`; rules: `battle/duel_rules.lua`; note times: `battle/duel_charts.lua`, written by
 `tools/gen_duel_charts.py`. Tests: `texlua game/stealth/battle/test_duel.lua`.
 
+### Rally combat (the Warden's fight, off by default)
+
+F1 → "Rally combat" (ahead of the ether combat and the duel). The boss song plays through; the enemy throws
+blows along up to four lines for two bars, then leaves two bars quiet. Only a perfect parry (arrows, or the pad's
+face buttons; within 70 ms) counts: it sends the blow back, and one the enemy throws back again is a rally, each
+exchange worth more. One press takes every blow landing on that line at the same moment. Hold A W D S or Space
+(pad: LB RB LT RT, d-pad down) to have your parries fill Fire, Lightning, Ward, Mend or Drain, which fire by
+themselves. The hype meter multiplies the damage you deal and take; ETHEREAL needs a flawless run. `[` and `]`
+shift the timing. F1 also has the enemy's level, what it plays, the kick lift and the sizes of the hit effects and
+the orbs' aura; a small example beside the panel shows the setting under the cursor. Numbers:
+`battle/rally_data.lua`; rules: `battle/rally_rules.lua`; view and stage: `battle/rally_view.lua`,
+`battle/rally_stage.lua`. Tests: `texlua game/stealth/battle/test_rally.lua`, and in the game
+`tools/testing/rally_test.lua`.
+
 ### Ether combat (the Warden's fight, off by default)
 
 Turn it on with F1 → Toggles → "Ether combat"; a fight with a warden is then this one, against a Warden of

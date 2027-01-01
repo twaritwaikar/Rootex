@@ -125,26 +125,26 @@ def hype():
     css = """        body { font-family: @font@; color: @text@; width: 100%; height: 100%; pointer-events: none; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
-        /* placed by its box's right bottom corner */
-        #badge { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 100% 100%; }
+        /* laid over the screen's right top corner (battle/hype_view.lua); the backing runs off both edges */
+        #badge { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 100% 0%; }
         .ink { image-color: @base@f2; }
-        /* the frame and the pips punch and bob about their own middles; the words never move */
-        #hback { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 56% 66%; }
-        #hpips { left: 0px; top: 0px; width: 446px; height: 170px; transform-origin: 70% 94%; }
-        #htrack { left: 206px; top: 174px; width: 216px; height: 8px; background-color: @shade@; }
+        /* the backing and the pips stand still: only the name moves */
+        #hback { left: 0px; top: 0px; width: 446px; height: 170px; }
+        #hpips { left: 0px; top: 0px; width: 446px; height: 170px; }
+        #htrack { left: 206px; top: 112px; width: 216px; height: 8px; background-color: @shade@; }
         #hfill { left: 0px; top: 0px; width: 0px; height: 8px; }
-        #hflame { left: 36px; top: -24px; width: 420px; height: 172px; }
-        #hname { left: 0px; top: 80px; width: 422px; text-align: right; font-size: 52px; font-effect: outline(4px @shade@);
+        #hflame { left: 36px; top: -82px; width: 420px; height: 172px; }
+        #hname { left: 0px; top: 22px; width: 422px; text-align: right; font-size: 52px; font-effect: outline(4px @shade@);
             white-space: nowrap; }
         /* each letter is moved on its own (battle/hype_names.lua) */
         #hname span { display: inline-block; transform-origin: 50% 60%; }
         #hname span.gap { width: 16px; height: 1px; }
-        .hrow { left: 0px; top: 80px; width: 422px; text-align: right; font-size: 40px; font-effect: outline(3px @shade@);
+        .hrow { left: 0px; top: 22px; width: 422px; text-align: right; font-size: 40px; font-effect: outline(3px @shade@);
             color: @dim@; white-space: nowrap; }
 """
-    pips = "".join(img("diamond", 204 + 28 * i, 148, 24, 24, ident="hp%d" % (i + 1)) for i in range(LEVELS))
-    body, colors = classed('<div id="hback">' + img("shard", 40, 74, 420, 80, P["steel"])
-                           + img("shard", 52, 68, 400, 80, cls="ink") + "</div>"
+    pips = "".join(img("diamond", 204 + 28 * i, 86, 24, 24, ident="hp%d" % (i + 1)) for i in range(LEVELS))
+    body, colors = classed('<div id="hback">' + img("shard", 16, -30, 560, 170, P["steel"])
+                           + img("shard", 44, -46, 540, 174, cls="ink") + tex("shard", 44, -46, 540, 174) + "</div>"
                            # the flames lie behind the words (hype_view.lua, ui_fire_pixel_shader.hlsl)
                            + '<img id="hflame" src="img/rtx_fire.png"/>'
                            # the run of BORING which presses down on its name

@@ -340,7 +340,13 @@ function Ui:updateCombatants(dt)
 	local cards = not self.resultData and self.cards[1] ~= nil
 	self:display("enemies", cards)
 	if cards then
-		self:place("enemies", 1, 0, 560, 420, 1, 0, -12, 14, 0, 0.7)
+		-- bottom right, across from the player's panel and at its share of its size, the health bars level
+		local share = self.playerScale or 0.7
+		self:place("enemies", 1, 1, 560, 420, 1, 1, -12 * share, self.playerScale and -37 or -45, 0, share)
+	end
+	local count = 0
+	while self.cards[count + 1] do
+		count = count + 1
 	end
 	for i = 1, 3 do
 		local e = self.cards[i]
@@ -359,7 +365,8 @@ function Ui:updateCombatants(dt)
 			self:width_(card .. "lag", 370 * e.lag)
 			self:width_(card .. "brk", e.maxBrk > 0 and 260 * clamp(e.brk / e.maxBrk, 0, 1) or 0)
 			self:style(card .. "back", "image-color", broken and P.amber or (hit > 0 and P.rose or P.steel))
-			self:style(card, "top", (i - 1) * 134 .. "px")
+			-- stacked up from the bottom of their box, the first on top
+			self:style(card, "top", 420 - 128 - (count - i) * 134 .. "px")
 			self:style(card, "opacity", e.hp <= 0 and "0.4" or "1")
 			self:style(card, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg)",
 				600 * (1 - intro), 0, 1.5))
@@ -666,7 +673,8 @@ function Ui:damage(amount, x, y, kind)
 	end
 	local i = self.nextNumber
 	self.nextNumber = i % 12 + 1
-	local style = NUMBERS[kind] or NUMBERS.hit
+	-- a kind may be a style of the caller's own: { color, size, tag }
+	local style = type(kind) == "table" and kind or NUMBERS[kind] or NUMBERS.hit
 	self.numbers[i] = { age = 0, x = x, y = y, style = style, side = noise(self.time * 13 + i) }
 	local id = "d" .. i
 	self:text(id .. "num", (style.sign or "") .. (type(amount) == "number" and int(amount) or tostring(amount)))
