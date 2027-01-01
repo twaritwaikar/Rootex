@@ -44,8 +44,8 @@ local function array(p)
 end
 
 local function glow(pos, size, color, alpha, life, add)
-	-- (a sprite's size is its width, a ring's is its radius)
-	size = math.min(size * SIZE, 2 * math.max(0.1, pos[2] - FLOOR))
+	-- soft, so it keeps its size where the floor is nearer than its edge
+	size = size * SIZE
 	spawn({ shape = "sprite", style = "glow", pos = pos, size = size, size1 = size * 0.9, color = rgba(color, alpha),
 		color1 = rgba(color, 0), life = life, fadeOut = 0.5, add = add })
 end
@@ -58,16 +58,20 @@ local function beam(from, to, width, color, alpha, life, jag, style, add)
 		jag = jag, add = add })
 end
 
--- flat: lying on the floor; else facing the camera, no wider than the floor under it allows
+-- flat: lying on the floor; else facing the camera. One which grows wider than the floor under it allows rises
+-- as it grows, so that it keeps its size and stays over the floor
 local function ring(pos, from, to, width, color, life, flat)
 	from, to, width = from * SIZE, to * SIZE, width * SIZE
-	if not flat then
-		local room = math.max(0.1, pos[2] - FLOOR)
-		from, to = math.min(from, room), math.min(to, room)
+	local rise, drag
+	local over = math.max(from, to) - math.max(0, pos[2] - FLOOR)
+	if not flat and over > 0 then
+		-- drag of 3 a life follows the way the ring opens (the engine's ease out)
+		drag = 3 / life
+		rise = { 0, over / 0.93 * drag, 0 }
 	end
 	spawn({ shape = "ring", style = "shock", pos = pos, size = from, size1 = to, width = width, width1 = 0.01,
 		color = rgba(color, 0.9), color1 = rgba(color, 0), life = life, rot = rand(0, TAU),
-		normal = flat and { 0, 1, 0 } or nil })
+		normal = flat and { 0, 1, 0 } or nil, vel = rise, drag = drag })
 end
 
 -- the upward speed a particle starting at y needs, at least, to end its life no nearer the floor than FLOOR

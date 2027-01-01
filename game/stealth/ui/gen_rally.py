@@ -1,4 +1,4 @@
-"""Writes ui/rally.rml and the beat star (ui/img/rhythm_star.png, rhythm_flare.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the four lines
+"""Writes ui/rally.rml and the beat star (ui/img/rhythm_star.png, rhythm_flare.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the two lines
 between the two cursors with the blows on them, the skills, the rally counter and what just happened. Colours and
 font from palette.lua; the health bars are battle.rml's.
 
