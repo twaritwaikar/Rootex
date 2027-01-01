@@ -58,10 +58,8 @@ local function describe(slot, state, data)
 	local chapter = Data.chapters[data.chapter]
 	-- a fight is fought at the chapter's level at least
 	local level = math.max(chapter.level, data.level)
-	local hp = Data.tuning.player.hp + (level - 1) * Data.tuning.player.hpPerLevel
 	local title = slot .. " - " .. NUMERALS[data.chapter] .. ". " .. (chapterName(data.chapter) or "?")
-	local stats = string.format("Lv %d, HP %d, %d skills, %d won%s", level, hp, #chapter.skills, data.fights,
-		data.completed and ", FINISHED" or "")
+	local stats = string.format("Lv %d, %d won%s", level, data.fights, data.completed and ", FINISHED" or "")
 	return title, stats .. "<br/>" .. playTime(data.playtime) .. " played, " .. os.date("%d %b %Y %H:%M", data.saved)
 end
 

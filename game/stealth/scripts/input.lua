@@ -28,7 +28,7 @@ local Input = {
 RaidInput = Input
 
 Input.ACTIONS = {
-	-- menus, dialogue, skills
+	-- menus and dialogue
 	RaidUp = { "up", "stickUp" },
 	RaidDown = { "down", "stickDown" },
 	NavLeft = { "left", "stickLeft" },
@@ -40,27 +40,6 @@ Input.ACTIONS = {
 	RaidStrike = { "x" },
 	RaidRun = { "rt" },
 	PadRunToggle = { "ls" },
-	-- rhythm combat: face buttons where the keys are under the hand, and the d-pad
-	NoteUp = { "y", "up" },
-	NoteLeft = { "x", "left" },
-	NoteDown = { "a", "down" },
-	NoteRight = { "b", "right" },
-	NoteParry = { "rb", "lb" },
-	-- the instrument duel: on the beat (right hand) and off it (left), and a button for each skill while
-	-- choosing, in the menu's order
-	DuelBeat = { "rb", "a" },
-	DuelOff = { "lb", "up" },
-	DuelPick1 = { "x" },
-	DuelPick2 = { "y" },
-	DuelPick3 = { "b" },
-	DuelPick4 = { "lb" },
-	DuelPick5 = { "rb" },
-	-- the ether combat's two lanes, and a button for each skill
-	EtherTop = { "rb" },
-	EtherBottom = { "a" },
-	EtherPick1 = { "left" },
-	EtherPick2 = { "up" },
-	EtherPick3 = { "right" },
 	-- the rally combat: parries by the face button in the blow's direction, a skill held on each shoulder,
 	-- trigger and the d-pad's down
 	RallyUp = { "y" },
@@ -72,8 +51,6 @@ Input.ACTIONS = {
 	RallySkill3 = { "lt" },
 	RallySkill4 = { "rt" },
 	RallySkill5 = { "down" },
-	-- the click which ends a phrase (the left mouse button on the desk)
-	DuelClick = { "rt" },
 }
 
 -- Radial dead zones, and how far a stick counts as fully pushed

@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "markers": {},
-  "clips": [
-    { "track": "ui", "type": "turn_banner", "at": 0, "params": { "text": "$name" } },
-    { "track": "camera", "type": "shot", "at": 0, "params": { "name": "$camera", "speed": 5 } },
-    { "track": "fighters", "type": "stance", "at": 0, "params": { "role": "both", "fade": 0.35 } }
-  ]
-}

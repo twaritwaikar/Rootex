@@ -13,7 +13,7 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
 - `pad_test.lua` plays menu, exploring, pause, a fight, the boss and dialogue with a pretend game pad; run from
   the opening scene with `RTX_MENU=1 RTX_CINEMATIC=1` and look for `[pad] RESULT PASS`
 - `mouse_test.lua` turns the exploring camera and points and clicks with an injected mouse through every screen
-  that takes it, checks the cursor's state on each, the parry click, resting cursors, stray clicks and the
+  that takes it, checks the cursor's state on each, resting cursors, stray clicks and the
   replies by keys and wheel; run in `raid.scene.json` with `RTX_SAVE_DIR` set, look for `[mouse] RESULT PASS`
 - `idle_test.lua` watches the legs of everyone standing, roaming and in a fight with each kind of enemy, for
   jitter; run it in each chapter's scene and look for `[idle] RESULT PASS`
@@ -21,14 +21,8 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
   again in a level for the pause menu, with `RTX_SAVE_DIR` set; `GFX_STEPS` picks what runs (see its head);
   look for `[gfx] RESULT PASS`
 
-`ether_test.lua` (run.ps1 `-TestScript`, in `raid.scene.json`) plays the ether combat to victory, or with a
-pretend pad, a pause or a defeat (see its head); look for `[ether] RESULT PASS`.
-
-`rally_test.lua` (run.ps1 `-TestScript`, in `raid.scene.json`) plays the rally combat to victory or defeat (see its
-head); look for `[rally] RESULT PASS`. `debug_preview_test.lua` shows the F1 panel's examples in a rally fight.
-
-`duel_test.lua` (run.ps1 `-TestScript`) plays an instrument duel; `duel_sync.py` measures a recording of it
-for layer sync, gains and clipping. Both say how at the top.
+`rally_test.lua` (run.ps1 `-TestScript`, in a chapter's scene) plays a patrol or boss fight to victory or defeat (see its
+head); look for `[rally] RESULT PASS`. `debug_preview_test.lua` shows the F1 panel's examples in a fight.
 
 ## Environment variables
 

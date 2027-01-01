@@ -4,10 +4,12 @@ For every two bar turn of the song: which instrument stands out, its notes (one 
 struck, on one of four lines by pitch, and up to two drum hits), the drum hits of the saved beat map, and every
 instrument on its own. Read from the song's Demucs stems (game/assets/music/stems/<song>/, local only), its
 beat map (battle/beatmaps.lua) and the beat mapper's drum save, by default
-Documents/TheRaid-stems/beatmaps/<song>/Drums.json. No audio is kept. Only the boss song is charted.
+Documents/TheRaid-stems/beatmaps/<song>/Drums.json. No audio is kept. Charted: the patrols' song and the two
+bosses' (SONGS).
 
 Needs numpy and soundfile:
-  python game/stealth/tools/gen_rally_charts.py [stems folder] [Drums.json]
+  python game/stealth/tools/gen_rally_charts.py [stems folder] [beat mapper folder]
+(both hold one folder to a song; by default game/assets/music/stems and Documents/TheRaid-stems/beatmaps)
 """
 import json
 import os
@@ -19,7 +21,7 @@ import soundfile as sf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "battle", "rally_charts.lua")
-SONG = "boss"
+SONGS = ("battle", "boss", "boss_final")
 SR, HOP, N = 22050, 256, 2048
 # a stem -> the instrument's name in the game, and how much it counts when a turn's lead is picked
 STEMS = {"guitar": ("guitar", 2.0), "other": ("synth", 1.4), "vocals": ("choir", 1.2), "piano": ("piano", 1.0),
@@ -27,10 +29,10 @@ STEMS = {"guitar": ("guitar", 2.0), "other": ("synth", 1.4), "vocals": ("choir",
 F0 = 55 * 2 ** (np.arange(0, 12 * 4.5 * 4) / 48)
 
 
-def beat_map():
+def beat_map(song):
     with open(os.path.join(HERE, "..", "battle", "beatmaps.lua"), encoding="utf-8") as f:
         lua = f.read()
-    sec = lua[lua.index('["game/assets/music/%s.wav"]' % SONG):]
+    sec = lua[lua.index('["game/assets/music/%s.wav"]' % song):]
     first = int(re.search(r"downbeat = (\d+)", sec)[1]) % 4
     duration = float(re.search(r"duration = ([\d.]+)", sec)[1])
     beats = [float(x) for x in re.findall(r"[\d.]+", re.search(r"beats = \{(.*?)\}", sec, re.S)[1])]
@@ -138,8 +140,8 @@ def pitched(x, here, stop):
     return [pitch(x, o[0], here[i + 1][0] if i + 1 < len(here) else stop) for i, o in enumerate(here)]
 
 
-def chart(folder, drum_save):
-    beats, first, duration = beat_map()
+def chart(song, folder, drum_save):
+    beats, first, duration = beat_map(song)
     turns = [(beats[i], beats[i + 8]) for i in range(first, len(beats) - 8, 8)]
     data = {}
     for f in STEMS:
@@ -237,28 +239,36 @@ def rows(values, per, form):
 
 
 def main():
-    assets = os.path.join(HERE, "..", "..", "assets", "music", "stems", SONG)
-    folder = sys.argv[1] if len(sys.argv) > 1 else assets
-    drum_save = sys.argv[2] if len(sys.argv) > 2 else os.path.join(
-        os.path.expanduser("~"), "Documents", "TheRaid-stems", "beatmaps", SONG, "Drums.json")
-    beats, first, duration, leads, parts = chart(folder, drum_save)
-    out = ["-- What the rally combat's enemy plays. Written by tools/gen_rally_charts.py: don't edit.",
+    # stems the game itself does not carry are taken from the mapper's own folder
+    music = os.path.join(HERE, "..", "..", "assets", "music", "stems")
+    mapper = os.path.join(os.path.expanduser("~"), "Documents", "TheRaid-stems")
+    saves = sys.argv[2] if len(sys.argv) > 2 else os.path.join(mapper, "beatmaps")
+    out = ["-- What the rally combat's enemies play. Written by tools/gen_rally_charts.py: don't edit.",
            "-- Times are seconds of the song. parts: { time, line (0 down, 1 left, 2 right, 3 up) } of each",
            "-- instrument, the tune (the leading one of each turn) and the drums. lead: who leads each turn.",
-           "return {",
-           "\t%s = {" % SONG,
-           "\t\tduration = %.4f, first = %d," % (duration, first),
-           "\t\tbeats = {"]
-    out += rows(beats, 16, "%.3f,")
-    out += ["\t\t},", "\t\tlead = {"]
-    out += rows(leads, 10, '"%s",')
-    out += ["\t\t},", "\t\tparts = {"]
-    for name in sorted(parts):
-        out.append("\t\t\t%s = {" % name)
-        out += ["\t" + r for r in rows(parts[name], 8, "{%.3f,%d},")]
-        out.append("\t\t\t},")
-        print("%s: %d notes" % (name, len(parts[name])))
-    out += ["\t\t},", "\t},", "}"]
+           "return {"]
+    for song in SONGS:
+        if len(sys.argv) > 1:
+            folder = os.path.join(sys.argv[1], song)
+        else:
+            folder = os.path.join(music, song)
+            if not os.path.isfile(os.path.join(folder, "drums.wav")):
+                folder = os.path.join(mapper, "stems", "htdemucs_6s", song)
+        beats, first, duration, leads, parts = chart(song, folder, os.path.join(saves, song, "Drums.json"))
+        out += ["\t%s = {" % song,
+                "\t\tduration = %.4f, first = %d," % (duration, first),
+                "\t\tbeats = {"]
+        out += rows(beats, 16, "%.3f,")
+        out += ["\t\t},", "\t\tlead = {"]
+        out += rows(leads, 10, '"%s",')
+        out += ["\t\t},", "\t\tparts = {"]
+        for name in sorted(parts):
+            out.append("\t\t\t%s = {" % name)
+            out += ["\t" + r for r in rows(parts[name], 8, "{%.3f,%d},")]
+            out.append("\t\t\t},")
+            print("%s %s: %d notes" % (song, name, len(parts[name])))
+        out += ["\t\t},", "\t},"]
+    out.append("}")
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
 

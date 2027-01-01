@@ -1,46 +1,25 @@
--- Plays a battle on stage: feeds time and presses to rules.lua and turns its events into camera
--- shots, character motion, hit-stop, slow motion and calls to the UI, sound and effect modules.
+-- Plays a fight on stage: the fighters, the camera and the moments at its start and end. The fight itself is
+-- the rally: rally_view.lua has its sound, time, presses and HUD, rally_rules.lua its rules and
+-- rally_stage.lua what is seen between the two.
 local folder = "game/stealth/battle/"
-local Rules = dofile(folder .. "rules.lua")
 local Data = dofile(folder .. "data.lua")
 local Anim = dofile("game/stealth/scripts/anim.lua")
 local Locomotion = dofile("game/stealth/scripts/locomotion.lua")
 local Beats = dofile(folder .. "beats.lua")
 local Arenas = dofile(folder .. "arenas.lua")
-local RhythmView = dofile(folder .. "rhythm_view.lua")
 local HypeView = dofile(folder .. "hype_view.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
 local Stage = dofile(folder .. "stage.lua")
 local Entrance = dofile(folder .. "entrance.lua")
 local Victory = dofile(folder .. "victory.lua")
-local DuelView = dofile(folder .. "duel_view.lua")
-local EtherView = dofile(folder .. "ether_view.lua")
 local RallyView = dofile(folder .. "rally_view.lua")
 
-local DESCRIPTIONS = {
-	strike = "Steel. A hit gains 1 AP.",
-	umbral_fang = "Shadow. Heavy Break.",
-	veil = "Heal. Wider guard next attack.",
-	snuff = "Void. The target loses a turn.",
-	blood_thorn = "Blood. Two hits.",
-	eclipse = "Finisher on a Broken enemy.",
-}
--- Skills thrown from where the player stands
-local RANGED = { umbral_fang = true, snuff = true, blood_thorn = true }
--- What a skill's blow sounds like, and each beat of an enemy's attack whether it lands or not
-local BLASTS = { umbral_fang = "blast_shadow", blood_thorn = "blast_blood" }
-local IMPACTS = {
-	ward_slam = "stone_slam", ward_pulse = "ward_blast", ward_nova = "ward_blast", starfall = "starfall",
-	quick_pair = "magic_bolt", late_pair = "magic_bolt", rhythm = "magic_bolt", hex_volley = "magic_bolt",
-	mind_shards = "magic_bolt", lamp_lance = "beam_blast", diamond_ray = "beam_blast",
-}
 -- Enemies whose cry has another name than their id. Without a sound of that name they take hits in silence
 local CRIES = { waking_ward = "hurt_ward", caster = "hurt_caster" }
 
-local APART = 3.6 -- metres between the fighters
--- the rally stands them this far apart (metres), to fill both sides of the picture
-local RALLY_APART = 5.4
-local REACH = 1.15 -- how close a melee blow lands
+-- the two stand this far apart (metres), to fill both sides of the picture; no closer than NEAREST where
+-- there is no floor for it
+local APART, NEAREST = 5.4, 3.6
 local FOV = 0.9
 
 local View = {}
@@ -125,15 +104,6 @@ function View:lookAt(f)
 	end
 end
 
--- The striking hand goes for the other's chest, `lead` seconds from now
-function View:reach(f, lead)
-	local other = f == self.hero and self.foe or self.hero
-	self:after(math.max(0, lead - 0.3), function()
-		local chest = vec(other.x + other.ox, 1.2 * other.scale + other.y, other.z + other.oz)
-		f.model.animatedModel:reachFor(chest, 0.6, math.min(0.3, math.max(lead, 0.05)), 0.3)
-	end)
-end
-
 local function stance(f, fade)
 	f.down = false
 	Locomotion.stance(f.model, f.isPlayer, fade)
@@ -142,7 +112,7 @@ end
 -- Scheduling: tweens and timers run on stage time, which hit-stop and slow motion bend
 
 function View:after(seconds, fn)
-	-- in rhythm combat a stage which a hit-stop has held back catches up, so deadlines allow for it
+	-- a stage which a hit-stop has held back catches up with the music, so deadlines allow for it
 	self.timers[#self.timers + 1] = { at = self.stage + seconds + (self.lag or 0), fn = fn }
 end
 
@@ -262,65 +232,6 @@ local function pickArena(World, list, x, z, boss, stage)
 	return { cx = spot.x, cz = spot.z, fx = fx, fz = fz, yaw = World.yawTo(fx, fz), room = spot.room }
 end
 
--- Instrument duel -----------------------------------------------------------
-
--- The duel's track is the sound of the fight: once it plays, only the screen's own sounds and the won or
--- lost fight's are added to it, so that nothing is piled on a full mix
-local HEARD = { ui_move = true, ui_select = true, ui_back = true, victory = true, defeat = true, body_fall = true }
-
--- the ether fight's own short ones: a parry let through, and a skill's blow
-local ETHER_HEARD = { missed = true, crit = true }
-
--- a rally fight is heard as it is played: every sound of the stage's, and no music but the song
-local function unscored(sfx)
-	return setmetatable({
-		play = function(_, name, opts)
-			return sfx:play(name, opts)
-		end,
-		hurt = function(_, ...)
-			return sfx:hurt(...)
-		end,
-		key = function(_, ...)
-			return sfx:key(...)
-		end,
-		music = function(_, name)
-			return sfx:music((name == "battle" or name == "boss") and "none" or name)
-		end,
-		track = function()
-			return sfx:track()
-		end,
-		section = function()
-			return sfx:section()
-		end,
-	}, { __index = sfx })
-end
-
-local function quieted(view, sfx)
-	local function loud()
-		local layered = view.duel or view.ether
-		return not (layered and layered.playing and not layered.over)
-	end
-	return setmetatable({
-		play = function(_, name, opts)
-			if loud() or HEARD[name] or (view.ether and ETHER_HEARD[name]) then
-				return sfx:play(name, opts)
-			end
-		end,
-		hurt = function(_, ...)
-			return loud() and sfx:hurt(...)
-		end,
-		music = function(_, name)
-			return sfx:music((name == "battle" or name == "boss") and "none" or name)
-		end,
-		track = function()
-			return sfx:track()
-		end,
-		section = function()
-			return sfx:section()
-		end,
-	}, { __index = sfx })
-end
-
 -- Setup ---------------------------------------------------------------------
 
 -- opts: config, World, arenas (the level's name in arenas.lua), player, foe (fighter specs: name, root, model, yawOnRoot, x, z),
@@ -333,41 +244,13 @@ function View.create(opts)
 		guitar = opts.guitar,
 		hud = opts.hud, ui = opts.ui, sfx = opts.sfx, fx = opts.fx, boss = opts.boss,
 		timers = {}, tweens = {}, stage = 0, realClock = 0, hitStop = 0, slow = 1, slowLeft = 0,
-		trauma = 0, roll = 0, selected = 1, commandAge = 0, shotAge = 0, shotName = "wide",
+		trauma = 0, roll = 0, shotAge = 0, shotName = "wide",
 		side = 1, sequences = {}, owners = {}, Anim = Anim,
 	}, View)
-	-- the instrument duel (opts.duel, and only where DuelView.available says it can be) has rules, sound and
-	-- a HUD of its own; the stage is the same
-	self.duel = opts.duel and DuelView.create(opts, Data) or nil
-	-- and so has the ether combat (opts.ether, where EtherView.available says it can be)
-	self.ether = opts.ether and EtherView.create(opts, Data) or nil
-	-- and the rally combat (opts.rally, where RallyView.available says it can be)
-	self.rally = opts.rally and RallyView.create(opts, Data) or nil
-	if self.rally then
-		self.rhythm, self.battle = self.rally, self.rally.battle
-		self.ui:compact(RallyView.PANEL)
-		self.sfx = unscored(opts.sfx)
-		self.hype = HypeView.create(self.ui:real(), self.rally.skin)
-			elseif self.ether then
-		self.rhythm, self.battle = self.ether, self.ether.battle
-		self.ui:compact(EtherView.PANEL)
-		self.sfx = quieted(self, opts.sfx)
-		-- the same meter; the lanes have the bottom of the screen, so its badge stands higher
-		self.hype = HypeView.create(self.ui:real(), self.ether.skin)
-			elseif self.duel then
-		self.rhythm, self.battle = self.duel, self.duel.battle
-		-- the same meter, fed by the duel's run of notes
-		self.hype = HypeView.create(self.ui:real(), self.rhythm.ui)
-		self.ui:compact(DuelView.PANEL)
-		self.sfx = quieted(self, opts.sfx)
-	else
-		self.rhythm = RhythmView.create(opts)
-		self.hype = HypeView.create(self.ui:real(), self.rhythm.ui)
-		self.battle = Rules.new(Data, {
-			chapter = opts.chapter, enemies = { opts.enemy }, opening = opts.opening,
-			level = opts.level, xp = opts.xp, rhythm = self.rhythm.rules,
-		})
-	end
+	self.rally = RallyView.create(opts)
+	self.battle = self.rally.battle
+	self.ui:compact(RallyView.PANEL)
+	self.hype = HypeView.create(self.ui:real(), self.rally.skin)
 
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
 		(opts.player.z + opts.foe.z) / 2, opts.boss, opts.stageRoot and opts.stage)
@@ -376,17 +259,14 @@ function View.create(opts)
 	end
 	self.arena = arena
 	self.fx_, self.fz_ = arena.fx, arena.fz
+	-- as far apart as there is floor both ways
 	local half = APART / 2
-	if opts.rally then
-		-- further apart, to stand at opposite sides of the picture: as far as there is floor both ways
-		half = RALLY_APART / 2
-		for _, way in ipairs({ 1, -1 }) do
-			local far = RALLY_APART / 2 + 0.8
-			local hit = opts.World.raycast(arena.cx, 1, arena.cz, arena.cx + arena.fx * far * way, 1,
-				arena.cz + arena.fz * far * way)
-			if hit then
-				half = math.max(APART / 2, math.min(half, hit.distance - 0.8))
-			end
+	for _, way in ipairs({ 1, -1 }) do
+		local far = APART / 2 + 0.8
+		local hit = opts.World.raycast(arena.cx, 1, arena.cz, arena.cx + arena.fx * far * way, 1,
+			arena.cz + arena.fz * far * way)
+		if hit then
+			half = math.max(NEAREST / 2, math.min(half, hit.distance - 0.8))
 		end
 	end
 	self.hero = fighter(opts.player, arena.cx - arena.fx * half, arena.cz - arena.fz * half, arena.yaw)
@@ -405,7 +285,8 @@ function View.create(opts)
 	self.light.transform:setPosition(vec(arena.cx + rx * 2.2, 2.9, arena.cz + rz * 2.2))
 	self.light.pointLight:setDiffuseIntensity(KEY_LIGHT)
 
-	self.sfx:music(opts.boss and "boss" or "battle")
+	-- the fight's only music is its own song (rally_view.lua)
+	self.sfx:music("none")
 	if self.set then
 		-- the fight waits while the two are brought to the stage
 		-- Ends the HUD's warm-up and tells the game's own HUD a fight is on, as open() would. Left until the
@@ -489,21 +370,7 @@ function View:shotFraming(name)
 	-- the taller the enemy, the lower and further off the camera stands (updateCamera tips it up)
 	local e = self.tall or 0
 
-	if name == "over_shoulder" then
-		local back, side = 2.7 + 1.1 * e, 1.35 + 0.25 * e
-		return { px - fx * back + rx * side, 2.05 - 0.4 * e, pz - fz * back + rz * side },
-			{ lerp(px, ex, 0.55) + rx * 0.35, 0.45 * tall, lerp(pz, ez, 0.55) + rz * 0.35 }
-	elseif name == "enemy_focus" then
-		-- behind the player and a little wide, so both the swing and the dodge read
-		local back, side = 2.2 + 1.1 * e, 2.5 + 0.25 * e
-		return { px - fx * back + rx * side, 2.0 - 0.4 * e, pz - fz * back + rz * side },
-			{ lerp(px, ex, 0.55), 0.8 * tall, lerp(pz, ez, 0.55) }
-	elseif name == "close_up" then
-		-- both fighters stay well inside the picture: it looks between them, from further off the further apart
-		local apart = math.sqrt((ex - px) ^ 2 + (ez - pz) ^ 2)
-		local out, back = math.max(3.1, apart * 0.95) + 1.2 * e, 0.9 - age * 0.15 + 0.4 * e
-		return { mx + rx * out - fx * back, 1.4 - 0.2 * e, mz + rz * out - fz * back }, { mx, 1.05 * (1 + (tall - 1) * 0.5), mz }
-	elseif name == "low_angle" then
+	if name == "low_angle" then
 		local turn = age * 0.12
 		local ahead, side = 1.0 - turn - 0.8 * e, 2.6 + 0.6 * e
 		return { px + fx * ahead + rx * side, 0.45, pz + fz * ahead + rz * side },
@@ -521,14 +388,6 @@ function View:shotFraming(name)
 		local apart = math.sqrt((foe.x - hero.x) ^ 2 + (foe.z - hero.z) ^ 2)
 		local out = math.max(4.8, apart * 1.5) + 1.5 * e - 0.08 * math.min(5, self.rallyRun or 0)
 		return { bx - fz * out, 1.5 - 0.2 * e, bz + fx * out }, { bx, 0.5 * tall, bz }
-	end
-	if name == "side" then
-		-- the instrument duel's phrases: the player on the left, the enemy on the right. From where the two
-		-- stand, not where a lunge has them, so that the camera holds still
-		local bx, bz = (hero.x + foe.x) / 2, (hero.z + foe.z) / 2
-		local apart = math.sqrt((foe.x - hero.x) ^ 2 + (foe.z - hero.z) ^ 2)
-		local out = math.max(3.3, apart * 1.2) + 1.5 * e
-		return { bx - fz * out, 1.45 - 0.2 * e, bz + fx * out }, { bx, 0.6 * tall, bz }
 	end
 	-- wide
 	local drift = math.sin(self.realClock * 0.25) * 0.5
@@ -556,13 +415,8 @@ function View:tipUp(pos, look)
 end
 
 function View:shot(name, speed)
-	-- the instrument duel's phrases are all seen from the side, whatever happens in them
-	local step = self.duel and not self.ending and self.battle.step
-	if step and step.kind ~= "choose" then
-		name, speed = "side", 3
-	end
-	-- the rally is all seen from the side too, its flights crossing the picture
-	if self.rally and not self.ending then
+	-- the fight is all seen from the side, its flights crossing the picture
+	if not self.ending then
 		name, speed = "rally", 3
 	end
 	if name ~= self.shotName then
@@ -584,7 +438,7 @@ function View:breath(dt)
 	-- calmer while something is happening
 	local want = 0
 	if not PostFx or PostFx.breathe ~= false then
-		want = self.battle.phase == "command" and 1 or 0.45
+		want = 0.45
 	end
 	self.breathWeight = self.breathWeight + (want - self.breathWeight) * (1 - math.exp(-dt * 1.5))
 	self.breathPhase = (self.breathPhase + dt / self.breathPeriod) % 1
@@ -605,7 +459,7 @@ function View:keepInView(dt, x, y, z, yaw, pitch)
 		self.fix = { turn = 0, tip = 0, wide = 0 }
 	end
 	local need = { turn = 0, tip = 0, wide = 0 }
-	if (self.rhythm or self.duel) and not self.show and not self.entry and self.shotName ~= "hero" then
+	if not self.show and not self.entry and self.shotName ~= "hero" then
 		local size = rmlui.contexts["default"].dimensions
 		local aspect = size.x / math.max(1, size.y)
 		local fx, fz = self.World.forward(yaw)
@@ -638,7 +492,7 @@ function View:keepInView(dt, x, y, z, yaw, pitch)
 			end
 		end
 		local base = self.restFov
-		local rally = self.rally and self.shotName == "rally"
+		local rally = self.shotName == "rally"
 		if rally then
 			local dx, dz = self.foe.x + self.foe.ox - x, self.foe.z + self.foe.oz - z
 			local depth = math.max(1, dx * fx + dz * fz)
@@ -726,7 +580,7 @@ function View:updateCamera(dt)
 	local pitch = math.atan(dy / math.max(0.01, math.sqrt(dx * dx + dz * dz)))
 	local x, y, z = c.x + math.cos(yaw) * sx, c.y + sy, c.z - math.sin(yaw) * sx
 	-- breathing with her: the camera rises and draws back a little on each breath in
-	local rise = self.shotName ~= "side" and self:breath(dt) or 0
+	local rise = self:breath(dt)
 	local back = rise * 0.022
 	x, y, z = x - self.World.forward(yaw) * back, y + rise * 0.018, z - select(2, self.World.forward(yaw)) * back
 	pitch = pitch - rise * 0.0025
@@ -833,69 +687,6 @@ function View:getUp(f)
 	end
 end
 
--- Offset which puts an attacker REACH away from its target's home
-function View:reachOffset(f)
-	local sign = f.isPlayer and 1 or -1
-	local distance = APART - REACH * (self.foe.scale / 0.9)
-	return self.fx_ * distance * sign, self.fz_ * distance * sign
-end
-
-function View:goHome(f, seconds)
-	Locomotion.advance(f.model, "walk", -1.3, 0.15)
-	self:slide(f, 0, 0, seconds or 0.45, "smooth")
-	self:hop(f, 0.25, seconds or 0.45)
-	self:after(seconds or 0.45, function()
-		if not f.down then
-			stance(f, 0.25)
-		end
-	end)
-end
-
--- Runs in so that the blow lands after `lead` seconds
--- The hero's voice as she attacks: every grunt goes through here. "impact" is the seconds from now to the
--- blow. Dodging and parrying are silent
-local COUNTER_THROW = 0.2 -- seconds into the counter at which her blow is thrown
-function View:grunt(move, impact)
-	local name, at = "attack_light", impact - 0.4 -- a blade blow, with its swing
-	if move == "eclipse" then
-		name, at = "attack_heavy", impact - 0.8 -- at the leap
-	elseif move == "counter" then
-		name, at = "attack_heavy", COUNTER_THROW
-	elseif move == "veil" then
-		name, at = "spell_cast", 0
-	elseif RANGED[move] then
-		name, at = "spell_cast", impact - 0.35 -- just before the bolt leaves her
-	end
-	self:after(math.max(0, at), function()
-		self.sfx:play(name)
-	end)
-end
-
-function View:lunge(f, lead, windup)
-	local ox, oz = self:reachOffset(f)
-	local travel = math.min(0.32, lead)
-	self:after(lead - travel, function()
-		Locomotion.advance(f.model, "run", 1.4, 0.08)
-		self:slide(f, ox, oz, travel, "into")
-	end)
-	-- the strike itself, timed so its contact is the impact
-	local clip = windup or "attack"
-	local swing = math.min(0.4, lead)
-	if Anim.has(clip) then
-		self:strikeAt(f, clip, lead, 0.1)
-	end
-	self:after(lead - swing, function()
-		if not Anim.has(clip) then
-			Anim.once(f.model, "jump", 0.08, 1.5)
-			self:hop(f, 0.45, swing + 0.1)
-		end
-		self.sfx:play("swing")
-	end)
-	self:after(lead - 0.09, function()
-		self:lean(f, -0.55, 0.32)
-	end)
-end
-
 -- The blow of a clip lands `lead` seconds from now, at an unhurried pace (scripts/anim.lua)
 function View:strikeAt(f, clip, lead, fade, contact)
 	local delay, speed, start = self.Anim.timing(f.model, clip, lead, contact)
@@ -938,498 +729,6 @@ function Handlers.intro(self, e)
 	end
 end
 
-function Handlers.turn(self, e)
-	local name = e.who == "player" and "Your turn" or self.battle.enemies[e.who].name
-	if self:beat("turn", { name = name, camera = e.camera }) then
-		return
-	end
-	self.ui:turn(name)
-	self:shot(e.camera, 5)
-	for _, f in ipairs({ self.hero, self.foe }) do
-		if not f.down then
-			stance(f, 0.35)
-		end
-	end
-end
-
-function Handlers.command(self, e)
-	self.menuOpen = true
-	self.commandAge = 0
-	self:shot(e.camera, 6)
-	local options = self.battle:options()
-	if not options[self.selected] or not options[self.selected].enabled then
-		self.selected = 1
-	end
-end
-
-function Handlers.action(self, e)
-	self.menuOpen = false
-	self.ui:menu(nil)
-	local lead = e.impactAt - self.battle.clock
-	self.actionInfo = e
-	self:grunt(e.action, lead)
-	if e.target ~= "player" and not RANGED[e.action] then
-		self:reach(self.hero, lead)
-	end
-	-- a move with more than one blow swings again, to connect on each of their beats
-	for i = 2, e.impacts and #e.impacts or 1 do
-		-- begun once the first blow's hit-stop is over, and timed from the battle's clock then
-		self:after(lead + e.impacts[i - 1] - e.impacts[1] + 0.15, function()
-			local left = e.impacts[i] - self.battle.clock
-			if not RANGED[e.action] then
-				self:strikeAt(self.hero, "attack", left, 0.05)
-				self.sfx:play("swing")
-				return
-			end
-			self:strikeAt(self.hero, "cast", left, 0.1, 0.6)
-			self:after(left - 0.3, function()
-				self.sfx:play("spell")
-				local from, to = self:chest(self.hero), self:chest(self.foe)
-				self.fx:play("spell_fang", to, { from = from, impactAt = 0.3,
-					dir = { x = to.x - from.x, y = 0, z = to.z - from.z } })
-			end)
-		end)
-	end
-	local beat = (e.target == "player" and "skill_veil") or (RANGED[e.action] and "skill_ranged")
-		or (e.finisher and "skill_eclipse") or (e.action == "ambush" and "skill_ambush") or "skill_strike"
-	if self:beat(beat, { name = e.name, camera = e.camera, impact = lead, ["end"] = e.duration,
-		spell = e.action == "snuff" and "snuff_smoke" or "spell_fang" }) then
-		return
-	end
-	self.ui:splash(e.name, "skill")
-	self:shot(e.camera, 8)
-	local hero, foe = self.hero, self.foe
-	if e.target == "player" then
-		Anim.once(hero.model, "cast", 0.2, 1)
-		self.sfx:play("spell")
-		self:effect("veil", hero, 0.9)
-		self:hop(hero, 0.2, lead)
-	elseif RANGED[e.action] then
-		self:strikeAt(hero, "cast", lead, 0.2, 0.6)
-		self:effect("aura", hero, 0.2, { color = { 0.6, 0.2, 1.0 } })
-		self:lean(hero, 0.25, lead)
-		self:after(lead - 0.3, function()
-			self:lean(hero, -0.45, 0.4)
-			self.sfx:play("spell")
-			local from, to = self:chest(hero), self:chest(foe)
-			self.fx:play(e.action == "snuff" and "snuff_smoke" or "spell_fang", to,
-				{ from = from, impactAt = 0.3, dir = { x = to.x - from.x, y = 0, z = to.z - from.z } })
-		end)
-		self:after(e.duration - 0.3, function()
-			stance(hero, 0.3)
-		end)
-	else
-		if e.finisher then
-			-- the blast lands with the blow (it peaks about half a second in)
-			self:after(lead - 0.45, function()
-				self.sfx:play("eclipse")
-			end)
-			self:effect("eclipse", foe, 1.6, { impactAt = lead })
-			self:effect("aura", hero, 0.2, { color = { 1.0, 0.15, 0.2 } })
-			self:after(lead - 0.8, function()
-				self:hop(hero, 1.6, 0.95)
-			end)
-		end
-		self:lunge(hero, lead, (e.finisher and "heavy") or (e.action == "ambush" and "assassinate") or "attack")
-		self:after(e.duration - 0.45, function()
-			self:goHome(hero, 0.45)
-		end)
-	end
-end
-
-function Handlers.attack(self, e)
-	self.enemyAction = e
-	e.heavy = e.hits == 1
-	-- a spell is cast from where the enemy stands: it never closes in
-	if e.magic then
-		self.ui:splash(e.name, "enemy")
-		self:shot(e.camera, 5)
-		return
-	end
-	if self:beat("enemy_attack", { name = e.name, camera = e.camera, ["end"] = e.duration }) then
-		return
-	end
-	self.ui:splash(e.name, "enemy")
-	self:shot(e.camera, 5)
-	local foe = self.foe
-	local ox, oz = self:reachOffset(foe)
-	-- closes in during the first wind-up
-	Locomotion.advance(foe.model, "walk", 1.6, 0.2)
-	self:slide(foe, ox * 0.75, oz * 0.75, 0.55, "smooth")
-	self:after(0.55, function()
-		stance(foe, 0.2)
-	end)
-	self:after(e.duration, function()
-		self:goHome(foe, 0.4)
-	end)
-end
-
--- One gesture of a spell: gathered in the enemy's hands, then thrown across to land as its notes do.
--- The gestures differ in turn: a raised cast, a wide sweep, a crouched thrust
-local GESTURES = {
-	{ lean = -0.35, hop = 0.45, color = { 0.6, 0.2, 1.0 }, spell = "spell_fang" },
-	{ lean = 0.4, hop = 0, color = { 1.0, 0.45, 0.1 }, spell = "snuff_smoke" },
-	{ lean = -0.55, hop = 0.15, color = { 0.4, 0.72, 1.0 }, spell = "spell_fang" },
-}
-
-function View:cast(hit, lead)
-	local foe, hero = self.foe, self.hero
-	local gesture = GESTURES[(hit - 1) % #GESTURES + 1]
-	if Anim.has("cast") then
-		self:strikeAt(foe, "cast", lead, 0.12, 0.6)
-	end
-	self:effect("aura", foe, 1.5, { color = gesture.color, scale = 0.7 })
-	self:lean(foe, gesture.lean, math.max(lead - 0.1, 0.05))
-	if gesture.hop > 0 then
-		self:hop(foe, gesture.hop, math.max(lead, 0.3))
-	end
-	self:after(lead - 0.3, function()
-		self:lean(foe, -gesture.lean * 0.6, 0.35)
-		self.sfx:play("spell")
-		local from, to = self:chest(foe), self:chest(hero)
-		self.fx:play(gesture.spell, to, { from = from, impactAt = 0.3,
-			dir = { x = to.x - from.x, y = 0, z = to.z - from.z } })
-	end)
-end
-
-function Handlers.tell(self, e)
-	local lead = e.impactAt - self.battle.clock
-	local foe = self.foe
-	local impact = IMPACTS[self.enemyAction.attack]
-	if impact then
-		self:after(lead, function()
-			self.sfx:play(impact)
-		end)
-	end
-	if self.enemyAction.magic then
-		return self:cast(e.hit, lead)
-	end
-	self:reach(foe, lead)
-	local swoosh = (self.enemyAction.heavy and not impact) and "enemy_heavy" or "swing"
-	if self:beat("enemy_tell", { impact = lead, swoosh = swoosh, windEnd = math.max(lead - 0.12, 0.05),
-		clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack" }) then
-		return
-	end
-	self:effect("aura", foe, 1.6, { color = { 1.0, 0.45, 0.1 }, scale = 0.6 })
-	-- wind up: lean back, then throw the whole body forward onto the impact
-	self:tween(foe, "lean", math.max(lead - 0.12, 0.05), "out", function(t)
-		foe.punch = 0.35 * t
-	end)
-	local ox, oz = self:reachOffset(foe)
-	local clip = (self.enemyAction.heavy and Anim.has("heavy")) and "heavy" or "attack"
-	if Anim.has(clip) then
-		self:strikeAt(foe, clip, lead, 0.08)
-	end
-	self:after(lead - 0.3, function()
-		self.sfx:play(swoosh)
-		if not Anim.has(clip) then
-			Anim.once(foe.model, "jump", 0.1, 1.6)
-		end
-	end)
-	self:after(lead - 0.12, function()
-		self:slide(foe, ox * 1.12, oz * 1.12, 0.12, "into")
-		self:lean(foe, -0.6, 0.3)
-		self.fx:play("slash", self:aside(self:chest(self.hero, 1.2)), { color = { 0.4, 1.0, 0.7 } })
-	end)
-	self:after(lead + 0.18, function()
-		self:slide(foe, ox * 0.75, oz * 0.75, 0.2, "smooth")
-		if not foe.down then
-			stance(foe, 0.2)
-		end
-	end)
-end
-
--- A free swing while the fight waits for the drums (rules.lua): the enemy steps in, draws back and strikes, the
--- same way every time, so that it can be read
-function Handlers.swing(self, e)
-	local lead = math.max(0.3, e.contactAt - self.battle.clock)
-	local foe = self.foe
-	local ox, oz = self:reachOffset(foe)
-	Locomotion.advance(foe.model, "walk", 1.6, 0.15)
-	self:slide(foe, ox * 0.75, oz * 0.75, lead * 0.5, "smooth")
-	self:after(lead * 0.5, function()
-		stance(foe, 0.15)
-	end)
-	self:reach(foe, lead)
-	self:effect("aura", foe, 1.6, { color = { 1.0, 0.45, 0.1 }, scale = 0.6 })
-	self:tween(foe, "lean", lead - 0.12, "out", function(t)
-		foe.punch = 0.35 * t
-	end)
-	if Anim.has("attack") then
-		self:strikeAt(foe, "attack", lead, 0.08)
-	end
-	self:after(lead - 0.3, function()
-		self.sfx:play("enemy_heavy")
-		if not Anim.has("attack") then
-			Anim.once(foe.model, "jump", 0.1, 1.6)
-		end
-	end)
-	self:after(lead - 0.12, function()
-		self:slide(foe, ox * 1.12, oz * 1.12, 0.12, "into")
-		self:lean(foe, -0.6, 0.3)
-		self.fx:play("slash", self:aside(self:chest(self.hero, 1.2)), { color = { 1.0, 0.45, 0.1 } })
-	end)
-	self:after(lead + 0.2, function()
-		self:goHome(foe, 0.35)
-	end)
-end
-
-function Handlers.feint(self, e)
-	local lead = math.max(0.1, e.at - self.battle.clock)
-	local foe = self.foe
-	if self:beat("enemy_feint", { impact = lead }) then
-		return
-	end
-	self:tween(foe, "lean", lead, "into", function(t)
-		foe.punch = -0.3 * t
-	end)
-	self:after(lead, function()
-		self:lean(foe, -0.3, 0.001)
-		foe.punch = 0
-		self:lean(foe, 0.2, 0.25)
-	end)
-end
-
-function Handlers.press(self, e)
-	local hero = self.hero
-	if e.kind == "attack" then
-		if self:beat("press_attack", { good = e.result == "good" }) then
-			return
-		end
-		-- (a miss is heard at the press: rhythm_view.lua)
-		if e.result == "good" then
-			self.sfx:play("perfect")
-		end
-	-- quick keys come faster than the body can answer each
-	elseif self.realClock - (self.defended or -1) < 0.3 then
-		return
-	elseif e.kind == "dodge" then
-		self.defended = self.realClock
-		-- the hop shows the press itself, good or not
-		self.dodgeSide = -(self.dodgeSide or 1)
-		if self:beat("press_dodge", { side = self.dodgeSide }) then
-			return
-		end
-		self.sfx:play("dodge")
-		local rx, rz = -self.fz_ * self.side, self.fx_ * self.side
-		local out = 0.75 * self.dodgeSide
-		self:slide(hero, rx * out - self.fx_ * 0.55, rz * out - self.fz_ * 0.55, 0.14, "out")
-		self:hop(hero, 0.35, 0.36)
-		Anim.once(hero.model, "dodge", 0.06, 1.8)
-		self:effect("dodge_trail", hero, 0.8, { dir = { x = rx * out, y = 0, z = rz * out } })
-		self:after(0.42, function()
-			self:slide(hero, 0, 0, 0.22, "smooth")
-			stance(hero, 0.2)
-		end)
-	elseif e.kind == "parry" then
-		self.defended = self.realClock
-		if self:beat("press_parry", {}) then
-			return
-		end
-		self.sfx:play("swing")
-		if Anim.has("parry") then
-			Anim.once(hero.model, "parry", 0.05, 2)
-		end
-		self:slide(hero, self.fx_ * 0.35, self.fz_ * 0.35, 0.07, "out")
-		self:lean(hero, -0.3, 0.22)
-		self:after(0.25, function()
-			self:slide(hero, 0, 0, 0.2, "smooth")
-			stance(hero, 0.2)
-		end)
-	end
-end
-
--- A mouse note met: the parry's clash, or the click which lands the player's blow. The picture stops for an
--- instant and jolts; the notes run on the music's time and are not held
-function Handlers.note(self, e)
-	if e.key ~= "parry" or e.grade == "miss" then
-		return
-	end
-	local perfect = e.grade == "perfect"
-	local heat = e.hype and (e.hype.level - 1) / 7 or 0
-	local hero, foe = self.hero, self.foe
-	local share = self.battle.phase == "enemy" and 0.45 or 1 -- the clash is between them
-	self:impulse(0, (perfect and 0.07 or 0.035) + 0.02 * heat)
-	foe.shudder = math.max(foe.shudder, perfect and 0.8 or 0.4)
-	self.fx:play("note_hit", { x = lerp(hero.x + hero.ox, foe.x + foe.ox, share), y = 1.2,
-		z = lerp(hero.z + hero.oz, foe.z + foe.oz, share) }, { perfect = perfect, heat = heat })
-end
-
--- the strings say PARRY, DODGE or HIT; nothing more is slammed on the screen
-function Handlers.dodge()
-end
-
-function Handlers.parry(self, e)
-	if self:beat("parry", {}) then
-		return
-	end
-	self.sfx:play("parry")
-	local hero, foe = self.hero, self.foe
-	self.fx:play("parry_spark", self:aside({ x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.4), y = 1.25,
-		z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.4) }))
-	foe.shudder = 0.8
-	self:lean(foe, 0.45, 0.35)
-	self.roll = 0.04
-end
-
--- The enemy parries a blow of hers
-function Handlers.parried(self)
-	local hero, foe = self.hero, self.foe
-	self.sfx:play("parry")
-	if Anim.has("parry") then
-		Anim.once(foe.model, "parry", 0.05, 2)
-	end
-	self.fx:play("parry_spark", self:aside({ x = lerp(hero.x + hero.ox, foe.x + foe.ox, 0.6), y = 1.3,
-		z = lerp(hero.z + hero.oz, foe.z + foe.oz, 0.6) }))
-	self:number(foe, "PARRY", "miss")
-	self:lean(foe, -0.35, 0.3)
-	self:lean(hero, 0.45, 0.35)
-	self:impulse(0.4, 0.06)
-end
-
-function Handlers.counter(self, e)
-	-- the rules say which beat it lands on; a previewed counter has none
-	local blow = e.impactAt and e.impactAt - self.battle.clock or 0.55
-	self:grunt("counter", blow)
-	-- she is already swinging: no line being read may hold back what the blow does
-	self.blowAt = e.impactAt
-	if self:beat("counter", { splash = e.splash, camera = e.camera, impact = blow }) then
-		return
-	end
-	self.ui:splash(e.splash, "counter")
-	self:shot(e.camera, 10)
-	self.sfx:play("perfect")
-	self:reach(self.hero, blow)
-	self:lunge(self.hero, blow)
-	self:after(1.0, function()
-		self:goHome(self.hero, 0.4)
-	end)
-end
-
-function Handlers.damage(self, e)
-	if e.target == "player" then
-		local hero = self.hero
-		local heavy = e.amount >= 30
-		RaidInput:rumble(heavy and 0.8 or 0.4, 0.3, heavy and 0.28 or 0.16)
-		self.sfx:hurt("hurt", e.amount, e.maxHp)
-		if self:beat("damage_player", { heavy = heavy, sound = heavy and "hit_heavy" or "hit_light",
-			knock = 0.35 + e.amount * 0.006, amount = e.amount }) then
-			return
-		end
-		self.sfx:play(heavy and "hit_heavy" or "hit_light")
-		self:effect("impact", hero, 1.15)
-		self:recoil(hero, 0.35 + e.amount * 0.006, heavy)
-		self:number(hero, e.amount, "hurt")
-		return
-	end
-	local foe = self.foe
-	-- turned aside: only the chip shows (Handlers.parried has the clash)
-	if e.parried then
-		self:number(foe, e.amount, false)
-		return
-	end
-	local action = self.actionInfo
-	local finisher = action and action.finisher and self.battle.action
-	-- e.top: a blow at the hype meter's top, in the ether fight, which is told apart
-	local big = e.weak or e.perfect or e.broken or finisher or e.top
-	local kind = e.top and "ethereal" or finisher and "crit" or (e.perfect and "perfect" or (e.weak and "weak") or (e.broken and "break"))
-	local blast = action and BLASTS[action.action]
-	local sound = big and "crit" or blast or (e.amount >= 30 and "hit_heavy" or "hit_light")
-	if blast and big then
-		self.sfx:play(blast)
-	end
-	local id = self.battle.enemies[e.target].id
-	self.sfx:hurt(CRIES[id] or ("hurt_" .. id), e.amount, e.maxHp)
-	if self:beat("damage_enemy", { big = big and true or false,
-		sound = sound,
-		hitfx = big and "crit_burst" or "impact", knock = big and 0.6 or 0.3, amount = e.amount, kind = kind or false }) then
-		return
-	end
-	self.sfx:play(sound)
-	self:effect(big and "crit_burst" or "impact", foe, 1.15)
-	self:effect("slash", foe, 1.2, { dir = { x = self.fx_, y = 0, z = self.fz_ } })
-	self:recoil(foe, big and 0.6 or 0.3, big)
-	self:number(foe, e.amount, kind)
-end
-
-function Handlers.heal(self, e)
-	if self:beat("heal", { amount = e.amount }) then
-		return
-	end
-	self.sfx:play("heal")
-	self:effect("veil", self.hero, 1.0)
-	self:number(self.hero, e.amount, "heal")
-end
-
-function Handlers.gauge() end
-function Handlers.ap() end
-
--- every key of a move was missed: nothing comes of it
-function Handlers.fail(self, e)
-	local f = e.target == "player" and self.hero or self.foe
-	self:number(f, "MISS", "miss")
-	self.sfx:play("missed")
-end
-
-Handlers["break"] = function(self, e)
-	if self:beat("break", {}) then
-		return
-	end
-	self.sfx:play("break")
-	self:effect("break_shatter", self.foe, 1.1)
-	self:knockDown(self.foe)
-	self:shot("close_up", 10)
-	self.slow, self.slowLeft = 0.35, 0.7
-end
-
-function Handlers.recover(self)
-	if self:beat("recover", {}) then
-		return
-	end
-	self:getUp(self.foe)
-end
-
-function Handlers.stun(self)
-	if self:beat("stun", {}) then
-		return
-	end
-	self.ui:splash("STUNNED", "stun")
-	self.sfx:play("snuff")
-	self:effect("snuff_smoke", self.foe, 1.4)
-	self.foe.shudder = 1
-end
-
-function Handlers.stun_skip(self)
-	if self:beat("stun_skip", {}) then
-		return
-	end
-	self.ui:splash("Stunned - turn lost", "stun")
-	self.foe.shudder = 0.8
-	self:lean(self.foe, -0.3, 0.8)
-end
-
-function Handlers.broken_skip(self)
-	if self:beat("broken_skip", {}) then
-		return
-	end
-	self.ui:splash("Broken - turn lost", "stun")
-end
-
-function Handlers.phase(self, e)
-	if self.set then
-		self.set:surge()
-	end
-	if self:beat("phase", { camera = e.camera }) then
-		return
-	end
-	self.sfx:play("alert")
-	self:getUp(self.foe)
-	self:effect("aura", self.foe, 0.2, { color = { 1.0, 0.1, 0.1 }, scale = 1.6 })
-	self:effect("eclipse", self.foe, 2.0)
-	self:shot(e.camera, 6)
-	self.slow, self.slowLeft = 0.4, 0.8
-end
-
 function Handlers.defeat(self)
 	if self.set then
 		self.set:calm()
@@ -1450,36 +749,17 @@ function Handlers.defeat(self)
 end
 
 function Handlers.victory(self, e)
-	self.menuOpen = false
-	self.ui:menu(nil)
 	self.xpGained = e.xp
 	self.ending, self.endAge = "won", 0
 	self.sfx:music("none")
 end
 
+-- the last blow's level is told with the victory
 function Handlers.level_up(self, e)
-	-- the last blow's level is told with the victory
-	if self.battle.phase == "won" then
-		self.levelUp = e.level
-		return
-	end
-	if self:beat("level_up", { text = "LEVEL " .. e.level }) then
-		return
-	end
-	self.ui:splash("LEVEL " .. e.level, "level")
-end
-
-function Handlers.one_more(self, e)
-	if self:beat("one_more", { splash = e.splash }) then
-		return
-	end
-	self.ui:splash(e.splash, "onemore")
-	self.sfx:play("perfect")
+	self.levelUp = e.level
 end
 
 function Handlers.lost(self, e)
-	self.menuOpen = false
-	self.ui:menu(nil)
 	self.ending, self.endAge = "lost", 0
 	if self:beat("lost", {}) then
 		return
@@ -1494,34 +774,23 @@ function Handlers.lost(self, e)
 	end)
 end
 
-local DUEL_HANDLERS = dofile(folder .. "duel_stage.lua")(Handlers, Data)
-local ETHER_HANDLERS = dofile(folder .. "ether_stage.lua")(Handlers)
-local RALLY_HANDLERS = dofile(folder .. "rally_stage.lua")(Handlers)
+local RALLY_HANDLERS = dofile(folder .. "rally_stage.lua")(Handlers, CRIES)
 
 function View:handle(e)
-	local own = (self.duel and DUEL_HANDLERS) or (self.ether and ETHER_HANDLERS) or (self.rally and RALLY_HANDLERS)
-	local handler = own and own[e.type] or Handlers[e.type]
+	local handler = RALLY_HANDLERS[e.type] or Handlers[e.type]
 	if handler then
 		handler(self, e)
 	end
-	self.rhythm:event(e, self.sfx)
+	self.rally:event(e)
 	self.hype:event(e)
-	-- Splashes which the handlers above don't raise themselves
-	if e.splash and (e.type == "damage" or e.type == "break") then
-		self.ui:splash(e.splash, e.type == "break" and "break" or (e.perfect and "perfect" or "weak"))
-	end
 	if e.shake or e.hitStop then
 		self:impulse(e.shake, e.hitStop)
-	end
-	if e.slowmo then
-		self.slow, self.slowLeft = e.slowmo.scale, math.max(self.slowLeft, e.slowmo.seconds)
 	end
 end
 
 -- Input and HUD -------------------------------------------------------------
 
--- What the mouse can do now: "menu" point at and click a command, "confirm" click anywhere to go on,
--- nil nothing (notes are timed, or the stage is moving)
+-- What the mouse can do now: "confirm" click anywhere to go on, nil nothing
 function View:pointer()
 	if self.entry then
 		return self.entry.seen and "confirm" or nil
@@ -1529,133 +798,16 @@ function View:pointer()
 	if self.show then
 		return "confirm"
 	end
-	-- the cursor stays held while notes play: only a held mouse parries (RTX.WasMouseClicked)
-	if self.battle.phase == "player" or self.battle.phase == "enemy" then
-		return nil
-	end
-	if self.menuOpen and not self.picked and self.battle.phase == "command" and not self.ending then
-		return "menu"
-	end
-	return (self.stalled or self.ending) and "confirm" or nil
+	return self.ending and "confirm" or nil
 end
 
-function View:input(input)
-	local battle = self.battle
-	-- no menu: the skill is chosen while the notes play
-	if self.ether then
-		return self.ether:input(battle, input, self.sfx)
-	end
-	if self.rally then
-		return self.rally:input(battle, input)
-	end
-	local duel = self.duel
-	if duel then
-		duel:input(battle, input)
-	end
-	if battle.phase == "command" and self.menuOpen then
-		local options = battle:options()
-		-- the list shrinks when Eclipse goes
-		self.selected = math.min(self.selected, #options)
-		-- W and S are keys of the strings too: one still being struck does not move the menu
-		local move = self.commandAge > 0.35
-			and ((input("RaidBack") or input("RaidDown")) and 1 or ((input("RaidForward") or input("RaidUp")) and -1 or 0)) or 0
-		if move ~= 0 then
-			self.picked = false
-			self.selected = (self.selected - 1 + move) % #options + 1
-			self.sfx:play("ui_move")
-		end
-		local choose
-		for i = 1, #options do
-			-- the duel's pad picks a skill by a button each; not one still being played on
-			if input("RaidChoice" .. i) or (duel and self.commandAge > 0.3 and input("DuelPick" .. i)) then
-				self.selected, choose = i, true
-			end
-		end
-		local mouse = RaidMouse
-		if mouse then
-			local over = mouse.number(mouse.hovered, "cmd")
-			if over and options[over] and over ~= self.selected then
-				self.selected = over
-				self.sfx:play("ui_move")
-			end
-			local clicked = mouse.number(mouse.clicked, "cmd")
-			-- a parry's click still on its way must not pick a command
-			if clicked and options[clicked] and self.commandAge > 0.35 then
-				self.selected, choose = clicked, true
-			end
-		end
-		-- Space is also a note of the duel, and X one of its picks
-		if self.commandAge > (duel and 0.35 or 0.2)
-			and (input("RaidConfirm") or input("RaidSpace") or (not duel and input("RaidStrike"))) then
-			choose = true
-		end
-		if choose then
-			local option = options[self.selected]
-			if option.enabled and battle:choose(option.id) then
-				self.sfx:play("ui_select")
-				-- the duel's choice may be changed for as long as its step lasts
-				self.menuOpen = duel ~= nil
-				-- as a skill picked in the other fight: the list goes at once and its name is slammed on
-				if duel then
-					self.picked = true
-					self.ui:menu(nil)
-					self.ui:splash(option.name, "skill")
-				end
-			else
-				self.sfx:play("ui_back")
-				self.ui:splash(option.reason or "Not now", "denied")
-			end
-		end
-		return
-	end
-	if not duel then
-		self.rhythm:input(battle, input)
-	end
-end
-
-local DUEL_CONTROLS = {
-	command = "1 - 5, or W / S and ENTER",
-	enemy = "SPACE on the beat, W off it, {mouse} to finish",
-	player = "SPACE on the beat, W off it, {mouse} to finish",
-	won = "Click or ENTER to continue",
-}
-local DUEL_PAD = {
-	command = "{x}{y}{b}{lb}{rb} or {up}{down} {a}",
-	enemy = "{rb} on the beat, {lb} off it, {rt} to finish",
-	player = "{rb} on the beat, {lb} off it, {rt} to finish",
-	won = "{a} continue",
-}
 local CONTROLS = {
-	command = "Click a skill, or W / S and ENTER  -  number keys quick pick",
-	player = "Each key as it reaches the star, then {mouse} on the beat your blow lands",
-	enemy = "{mouse} (or F) as each mark reaches the star, on the beat the hit lands: parry them all to COUNTER",
-	won = "Click or ENTER to continue",
-}
--- the same for the pad, with its buttons drawn
-local PAD_CONTROLS = {
-	command = "{up}{down} choose   {a} confirm",
-	player = "{y}{x}{a}{b} or d-pad as each note reaches the star, then {rb} on the beat your blow lands",
-	enemy = "{rb} as each mark reaches the star, on the beat the hit lands: parry them all to COUNTER",
-	won = "{a} continue",
-}
-
-local ETHER_CONTROLS = {
-	player = "W  SPACE  -  1 2 3",
-	enemy = "Parry: W  SPACE",
-	won = "Click or ENTER to continue",
-}
-local ETHER_PAD = {
-	player = "{rb} {a}  -  {left}{up}{right}",
-	enemy = "Parry: {rb} {a}",
-	won = "{a} continue",
-}
-
-local RALLY_CONTROLS = {
 	player = "Hold A W D S or SPACE  -  parry with the arrows",
 	enemy = "Parry with the arrows  -  only a perfect one",
 	won = "Click or ENTER to continue",
 }
-local RALLY_PAD = {
+-- the same for the pad, with its buttons drawn
+local PAD_CONTROLS = {
 	player = "Hold {lb} {rb} {lt} {rt} {down}  -  parry {y}{x}{a}{b}",
 	enemy = "Parry {y}{x}{a}{b}",
 	won = "{a} continue",
@@ -1664,40 +816,17 @@ local RALLY_PAD = {
 function View:updateHud()
 	local battle, ui = self.battle, self.ui
 	local p, e = battle.player, battle.enemies[1]
-	local key = table.concat({ p.hp, p.ap, p.maxHp, e.hp, e.brk, tostring(e.broken) }, ",")
+	local key = table.concat({ p.hp, p.maxHp, e.hp }, ",")
 	if key ~= self.combatants then
 		self.combatants = key
 		ui:setCombatants({
-			{ id = "player", name = "You", hp = p.hp, maxHp = p.maxHp, ap = p.ap, maxAp = p.maxAp, brk = 0, maxBrk = 0,
-				isPlayer = true },
-			{ id = 1, name = e.name, hp = e.hp, maxHp = e.maxHp, ap = 0, maxAp = 0, brk = e.brk, maxBrk = e.breakMax,
-				isPlayer = false, plain = self.ether ~= nil or self.rally ~= nil },
+			{ id = "player", name = "You", hp = p.hp, maxHp = p.maxHp, isPlayer = true },
+			{ id = 1, name = e.name, hp = e.hp, maxHp = e.maxHp, isPlayer = false, boss = e.boss },
 		})
 	end
-	if self.menuOpen and not self.picked and battle.phase == "command" then
-		local items = {}
-		for i, option in ipairs(battle:options()) do
-			items[i] = { label = option.chosen and (option.name .. " - ready") or option.name, cost = option.cost,
-				enabled = option.enabled, desc = option.reason or option.desc or DESCRIPTIONS[option.id] }
-		end
-		self.selected = math.min(self.selected, #items)
-		ui:menu(items, self.selected)
-	end
-
-	-- the calls burst out of the enemy, wherever it and the camera are: clear of the strings, which
-	-- take the middle, and of the bars along the top
-	local foe, view = self.foe, self.view
-	local x, y = self:project(foe.x + foe.ox, 1.05 * foe.scale / 0.9 + foe.y, foe.z + foe.oz)
-	local far = view and math.sqrt((foe.x - view.x) ^ 2 + (foe.z - view.z) ^ 2) or 5
-	ui.callAt = { x = math.max(0.72, math.min(0.86, x)), y = math.max(0.34, math.min(0.66, y)),
-		k = math.max(0.75, math.min(1.3, 5 / math.max(far, 1))) }
 
 	local phase = battle.phase
-	local words = (self.rally and RALLY_CONTROLS) or (self.ether and ETHER_CONTROLS) or (self.duel and DUEL_CONTROLS)
-		or CONTROLS
-	local buttons = (self.rally and RALLY_PAD) or (self.ether and ETHER_PAD) or (self.duel and DUEL_PAD) or PAD_CONTROLS
-	local keys = (words[phase] or ""):gsub("{mouse}", RaidInput.mouse_glyph(24))
-	self.hud:text("hint", RaidInput:say(keys, buttons[phase] or "", 24))
+	self.hud:text("hint", RaidInput:say(CONTROLS[phase] or "", PAD_CONTROLS[phase] or "", 24))
 end
 
 -- dt is real seconds; input(name) tells whether that key was pressed this frame
@@ -1710,21 +839,14 @@ function View:update(dt, input)
 	end
 	local battle = self.battle
 	self.realClock = self.realClock + dt
-	self.commandAge = self.commandAge + dt
-
-	-- Between turns the rules wait for an enemy's line to be read; the stage plays on
-	-- the duel runs on the music, which nothing holds up
-	local stalled = not self.previewing and not self.duel and not self.ether and not self.rally and not self.ending and self.reading and self.reading() > 0
-		and (battle.phase == "intro" or battle.phase == "busy") and not (self.blowAt and battle.clock < self.blowAt)
-	self.stalled = stalled
-	-- Rhythm combat runs on the music's time, not the frame's
-	local rhythm = not self.previewing and self.rhythm
-	local beats = rhythm and rhythm:advance(battle, stalled)
+	-- the fight runs on the music's time, not the frame's
+	local rally = not self.previewing and self.rally
+	local beats = rally and rally:advance(battle)
 
 	if self.previewing then
 		self:updatePreview(dt)
 	else
-		self:input(input)
+		self.rally:input(battle, input)
 	end
 
 	local scale = 1
@@ -1732,7 +854,7 @@ function View:update(dt, input)
 		self.hitStop = self.hitStop - dt
 		scale = 0
 	elseif self.slowLeft > 0 then
-		if rhythm then
+		if rally then
 			-- short, so that the stage is back in time for the next blow
 			self.slowLeft = math.min(self.slowLeft, 0.2)
 		end
@@ -1741,26 +863,15 @@ function View:update(dt, input)
 	end
 	local step = dt * scale
 	local rules = step
-	if rhythm then
+	if rally then
 		-- what hit-stop and slow motion take from the stage it makes up again, at twice the pace
-		step = rhythm.passed * scale
-		self.lag = math.min(1, (self.lag or 0) + rhythm.passed - step)
+		step = rally.passed * scale
+		self.lag = math.min(1, (self.lag or 0) + rally.passed - step)
 		if scale == 1 then
-			local back = math.min(self.lag, rhythm.passed)
+			local back = math.min(self.lag, rally.passed)
 			step, self.lag = step + back, self.lag - back
 		end
 		rules = beats
-	end
-	-- Confirm shows the rest of a line, and a second press goes on
-	if stalled then
-		rules = 0
-		if input("RaidConfirm") or input("RaidSpace") then
-			if self.ui:typing() then
-				self.ui:finishTyping()
-			else
-				self.skipReading()
-			end
-		end
 	end
 	self.stage = self.stage + step
 	self.fx:update(step)
@@ -1790,23 +901,21 @@ function View:update(dt, input)
 		end
 	end
 
-	if rhythm then
-		rhythm:update(self, self.frozen)
-		local pulse = rhythm.pulse
+	if rally then
+		rally:update(self, self.frozen)
+		local pulse = rally.pulse
 		self.light.pointLight:setDiffuseIntensity(KEY_LIGHT * (1 + (0.12 + 0.45 * pulse.heat) * pulse.kick
 			+ (0.08 + 0.3 * pulse.heat) * pulse.snare))
 	end
-	if self.rally then
-		local longest = 0
-		for _, b in ipairs(battle.balls) do
-			longest = math.max(longest, b.rally)
-		end
-		self.rallyRun = longest
-		if not self.ending then
-			self:shot("rally", 3)
-		end
-		RALLY_HANDLERS.frame(self)
+	local longest = 0
+	for _, b in ipairs(battle.balls) do
+		longest = math.max(longest, b.rally)
 	end
+	self.rallyRun = longest
+	if not self.ending then
+		self:shot("rally", 3)
+	end
+	RALLY_HANDLERS.frame(self)
 	self.hype:update(dt, self.ending or self.show)
 	self:updateCamera(dt)
 	self:updateHud()
@@ -1888,7 +997,7 @@ function View:close()
 	end
 	self:endShow()
 	self:stopSequences()
-	self.rhythm:close()
+	self.rally:close()
 	self.hype:close()
 	if self.restFov and self.camera.camera then
 		self.camera.camera:setFoV(self.restFov)
@@ -1904,28 +1013,17 @@ function View:close()
 		self.set:close()
 	end
 	self.fx:clear()
-	self.ui:menu(nil)
 	self.ui:show(false)
 end
 
 -- Preview --------------------------------------------------------------------
 
 -- A made-up event for each fight sequence, to watch it on stage without playing to that moment
-local function skill(id, name, target, camera, lead, duration, finisher)
-	return function(clock)
-		return { type = "action", action = id, name = name, target = target, camera = camera,
-			impactAt = clock + lead, duration = duration, finisher = finisher }
-	end
-end
-
 local function event(fields)
-	return function(clock)
+	return function()
 		local e = {}
 		for key, value in pairs(fields) do
 			e[key] = value
-		end
-		if e.lead then
-			e.impactAt, e.at = clock + e.lead, clock + e.lead
 		end
 		return e
 	end
@@ -1935,35 +1033,8 @@ View.PREVIEW = {
 	intro_ambush = event({ type = "intro", splash = "AMBUSH", opening = "ambush" }),
 	intro_spotted = event({ type = "intro", splash = "SPOTTED", opening = "spotted" }),
 	intro_boss = event({ type = "intro" }),
-	turn = event({ type = "turn", who = "player", camera = "over_shoulder" }),
-	skill_strike = skill("strike", "Strike", 1, "over_shoulder", 0.75, 1.25),
-	skill_ambush = skill("ambush", "Shadow Strike", 1, "close_up", 0.6, 1.1),
-	skill_eclipse = skill("eclipse", "Eclipse", 1, "low_angle", 1.8, 2.8, true),
-	skill_ranged = skill("umbral_fang", "Umbral Fang", 1, "close_up", 1.0, 1.7),
-	skill_veil = skill("veil", "Veil", "player", "close_up", 0.8, 1.3),
-	enemy_attack = event({ type = "attack", name = "Twin Sparks", hits = 2, camera = "enemy_focus", duration = 2.05 }),
-	enemy_tell = event({ type = "tell", lead = 0.6, hit = 1 }),
-	enemy_feint = event({ type = "feint", lead = 0.5 }),
-	press_attack = event({ type = "press", kind = "attack", result = "good" }),
-	press_dodge = event({ type = "press", kind = "dodge", result = "good" }),
-	press_parry = event({ type = "press", kind = "parry", result = "good" }),
-	dodge = event({ type = "dodge" }),
-	parry = event({ type = "parry" }),
-	fail = event({ type = "fail", target = 1 }),
-	counter = event({ type = "counter", splash = "COUNTER", camera = "low_angle" }),
-	damage_player = event({ type = "damage", target = "player", amount = 31 }),
-	damage_enemy = event({ type = "damage", target = 1, amount = 46, weak = true }),
-	heal = event({ type = "heal", amount = 34 }),
-	["break"] = event({ type = "break" }),
-	recover = event({ type = "recover" }),
-	stun = event({ type = "stun" }),
-	stun_skip = event({ type = "stun_skip" }),
-	broken_skip = event({ type = "broken_skip" }),
-	phase = event({ type = "phase", camera = "low_angle" }),
 	defeat = event({ type = "defeat" }),
 	victory = event({ type = "victory", xp = 0 }),
-	level_up = event({ type = "level_up", level = 2 }),
-	one_more = event({ type = "one_more", splash = "ONE MORE" }),
 	lost = event({ type = "lost" }),
 }
 
@@ -1978,7 +1049,6 @@ function View:preview(name)
 end
 
 function View:updatePreview(dt)
-	self.menuOpen = false
 	if #self.sequences > 0 or #self.timers > 0 or self.ending then
 		self.previewWait = 1.5
 		return
@@ -2001,18 +1071,12 @@ function View:updatePreview(dt)
 		f.ox, f.oz, f.y, f.pitch, f.punch, f.shudder = 0, 0, 0, 0, 0, 0
 		stance(f, 0.2)
 	end
-	self.enemyAction = { heavy = true }
-	if self.previewing == "recover" then
-		self:knockDown(self.foe)
-	end
 	self:shot("wide", 5)
-	self:handle(View.PREVIEW[self.previewing](self.battle.clock))
+	self:handle(View.PREVIEW[self.previewing]())
 end
 
 View.Data = Data
 View.Stage = Stage
 View.Entrance = Entrance
-View.Duel = DuelView
-View.Ether = EtherView
 View.Rally = RallyView
 return View

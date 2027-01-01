@@ -349,15 +349,6 @@ void LuaInterpreter::registerTypes()
 			stream.schedule(at, from, length, levels);
 		};
 		layered["setMaster"] = &LayeredAudio::setMaster;
-		layered["setGains"] = [](LayeredAudio& stream, const sol::table& gains, sol::optional<bool> atOnce) {
-			Vector<float> values;
-			for (int i = 1; i <= (int)gains.size(); i++)
-			{
-				values.push_back(gains.get<float>(i));
-			}
-			stream.setGains(values, atOnce.value_or(false));
-		};
-		layered["setGainTime"] = &LayeredAudio::setGainTime;
 		layered["setHeld"] = &LayeredAudio::setHeld;
 		// layers count from 1, as in Lua
 		layered["setPeak"] = [](LayeredAudio& stream, int layer, float frequency, float q, float gain) {

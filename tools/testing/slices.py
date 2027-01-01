@@ -202,11 +202,7 @@ def check_music(result):
         levels.append(db(sum(heard) / len(heard)))
         # three moments of the stretch, each looked for where the track should be by then
         length = min(end - t, 32) - 2.5
-        # one section of the track, looped, if the driver said so
-        part = next((v for u, k, v in result["events"] if k == "section" and name == "battle" and u >= t - 1), None)
-        first, last = map(float, part.split(":")) if part else (0.0, 0.0)
-        place = lambda at: first + (at - t) % (last - first) if part else at - t
-        scores = sorted(match_waveform(snippet(samples, rate, channels, at, 0.2), cache[path], place(at))
+        scores = sorted(match_waveform(snippet(samples, rate, channels, at, 0.2), cache[path], at - t)
                         for at in (t + 2 + length * f for f in (0.1, 0.45, 0.8)))
         best = scores[1]
         notes.append("%s=%.2f" % (os.path.basename(path), best))

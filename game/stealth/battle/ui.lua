@@ -2,12 +2,11 @@
 --
 --   local Ui = dofile("game/stealth/battle/ui.lua").create(rootEntity)
 --   Ui:show(bool)                     also gives the exploration HUD the class "battle" (hint moves up)
---   Ui:setCombatants(list)            {id, name, hp, maxHp, ap, maxAp, brk, maxBrk, isPlayer}
---   Ui:menu(items, selected)          items {label, cost, enabled, desc}; Ui:menu(nil) closes
+--   Ui:setCombatants(list)            {id, name, hp, maxHp, isPlayer, boss}
 --   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
 --                                     kind "weak"|"perfect"|"crit"|"heal"|"hurt"|"break"|nil
 --   Ui:splash(text, kind)             kind "ambush"|"spotted"|"break"|"parry"|"perfect"|"onemore"|...
---   Ui:turn(name)   Ui:result("victory"|"defeat", subtitle)   Ui:update(dt)   -- dt in seconds
+--   Ui:result("victory"|"defeat", subtitle)   Ui:update(dt)   -- dt in seconds
 --   Ui:typing()   Ui:finishTyping()    dialogue and card text rolls out by itself (ui/typewriter.lua);
 --                                     confirm should finish it first and advance only afterwards
 --
@@ -38,8 +37,7 @@ end
 
 -- Seconds each thing which pops takes to slam home (ui/ease.lua). Nothing waits on any of them: keys
 -- are taken from the first frame.
-local POPS = { panel = 0.45, menu = 0.45, pick = 0.22, ring = 0.35, pip = 0.35, number = 0.3,
-	banner = 0.45, ribbon = 0.4, call = 0.35, turn = 0.45, result = 0.5, party = 0.5 }
+local POPS = { panel = 0.45, number = 0.3, banner = 0.45, ribbon = 0.4, call = 0.35, result = 0.5, party = 0.5 }
 -- how far along what slides in from off the screen shows up, before it draws back
 local OUTSIDE = 0.1
 
@@ -99,12 +97,6 @@ function Ui.create(rootEntity)
 		return dofile("game/stealth/battle/sfx.lua").create(rootEntity)
 	end)
 	self.portraits = Portraits.create()
-	-- the menu comes out of the player's character
-	for _, child in pairs(rootEntity:getScene().children) do
-		if child.name == "Player" then
-			self.heroTransform = child.entity.transform
-		end
-	end
 	self.typewriter = Typewriter.create(function()
 		if ok then
 			sfx:play("dialogue_tick", { volume = 0.8 + 0.4 * math.random() })
@@ -190,14 +182,11 @@ function Ui:prewarm()
 	self.document.style.opacity = "0.01"
 	-- loads the hype meter's frame, which first shows in the middle of a fight
 	self:display("iron", true)
-	-- half the points held, so that the ring draws both its shapes, and a Broken enemy for its badge
-	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, ap = 1, maxAp = 2, isPlayer = true },
-		{ id = 1, name = "Foe", hp = 1, maxHp = 1, brk = 1, maxBrk = 1, isPlayer = false } })
-	self:menu({ { label = "Strike", cost = 1, enabled = true, desc = "Steel" } }, 1)
+	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, isPlayer = true },
+		{ id = 1, name = "Foe", hp = 1, maxHp = 1, isPlayer = false } })
 	self:damage(1, 0.5, 0.5, "weak")
-	self:turn("Your turn")
 	self:splash("Ambush", "ambush")
-	self.turnData, self.splashData = { age = 0.5 }, { age = 0.3, style = { seconds = 9, big = true }, length = 6 }
+	self.splashData = { age = 0.3, style = { seconds = 9, big = true }, length = 6 }
 	-- the cards first: the result screen, which comes last, hides them
 	self.warming = 6
 end
@@ -235,12 +224,11 @@ function Ui:show(visible)
 			hud:PullToFront()
 		end
 	else
-		self:menu(nil)
 		self.combatants, self.cards = {}, {}
-		self.playerData, self.turnData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil, nil
+		self.playerData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil
 		self.party = nil
 		self.hurt, self.flash, self.level = 0, 0, nil
-		for _, id in ipairs({ "apring", "enemies", "player", "turn", "splash", "result", "victory", "dim", "flash", "hurtvig", "iron" }) do
+		for _, id in ipairs({ "enemies", "player", "splash", "result", "victory", "dim", "flash", "hurtvig", "iron" }) do
 			self:display(id, false)
 		end
 		for i = 1, 12 do
@@ -253,9 +241,6 @@ function Ui:show(visible)
 	end
 end
 
--- action points: held, and just gained or about to be spent (ui/build.py has the same blue); white dots are not held
-local AP_BLUE, AP_NEW = "#4fb0ff", "#dff4ff"
-
 -- Combatants ---------------------------------------------------------------
 
 function Ui:setCombatants(list)
@@ -264,17 +249,12 @@ function Ui:setCombatants(list)
 		if c.isPlayer then
 			local p = self.playerData
 			if not p then
-				p = { lag = c.hp / c.maxHp, hit = -9, apAt = -9, since = self.time }
+				p = { lag = c.hp / c.maxHp, hit = -9, since = self.time }
 				self.playerData = p
 			elseif c.hp < p.hp then
 				p.hit = self.time
 			end
-			if p.ap and (c.ap or 0) > p.ap then
-				p.apAt, p.apFrom, p.burnAt = self.time, p.ap, nil
-			elseif p.ap and (c.ap or 0) < p.ap then
-				p.burnAt, p.burnN = self.time, p.ap - (c.ap or 0)
-			end
-			p.name, p.hp, p.maxHp, p.ap, p.maxAp = c.name, c.hp, c.maxHp, c.ap or 0, c.maxAp or 0
+			p.name, p.hp, p.maxHp = c.name, c.hp, c.maxHp
 		else
 			enemies = enemies + 1
 			if enemies <= 3 then
@@ -285,8 +265,7 @@ function Ui:setCombatants(list)
 				elseif c.hp < e.hp then
 					e.hit = self.time
 				end
-				e.plain = c.plain -- much health, but no boss
-				e.name, e.hp, e.maxHp, e.brk, e.maxBrk = c.name, c.hp, c.maxHp, c.brk or 0, c.maxBrk or 0
+				e.name, e.hp, e.maxHp, e.boss = c.name, c.hp, c.maxHp, c.boss
 			end
 		end
 	end
@@ -304,8 +283,6 @@ function Ui:updateCombatants(dt)
 		p.lag = p.lag > f and math.max(f, p.lag - dt * (t - p.hit > 0.35 and 0.8 or 0)) or f
 		local hit = math.max(0, 1 - (t - p.hit) / 0.45)
 		local low = f <= 0.3
-		-- a fight without action points has no word for them either
-		self:display("aplabel", p.maxAp > 0)
 		self:text("pname", (p.name or ""):upper())
 		self:text("php", tostring(int(p.hp)))
 		self:text("pmax", "/ " .. int(p.maxHp) .. " HP")
@@ -315,21 +292,6 @@ function Ui:updateCombatants(dt)
 		self:style("phpbar", "background-color", low and P.rose or P.text)
 		self:style("php", "color", (hit > 0.3 or low) and P.rose or P.text)
 		self:style("pback", "image-color", (hit > 0 or low) and P.rose or P.sand)
-		for i = 1, 8 do
-			local id = "ap" .. i
-			local lit = i <= p.ap
-			local pop = 0
-			if lit and p.apFrom and i > p.apFrom then
-				pop = 1 - Ease.bang((t - p.apAt) / POPS.pip)
-			end
-			local new = lit and p.apFrom and i > p.apFrom and t - p.apAt < POPS.pip
-			-- a point not held is a white dot, as in the meter beside the fighter
-			self:display(id, i <= p.maxAp and lit)
-			self:display("apd" .. i, i <= p.maxAp and not lit)
-			self:style("apd" .. i, "transform", "scale(0.28)")
-			self:style(id, "image-color", new and AP_NEW or AP_BLUE)
-			self:style(id, "transform", string.format("scale(%.3f)", 1 + pop * 0.8))
-		end
 		local intro = Ease.bang((t - p.since) / POPS.panel, OUTSIDE)
 		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2, self.playerScale)
 		-- only the frame behind shakes with a blow
@@ -356,15 +318,13 @@ function Ui:updateCombatants(dt)
 			local f = clamp(e.hp / e.maxHp, 0, 1)
 			e.lag = e.lag > f and math.max(f, e.lag - dt * (t - e.hit > 0.35 and 0.8 or 0)) or f
 			local hit = math.max(0, 1 - (t - e.hit) / 0.4)
-			local broken = e.maxBrk > 0 and e.brk >= e.maxBrk
 			local intro = Ease.bang((t - e.since) / POPS.panel, OUTSIDE)
 			self:text(card .. "name", (e.name or ""):upper())
-			self:text(card .. "tag", e.maxHp >= 400 and not e.plain and "!! BOSS" or ("ID_0" .. i))
+			self:text(card .. "tag", e.boss and "!! BOSS" or ("ID_0" .. i))
 			self:text(card .. "num", int(e.hp) .. "/" .. int(e.maxHp))
 			self:width_(card .. "hp", 370 * f)
 			self:width_(card .. "lag", 370 * e.lag)
-			self:width_(card .. "brk", e.maxBrk > 0 and 260 * clamp(e.brk / e.maxBrk, 0, 1) or 0)
-			self:style(card .. "back", "image-color", broken and P.amber or (hit > 0 and P.rose or P.steel))
+			self:style(card .. "back", "image-color", hit > 0 and P.rose or P.steel)
 			-- stacked up from the bottom of their box, the first on top
 			self:style(card, "top", 420 - 128 - (count - i) * 134 .. "px")
 			self:style(card, "opacity", e.hp <= 0 and "0.4" or "1")
@@ -373,285 +333,28 @@ function Ui:updateCombatants(dt)
 			self:style(card .. "back", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
 				noise(math.floor(t * 40) + i) * 18 * hit,
 				noise(math.floor(t * 40) + i + 7) * 9 * hit))
-			self:display(card .. "broken", broken)
-			if broken then
-				self:style(card .. "broken", "transform", "rotate(-6deg) scale(1.1)")
-			end
 		end
 	end
 end
 
--- Command menu -------------------------------------------------------------
+-- The fight's layout -----------------------------------------------------
 
--- Rhythm combat: the swing of the beat (rhythm_view.lua), about 1 on a beat and a little below 0 between;
+-- The swing of the beat (pulse.lua), about 1 on a beat and a little below 0 between;
 -- the chosen command's diamond and banner bob with it
 -- the module itself: the game holds it behind a guard (scripts/modules.lua), which passes on calls only
 function Ui:real()
 	return self
 end
 
--- levels: how loud the music is, 0 to 1, now and at moments before (for the AP meter, lowest first)
-function Ui:beat(pulse, levels)
-	self.pulse, self.levels = pulse, levels
+-- pulse: the swing of the beat, about 1 on a beat and a little below 0 between
+function Ui:beat(pulse)
+	self.pulse = pulse
 end
 
-function Ui:menu(items, selected)
-	if not items then
-		self.menuData = nil
-		self:display("menu", false)
-		return
-	end
-	selected = selected or 1
-	local m = self.menuData
-	if not m then
-		m = { since = self.time, picked = self.time, selected = selected }
-		self.menuData = m
-	elseif m.selected ~= selected then
-		m.selected, m.picked = selected, self.time
-	end
-	m.items = items
-end
-
--- The instrument duel's layout. share: the player's panel is drawn at this share of its size, to leave the
--- note lane room (nil: as usual). The action points then stay up beside the fighter with the commands
--- closed
+-- share: the player's panel and the enemies' cards are drawn at this share of their size, to leave the rally's
+-- lanes room (nil: as usual)
 function Ui:compact(share)
 	self.playerScale = share
-end
-
--- Where the fighter is on screen: its chest, and the chest-to-head distance which sizes everything
-function Ui:anchor()
-	local x, y, b = 0.38 * self.width, 0.52 * self.height, 0.11 * self.height
-	if self.heroTransform and RTX.VFX then
-		local p = self.heroTransform:getPosition()
-		local u, v = RTX.VFX.Project(p.x, p.y + 1.15, p.z)
-		local _, top = RTX.VFX.Project(p.x, p.y + 1.7, p.z)
-		if u and top then
-			x = clamp(u, 0.18, 0.52) * self.width
-			y = clamp(v, 0.3, 0.68) * self.height
-			b = clamp(v - top, 0.07, 0.2) * self.height
-		end
-	end
-	return x, y, b
-end
-
--- A strip from one point towards another, "grown" from 0 to 1 of the way
-function Ui:strip(id, x1, y1, x2, y2, length, height, grown)
-	local dx, dy = x2 - x1, y2 - y1
-	local d = math.sqrt(dx * dx + dy * dy) * grown
-	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg) scale(%.4f, %.4f)",
-		x1, y1 - height / 2, math.deg(math.atan(dy, dx)), d / length, self.scale))
-end
-
--- The commands are fired out of the fighter's chest and fan around the body, below the face. Each is tied
--- to the chest all the way: its banner carries the other end of its chain
-function Ui:updateMenu()
-	local m = self.menuData
-	self:display("menu", m ~= nil)
-	if not m then
-		return
-	end
-	local t = self.time
-	local count = math.min(#m.items, 7)
-	local s, W, H = self.scale, self.width, self.height
-	-- held still while the camera only breathes, or the words would bob with it
-	local ax, ay, b = self:anchor()
-	local function held(name, value, slack)
-		m[name] = clamp(m[name] or value, value - slack, value + slack)
-		return m[name]
-	end
-	ax, ay, b = held("ax", ax, 0.02 * H), held("ay", ay, 0.02 * H), held("b", b, 0.008 * H)
-	local k = s * (count > 5 and 0.8 or 0.9)
-	-- rows apart enough for the chosen banner, which is drawn larger, to keep clear of its neighbours
-	local step = 98 * k
-	local mid = (count + 1) / 2
-	-- The chosen banner grows to hold its description, and the rows under it make room
-	local dt = m.last and clamp(t - m.last, 0, 0.05) or 0
-	m.last = t
-	m.open = m.open or {}
-	local extra, total = {}, 0
-	for i = 1, count do
-		local desc = m.items[i].desc or ""
-		local open = m.open[i] or 0
-		open = open + ((i == m.selected and desc ~= "" and 1 or 0) - open) * math.min(1, dt * 18)
-		m.open[i] = open
-		local full = 0
-		if desc ~= "" and open > 0.01 then
-			self:text("m" .. i .. "desc", desc)
-			local lines = self:element("m" .. i .. "desc").offset_height
-			full = math.max(lines, 32) - 6
-		end
-		extra[i] = full * open
-		total = total + extra[i] * k * 1.14
-	end
-	local top = math.min(ay + b * 0.8 - (mid - 1) * step - total / 2, H - (count - 1) * step - total - 90 * s)
-	local above = 0
-	local pick = Ease.bang((t - m.picked) / POPS.pick)
-	local sx, sy, ex, ey
-	for i = 1, 7 do
-		local id, link = "m" .. i, "lk" .. i
-		local item = m.items[i]
-		local chosen = i == m.selected
-		self:display(id, i <= count)
-		self:display(link, i <= count and not chosen)
-		if i <= count then
-			local enabled = item.enabled ~= false
-			local intro = Ease.bang((t - m.since - (i - 1) * 0.04) / POPS.menu)
-			local d = count > 1 and (i - mid) / (mid - 1) or 0
-			local x = ax + b * (1.0 + 0.9 * (1 - d * d)) + (chosen and 30 * s * pick or 0)
-			x = math.min(x, W - 500 * k)
-			local y = top + (i - 1) * step + above
-			above = above + extra[i] * k * 1.14
-			-- out of the chest
-			local px, py = lerp(ax, x, intro), lerp(ay, y, intro)
-			local scale = k * (chosen and (1 + 0.14 * pick) or 0.95) * lerp(0.2, 1, intro)
-			local lean = d * 7
-			self:text(id .. "label", (item.label or ""):upper())
-			local cost = item.cost or 0
-			self:text(id .. "cost", cost > 0 and (cost .. " AP") or "FREE")
-			self:style(id, "opacity", (enabled or chosen) and "1" or "0.6")
-			self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg) scale(%.3f)",
-				px, py - 35 + extra[i] * (scale - 1) / 2, lean, scale))
-			-- the banner grows downwards: the name stays where it was
-			local tall = int(70 + extra[i]) .. "px"
-			self:style(id, "height", tall)
-			self:style(id .. "bg", "height", tall)
-			self:style(id .. "tex", "height", tall)
-			self:style(id .. "shadow", "height", tall)
-			-- on the beat the chosen banner bobs out along the line from the chest; the others, and all words,
-			-- stay put
-			local bob = chosen and (self.pulse or 0) * (self.lift or 1) or 0
-			local out = math.min(18, 14 * bob)
-			local way = math.atan(py - ay, px - ax)
-			-- in the banner's own space, which leans
-			local turned = way - math.rad(lean)
-			local function moved(share)
-				return string.format("translateX(%.1fpx) translateY(%.1fpx)", math.cos(turned) * out * share,
-					math.sin(turned) * out * share)
-			end
-			self:style(id .. "bg", "transform", moved(1))
-			self:style(id .. "tex", "transform", moved(1))
-			self:style(id .. "shadow", "transform", moved(1))
-			-- less for the diamond, which has the words beside it
-			self:style(id .. "ico", "transform",
-				string.format("%s scale(%.3f)", moved(0.4), 1 + 0.35 * bob))
-			local ox, oy = math.cos(way) * out * scale, math.sin(way) * out * scale
-			self:display(id .. "desc", extra[i] > 0.5)
-			self:style(id .. "desc", "opacity", string.format("%.2f", m.open[i]))
-			local base = self.chapter.base
-			local ink = enabled and base or self.chapter.raise
-			self:style(id .. "bg", "image-color", chosen and (enabled and P.amber or P.dim) or ink)
-			self:style(id .. "shadow", "image-color", chosen and P.rose or P.shade)
-			self:style(id .. "ico", "image-color", chosen and base or (enabled and P.steel or P.dim))
-			self:style(id .. "label", "color", chosen and base or (enabled and P.text or P.dim))
-			self:style(id .. "cost", "color", chosen and base or (enabled and P.sand or P.dim))
-			-- the sliver which ties the command to the body; the chosen one hangs on the chain instead
-			local fromX, fromY = ax + b * 0.1, ay + b * 0.25 + d * b * 0.3
-			if chosen then
-				-- the chain is pulled out with its banner on the beat
-				sx, sy, ex, ey = fromX, fromY, px + 22 * scale + ox, py + oy
-			else
-				self:strip(link, fromX, fromY, px + 31 * scale, py, 256, 64, 1)
-				self:style(link, "image-color", self.chapter.base)
-			end
-		end
-	end
-	self:display("mchain", sx ~= nil)
-	local glint = 0
-	if sx then
-		self:strip("mchain", sx, sy, ex, ey, 192, 40, 1)
-		-- light runs up the iron when the choice moves, then once in a while
-		local age = (t - m.picked) % 3.2
-		if age < 0.5 then
-			local u = age / 0.5
-			glint = math.sin(u * math.pi)
-			local at = 0.2 + 0.75 * u
-			self:style("mglint", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
-				lerp(sx, ex, at) - 32, lerp(sy, ey, at) - 32 - 4 * s, s * glint))
-		end
-	end
-	self:display("mglint", glint > 0)
-end
-
--- Action points ------------------------------------------------------------
-
-local AP_SHOW = 1.4 -- seconds the ring stays after a change with the menu closed
-local BURN, FALL = 0.25, 0.55
-
--- The points circle the other shoulder, slot 1 lowest, held ones filling up from the bottom. Held ones
--- ride gently up and down with how loud the music is, each a moment after the one below. What
--- the chosen command costs is lit at the bottom; spending it burns those away and the rest trickle
--- down, leaving white dots on top. Gains land on top of the stack.
-function Ui:updateAp()
-	local m, p = self.menuData, self.playerData
-	local t = self.time
-	local burnAge = p and p.burnAt and t - p.burnAt or 99
-	local gainAge = p and t - p.apAt or 99
-	local show = p and not self.resultData and (m ~= nil or self.playerScale or burnAge < AP_SHOW or gainAge < AP_SHOW)
-	self:display("apring", show and true or false)
-	if not show then
-		self.apSince = nil
-		return
-	end
-	self.apSince = self.apSince or t
-	local s = self.scale
-	local ax, ay, b = self:anchor()
-	local item = m and m.items[m.selected]
-	local cost = item and item.cost or 0
-	local grow = Ease.bang((t - self.apSince) / POPS.ring)
-	local burnt = burnAge < AP_SHOW and p.burnN or 0
-	-- where slot i (which may be between two) is on the ring
-	local function at(i)
-		local a = math.rad(135 + (i - 1) * 14)
-		local r = b * 1.3 * grow
-		return ax + math.cos(a) * r, ay + math.sin(a) * r
-	end
-	local function put(id, i, half, scale, rise)
-		local x, y = at(i)
-		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f)",
-			x - half, y - half - (rise or 0), s * scale))
-	end
-	-- the loudness is followed slowly, so that the diamonds ride it and do not jitter
-	local follow = 1 - math.exp(-7 * clamp(t - (self.apAtTime or t), 0, 0.1))
-	self.apAtTime = t
-	self.apLoud = self.apLoud or {}
-	for i = 1, 8 do
-		local id, halo, dot = "o" .. i, "h" .. i, "od" .. i
-		local slot = i <= p.maxAp
-		local lit = slot and i <= p.ap
-		-- a held point which has not yet landed in its slot
-		local from, landed = i, 1
-		if lit and burnt > 0 then
-			-- held points fall into the slots the burnt ones left, the lowest first
-			from = i + burnt
-			landed = clamp((burnAge - BURN - (i - 1) * 0.06) / FALL, 0, 1)
-		end
-		local where = lerp(from, i, landed * landed)
-		self:display(dot, slot and (not lit or landed < 1) and true or false)
-		if slot then
-			put(dot, i, 23, 0.28)
-		end
-		local burning = not lit and burnt > 0 and i <= burnt and burnAge < BURN
-		self:display(id, lit or burning)
-		self:display(halo, lit or burning)
-		local loud = self.levels and self.levels[i] or 0
-		self.apLoud[i] = lerp(self.apLoud[i] or 0, loud, follow)
-		if lit or burning then
-			local spent = lit and i <= cost
-			local size = spent and 0.95 or 0.75
-			local color = spent and AP_NEW or AP_BLUE
-			local glow = spent and "d0" or "90"
-			local rise = self.apLoud[i] * 22 * s
-			if burning then
-				-- a spent point shrinks away
-				size, rise = 0.95 * (1 - burnAge / BURN * 0.7), 0
-			end
-			put(id, where, 23, size, rise)
-			put(halo, where, 50, spent and 1.0 or size, rise)
-			self:style(id, "image-color", color)
-			self:style(halo, "image-color", color .. glow)
-		end
-	end
 end
 
 -- Floating numbers ---------------------------------------------------------
@@ -837,35 +540,6 @@ function Ui:updateSplash(dt)
 	end
 end
 
-function Ui:turn(name)
-	if not self.visible or not name then
-		return
-	end
-	local lower = tostring(name):lower()
-	local mine = lower == "player" or lower == "your turn" or (self.playerData and name == self.playerData.name)
-	local label = mine and "YOUR TURN" or tostring(name):upper()
-	self.turnData = { age = 0 }
-	self:text("turnmain", label)
-	self:text("turnsub", mine and ">> ACCESS GRANTED // MAKE YOUR MOVE" or ">> HOSTILE ACTION // GET READY")
-	self:style("turnbg", "image-color", mine and P.steel or P.rose)
-end
-
-function Ui:updateTurn(dt)
-	local d = self.turnData
-	if d then
-		d.age = d.age + dt
-		if d.age > 1.4 then
-			self.turnData, d = nil, nil
-		end
-	end
-	self:display("turn", d ~= nil)
-	if d then
-		local x = -800 * (1 - Ease.bang(d.age / POPS.turn, OUTSIDE)) - 900 * clamp((d.age - 1.15) / 0.25, 0, 1) ^ 2
-		self:place("turn", 0, 0.27, 700, 130, 0, 0.5, x + 30, 0, -5, 0.72)
-		self:style("turnmain", "transform", "skewX(-9deg)")
-	end
-end
-
 function Ui:result(kind, subtitle)
 	if not kind then
 		self.resultData = nil
@@ -877,8 +551,7 @@ function Ui:result(kind, subtitle)
 		self:show(true)
 	end
 	local won = tostring(kind):lower():find("vic") or tostring(kind):lower():find("won")
-	self:menu(nil)
-	self.turnData, self.splashData = nil, nil
+	self.splashData = nil
 	self.resultData = { age = 0 }
 	for i = 1, 3 do
 		self:text("r" .. i, won and "VICTORY" or "CAUGHT")
@@ -1037,10 +710,7 @@ function Ui:update(dt)
 	end
 	self:layout()
 	self:updateCombatants(dt)
-	self:updateMenu()
-	self:updateAp()
 	self:updateNumbers(dt)
-	self:updateTurn(dt)
 	self:updateSplash(dt)
 	self:updateResult(dt)
 	self:updateCelebrate(dt)

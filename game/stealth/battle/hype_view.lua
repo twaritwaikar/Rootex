@@ -1,4 +1,4 @@
--- The hype meter on screen (rules.lua keeps it): the level's name and a bar filling
+-- The hype meter on screen (hype.lua keeps it): the level's name and a bar filling
 -- towards the next in the bottom right corner (ui/hype.rml), and what the level does to the combat UI.
 -- A collage of iron and torn paper (ui/img/frame.png, corner.png) lies round the screen, under the rest of the
 -- UI, and closes in a step with every level. It eases there, falls back on a miss and leaves with the fight. At
@@ -8,9 +8,8 @@
 -- out above it; a new level goes up in a burst and a miss puts it out (the engine draws it:
 -- rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl). Each name also acts itself out, letter by letter
 -- (hype_names.lua).
--- Every level bobs the chosen command a little harder on the beat and sharpens the colours; the
--- top one turns the UI purple and white, all but the health bars and action points. No number moves, and
--- neither do the notes. The colours are those of ui/hype_theme.lua, written by ui/build.py.
+-- Every level sharpens the colours; the top one turns the UI purple and white, all but the health bars.
+-- Nothing but the level's name moves. The colours are those of ui/hype_theme.lua, written by ui/build.py.
 -- view.lua calls this.
 local Hype = dofile("game/stealth/battle/hype.lua")
 local Data = dofile("game/stealth/battle/data.lua")
@@ -22,7 +21,7 @@ local View = {}
 View.__index = View
 
 local COLOURED = { color = true, ["background-color"] = true, ["image-color"] = true }
--- the health bar and the red of being hurt keep their colours (action points have their own, which no theme holds)
+-- the health bar and the red of being hurt keep their colours
 local KEPT = { phpbar = true, hurtvig = true }
 -- what white words or letters lie on: purple at the top level, where their own colour would be white too
 local BEHIND = { turnbg = true, sband2 = true }
@@ -46,11 +45,11 @@ local function themed(level, colour)
 	return to and to .. colour:sub(8) or colour
 end
 
--- ui: battle/ui.lua's (the module itself, not its guard), rhythm: battle/rhythm_ui.lua's
-function View.create(ui, rhythm)
+-- ui: battle/ui.lua's (the module itself, not its guard), skin: rally_view.lua's, the lanes' document and tint
+function View.create(ui, skin)
 	local context = rmlui.contexts["default"]
 	local document = context.documents["hype"] or context:LoadDocument("game/stealth/ui/hype.rml")
-	local self = setmetatable({ ui = ui, rhythm = rhythm, document = document, level = 1, progress = 0, age = 1,
+	local self = setmetatable({ ui = ui, skin = skin, document = document, level = 1, progress = 0, age = 1,
 		fell = false, fire = 0, reach = 0, soft = 0, cache = {} }, View)
 	local function tint(id, property, value)
 		if self.level == #Hype.LEVELS and property == "image-color" and (BEHIND[id] or id:match("^rf%d")) then
@@ -61,7 +60,7 @@ function View.create(ui, rhythm)
 		end
 		return value
 	end
-	ui.tint, rhythm.tint = tint, tint
+	ui.tint, skin.tint = tint, tint
 	self:set(1)
 	self.age = 1
 	return self
@@ -70,7 +69,7 @@ end
 -- Puts every document of the fight in the level's colours
 function View:dress(level, on)
 	local context = rmlui.contexts["default"]
-	for _, document in ipairs({ self.ui.document, self.rhythm.document, self.document, context.documents["raid-hud"] }) do
+	for _, document in ipairs({ self.ui.document, self.skin.document, self.document, context.documents["raid-hud"] }) do
 		for i = 2, #Hype.LEVELS do
 			document:SetClass("hype" .. i, on and i == level)
 		end
@@ -207,13 +206,9 @@ function View:update(dt, hidden)
 		self.document:PullToFront()
 	end
 	local level = self.level
-	local heat = (level - 1) / (#Hype.LEVELS - 1)
 	self.age = self.age + dt
-	local pulse = self.ui.pulse or 0 -- swings about 1 on the beat and below 0 between (rhythm_view.lua)
-	-- the chosen command's banner jumps on the beat, harder with every level. The badge's backing and pips
-	-- stand still: only the level's name moves (View:act)
-	self.ui.lift = 1 + 1.5 * heat
-
+	local pulse = self.ui.pulse or 0 -- swings about 1 on the beat and below 0 between (pulse.lua)
+	-- the badge's backing and pips stand still: only the level's name moves (View:act)
 	local size = rmlui.contexts["default"].dimensions
 	local s = math.max(0.45, math.min(math.min(size.x / 1600, size.y / 900) * 1.06, 2.6))
 	-- laid over the screen's right top corner, its backing running off both edges
@@ -306,9 +301,8 @@ function View:act(dt)
 	end
 end
 
--- A blow's shake is taken off the frames, and the banner's extra jump with it
+-- A blow's shake is taken off the frames
 function View:rest()
-	self.ui.lift = nil
 	for _, id in ipairs({ "pback", "e1back", "e2back", "e3back" }) do
 		self.ui:style(id, "transform", "none")
 	end
@@ -319,7 +313,7 @@ function View:close()
 	self:rest()
 	self.reach, self.soft = 0, 0
 	self.ui:display("iron", false)
-	self.ui.tint, self.rhythm.tint = nil, nil
+	self.ui.tint, self.skin.tint = nil, nil
 	self.ui:style("vig", "image-color", VIGNETTE)
 	self.document:Hide()
 	self.front = false

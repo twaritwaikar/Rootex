@@ -123,9 +123,9 @@ three pitches, `perfect_1` and layered hits are two files mixed, and `parry_1` h
 | Space Impending Danger SFX | aquinn | https://opengameart.org/content/space-impending-danger-sfx | CC0 1.0 |
 | Voice Clip Packs, Mature Female | cicifyre | https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs | CC0 1.0 |
 
-## Rhythm keys
+## Parry sounds
 
-The `key_*.wav` files (A `left`, S `down`, D `right`, W `up`, the mouse's `parry` and `connect`, and the hype's `boom`) are made by `tools/gen_rhythm_sfx.py`: synthesis laid over
+The `key_*.wav` files (`parry`, `connect` and the hype's `boom`) are made by `tools/gen_rhythm_sfx.py`: synthesis laid over
 CC0 recordings: 50 RPG sound effects and Sci-fi sounds (Kenney), 80 CC0 RPG SFX
 and 100 CC0 SFX (rubberduck), RPG sound pack (artisticdude), Squish Sounds Effects (EZduzziteh,
 https://opengameart.org/content/squish-sounds-effects).

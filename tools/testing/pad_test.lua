@@ -1,5 +1,5 @@
 -- Plays the game with a pretend pad (RaidInput.fake, scripts/input.lua) and nothing else: opening, menu,
--- exploring, pause, unplugging, a surprise attack, a fight by its skills and notes, the boss and the
+-- exploring, pause, unplugging, a surprise attack, a fight by its parries and a held skill, the boss and the
 -- conversation after it. Run from the opening with RTX_MENU=1 and RTX_CINEMATIC=1; look for
 -- "[pad] RESULT PASS" in the log. It saves pictures through the feedback capture, under feedback/.
 -- Set RTX_SAVE_DIR to an empty folder first: it starts a game in a slot, loads it and goes through deleting.
@@ -63,77 +63,56 @@ local function shot(name)
 	frames(3)
 end
 
--- the button for a note: the face buttons and the d-pad turn about
-local NOTE = { up = { "y", "up" }, left = { "x", "left" }, down = { "a", "down" }, right = { "b", "right" },
-	parry = { "rb", "lb" } }
+-- the face button of each line a blow comes on (0 down, 1 left, 2 right, 3 up)
+local FACE = { [0] = "a", "x", "b", "y" }
 
+-- holds LB (the first skill) and presses each blow's button as it arrives
 local function fight(d, label)
-	local turns, grades, pressed, notesShot, parried = 0, {}, {}, false, 0
+	local pressed, blowsShot, paused, parried = {}, false, false, 0
 	while d.state == "battle" do
 		local v = d.battleView
-		local b = v.battle
+		if not v then
+			break
+		end
+		local b, rally = v.battle, v.rally
 		if v.show then
+			hold("lb", nil)
 			wait(1.0)
 			shot(label .. " victory")
 			tap("a")
 			waitFor(20, "the victory scene to end", function() return d.state ~= "battle" end)
-		elseif v.menuOpen and b.phase == "command" and v.commandAge > 0.8 then
-			turns = turns + 1
-			if turns == 1 then
-				local before = v.selected
-				tap("down")
-				check(v.selected ~= before, "d-pad moves the skill menu")
-				hold("ly", 1)
-				frames(3)
-				hold("ly", nil)
-				frames(3)
-				check(v.selected == before, "left stick moves the skill menu back")
-				shot(label .. " skill menu")
+		elseif rally.playing and not rally.over then
+			hold("lb", true)
+			if not paused and b.clock > 3 then
+				paused = true
 				tap("start")
-				check(d.pause.open, "Start pauses while a skill is chosen")
+				check(d.pause.open, "Start pauses a fight")
 				tap("b")
 				check(not d.pause.open, "B resumes the fight")
 			end
-			tap("a")
-			waitFor(3, "a skill to be taken", function() return not v.menuOpen or d.state ~= "battle" end)
-		else
-			local action = (b.phase == "player" and b.action) or (b.phase == "enemy" and b.attack)
-			if action then
-				for _, note in ipairs(action.notes) do
-					if not pressed[note] and note.grade then
-						pressed[note] = true
-					end
-					if not pressed[note] and b.clock >= note.time - 0.02 then
-						pressed[note] = true
-						local n = 0
-						for _ in pairs(pressed) do
-							n = n + 1
-						end
-						local button = NOTE[note.key][n % 2 + 1]
-						-- every other enemy note is parried
-						if b.phase == "enemy" and n % 2 == 0 then
-							button = "rb"
-						end
-						pad[button] = true
-						frames(1)
-						pad[button] = nil
-						grades[note.grade or "none"] = (grades[note.grade or "none"] or 0) + 1
-						if button == "rb" and note.grade == "perfect" then
-							parried = parried + 1
-							totalParried = totalParried + 1
-						end
-					elseif not notesShot and not note.grade and note.time - b.clock < 0.6 then
-						notesShot = true
-						shot(label .. " notes")
+			for _, ball in ipairs(b.balls) do
+				if not pressed[ball] and ball.dir == "in" and not ball.done and b.clock >= ball.at - 0.012 then
+					pressed[ball] = true
+					local button = FACE[ball.line]
+					pad[button] = true
+					frames(1)
+					pad[button] = nil
+					parried = parried + 1
+					totalParried = totalParried + 1
+					if not blowsShot and parried == 3 then
+						blowsShot = true
+						shot(label .. " blows")
 					end
 				end
 			end
 			coroutine.yield()
+		else
+			coroutine.yield()
 		end
 	end
-	log(label, "turns", turns, "perfect", grades.perfect or 0, "good", grades.good or 0, "miss", grades.miss or 0,
-		"none", grades.none or 0, "parried", parried)
-	check((grades.perfect or 0) + (grades.good or 0) > 0, label .. ": notes are hit with pad buttons")
+	hold("lb", nil)
+	log(label, "pressed", parried)
+	check(parried > 0, label .. ": blows are parried with pad buttons")
 end
 
 local function run()
@@ -342,7 +321,9 @@ local function run()
 	local level = dofile("game/stealth/scripts/levels/raid.lua")
 	d.player.x, d.player.z = level.goal[1], level.goal[2]
 	waitFor(20, "the boss", function() return d.state == "battle" end)
-	waitFor(60, "the boss's first turn", function() return d.battleView.menuOpen end)
+	waitFor(60, "the boss's fight to start", function()
+		return d.battleView.rally.playing
+	end)
 	d.battleView.battle.enemies[1].hp = 1
 	fight(d, "boss")
 	waitFor(30, "the conversation", function() return d.state == "cutscene" end)
@@ -372,7 +353,7 @@ local function run()
 			break
 		end
 	end
-	check(totalParried > 0, "RB parries")
+	check(totalParried > 0, "the face buttons parry")
 	check(choiceShot, "an answer was chosen with the pad")
 	check(d.state ~= "cutscene", "the conversation ends")
 end

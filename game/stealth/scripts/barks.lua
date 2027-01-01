@@ -1,6 +1,6 @@
 -- Says the lines of barks.lua as scraps beside whoever shouts them (ui/scraps.lua): from what the wardens
 -- are doing while you explore, and from the events of a fight. It only watches, and nothing waits for it:
--- nothing in wardens.lua, view.lua or rules.lua knows.
+-- nothing in wardens.lua, view.lua or rally_rules.lua knows.
 local Lines = dofile("game/stealth/barks.lua")
 local Data = dofile("game/stealth/battle/data.lua")
 
@@ -101,8 +101,7 @@ function Barks:explore(chapter, enemies, wardens, dt)
 end
 
 -- In a fight: the enemy's head, and the screen rectangles (left, top, right, bottom as fractions) which a
--- scrap stays off: the controls, both cards, the strings, the commands, the hype
--- meter and the player
+-- scrap stays off: the controls, both cards, the counter, the skills and lanes, the hype meter and the player
 function Barks.inFight(view)
 	local foe, hero = view.foe, view.hero
 	local size = rmlui.contexts["default"].dimensions
@@ -112,32 +111,16 @@ function Barks.inFight(view)
 		-- the enemy's card, bottom right
 		{ 1 - 430 * s / size.x, 1 - 220 * s / size.y, 1, 1 },
 		{ 0, 1 - 260 * s / size.y, 620 * s / size.x, 1 },
-		{ 0.28, 0.34, 0.72, 0.66 },
 	}
 	if not view.show then
 		-- the hype meter, top right, which grows with the screen further than the panels (hype_view.lua)
 		local h = math.max(0.45, math.min(2.6, math.min(size.x / 1600, size.y / 900) * 1.06))
 		keep[#keep + 1] = { 1 - 480 * h / size.x, 0, 1, 180 * h / size.y }
 	end
-	if view.menuOpen and not view.picked and view.battle.phase == "command" then
-		keep[#keep + 1] = { 0.34, 0.2, 0.8, 0.95 }
-	end
-	if view.duel and not view.show then
-		-- the instrument duel's step strip, the move's card on the left (battle/duel_view.lua) and its lane
-		keep[#keep + 1] = { 0.3, 0, 0.7, 0.12 }
-		keep[#keep + 1] = { 0, 0.18, 0.3, 0.42 }
-		keep[#keep + 1] = { 0.3, 0.68, 0.75, 1 }
-	end
-	if view.rally and not view.show then
-		-- the rally fight's counter, skills and lanes (battle/rally_view.lua)
+	if not view.show then
+		-- the rally counter, the skills and the lanes (battle/rally_view.lua)
 		keep[#keep + 1] = { 0.3, 0.08, 0.7, 0.2 }
 		keep[#keep + 1] = { 0.08, 0.5, 0.92, 0.92 }
-	end
-	if view.ether and not view.show then
-		-- the ether fight's heading, skills and lanes (battle/ether_view.lua)
-		keep[#keep + 1] = { 0.25, 0, 0.75, 0.16 }
-		keep[#keep + 1] = { 0, 0.18, 0.24, 0.52 }
-		keep[#keep + 1] = { 0.25, 0.76, 1, 1 }
 	end
 	if view.show then
 		-- the result, down the left of the victory dance
@@ -167,10 +150,10 @@ function Barks:watch(view, chapter, enemy)
 		local kind = event.type
 		if kind == "intro" then
 			self:say(chapter, enemy, "opening", where, 0.9)
-		elseif kind == "parry" then
+		elseif kind == "parried" then
 			parries = parries + 1
-			-- the first, then every third, so it stays a shock
-			if parries % 3 == 1 then
+			-- the first, then every tenth, so it stays a shock
+			if parries % 10 == 1 then
 				self:say(chapter, enemy, "parried", where, 0.25)
 			end
 		elseif kind == "damage" and event.target ~= "player" and not hurt then

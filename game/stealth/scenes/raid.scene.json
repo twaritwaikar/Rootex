@@ -1,11 +1,11 @@
 {
-    "ID": 810,
+    "ID": 772,
     "name": "raid",
     "importStyle": 0,
     "sceneFile": "game/stealth/scenes/raid.scene.json",
     "pause": true,
     "settings": {
-        "camera": 780,
+        "camera": 742,
         "listener": 1,
         "inputSchemes": {
             "Raid": {
@@ -16652,7 +16652,7 @@
                     },
                     "children": [
                         {
-                            "ID": 783,
+                            "ID": 745,
                             "name": "PlayerDagger1",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -16737,7 +16737,7 @@
                             "children": []
                         },
                         {
-                            "ID": 784,
+                            "ID": 746,
                             "name": "PlayerDagger2",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -16825,7 +16825,7 @@
                             "children": []
                         },
                         {
-                            "ID": 785,
+                            "ID": 747,
                             "name": "PlayerDagger3",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -16912,7 +16912,7 @@
                             "children": []
                         },
                         {
-                            "ID": 793,
+                            "ID": 755,
                             "name": "PlayerBeltStrap",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -16988,7 +16988,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 786,
+                                    "ID": 748,
                                     "name": "PlayerBeltStrap1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17040,7 +17040,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 787,
+                                    "ID": 749,
                                     "name": "PlayerBeltStrap2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17092,7 +17092,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 788,
+                                    "ID": 750,
                                     "name": "PlayerBeltStrap3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17144,7 +17144,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 789,
+                                    "ID": 751,
                                     "name": "PlayerBeltStrap4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17196,7 +17196,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 790,
+                                    "ID": 752,
                                     "name": "PlayerBeltStrap5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17248,7 +17248,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 791,
+                                    "ID": 753,
                                     "name": "PlayerBeltStrap6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17300,7 +17300,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 792,
+                                    "ID": 754,
                                     "name": "PlayerBeltStrap7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17354,7 +17354,7 @@
                             ]
                         },
                         {
-                            "ID": 801,
+                            "ID": 763,
                             "name": "PlayerWristTail",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -17430,7 +17430,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 794,
+                                    "ID": 756,
                                     "name": "PlayerWristTail1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17482,7 +17482,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 795,
+                                    "ID": 757,
                                     "name": "PlayerWristTail2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17534,7 +17534,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 796,
+                                    "ID": 758,
                                     "name": "PlayerWristTail3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17586,7 +17586,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 797,
+                                    "ID": 759,
                                     "name": "PlayerWristTail4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17638,7 +17638,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 798,
+                                    "ID": 760,
                                     "name": "PlayerWristTail5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17690,7 +17690,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 799,
+                                    "ID": 761,
                                     "name": "PlayerWristTail6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17742,7 +17742,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 800,
+                                    "ID": 762,
                                     "name": "PlayerWristTail7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -17954,7 +17954,7 @@
                     },
                     "children": [
                         {
-                            "ID": 802,
+                            "ID": 764,
                             "name": "Warden1Weapon_spear",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -18240,7 +18240,7 @@
                     },
                     "children": [
                         {
-                            "ID": 803,
+                            "ID": 765,
                             "name": "Warden2Weapon_mace",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -18527,7 +18527,7 @@
                     },
                     "children": [
                         {
-                            "ID": 804,
+                            "ID": 766,
                             "name": "Warden3Weapon_sword",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -19029,7 +19029,7 @@
                     },
                     "children": [
                         {
-                            "ID": 805,
+                            "ID": 767,
                             "name": "BossWeapon_axe",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -28724,7 +28724,7 @@
             "children": []
         },
         {
-            "ID": 749,
+            "ID": 711,
             "name": "Audio",
             "importStyle": 0,
             "sceneFile": "",
@@ -34071,546 +34071,6 @@
                 },
                 {
                     "ID": 681,
-                    "name": "Sfx_key_battle_left_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_left.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 682,
-                    "name": "Sfx_key_battle_left_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_left.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 683,
-                    "name": "Sfx_key_battle_left_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_left.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 684,
-                    "name": "Sfx_key_battle_down_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_down.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 685,
-                    "name": "Sfx_key_battle_down_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_down.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 686,
-                    "name": "Sfx_key_battle_down_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_down.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 687,
-                    "name": "Sfx_key_battle_right_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_right.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 688,
-                    "name": "Sfx_key_battle_right_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_right_2.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 689,
-                    "name": "Sfx_key_battle_right_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_right_3.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 690,
-                    "name": "Sfx_key_battle_up_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_up.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 691,
-                    "name": "Sfx_key_battle_up_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_up_2.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 692,
-                    "name": "Sfx_key_battle_up_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_battle_up_3.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 693,
                     "name": "Sfx_key_battle_parry_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -34655,7 +34115,7 @@
                     "children": []
                 },
                 {
-                    "ID": 694,
+                    "ID": 682,
                     "name": "Sfx_key_battle_parry_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -34700,7 +34160,7 @@
                     "children": []
                 },
                 {
-                    "ID": 695,
+                    "ID": 683,
                     "name": "Sfx_key_battle_parry_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -34745,7 +34205,7 @@
                     "children": []
                 },
                 {
-                    "ID": 696,
+                    "ID": 684,
                     "name": "Sfx_key_battle_connect_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -34790,7 +34250,7 @@
                     "children": []
                 },
                 {
-                    "ID": 697,
+                    "ID": 685,
                     "name": "Sfx_key_battle_connect_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -34835,7 +34295,7 @@
                     "children": []
                 },
                 {
-                    "ID": 698,
+                    "ID": 686,
                     "name": "Sfx_key_battle_connect_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -34880,7 +34340,7 @@
                     "children": []
                 },
                 {
-                    "ID": 699,
+                    "ID": 687,
                     "name": "Sfx_key_battle_boom_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -34925,7 +34385,7 @@
                     "children": []
                 },
                 {
-                    "ID": 700,
+                    "ID": 688,
                     "name": "Sfx_key_battle_boom_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -34970,7 +34430,7 @@
                     "children": []
                 },
                 {
-                    "ID": 701,
+                    "ID": 689,
                     "name": "Sfx_key_battle_boom_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35015,547 +34475,7 @@
                     "children": []
                 },
                 {
-                    "ID": 702,
-                    "name": "Sfx_key_boss_left_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_left.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 703,
-                    "name": "Sfx_key_boss_left_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_left.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 704,
-                    "name": "Sfx_key_boss_left_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_left.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 705,
-                    "name": "Sfx_key_boss_down_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_down.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 706,
-                    "name": "Sfx_key_boss_down_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_down.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 707,
-                    "name": "Sfx_key_boss_down_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_down.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 708,
-                    "name": "Sfx_key_boss_right_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_right.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 709,
-                    "name": "Sfx_key_boss_right_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_right_2.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 710,
-                    "name": "Sfx_key_boss_right_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_right_3.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 711,
-                    "name": "Sfx_key_boss_up_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_up.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 712,
-                    "name": "Sfx_key_boss_up_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_up_2.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 713,
-                    "name": "Sfx_key_boss_up_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_up_3.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 714,
+                    "ID": 690,
                     "name": "Sfx_key_boss_parry_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35600,7 +34520,7 @@
                     "children": []
                 },
                 {
-                    "ID": 715,
+                    "ID": 691,
                     "name": "Sfx_key_boss_parry_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35645,7 +34565,7 @@
                     "children": []
                 },
                 {
-                    "ID": 716,
+                    "ID": 692,
                     "name": "Sfx_key_boss_parry_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35690,7 +34610,7 @@
                     "children": []
                 },
                 {
-                    "ID": 717,
+                    "ID": 693,
                     "name": "Sfx_key_boss_connect_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35735,7 +34655,7 @@
                     "children": []
                 },
                 {
-                    "ID": 718,
+                    "ID": 694,
                     "name": "Sfx_key_boss_connect_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35780,7 +34700,7 @@
                     "children": []
                 },
                 {
-                    "ID": 719,
+                    "ID": 695,
                     "name": "Sfx_key_boss_connect_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35825,7 +34745,7 @@
                     "children": []
                 },
                 {
-                    "ID": 720,
+                    "ID": 696,
                     "name": "Sfx_key_boss_boom_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35870,7 +34790,7 @@
                     "children": []
                 },
                 {
-                    "ID": 721,
+                    "ID": 697,
                     "name": "Sfx_key_boss_boom_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35915,7 +34835,7 @@
                     "children": []
                 },
                 {
-                    "ID": 722,
+                    "ID": 698,
                     "name": "Sfx_key_boss_boom_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -35960,547 +34880,7 @@
                     "children": []
                 },
                 {
-                    "ID": 723,
-                    "name": "Sfx_key_boss_final_left_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_left.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 724,
-                    "name": "Sfx_key_boss_final_left_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_left.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 725,
-                    "name": "Sfx_key_boss_final_left_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_left.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 726,
-                    "name": "Sfx_key_boss_final_down_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_down.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 727,
-                    "name": "Sfx_key_boss_final_down_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_down.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 728,
-                    "name": "Sfx_key_boss_final_down_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_down.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 729,
-                    "name": "Sfx_key_boss_final_right_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_right.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 730,
-                    "name": "Sfx_key_boss_final_right_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_right_2.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 731,
-                    "name": "Sfx_key_boss_final_right_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_right_3.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 732,
-                    "name": "Sfx_key_boss_final_up_1",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_up.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 733,
-                    "name": "Sfx_key_boss_final_up_2",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_up_2.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 734,
-                    "name": "Sfx_key_boss_final_up_3",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "ShortMusicComponent": {
-                                "audio": "game/stealth/audio/key_boss_final_up_3.wav",
-                                "volume": 0.85,
-                                "isLooping": false,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "SFX"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 735,
+                    "ID": 699,
                     "name": "Sfx_key_boss_final_parry_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36545,7 +34925,7 @@
                     "children": []
                 },
                 {
-                    "ID": 736,
+                    "ID": 700,
                     "name": "Sfx_key_boss_final_parry_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36590,7 +34970,7 @@
                     "children": []
                 },
                 {
-                    "ID": 737,
+                    "ID": 701,
                     "name": "Sfx_key_boss_final_parry_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36635,7 +35015,7 @@
                     "children": []
                 },
                 {
-                    "ID": 738,
+                    "ID": 702,
                     "name": "Sfx_key_boss_final_connect_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36680,7 +35060,7 @@
                     "children": []
                 },
                 {
-                    "ID": 739,
+                    "ID": 703,
                     "name": "Sfx_key_boss_final_connect_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36725,7 +35105,7 @@
                     "children": []
                 },
                 {
-                    "ID": 740,
+                    "ID": 704,
                     "name": "Sfx_key_boss_final_connect_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36770,7 +35150,7 @@
                     "children": []
                 },
                 {
-                    "ID": 741,
+                    "ID": 705,
                     "name": "Sfx_key_boss_final_boom_1",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36815,7 +35195,7 @@
                     "children": []
                 },
                 {
-                    "ID": 742,
+                    "ID": 706,
                     "name": "Sfx_key_boss_final_boom_2",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36860,7 +35240,7 @@
                     "children": []
                 },
                 {
-                    "ID": 743,
+                    "ID": 707,
                     "name": "Sfx_key_boss_final_boom_3",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36905,7 +35285,7 @@
                     "children": []
                 },
                 {
-                    "ID": 744,
+                    "ID": 708,
                     "name": "Music_explore",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -36950,97 +35330,7 @@
                     "children": []
                 },
                 {
-                    "ID": 745,
-                    "name": "Music_battle",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "MusicComponent": {
-                                "audio": "game/assets/music/battle.wav",
-                                "volume": 0.0,
-                                "isLooping": true,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "Music"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 746,
-                    "name": "Music_boss",
-                    "importStyle": 0,
-                    "sceneFile": "",
-                    "pause": true,
-                    "settings": {
-                        "camera": 1,
-                        "listener": 1,
-                        "inputSchemes": {},
-                        "preloads": [],
-                        "startScheme": ""
-                    },
-                    "entity": {
-                        "components": {
-                            "TransformComponent": {
-                                "position": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0
-                                },
-                                "rotation": {
-                                    "x": 0,
-                                    "y": 0,
-                                    "z": 0,
-                                    "w": 1
-                                },
-                                "scale": {
-                                    "x": 1,
-                                    "y": 1,
-                                    "z": 1
-                                }
-                            },
-                            "MusicComponent": {
-                                "audio": "game/assets/music/boss.wav",
-                                "volume": 0.0,
-                                "isLooping": true,
-                                "isAttenuated": false,
-                                "playOnStart": false,
-                                "bus": "Music"
-                            }
-                        }
-                    },
-                    "children": []
-                },
-                {
-                    "ID": 747,
+                    "ID": 709,
                     "name": "Music_victory",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -37085,7 +35375,7 @@
                     "children": []
                 },
                 {
-                    "ID": 748,
+                    "ID": 710,
                     "name": "Music_victory_boss",
                     "importStyle": 0,
                     "sceneFile": "",
@@ -37132,7 +35422,7 @@
             ]
         },
         {
-            "ID": 750,
+            "ID": 712,
             "name": "FxParticles",
             "importStyle": 0,
             "sceneFile": "",
@@ -37175,7 +35465,7 @@
             "children": []
         },
         {
-            "ID": 751,
+            "ID": 713,
             "name": "DebugUI",
             "importStyle": 0,
             "sceneFile": "",
@@ -37215,7 +35505,7 @@
             "children": []
         },
         {
-            "ID": 752,
+            "ID": 714,
             "name": "PostFx",
             "importStyle": 0,
             "sceneFile": "",
@@ -37256,7 +35546,7 @@
             "children": []
         },
         {
-            "ID": 753,
+            "ID": 715,
             "name": "LightProbe1",
             "importStyle": 0,
             "sceneFile": "",
@@ -37294,7 +35584,7 @@
             "children": []
         },
         {
-            "ID": 754,
+            "ID": 716,
             "name": "LightProbe2",
             "importStyle": 0,
             "sceneFile": "",
@@ -37332,7 +35622,7 @@
             "children": []
         },
         {
-            "ID": 755,
+            "ID": 717,
             "name": "LightProbe3",
             "importStyle": 0,
             "sceneFile": "",
@@ -37370,7 +35660,7 @@
             "children": []
         },
         {
-            "ID": 756,
+            "ID": 718,
             "name": "LightProbe4",
             "importStyle": 0,
             "sceneFile": "",
@@ -37408,7 +35698,7 @@
             "children": []
         },
         {
-            "ID": 757,
+            "ID": 719,
             "name": "LightProbe5",
             "importStyle": 0,
             "sceneFile": "",
@@ -37446,7 +35736,7 @@
             "children": []
         },
         {
-            "ID": 758,
+            "ID": 720,
             "name": "LightProbe6",
             "importStyle": 0,
             "sceneFile": "",
@@ -37484,7 +35774,7 @@
             "children": []
         },
         {
-            "ID": 759,
+            "ID": 721,
             "name": "LightProbe7",
             "importStyle": 0,
             "sceneFile": "",
@@ -37522,7 +35812,7 @@
             "children": []
         },
         {
-            "ID": 760,
+            "ID": 722,
             "name": "LightProbe8",
             "importStyle": 0,
             "sceneFile": "",
@@ -37560,7 +35850,7 @@
             "children": []
         },
         {
-            "ID": 761,
+            "ID": 723,
             "name": "LightProbe9",
             "importStyle": 0,
             "sceneFile": "",
@@ -37598,7 +35888,7 @@
             "children": []
         },
         {
-            "ID": 762,
+            "ID": 724,
             "name": "LightProbe10",
             "importStyle": 0,
             "sceneFile": "",
@@ -37636,7 +35926,7 @@
             "children": []
         },
         {
-            "ID": 763,
+            "ID": 725,
             "name": "LightProbe11",
             "importStyle": 0,
             "sceneFile": "",
@@ -37674,7 +35964,7 @@
             "children": []
         },
         {
-            "ID": 764,
+            "ID": 726,
             "name": "LightProbe12",
             "importStyle": 0,
             "sceneFile": "",
@@ -37712,7 +36002,7 @@
             "children": []
         },
         {
-            "ID": 765,
+            "ID": 727,
             "name": "LightProbe13",
             "importStyle": 0,
             "sceneFile": "",
@@ -37750,7 +36040,7 @@
             "children": []
         },
         {
-            "ID": 766,
+            "ID": 728,
             "name": "LightProbe14",
             "importStyle": 0,
             "sceneFile": "",
@@ -37788,7 +36078,7 @@
             "children": []
         },
         {
-            "ID": 767,
+            "ID": 729,
             "name": "LightProbe15",
             "importStyle": 0,
             "sceneFile": "",
@@ -37826,7 +36116,7 @@
             "children": []
         },
         {
-            "ID": 768,
+            "ID": 730,
             "name": "LightProbe16",
             "importStyle": 0,
             "sceneFile": "",
@@ -37864,7 +36154,7 @@
             "children": []
         },
         {
-            "ID": 769,
+            "ID": 731,
             "name": "LightProbe17",
             "importStyle": 0,
             "sceneFile": "",
@@ -37902,7 +36192,7 @@
             "children": []
         },
         {
-            "ID": 770,
+            "ID": 732,
             "name": "LightProbe18",
             "importStyle": 0,
             "sceneFile": "",
@@ -37940,7 +36230,7 @@
             "children": []
         },
         {
-            "ID": 771,
+            "ID": 733,
             "name": "LightProbe19",
             "importStyle": 0,
             "sceneFile": "",
@@ -37978,7 +36268,7 @@
             "children": []
         },
         {
-            "ID": 772,
+            "ID": 734,
             "name": "LightProbe20",
             "importStyle": 0,
             "sceneFile": "",
@@ -38016,7 +36306,7 @@
             "children": []
         },
         {
-            "ID": 773,
+            "ID": 735,
             "name": "LightProbe21",
             "importStyle": 0,
             "sceneFile": "",
@@ -38054,7 +36344,7 @@
             "children": []
         },
         {
-            "ID": 774,
+            "ID": 736,
             "name": "LightProbe22",
             "importStyle": 0,
             "sceneFile": "",
@@ -38092,7 +36382,7 @@
             "children": []
         },
         {
-            "ID": 775,
+            "ID": 737,
             "name": "LightProbe23",
             "importStyle": 0,
             "sceneFile": "",
@@ -38130,7 +36420,7 @@
             "children": []
         },
         {
-            "ID": 776,
+            "ID": 738,
             "name": "LightProbe24",
             "importStyle": 0,
             "sceneFile": "",
@@ -38168,7 +36458,7 @@
             "children": []
         },
         {
-            "ID": 777,
+            "ID": 739,
             "name": "LightProbe25",
             "importStyle": 0,
             "sceneFile": "",
@@ -38206,7 +36496,7 @@
             "children": []
         },
         {
-            "ID": 778,
+            "ID": 740,
             "name": "LightProbe26",
             "importStyle": 0,
             "sceneFile": "",
@@ -38244,7 +36534,7 @@
             "children": []
         },
         {
-            "ID": 779,
+            "ID": 741,
             "name": "LightProbe27",
             "importStyle": 0,
             "sceneFile": "",
@@ -38282,7 +36572,7 @@
             "children": []
         },
         {
-            "ID": 780,
+            "ID": 742,
             "name": "Camera",
             "importStyle": 0,
             "sceneFile": "",
@@ -38377,7 +36667,7 @@
             "children": []
         },
         {
-            "ID": 782,
+            "ID": 744,
             "name": "Guitar",
             "importStyle": 0,
             "sceneFile": "",
@@ -38439,7 +36729,7 @@
             "children": []
         },
         {
-            "ID": 806,
+            "ID": 768,
             "name": "Moonlight",
             "importStyle": 0,
             "sceneFile": "",
@@ -38494,7 +36784,7 @@
             "children": []
         },
         {
-            "ID": 807,
+            "ID": 769,
             "name": "Haze",
             "importStyle": 0,
             "sceneFile": "",
@@ -38541,7 +36831,7 @@
             "children": []
         },
         {
-            "ID": 808,
+            "ID": 770,
             "name": "NightSky",
             "importStyle": 0,
             "sceneFile": "",
@@ -38582,7 +36872,7 @@
             "children": []
         },
         {
-            "ID": 809,
+            "ID": 771,
             "name": "HUD",
             "importStyle": 0,
             "sceneFile": "",

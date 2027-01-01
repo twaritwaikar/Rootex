@@ -1,11 +1,13 @@
--- Plays the rally combat with a pretend player and logs it: blows parried (one pressed early and every 7th let
+-- Plays a fight with a pretend player and logs it: blows parried (one pressed early and every 7th let
 -- through), each of the five skills held in turn until it has fired, to victory. Run with run.ps1 -TestScript in
--- raid.scene.json; needs the boss song.
+-- any chapter's scene; needs that fight's song.
 --   RTX_RALLY_LOG=<file>   what happened (default rally_test.log)
 --   RTX_RALLY_PAD=1        play with a pretend pad
 --   RTX_RALLY_LOSE=1       press nothing after the first parries: the fight must be lost
 --   RTX_RALLY_FLAWLESS=1   miss nothing: the hype meter must reach ETHEREAL
---   RTX_RALLY_LEVEL=1..4   the enemy's level (default 1)
+--   RTX_RALLY_LEVEL=1..4   the enemy's level (default: the enemy's own)
+--   RTX_RALLY_WARDEN=<n>   fight the nth patrol (default 1)
+--   RTX_RALLY_BOSS=1       fight the chapter's boss
 --   RTX_RALLY_HP=<n>       the enemy's health, to make the fight long enough for every skill
 --   RTX_RALLY_PAUSE=1      open and close the pause menu in the middle of the fight
 -- Look for "[rally] RESULT PASS" in the run's log.
@@ -16,6 +18,8 @@ local FLAWLESS = os.getenv("RTX_RALLY_FLAWLESS") == "1"
 local PAUSE = os.getenv("RTX_RALLY_PAUSE") == "1"
 local LEVEL = tonumber(os.getenv("RTX_RALLY_LEVEL"))
 local HP = tonumber(os.getenv("RTX_RALLY_HP"))
+local WARDEN = tonumber(os.getenv("RTX_RALLY_WARDEN")) or 1
+local BOSS = os.getenv("RTX_RALLY_BOSS") == "1"
 
 local function note(...)
 	local words = { ... }
@@ -60,11 +64,8 @@ local function hook(view)
 		return
 	end
 	hooked = view
-	note("rally", view.rally ~= nil, "ether", view.ether ~= nil, "duel", view.duel ~= nil, view.battle.enemies[1].name,
-		view.battle.enemies[1].hp, view.battle.player.hp)
-	if not view.rally then
-		return
-	end
+	note("fight", view.battle.enemies[1].name, "enemy hp", view.battle.enemies[1].hp, "level", view.battle.rank,
+		"player hp", view.battle.player.hp, "song", view.rally.track, view.rally.audio.silent and "SILENT" or "")
 	if HP then
 		local foe = view.battle.enemies[1]
 		foe.hp, foe.maxHp = HP, HP
@@ -106,9 +107,6 @@ local function fight(d, dt)
 	local view = d.battleView
 	hook(view)
 	local rally, battle = view.rally, view.battle
-	if not rally then
-		return
-	end
 	if rally.playing and not rally.over and not d.pause.open then
 		frames, sum, worst = frames + 1, sum + dt, math.max(worst, dt)
 		slow = slow + (dt > 0.033 and 1 or 0)
@@ -176,7 +174,7 @@ function update(deltaMilliseconds)
 		state, stepAt = d.state, t
 		note("state", state, "at", string.format("%.1f", t))
 		local passed
-		if result == "victory" and state == "play" then
+		if result == "victory" and state ~= "battle" then
 			local every = fired.fire and fired.lightning and fired.ward and fired.mend and fired.drain
 			passed = not LOSE and (not HP or every) and (not FLAWLESS or top == 8)
 		elseif result == "lost" and state == "leaving" then
@@ -191,11 +189,15 @@ function update(deltaMilliseconds)
 	if d.state == "intro" and t - stepAt > 1.5 then
 		d.injected.RaidConfirm, stepAt = true, t
 	elseif d.state == "play" and not started and t - stepAt > 2 then
-		started, d.rally, d.ether, d.duel = true, true, true, true
+		started = true
 		if LEVEL then
 			d.config.rally.level = LEVEL
 		end
-		local w = d.wardens[1]
+		if BOSS then
+			d:startBattle(nil, "normal")
+			return
+		end
+		local w = d.wardens[WARDEN]
 		local fx, fz = -math.sin(w.yaw), -math.cos(w.yaw)
 		d.player.x, d.player.z, d.player.yaw = w.x - fx * 1.6, w.z - fz * 1.6, w.yaw
 		d:placePlayer()

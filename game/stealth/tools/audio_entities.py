@@ -28,9 +28,9 @@ VOICES = {
     "defeat": (1, 1, 0.9),
 }
 LOOPING = ("chasing",)
-# The rhythm keys' sounds, per combat track: only those installed (tools/gen_rhythm_sfx.py --install) get voices.
+# The fight's parry sounds, per combat track: only those installed (tools/gen_rhythm_sfx.py --install) get voices.
 KEY_TRACKS = ("battle", "boss", "boss_final")
-KEY_NAMES = ("left", "down", "right", "up", "parry", "connect", "boom")
+KEY_NAMES = ("parry", "connect", "boom")
 KEY_VOICES, KEY_VOLUME = 3, 0.85
 # Names without a synthesised WAV of their own: (stand-in in game/stealth/audio, its variants). Without
 # the local sample the stand-in plays; None leaves the sound out.
@@ -48,7 +48,8 @@ FALLBACK = {
 }
 # Footsteps are picked by the chapter's floor: planks, flagstone and marble are "tile", broken ground "ground"
 SURFACE = {"ch3_weak_island": "ground"}
-TRACKS = ("explore", "battle", "boss", "victory", "victory_boss")
+# a fight has no track here: it plays its own song (battle/rally_view.lua)
+TRACKS = ("explore", "victory", "victory_boss")
 # The jingles play once; a boss's is another take
 ONCE = ("victory", "victory_boss")
 # Licensed tracks, kept out of git (game/assets is ignored). Without one there is no such music; only the
@@ -64,8 +65,6 @@ def _music_path(level_id, name):
     wanted = [name]
     if name == "victory_boss":
         wanted = ["victory_2", "victory"]
-    if name == "boss" and level_id.startswith("ch4"):
-        wanted.insert(0, "boss_final")
     # The menu plays its own track in place of the exploration loop; each chapter may have its own too
     if name == "explore":
         chapter = {"opening": "menu", "menu": "menu", "raid": "explore_ch1", "study": "explore_ch2",

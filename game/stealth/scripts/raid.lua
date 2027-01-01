@@ -24,26 +24,15 @@ local Level, World, Wardens
 
 local KEYS = {
 	"RaidForward", "RaidBack", "RaidLeft", "RaidRight", "RaidRun", "RaidRunRight", "RaidStrike",
-	"RaidRestart", "RaidEscape", "RaidConfirm", "RaidSpace", "RaidParry", "RaidChoice1", "RaidChoice2",
+	"RaidRestart", "RaidEscape", "RaidConfirm", "RaidSpace", "RaidChoice1", "RaidChoice2",
 	"RaidChoice3", "RaidChoice4", "RaidChoice5", "RaidChoice6", "RaidUp", "RaidDown",
-}
--- What makes up each note's action on the keyboard (Input.ACTIONS has their buttons)
-local NOTES = {
-	NoteUp = { "RaidForward", "RaidUp" }, NoteLeft = { "RaidLeft" }, NoteDown = { "RaidBack", "RaidDown" },
-	NoteRight = { "RaidRight" }, NoteParry = { "RaidParry", "RaidStrike" },
-	-- the instrument duel's two notes: on the beat and off it
-	DuelBeat = { "RaidSpace" }, DuelOff = { "RaidForward" }, DuelClick = {},
-	-- the ether combat's two lanes
-	EtherTop = { "RaidForward" }, EtherBottom = { "RaidSpace" },
 }
 -- the rally combat's arrows (the pad's face buttons) and timing keys: gainput's codes, mapped in Raid:setup
 local RALLY_KEYS = { RallyLeft = 97, RallyRight = 98, RallyUp = 99, RallyDown = 100,
 	-- [ and ] (Windows maps them to the keyboard's "extra" codes)
 	RallyEarlier = 171, RallyLater = 172 }
 -- Actions only the pad has, which no input scheme maps
-local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true, DuelPick1 = true, DuelPick2 = true,
-	DuelPick3 = true, DuelPick4 = true, DuelPick5 = true, EtherPick1 = true, EtherPick2 = true, EtherPick3 = true,
-	RallySkill1 = true, RallySkill2 = true, RallySkill3 = true, RallySkill4 = true, RallySkill5 = true }
+local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true, RallySkill1 = true, RallySkill2 = true, RallySkill3 = true, RallySkill4 = true, RallySkill5 = true }
 
 local function exploreHint()
 	return Input:say("WASD move - Shift run - Mouse or arrows look - E surprise attack (from behind) - Esc pause - R restart",
@@ -223,7 +212,7 @@ end
 function Raid:readKeys()
 	Input:update()
 	for name, key in pairs(self.keys) do
-		if not NOTES[name] and not PAD_ONLY[name] then
+		if not PAD_ONLY[name] then
 			-- test scripts hold keys down through director.held[key] = true
 			local down = RTX.Input.IsPressed(name) or (self.held and self.held[name]) or false
 			key.pressed = (down and not key.keyboard) or Input:pressed(name) or self.injected[name] or false
@@ -233,27 +222,6 @@ function Raid:readKeys()
 	end
 	for name in pairs(PAD_ONLY) do
 		self.keys[name] = { down = Input:down(name), pressed = Input:pressed(name) or self.injected[name] or false }
-	end
-	for name, sources in pairs(NOTES) do
-		local pressed = Input:pressed(name)
-		-- held, for the duel's long notes
-		local down = Input:down(name)
-		for _, source in ipairs(sources) do
-			-- the pad's share of the source is for menus: notes take their own buttons
-			local key = self.keys[source]
-			pressed = pressed or (key and key.pressed and not Input:pressed(source)) or false
-			down = down or (key and key.down) or false
-		end
-		-- the left mouse button parries. The game holds the cursor in a fight, and not while paused, in a
-		-- menu or with the feedback or debug panel up, so no click of theirs gets here
-		if name == "NoteParry" then
-			pressed = pressed or RTX.WasMouseClicked()
-		end
-		-- the duel's closing click; test scripts inject it by its name
-		if name == "DuelClick" then
-			pressed = pressed or RTX.WasMouseClicked() or self.injected[name] or false
-		end
-		self.keys[name] = { down = down, pressed = pressed }
 	end
 	self.injected = {}
 end
@@ -508,25 +476,7 @@ function Raid:startBattle(warden, opening)
 	self.reach = nil
 	-- the fight is staged at a spot of its own; both go back to where it started
 	self.origin = { player.x, player.z, warden and warden.x, warden and warden.z }
-	-- the instrument duel (the debug panel's toggle, or director.duel from a test script): a regular fight
-	-- is then the Warden's, and Balthazar's is a duel too
-	local duel = false
-	-- the ether combat (the debug panel's toggle, or director.ether): the Warden's fight, ahead of the duel
-	local ether = false
-	-- the rally combat (the debug panel's toggle, or director.rally): the Warden's fight, ahead of all others
-	local rally = false
-	if self.rally and warden and View.Rally.available("warden") then
-		rally, enemy = true, "warden"
-	elseif self.ether and warden and View.Ether.available("warden") then
-		ether, enemy = true, "warden"
-	elseif self.duel then
-		local wanted = warden and "warden" or enemy
-		if View.Duel.available(wanted) then
-			duel, enemy = true, wanted
-		end
-	end
 	self.battleView = View.create({
-		duel = duel, ether = ether, rally = rally,
 		config = Config, World = World, arenas = self.name, chapter = Level.chapter, enemy = enemy, opening = opening,
 		boss = not warden, level = math.max(chapter.level, RaidProgress.level), xp = RaidProgress.xp,
 		stage = Level.stage, stageRoot = actors.BossStage,

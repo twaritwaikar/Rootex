@@ -2,11 +2,11 @@
 -- (RTX_PERF) into costs, hitches and shaking. Writes "<os.clock> <phase> <Lua KB>" every frame to
 -- <RTX_PERF>.events.
 local out = io.open(os.getenv("RTX_PERF") .. ".events", "w")
-local t, started, stepAt, acted, pressed, state = 0, nil, 0, 0, {}, ""
+local t, started, stepAt, pressed, state = 0, nil, 0, {}, ""
 local ROAM, FIGHT = tonumber(os.getenv("RTX_PERF_ROAM") or "25"), tonumber(os.getenv("RTX_PERF_FIGHT") or "45")
 
--- The input of each key a note may ask for
-local KEYS = { left = "RaidLeft", up = "RaidForward", down = "RaidBack", right = "RaidRight" }
+-- The arrow of each line a blow comes on (0 down, 1 left, 2 right, 3 up)
+local ARROW = { [0] = "RallyDown", "RallyLeft", "RallyRight", "RallyUp" }
 
 local function press(owner, name) owner.injected[name] = true end
 
@@ -15,40 +15,15 @@ local function release(d)
 	for name in pairs(d.held) do d.held[name] = nil end
 end
 
-local function click()
-	RTX.InjectMouseClick()
-end
-
-local function fight(d, dt)
+-- holds the first skill and parries each blow as it arrives
+local function fight(d)
 	local b = d.battleView.battle
-	if b.phase == "command" then
-		acted = acted + dt
-		if acted > 1.5 then
-			local pick = 1
-			for i, o in ipairs(b:options()) do
-				if o.enabled and (o.id == "umbral_fang" or o.id == "eclipse") then pick = i end
-			end
-			press(d, "RaidChoice" .. pick)
-			acted = 0
-		end
-	elseif b.phase == "player" and b.action then
-		for _, n in ipairs(b.action.notes) do
-			if not n.grade and not pressed[n] and b.clock >= n.time - 0.02 then
-				pressed[n] = true
-				if n.key == "parry" then
-					click()
-				else
-					press(d, KEYS[n.key])
-				end
-			end
-		end
-	elseif b.phase == "enemy" and b.attack then
-		for i, n in ipairs(b.attack.notes) do
-			-- the first parried early, which only gets clear, the rest on the beat; with the mouse, as played
-			if not n.grade and not pressed[n] and b.clock >= n.time - (i == 1 and 0.11 or 0.02) then
-				pressed[n] = true
-				click()
-			end
+	d.held = d.held or {}
+	d.held.RaidLeft = true
+	for _, ball in ipairs(b.balls) do
+		if not pressed[ball] and ball.dir == "in" and not ball.done and b.clock >= ball.at - 0.012 then
+			pressed[ball] = true
+			press(d, ARROW[ball.line])
 		end
 	end
 end
@@ -98,7 +73,7 @@ function update(deltaMilliseconds)
 		for _, e in ipairs(b.enemies or {}) do
 			if e.hp < e.maxHp * 0.5 then e.hp = e.maxHp end
 		end
-		fight(d, dt)
+		fight(d)
 	end
 	out:write(string.format("%.3f %s %.0f\n", os.clock(), phase, collectgarbage("count")))
 end

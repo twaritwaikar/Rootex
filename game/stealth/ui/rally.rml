@@ -19,7 +19,7 @@
             border-width: 2px; border-color: #645a5c; }
         #mycount { left: 322px; top: 638px; width: 156px; text-align: center; font-size: 26px;
             font-effect: outline(3px #030304); }
-        /* the beat star of the other fights (battle/rhythm_ui.lua moves it), one to a line */
+        /* the beat star (battle/star.lua moves it), one to a line */
         .star, .flare { display: none; left: 0px; top: 0px; transform-origin: 50% 50%; }
         .star { width: 128px; height: 128px; }
         .starback { image-color: #030304; }

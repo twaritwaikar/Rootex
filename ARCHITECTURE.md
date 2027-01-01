@@ -145,13 +145,12 @@ A chapter:
 - Exploring: the director moves the player and camera. `scripts/world.lua` does collision, rays from
   the level's boxes; `wardens.lua` patrols, sight and hearing;
   `sprint.lua`, `barks.lua`, `hud.lua` the rest.
-- Fighting: `battle/view.lua` stages a fight at a combat hub of the chapter (`battle/arenas.lua`, from the level's "hubs"). `battle/rules.lua` (pure
-  Lua, tuned by `data.lua`) takes time and button presses and returns events, which the view turns into
-  camera shots, motion, sequences, and calls to `battle/ui.lua`, `sfx.lua` and `fx/fx.lua`
+- Fighting: `battle/view.lua` stages a fight at a combat hub of the chapter (`battle/arenas.lua`, from the level's "hubs"). `battle/rally_rules.lua` (pure
+  Lua, tuned by `rally_data.lua` and `data.lua`) takes time and button presses and returns events, which the view
+  turns into camera shots, motion, sequences, and calls to `battle/ui.lua`, `sfx.lua` and `fx/fx.lua`
   (`scripts/modules.lua` loads these three and mutes a broken one).
-- Rhythm combat: `battle/rhythm_view.lua` runs the rules' clock from the music's
-  playback position (`beatclock.lua`, `beatmaps.lua`), `patterns.lua` holds the patterns (data), `rhythm.lua` puts the
-  notes on the drum hits and grades them for `rules.lua`, `rhythm_ui.lua` draws the star and the lane.
+- A fight's time is the enemy's song: `battle/rally_view.lua` plays it through `RTX.LayeredAudio`, reads the
+  presses and draws the lanes; `rally_charts.lua` is what the enemy plays, `rally_stage.lua` shows the blows.
 - `scripts/post.lua` drives the grade (`shaders/grade_pixel_shader.hlsl`), `debug.lua` is the F1 panel.
 - UI is RmlUi (`ui/*.rml`) on `UIComponent` entities.
 
@@ -171,5 +170,5 @@ sounds and music live in `game/assets/`, outside git, and the builders use them 
 `slices.py` with `slice_driver.lua` (vertical slices judged on log, goals, frame time and recorded audio),
 `movement_test.lua`. Test scripts run inside the game through `RTX_TEST_SCRIPT` and press keys through
 `RaidDirector.injected`, `RaidMenu.injected` and the `Feedback` table. Separately, the battle rules have
-headless tests (`game/stealth/battle/test_rules.lua`). CI (`.github/workflows/`) builds and checks
+headless tests (`game/stealth/battle/test_rally.lua`). CI (`.github/workflows/`) builds and checks
 formatting on push.

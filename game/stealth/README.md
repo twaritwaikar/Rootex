@@ -15,7 +15,7 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 | Shift | Run (wardens within a few steps hear you) |
 | Mouse, arrows | Turn and tilt the camera (walking never turns it) |
 | E | Surprise attack: behind a warden and close, in any light |
-| Esc | Pause: resume, volumes, look and mouse speed, graphics, restart, main menu (in a fight, while choosing a skill) |
+| Esc | Pause: resume, volumes, look and mouse speed, graphics, restart, main menu (fights too) |
 | R | Restart |
 | F9 | Feedback: freezes the game. Drag to crop, type, Ctrl+Enter saves, Esc cancels |
 | F1 or ` | Debug panel, docked to the left edge and see-through (mouse or keys): collage filter sliders, resets, fights, speeds, camera, toggles. Changes are kept in debug_settings.lua (not in git); "Restore defaults" removes it |
@@ -28,38 +28,35 @@ opening cinematic, which leads into the start menu (`menu.scene.json`).
 
 Everything that can be chosen can be pointed at and clicked: the start menu and save slots, pause, the
 Graphics page (arrows beside the chosen value), the opening card, replies, lines of a conversation (click
-anywhere), skills in a fight, the debug panel and feedback. While exploring the mouse turns the camera, and
-while notes play its left button parries.
+anywhere), the debug panel and feedback. While exploring the mouse turns the camera. Fights are played on the
+keys or the pad.
 
 | The cursor is | When |
 | --- | --- |
 | Hidden and held | Exploring, and in a fight whenever there is nothing to click |
-| Shown, kept inside the game's window | The opening card, conversations, choosing a skill, lines and scenes of a fight that a click goes past |
+| Shown, kept inside the game's window | The opening card, conversations, lines and scenes of a fight that a click goes past |
 | Shown and free | Start menu, pause, Graphics, debug panel, feedback |
 
 Switching to another window always lets go of it. A resting cursor never takes the highlight from the keys or
 the pad: it moves only as the mouse does. A click which brings the window back, or which is pressed on one
-screen and let go on another (or in feedback or the debug panel), does nothing else, and no such click parries.
+screen and let go on another (or in feedback or the debug panel), does nothing else.
 The screens are in `scripts/mouse.lua`: an element with `hit="name:number"` can be pointed at.
 
 ## Game pad
 
 XInput pads (Xbox and compatible) work everywhere the keyboard does, and can be plugged in or out at any
-time; pulling out the pad in use pauses. Prompts and the notes of a fight show the pad's buttons while it was the
+time; pulling out the pad in use pauses. Prompts and the keys of a fight show the pad's buttons while it was the
 last thing used, and keys again after a key. The buttons of each action are in `scripts/input.lua`.
 
-| Button | Exploring | Menus, dialogue, fights |
-| --- | --- | --- |
-| Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose (menus, skills, answers) |
-| Right stick | Look | |
-| D-pad | | Choose and change; keys of your blows |
-| A | | Confirm, continue, skip; note on the S key |
-| B | | Back, resume; note on the D key |
-| X | Surprise attack | Note on the A key |
-| Y | | Note on the W key |
-| RB / LB | | Parry: the beat your blow lands, and each of an enemy's (left click, F or E on the keyboard) |
-| RT | Run (hold) | |
-| Start | Pause: resume, volumes, look speed, restart level, main menu | In a fight, while choosing a skill |
+| Button | Exploring | Menus and dialogue | Fights |
+| --- | --- | --- | --- |
+| Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose | |
+| Right stick | Look | | |
+| D-pad | | Choose and change | Down: hold Drain |
+| A, X, B, Y | X: surprise attack | A confirm, continue, skip; B back, resume | Parry the down, left, right and up lines |
+| LB, RB, LT | | | Hold Fire, Lightning, Ward |
+| RT | Run (hold) | | Hold Mend |
+| Start | Pause: resume, volumes, look speed, restart level, main menu | | Pause |
 
 "Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera,
 and "Mouse speed" how far the mouse turns it. The pad's
@@ -89,17 +86,43 @@ call it a frame or more after `open`), `Feedback.cancel()` and `Feedback.isOpen(
 
 ## Battles
 
-A warden whose suspicion fills chases you and starts a fight when they reach you; a surprise
-strike starts one with a free hit for you. Each chapter's goal is guarded by a boss. Winning puts
-the enemy to sleep; losing restarts the level.
+A warden whose suspicion fills chases you and starts a fight when they reach you; a surprise strike starts one
+too. Each chapter's goal is guarded by a boss. Winning puts the enemy to sleep; losing restarts the level.
 
-| Key | In a fight |
-| --- | --- |
-| W / S, Enter or Space, 1 - 6 | Choose a skill |
-| W A S D | The wind-up of your blows: press each key as it reaches the star |
-| Left click (or F, E) | Your blow's connect, on the beat it lands. Against the enemy's, parry each hit on its beat |
+A fight is a rally to the music. The enemy's song plays through; for two bars they throw blows along up to four
+lines, then leave two bars quiet. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
+enemy throws back again is a rally, each exchange worth more. One press takes every blow landing on that line at
+the same moment. Hold a skill's key to have your parries fill it; it fires by itself when full.
 
-The rules are in `battle/rules.lua` and `data.lua`; `battle/view.lua` stages them.
+| | Keyboard | Pad |
+| --- | --- | --- |
+| Parry the down, left, right, up line | The arrows | A, X, B, Y |
+| Hold Fire (30 damage), Lightning (70), Ward (stops 3 blows), Mend (heal 50), Drain (15 and heal 20) | A, W, D, S, Space | LB, RB, LT, RT, d-pad down |
+| Shift the timing | `[` and `]` | |
+
+You have 200 HP in every fight. An enemy fights at a level, which sets the lines in play, how close the blows come
+and how often they throw yours back:
+
+| Enemy | Level | HP (chapters 1 to 4) |
+| --- | --- | --- |
+| Apprentice | 1 Novice: one line | 160, 184, -, 240 |
+| Ward Caster | 2 Duelist: two lines | -, 230, 270, 300 |
+| Warden | 3 Magus: four lines, heavy blows (4 Warden in chapters 3 and 4: twin blows too) | 200, 230, 270, 300 |
+| Bosses | 4 | 600, 750, 900, 1000 |
+
+Patrols are fought to `battle.wav`, the first three bosses to `boss.wav` and Balthazar to `boss_final.wav`. A song
+which runs out goes to whoever has the greater share of their health left. Numbers: `battle/data.lua` (enemies,
+chapters) and `battle/rally_data.lua` (levels, skills, tuning); rules: `battle/rally_rules.lua`; `battle/view.lua`
+stages the fight, with `battle/rally_view.lua` (sound, time, presses, lanes) and `battle/rally_stage.lua` (blows,
+effects). Without the local track the fight runs on the chart in silence.
+
+What the enemy throws is `battle/rally_charts.lua`, timings only, written by `tools/gen_rally_charts.py` from the
+song's stems and the beat mapper's drum saves (`tools/beatmaps/`): after changing a combat track, run
+`python game/stealth/tools/gen_beatmaps.py` and then that. "Beat latency" in the debug panel is taken off every
+press, for a slow screen or keyboard (the sound device's own delay is already counted). F1 also overrides the
+enemy's level and sets what they play, the kick lift and the sizes of the hit effects and the orbs' aura; a small
+example beside the panel shows the setting under the cursor. Tests: `texlua battle/test_rally.lua` from
+`game/stealth`, and in the game `tools/testing/rally_test.lua`.
 
 A fight with a warden is never staged where you happen to meet them. Each chapter has two or three combat
 hubs ("hubs" in `levels/chN_*.py`): open floors, marked by an inlay, with room for the fighters and every
@@ -111,7 +134,7 @@ The camera breathes with you (debug panel "Combat camera breathing").
 
 Each boss is fought on a stage of its own: the Waking Ward in a circle of rune stones, Ysolde in her
 study of experiments, Tamsin in the burnt training yard and Balthazar in the Diamond's vault. The set
-folds up as the fight starts, flares when the boss enters its second phase and folds away at the end.
+folds up as the fight starts and folds away at the end.
 `tools/boss_stages.py` makes the sets (each stands far outside its level, as `BossStage`) and
 `battle/stage.lua` moves them; the spot in `arenas.lua` named `boss` is only used where there is no stage.
 
@@ -130,71 +153,24 @@ dropping to a knee) on the last hit of the jingle (`victory.wav`; boss fights pl
 there). The scene moves on a few seconds later; Enter or Space skips it. The routines are cut from Mixamo clips by
 `tools/gen_victory.py` (see `CHARACTERS.md`); without them she only stands.
 
-### Rhythm combat
+### Hype meter
 
-The fight runs on the music's time (without a track, on a steady beat of its own). Notes slide along one lane
-across the middle of the screen into the beat star, every one on a drum hit of the music; within 50 ms is perfect,
-110 ms good. A star rests at the end of your health bar and jumps to the
-lane's end as there is something to press, turning a step on every beat wherever it is. Everything which bobs or pops has one swing, with no bounce (`ui/ease.lua`,
-tested by `ui/test_ease.lua`): slowly back to the far end, then fast home, stopping dead. The bob hits on the beat, in the
-star, the lane and the fighters' idles; the panels stay still. The lane swells and glows on it, and under it the whole pattern of the move stands in a row,
-the next note larger. A note bursts as it is hit, a
-perfect one far more brightly, with a strike of light through the star and a flash along the lane; a miss breaks
-in red. The mouse note also lands on the enemy: a ring, sparks, a short hit stop (stage only, the notes run on the
-music) and a jolt of the picture, with no camera movement. Every drum of the music is answered by the lane, the
-fight's key light, the fighters and the sides of the screen, more as the hype climbs (`battle/pulse.lua`; anything
-else may call its `hit(band)`). They are drawn a few frames ahead
-of the sound, to make up for the frames waiting for the screen (`config.rhythm.lead`, ms, overrides it).
+In the top right corner. Perfect parries fill it, a blow let through costs the level's bar, and it lasts for the
+fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.lua`):
 
-Enemies parry too. Each blow of a move may be turned aside, more often the higher the enemy's level is above the
-player's (15% from one below, 50% level, up to 70%; two thirds of that for a faultless move), for a quarter of the
-damage and no Break or stun. A move parried whole is countered at once: two blows more than the move had, close
-together on the drums, to be parried like any other. Bosses are always above the expected level. The numbers are
-`tuning.guard`, `tuning.enemyCounter` and each chapter's `enemyLevels` in `battle/data.lua`.
-
-A boss fight plays its whole track. Any other fight loops one of the battle track's sections (30 to 36 s of it,
-whole bars with drums from the first beat; picked at random, not the same twice running). `gen_beatmaps.py` chooses
-them (`SECTIONED`, `BARS`) and writes them as `sections` in `battle/beatmaps.lua`; the engine loops a stretch of a
-track with `MusicComponent:setSection`, so the game needs a build with it (else the whole track plays). The beat
-editor's **Plays** picks a section or the whole track.
-
-The chosen skill's banner and chain bob out along the line from her chest; the others are still. The action points are diamonds in an
-arc beside her shoulder (white dots for those not held), riding gently up and down with how loud the track is,
-each a moment after the one below. The loudness is measured ahead,
-into `battle/loudness.lua`: after changing a combat track, also run `python game/stealth/tools/gen_loudness.py`.
-
-- Every note sits on a drum hit of the track, and its key is that drum's: A the kick, S the snare, D a tom or
-  another drum. A move's pattern says how many notes it has and where it rests; the drums say when they come,
-  never closer than a third of a second. Where the drums rest (intros, breakdowns, a track's end) no note is
-  put in: the fight waits for them. Only without drums at all (no local music, or a
-  track the analysis finds none in) are the notes on the beat, with the keys the pattern writes.
-- A move of yours is a wind-up of keys, a short figure said again after a rest, and then its
-  connect: a parry on the drum hit the blow lands, shown as a mouse with its left button lit (the bumper on a pad).
-  Blood Thorn connects twice. The blow is animated to meet that hit.
-- It does its damage times the share of its notes hit, times what the hype meter's level is worth (below). With
-  every note missed it fails: nothing lands, no AP is gained, and the AP spent stays spent. Veil's healing
-  follows the same rule.
-- An enemy's move is parries only, one on the drum hit each of its hits lands, 0.76 s apart at least
-  (`battle/data.lua`). A parry within 90 ms early to 40 ms late parries it, and gains AP; a looser one, from
-  180 ms early to 70 ms late, only gets clear. Missed or mistimed, the blow does its damage. A move parried whole
-  is countered.
-- Melee moves (Lantern Cleave, Feigned Cleave, Ward Slam, Yard Combo, Riposte) close in, and their notes spring
-  out near the star with little time to react. The rest are cast from a distance.
-
-**Hype meter** (bottom right). Perfect timings (a parry is one) fill it, a good holds it, a miss drops it to
-the bottom and clears it, and it lasts for the fight. Each level takes one more perfect than the one before
-(`Data.hype` in `battle/data.lua`):
-
-| Level | Perfects in a row without a miss | Damage and healing |
+| Level | Perfects in all | Damage |
 | --- | --- | --- |
 | BOOOOOOOO | 0 | x1 |
-| BOOOOOORING | 1 | x1.2 |
-| YAWNING | 3 | x1.4 |
+| BOOOOOORING | 2 | x1.2 |
+| YAWNING | 4 | x1.4 |
 | AWAKE | 6 | x1.6 |
-| SHAKING | 10 | x1.8 |
-| BLAZING | 15 | x2 |
-| HELL YEA! | 21 | x2.2 |
-| ETHEREAL | 28 | x2.95 |
+| SHAKING | 8 | x1.8 |
+| BLAZING | 10 | x2 |
+| HELL YEA! | 11 | x2.2 |
+| ETHEREAL | 12 | x2.95 |
+
+ETHEREAL takes 12 with nothing let through; a miss there drops one level. Lower down a miss drains the level's
+bar, and a level is lost only by missing on an empty one (`Data.meter` in `battle/rally_data.lua`).
 
 The badge names the level and shows the way to the next; the multipliers are not shown on screen.
 
@@ -204,148 +180,15 @@ above, YAWNING opens like a mouth, AWAKE snaps open, SHAKING quakes, BLAZING has
 HELL YEA! is shouted in, and ETHEREAL is laid in travelling purple mosaic (the fire shader's alpha 253).
 
 A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
-half way. Each level bobs the badge and the chosen skill harder on the beat and sharpens the colours; ETHEREAL
-turns the combat UI purple and white, all but the health bars and action points, and burns purple. No text,
-number or note bobs. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
+half way. Each level sharpens the colours; ETHEREAL turns the combat UI purple and white, all but the health
+bars, and burns purple. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
 UI and closes in a step with every level (2.6% of the screen's height at the bottom level, 10.7% at HELL YEA).
-At ETHEREAL it draws back out and the fight's soft vignette turns purple in its place. It eases, falls back on a miss
-and leaves with the fight (`battle/hype_view.lua`, art by `ui/gen_art.py`; `TOP_FRAME` in `ui/build.py` brings
-the frame back at ETHEREAL, in purple). Rule in `battle/hype.lua` and `battle/rules.lua`, staging in `battle/hype_view.lua`; the
-levels' colours are made by `ui/build.py` (after a palette change also run `ui/gen_rhythm.py`); the fire is
+At ETHEREAL it draws back out and the fight's soft vignette turns purple in its place. It eases, falls back on a
+miss and leaves with the fight (`battle/hype_view.lua`, art by `ui/gen_art.py`; `TOP_FRAME` in `ui/build.py`
+brings the frame back at ETHEREAL, in purple). Rule in `battle/hype.lua`; the levels' colours are made by
+`ui/build.py` (after a palette change also run `ui/gen_rally.py`); the fire is
 `rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl` (text with alpha 254, and images of
 `ui/img/rtx_fire.png`).
-
-| Skill | Keys of the wind-up, then connects |
-| --- | --- |
-| Strike, Shadow Strike | 2 and 2, then 1 |
-| Veil | 3 and 3, then 1 |
-| Blood Thorn | 3 and 3, then 2 |
-| Umbral Fang, Snuff | 3 and 3, then 1 |
-| Eclipse | 3, three times, then 1 |
-
-The patterns are written in `battle/patterns.lua` (data only; the format is at its top). Their keys are only
-played where there are no drums; on the drums, D comes with a tom or another drum and W not at all. How many
-keys a fight asks for is there too (a key past the limit is folded into A or S):
-
-| Fights | Chapters 1 and 2 | Chapters 3 and 4 |
-| --- | --- | --- |
-| Regular | A S | A S D |
-| Boss | A S D | A S D W |
-
-A hit key sounds in the key of the track: A and S a thick burst with a boom under it, D and W a short, soft, wet
-cut in three slight variants played in turn. Each has a crack and a knock over it so that it lands at once. A
-press on the mouse note has its own sound (an iron parry, or the blow connecting), a low boom comes in under
-every hit as the hype climbs, and the music dips for a moment under each. `python game/stealth/tools/gen_rhythm_sfx.py` makes five takes of W
-and a page to try them (`game/assets/sfx_candidates/rhythm_keys.html`); `--install "battle=2 ..."` with the picks
-writes all the key sounds to `audio/`, and `build_level.py` gives the levels their voices.
-
-"Beat latency" in the debug panel is taken off every press, for a
-slow screen or keyboard (the sound device's own delay is already counted). Drum hit and beat times come from
-`battle/beatmaps.lua`: after changing a combat track, run `python game/stealth/tools/gen_beatmaps.py`
-(add `--clicks <dir>` for copies with a click on every hit, a sound per drum, to check by ear, and
-`--plot <dir>` for pictures of the kick, snare and tom with a spectrogram). Held notes are separated from
-strikes first (harmonic/percussive separation), so bass lines, chords and leads are not played on; of the drum
-strikes left, the clearest are kept, no closer than a third of a second. The script's head says how, and it
-prints each track's stretches without drums. The grid of beats, which only moves what is seen and spaces the
-patterns, is followed from the sharp attacks of the mix; a downbeat heard elsewhere than found is moved with
-`DOWNBEAT_SHIFT` in that script.
-
-### Instrument duel (a first slice, off by default)
-
-A second fight design, played on the same stage with the same HUD. Turn it on with F1 → Toggles →
-"Instrument duel"; a regular fight is then the duel against a Warden (340 HP), and Balthazar's fight
-(Chapter 4) is a duel too. It needs the track's stems in `game/assets/music/stems/<boss|boss_final>/`
-(drums, bass, guitar, piano, other, vocals: 16 bit WAV). They are made from licensed music and are
-local only; without them fights stay as they are.
-
-A turn is five two-bar slices of the track: CHOOSE a skill, LISTEN to the enemy's phrase, ECHO it (the
-defence), then ATTACK twice on the chosen skill's instrument. The echo and the attack each end on a click,
-which finishes the spell.
-
-| | Keyboard and mouse | Pad |
-| --- | --- | --- |
-| On the beat / off the beat (hold the long ones) | Space / W | RB or A / LB or d-pad up |
-| The closing click | Left button | RT |
-| Strike, Blood Thorn, Umbral Fang, Snuff, Veil | 1 - 5 | X, Y, B, LB, RB |
-| Move and confirm | W / S, Enter | d-pad or stick, A |
-
-Notes in a row raise the hype meter, a level for every four, which is also what multiplies the damage
-(x1.25 from HUH, x1.5 from WOW, x1.75 at ETHEREAL from 28). A miss drops to the bottom. Numbers and moves:
-`battle/duel_data.lua`; rules: `battle/duel_rules.lua`; note times: `battle/duel_charts.lua`, written by
-`tools/gen_duel_charts.py`. Tests: `texlua game/stealth/battle/test_duel.lua`.
-
-### Rally combat (the Warden's fight, off by default)
-
-F1 → "Rally combat" (ahead of the ether combat and the duel). The boss song plays through; the enemy throws
-blows along up to four lines for two bars, then leaves two bars quiet. Only a perfect parry (arrows, or the pad's
-face buttons; within 70 ms) counts: it sends the blow back, and one the enemy throws back again is a rally, each
-exchange worth more. One press takes every blow landing on that line at the same moment. Hold A W D S or Space
-(pad: LB RB LT RT, d-pad down) to have your parries fill Fire, Lightning, Ward, Mend or Drain, which fire by
-themselves. The hype meter multiplies the damage you deal and take; ETHEREAL needs a flawless run. `[` and `]`
-shift the timing. F1 also has the enemy's level, what it plays, the kick lift and the sizes of the hit effects and
-the orbs' aura; a small example beside the panel shows the setting under the cursor. Numbers:
-`battle/rally_data.lua`; rules: `battle/rally_rules.lua`; view and stage: `battle/rally_view.lua`,
-`battle/rally_stage.lua`. Tests: `texlua game/stealth/battle/test_rally.lua`, and in the game
-`tools/testing/rally_test.lua`.
-
-### Ether combat (the Warden's fight, off by default)
-
-Turn it on with F1 → Toggles → "Ether combat"; a fight with a warden is then this one, against a Warden of
-700 HP with you at 100. It wins over "Instrument duel" if both are on. It needs the boss track's stems in
-`game/assets/music/stems/boss/` (as the duel does); without them fights stay as they are.
-
-The hype meter is in it, with the other fights' steps and damage multipliers: a press within 50 ms builds it, and
-every note lands harder the higher it stands. Its top, ETHEREAL, is a stage of its own, only for flawless play
-(28 perfect notes with nothing missed): half as much damage again as the level below, but a parry let through
-costs 8 HP (4 at the bottom, 6 just below). A miss at ETHEREAL drops one level. Lower down it drains the level's
-bar, and a level is lost only by missing on an empty one (five in a row from a full bar). `Data.meter` in
-`ether_data.lua`.
-
-The song plays once, from near its start, with the instrument you follow far in front. Two lanes of notes
-come in: hit them on your turn to fill the ether of a skill, which fires when full. The Warden then answers
-for two bars: parry their notes, 4 HP for each let through (up to 6 with a high meter). A skill not filled in 14 bars and they strike
-first. Staying on the ether builds Fervor (+5 a bar, +4 a missed note of yours, -4 an enemy bar); full, it
-lashes out for 20 HP at the end of an enemy turn. A song which runs out is a lost fight.
-
-| | Keyboard | Pad |
-| --- | --- | --- |
-| Top / bottom lane (hold the long ones) | W / Space | RB / A |
-| Strike (8 notes, 60), Rage (16, 120), Flood (32, 280) | 1, 2, 3 | d-pad left, up, right |
-
-Rage is angry: its notes come faster, with more of them, jagged. The enemy's always are. F1 also chooses
-which instrument each skill follows (Drums, Guitar and Choir by default; the enemy plays the drums, and a
-bar a track leaves empty borrows them) and the difficulty, which is the grid the notes land on: 1/4, 1/8,
-1/16 or 1/32 notes of the song's own beat. Numbers: `battle/ether_data.lua`; rules:
-`battle/ether_rules.lua`; beat maps: `battle/ether_maps.lua`, written by `tools/gen_ether_maps.py` from the
-beat mapper's saves. Tests: `texlua game/stealth/battle/test_ether.lua`, and in the game
-`tools/testing/ether_test.lua`.
-
-### Beat Editor
-
-The editor edits `battle/patterns.lua` over the music: `tools\testing\build.ps1 -Target Editor`, run
-`build\editor\Release\Editor.exe` from the repository root, then View > Windows > Beat Editor.
-
-1. Pick the **Pattern** (your moves, and each enemy's attacks) and the **Music**. Without the local tracks,
-   there is the committed victory loop, or a plain click on each beat.
-2. The timeline has the waveform, the rise of loudness, the drum hits the game reads and the beat grid (strong
-   lines are bars). Click a lane to add a note, drag to move it in time or to another key, right click to
-   delete, or select it and press W A S D. **Connect** (or **Parry**) is the left click. Ctrl+Z and Ctrl+Y
-   undo and redo. Wheel scrolls, Ctrl+wheel zooms.
-3. **Play** (Space) plays from the playhead (click above the notes to move it), looping the pattern with a tick
-   on each note; a pitch for each key. **First beat the pattern may start on** moves it along the track.
-   **Play as a fight would** puts them where the game does from that beat: on the drums, with the drums' keys
-   (rings in the lanes), which is what is then ticked and played along to.
-4. **Play it** loops the pattern while you press W A S D and click the timeline on the connects, and lists how
-   early or late each note was. "Take that as my latency" corrects for your sound device and keyboard (it
-   stays in the editor; the game's is "Beat latency" in F1).
-5. **Save** (Ctrl+S) rewrites only the patterns you changed. It refuses what the fight could not play (the
-   wrong number of blows, blows under two beats apart, notes under half a beat apart); gaps the rules tests
-   dislike and keys a chapter folds into others are noted. No restart: a running game reads the file at the
-   start of each fight. **Save and fight in game** starts the game (build it first) in a fight with that
-   enemy and attack, or with your move to pick.
-
-**Heard as** plays the pattern with a chapter's limit of keys. **This music has its own version** writes a
-pattern under `tracks` for that track alone.
 
 ## Being noticed
 
@@ -384,7 +227,7 @@ moment; chapter 1's dialogue lines are in "Story (Ink)" below), played by the en
 To watch one, set `RTX_SEQUENCE` to its file and start the chapter's scene. Fight sequences loop on
 stage and are read again when saved; for the others, save and press R.
 
-    $env:RTX_SEQUENCE = "game/stealth/sequences/skill_eclipse.seq.json"
+    $env:RTX_SEQUENCE = "game/stealth/sequences/intro_boss.seq.json"
     build\game\Release\Game.exe game/stealth/scenes/raid.scene.json
 
 ## Story (Ink)
@@ -484,7 +327,7 @@ shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 `barks.lua` holds what each enemy shouts when suspicious, alerted, searching, and at the opening,
 low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight, and
 `ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
-speaker's head and hold still there, clear of the strings, the commands, the cards and the player. Nothing
+speaker's head and hold still there, clear of the lanes, the cards and the player. Nothing
 waits for them.
 
 ## Needed locally
@@ -504,7 +347,7 @@ and `game/assets/materials/player/Akai_MAT.anim.rmat`.
 
 Levels use `game/assets/music/{battle,boss,boss_final}.wav` and the exploration and menu tracks beside them
 (kept out of git) when `tools/build_level.py` finds them. A copy without them has no exploration or fight
-music (rhythm combat then keeps its own steady beat); only the victory loop is generated and committed.
+music (a fight is then played on its chart in silence); only the victory loop is generated and committed.
 ALUT reads WAV only, so convert MP3s with ffmpeg.
 
 ## Look

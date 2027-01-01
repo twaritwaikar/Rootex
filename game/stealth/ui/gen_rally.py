@@ -1,6 +1,6 @@
-"""Writes ui/rally.rml: the HUD of the rally combat (battle/rally_view.lua moves and fills it): the four lines
+"""Writes ui/rally.rml and the beat star (ui/img/rhythm_star.png, rhythm_flare.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the four lines
 between the two cursors with the blows on them, the skills, the rally counter and what just happened. Colours and
-font from palette.lua; the health bars are the other fights' (battle.rml).
+font from palette.lua; the health bars are battle.rml's.
 
 Positions are design pixels of a 1600 x 900 picture; rally_view.lua places and scales each group as a whole. Keep
 LINES, MINE and FOE in step with it.
@@ -11,6 +11,7 @@ import os
 import re
 
 from build import FONT, HERE, P, hype_css
+from gen_art import png
 
 BALLS = 28
 LINKS = 8
@@ -38,7 +39,7 @@ STYLE = """
             border-width: 2px; border-color: @steel@; }
         #mycount { left: 322px; top: 638px; width: 156px; text-align: center; font-size: 26px;
             font-effect: outline(3px @shade@); }
-        /* the beat star of the other fights (battle/rhythm_ui.lua moves it), one to a line */
+        /* the beat star (battle/star.lua moves it), one to a line */
         .star, .flare { display: none; left: 0px; top: 0px; transform-origin: 50% 50%; }
         .star { width: 128px; height: 128px; }
         .starback { image-color: @shade@; }
@@ -91,7 +92,29 @@ def img(name, ident="", cls="", style=""):
         ' style="%s"' % style if style else "")
 
 
+def astroid(name, size, power, spurs=0.0):
+    """A four pointed star with long points and a slim middle; spurs: shorter points between them."""
+    half, sub = size / 2, 4
+    alpha = []
+    for y in range(size):
+        for x in range(size):
+            inside = 0
+            for j in range(sub):
+                for i in range(sub):
+                    u = (x + (i + 0.5) / sub - half) / half
+                    v = (y + (j + 0.5) / sub - half) / half
+                    hit = abs(u) ** power + abs(v) ** power <= 1
+                    if not hit and spurs:
+                        a, b = (u + v) * 0.7071 / spurs, (u - v) * 0.7071 / spurs
+                        hit = abs(a) ** power + abs(b) ** power <= 1
+                    inside += hit
+            alpha.append(inside / (sub * sub))
+    png(name, size, size, alpha)
+
+
 def main():
+    astroid("rhythm_star", 128, 0.45)
+    astroid("rhythm_flare", 192, 0.38, spurs=0.55)
     body = ['    <div id="lanes">']
     # an iron chain stands behind each cursor
     for x, name in ((MINE, "post0"), (FOE, "post1")):

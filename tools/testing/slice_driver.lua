@@ -8,7 +8,7 @@ local function note(...)
 end
 
 local seen, hooked = {}, {}
-local last, quietUntil, t, acted, pressed, state = nil, 0, 0, 0, {}, ""
+local last, quietUntil, t, pressed, state = nil, 0, 0, {}, ""
 local goalFile = os.getenv("RTX_SLICE_GOAL")
 local goal = goalFile and dofile(goalFile).goal
 
@@ -42,50 +42,23 @@ local function hook(sfx)
 	note("music", sfx.current)
 end
 
--- The input of each key a note may ask for
-local KEYS = { left = "RaidLeft", up = "RaidForward", down = "RaidBack", right = "RaidRight" }
+-- The arrow of each line a blow comes on (0 down, 1 left, 2 right, 3 up)
+local ARROW = { [0] = "RallyDown", "RallyLeft", "RallyRight", "RallyUp" }
 
 local function press(owner, name)
 	owner.injected[name] = true
 	note("input", name)
 end
 
-local function click()
-	RTX.InjectMouseClick()
-	note("input", "LeftClick")
-end
-
-local function fight(d, dt)
-	local v = d.battleView
-	local b = v.battle
-	if b.phase == "command" then
-		acted = acted + dt
-		if acted > 2.0 then
-			local pick = 1
-			for i, o in ipairs(b:options()) do
-				if o.enabled and (o.id == "umbral_fang" or o.id == "eclipse") then pick = i end
-			end
-			press(d, "RaidChoice" .. pick)
-			acted = 0
-		end
-	elseif b.phase == "player" and b.action then
-		for _, n in ipairs(b.action.notes) do
-			if not n.grade and not pressed[n] and b.clock >= n.time - 0.02 then
-				pressed[n] = true
-				if n.key == "parry" then
-					click()
-				else
-					press(d, KEYS[n.key])
-				end
-			end
-		end
-	elseif b.phase == "enemy" and b.attack then
-		for i, n in ipairs(b.attack.notes) do
-			-- the first parried early, which only gets clear, the rest on the beat; with the mouse, as played
-			if not n.grade and not pressed[n] and b.clock >= n.time - (i == 1 and 0.11 or 0.02) then
-				pressed[n] = true
-				click()
-			end
+-- holds the first skill and parries each blow as it arrives
+local function fight(d)
+	local b = d.battleView.battle
+	d.held = d.held or {}
+	d.held.RaidLeft = true
+	for _, ball in ipairs(b.balls) do
+		if not pressed[ball] and ball.dir == "in" and not ball.done and b.clock >= ball.at - 0.012 then
+			pressed[ball] = true
+			press(d, ARROW[ball.line])
 		end
 	end
 end
@@ -104,15 +77,7 @@ local function raid(d, dt)
 	end
 	if d.state == "battle" then
 		once("battle")
-		-- a regular fight loops a section of its track: slices.py looks for it there
-		local part = d.battleView and d.battleView.sfx:section()
-		if part then
-			if not seen.sectionLogged then
-				seen.sectionLogged = true
-				note("section", part[1] .. ":" .. part[2])
-			end
-		end
-		fight(d, dt)
+		fight(d)
 	elseif d.state == "play" then
 		if seen.battle then once("battle_over") end
 		if t - stepAt < 2.5 then return end

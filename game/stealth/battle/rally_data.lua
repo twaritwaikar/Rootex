@@ -1,8 +1,5 @@
 -- The rally combat's content and tuning (rally_rules.lua). Plain data, no engine calls. Times are seconds.
 -- The numbers are the playable demo's; what the enemy plays is rally_charts.lua (tools/gen_rally_charts.py).
-local here = debug and debug.getinfo(1, "S").source:match("^@(.*[/\\])")
-local Ether = dofile((here or "game/stealth/battle/") .. "ether_data.lua")
-
 local Data = {}
 
 -- lines: 0 down, 1 left, 2 right, 3 up
@@ -25,14 +22,12 @@ Data.skills = {
 	{ id = "drain", name = "Drain", need = 4, attack = 15, reflect = 0.35, heal = 20, desc = "15 damage, heal 20" },
 }
 
--- which fight can be a rally fight, and its song (rally_charts.lua, game/assets/music/<song>.wav)
-Data.enemies = { warden = { track = "boss" } }
-
 -- the instruments the enemy may follow, in the order ties are settled
 Data.instruments = { "drums", "guitar", "bass", "synth", "piano", "choir" }
 
 Data.tuning = {
-	hp = 200, enemyHp = 200,
+	-- the player's health (the enemies' are data.lua's)
+	hp = 200,
 	-- a blow, and a heavy one; each exchange of a rally adds `rally`
 	blow = 6, heavy = 12, rally = 4,
 	-- how long a blow flies
@@ -51,11 +46,22 @@ Data.tuning = {
 	back = 2, fastest = 1,
 }
 
--- The hype meter, by the ether fight's rules (ether_data.lua's meter: what a miss does, the top's damage and
--- how much harder a parry let through costs) with its own climb, as blows are much sparser than notes. The
--- meter counts perfect parries; ETHEREAL takes `flawless` of them with no blow let through, which the steps add
--- up to. Keep steps and flawless in step.
-Data.meter = setmetatable({ flawless = 12, steps = { 2, 2, 2, 2, 2, 1, 1 } }, { __index = Ether.meter })
+-- The hype meter (hype.lua; its levels' steps and multipliers are data.lua's). The meter counts perfect parries;
+-- ETHEREAL takes `flawless` of them with no blow let through, which data.lua's steps add up to: keep them in step.
+Data.meter = {
+	flawless = 12,
+	-- A miss at the top drops to the level below. Lower down it drains `drain` of the level's bar, and a level is
+	-- lost only by a miss which would take the bar more than `grace` past empty; the bar of the level below is
+	-- then `refill` full
+	drain = 0.3, grace = 0.3, refill = 0.5,
+	-- damage dealt at the top: this many times that of the level below it
+	damage = 1.5,
+	-- what a blow let through costs, as a multiple of `parryMiss`: at the bottom level, at the level below the top
+	-- (rising evenly between), and at the top
+	parryMiss = 4, parryMissHigh = 5.5, parryMissTop = 8,
+	-- how hard a blow lands on screen and in the ears, 0 to 1: rising to `punch` below the top, all of it there
+	punch = 0.55,
+}
 
 -- the song's mix: the whole of it, the kick alone lifted by a peaking filter (Hz, Q, dB), and the level which
 -- leaves room for that (the lifted boss track peaks at 1.84 times the master: at 0.54 nothing clips)

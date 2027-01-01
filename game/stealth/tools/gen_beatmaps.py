@@ -1,5 +1,5 @@
 """Finds the drum hits of every combat music track, and its beat, and writes game/stealth/battle/beatmaps.lua,
-which the rhythm combat (battle/beatclock.lua) reads. Standard library only; the click tracks and pictures
+which tools/gen_rally_charts.py and tools/beatmaps/build.py read for each song's beat. Standard library only; the click tracks and pictures
 need ffmpeg.
 
     python game/stealth/tools/gen_beatmaps.py                  analyse, write, print what it found
