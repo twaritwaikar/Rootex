@@ -58,4 +58,8 @@ return {
 	-- The ether combat (battle/ether_view.lua): the track each skill follows (1 Drums, 2 Bass, 3 Guitar,
 	-- 4 Synth, 5 Piano, 6 Choir) and the difficulty, 1 to 4: the grid notes land on (battle/ether_data.lua)
 	ether = { strike = 1, rage = 3, flood = 6, difficulty = 1 },
+	-- The rally combat (battle/rally_view.lua): the enemy's level, 1 to 4 (battle/rally_data.lua); what the enemy
+	-- plays (1 its own choice, then the tune, drums, guitar, bass, synth, piano, choir); the timing shift in ms,
+	-- which moves the fight against the sound; whether the kick is lifted
+	rally = { level = 1, plays = 1, offset = 0, kick = true, hit = 1, aura = 1 },
 }

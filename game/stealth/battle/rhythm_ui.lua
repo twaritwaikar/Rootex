@@ -115,6 +115,9 @@ end
 
 -- The star alone, on a page which has its own "starback", "star" and "flare" pictures (the ether combat's,
 -- one for each lane): suffix is what their ids end in there
+-- the colour of each key's notes, for the other fights which tell their lines apart the same way
+RhythmUi.COLOURS = { left = LOOKS.left[1], down = LOOKS.down[1], right = LOOKS.right[1], up = LOOKS.up[1] }
+
 function RhythmUi.attach(document, suffix)
 	return setmetatable({ document = document, elements = {}, cache = {}, away = 0, suffix = suffix }, RhythmUi)
 end
@@ -331,8 +334,9 @@ function RhythmUi:beatStar(state, x, y, s, section, flare)
 		end
 	end
 	self:star(sx, sy, angle, k, along, long)
+	-- self.colour: a star of one colour whatever happens (a rally line's)
 	self:style(starId, "image-color",
-		flare and (flare.enemy and P.rose or P.amber) or (bob > 0.5 and P.text or P.sand))
+		self.colour or (flare and (flare.enemy and P.rose or P.amber)) or (bob > 0.5 and P.text or P.sand))
 	if flare and a >= 1 then
 		self:place(flareId, x - 96, y - 96, -angle, s * STAR * (flare.close and 1.5 or 1.15) * (flare.boost or 1))
 		self:style(flareId, "image-color", flare.enemy and P.rose or P.amber)

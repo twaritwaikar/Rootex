@@ -6,6 +6,8 @@
 --   dt = debugPanel:update(dt)   -- the dt the game should use, or nil while the panel pauses it
 --
 -- Test runs (RTX_TEST_SCRIPT) leave the player's settings alone. RTX_DEBUG_SETTINGS names another file.
+local Preview = dofile("game/stealth/scripts/debug_preview.lua")
+
 local Debug = {}
 Debug.__index = Debug
 
@@ -29,6 +31,12 @@ local NUMBERS = {
 	{ "etherStrike", "Strike follows", "ether", "strike", 1, 6, 1, { "Drums", "Bass", "Guitar", "Synth", "Piano", "Choir" } },
 	{ "etherRage", "Rage follows", "ether", "rage", 1, 6, 1, { "Drums", "Bass", "Guitar", "Synth", "Piano", "Choir" } },
 	{ "etherFlood", "Flood follows", "ether", "flood", 1, 6, 1, { "Drums", "Bass", "Guitar", "Synth", "Piano", "Choir" } },
+	{ "rallyLevel", "Rally enemy level", "rally", "level", 1, 4, 1, { "1 Novice", "2 Duelist", "3 Magus", "4 Warden" } },
+	{ "rallyPlays", "Rally plays", "rally", "plays", 1, 8, 1,
+		{ "own", "tune", "drums", "guitar", "bass", "synth", "piano", "choir" } },
+	{ "rallyOffset", "Rally timing (ms)", "rally", "offset", -200, 200, 10, "%d" },
+	{ "rallyHit", "Rally hit effects", "rally", "hit", 0.2, 2, 0.1, "%.1f" },
+	{ "rallyAura", "Rally orb aura", "rally", "aura", 0, 2, 0.1, "%.1f" },
 }
 local TOGGLES = {
 	{ "unseen", "Wardens cannot detect you", false, "Unseen" },
@@ -44,6 +52,9 @@ local TOGGLES = {
 	{ "duel", "Instrument duel (Warden, Balthazar)", false, "Duel" },
 	-- the Warden's fight is the ether combat, whether or not the duel is on too (battle/ether_view.lua)
 	{ "ether", "Ether combat (Warden)", false, "Ether combat" },
+	-- the Warden's fight is the rally, ahead of the ether combat and the duel (battle/rally_view.lua)
+	{ "rally", "Rally combat (Warden)", false, "Rally combat" },
+	{ "rallyKick", "Rally combat lifts the kick", true, "Kick lift" },
 }
 local ACTIONS = {
 	{ "resume", "Resume" },
@@ -164,6 +175,8 @@ function Debug:apply()
 	-- read by raid.lua as a fight starts
 	self.director.duel = self.values.duel
 	self.director.ether = self.values.ether
+	self.director.rally = self.values.rally
+	self.config.rally.kick = self.values.rallyKick
 	self:applyDetection()
 	self:applyRender()
 end
@@ -370,6 +383,7 @@ local function create(director, parts, root)
 		document = document, elements = {}, cache = {}, values = { gameSpeed = 1 },
 		defaults = config.debugDefaults, saved = readSaved(), open = false, selected = 1,
 	}, Debug)
+	self.preview = Preview.create()
 	self:apply()
 	self:wrap()
 	self:build()
@@ -421,6 +435,10 @@ function Debug:flip(spec)
 		self.director.duel = self.values.duel
 	elseif id == "ether" then
 		self.director.ether = self.values.ether
+	elseif id == "rally" then
+		self.director.rally = self.values.rally
+	elseif id == "rallyKick" then
+		self.config.rally.kick = self.values.rallyKick
 	end
 	if id == "unseen" then
 		self:applyDetection()
@@ -555,8 +573,18 @@ end
 
 -- Panel ---------------------------------------------------------------------
 
+-- A fight which runs on its music is held at once, so that it goes on from where it was
+function Debug:holdMusic(held)
+	local view = self.director.battleView
+	local music = view and (view.ether or view.rally)
+	if music then
+		music.audio:setHeld(held)
+	end
+end
+
 function Debug:show()
 	self.open, self.message = true, nil
+	self:holdMusic(true)
 	RTX.SetMouseShown(true)
 	self:style("panel", "display", "block")
 	self.document:Show()
@@ -568,6 +596,8 @@ function Debug:close()
 		return
 	end
 	self.open = false
+	self.preview:hide()
+	self:holdMusic(false)
 	RTX.SetMouseShown(false)
 	self:style("panel", "display", "none")
 end
@@ -721,6 +751,11 @@ function Debug:frame(dt)
 			director:followCamera()
 		end
 		self:refresh()
+		-- a small example of the setting the cursor is on, beside the panel
+		local item = self.items[self.selected]
+		local spec = item and item.kind == "number" and item.spec
+		self.preview:update(dt, spec and spec[1], spec and self:number(spec),
+			tonumber((self.cache["panel.font-size"] or "18"):match("%d+")))
 		return nil
 	end
 	return dt * self.values.gameSpeed

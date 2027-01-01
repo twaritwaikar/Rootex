@@ -1,7 +1,7 @@
 -- The pause menu (#pause in ui/hud.rml), on Esc or the pad's Start button. It holds the level still and offers
 -- the sound, camera and graphics settings, a restart and the way back to the start menu. raid.lua calls update(seconds) every frame and does nothing else while it returns true.
 --
--- A fight can only be paused while a skill is being chosen (the ether fight: at any time, its stream being
+-- A fight can only be paused while a skill is being chosen (the ether and rally fights: at any time, the stream being
 -- held with it): its blows run on the music's time. Start
 -- or Esc pressed between them, or the pad pulled out, pauses at the next chance.
 local Input = dofile("game/stealth/scripts/input.lua")
@@ -30,8 +30,9 @@ function Pause:allowed()
 	if director.state == "battle" then
 		local view = director.battleView
 		-- the ether fight has no menu, and its stream can be held where it is
-		if view and view.ether then
-			return not view.ending and not view.ether.over
+		local music = view and (view.ether or view.rally)
+		if music then
+			return not view.ending and not music.over
 		end
 		return view and view.menuOpen and view.battle.phase == "command" or false
 	end
@@ -42,8 +43,9 @@ end
 function Pause:hold(still)
 	local director = self.director
 	local view = director.state == "battle" and director.battleView
-	if view and view.ether then
-		view.ether.audio:setHeld(still)
+	local music = view and (view.ether or view.rally)
+	if music then
+		music.audio:setHeld(still)
 	end
 	if director.state ~= "play" then
 		return

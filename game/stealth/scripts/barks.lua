@@ -109,14 +109,15 @@ function Barks.inFight(view)
 	local s = math.max(0.45, math.min(1.6, math.min(size.x / 1600, size.y / 900) * 1.06)) -- as battle/ui.lua
 	local keep = {
 		{ 0, 0, 1, 0.06 },
-		{ 1 - 410 * s / size.x, 0, 1, 120 * s / size.y },
+		-- the enemy's card, bottom right
+		{ 1 - 430 * s / size.x, 1 - 220 * s / size.y, 1, 1 },
 		{ 0, 1 - 260 * s / size.y, 620 * s / size.x, 1 },
 		{ 0.28, 0.34, 0.72, 0.66 },
 	}
 	if not view.show then
-		-- the hype meter, bottom right, which grows with the screen further than the panels (hype_view.lua)
+		-- the hype meter, top right, which grows with the screen further than the panels (hype_view.lua)
 		local h = math.max(0.45, math.min(2.6, math.min(size.x / 1600, size.y / 900) * 1.06))
-		keep[#keep + 1] = { 1 - 480 * h / size.x, 1 - 240 * h / size.y, 1, 1 }
+		keep[#keep + 1] = { 1 - 480 * h / size.x, 0, 1, 180 * h / size.y }
 	end
 	if view.menuOpen and not view.picked and view.battle.phase == "command" then
 		keep[#keep + 1] = { 0.34, 0.2, 0.8, 0.95 }
@@ -126,6 +127,11 @@ function Barks.inFight(view)
 		keep[#keep + 1] = { 0.3, 0, 0.7, 0.12 }
 		keep[#keep + 1] = { 0, 0.18, 0.3, 0.42 }
 		keep[#keep + 1] = { 0.3, 0.68, 0.75, 1 }
+	end
+	if view.rally and not view.show then
+		-- the rally fight's counter, skills and lanes (battle/rally_view.lua)
+		keep[#keep + 1] = { 0.3, 0.08, 0.7, 0.2 }
+		keep[#keep + 1] = { 0.08, 0.5, 0.92, 0.92 }
 	end
 	if view.ether and not view.show then
 		-- the ether fight's heading, skills and lanes (battle/ether_view.lua)

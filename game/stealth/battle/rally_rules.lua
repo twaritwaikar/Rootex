@@ -1,0 +1,499 @@
+-- The rules of the rally combat: the enemy's blows fly to the player on the music; only a perfect press sends
+-- one back, the enemy may bat it back again, harder, and perfect parries fill the skill which is held. No engine
+-- calls. The playable demo's rules, with the ether fight's hype meter on top (ether_rules.lua's own functions).
+--
+--   local battle = Rally.new(data, { D = rally_data, chart = rally_charts.boss, enemy = "warden", rank = 1,
+--     plays = "own", level = 1, xp = 0 })
+--   battle:update(dt) -> events     battle:press(line, ahead) -> "perfect" | "early" | "late" | nil
+--   battle:hold(i, down)            the skill keys; the last one pressed and still held is filled
+--
+-- The clock is the song's time: the view sets it by what has been heard. A blow in the air is an entry of
+-- battle.balls: { id, line, dir = "in" | "out", start, at (when it arrives), dmg, hurt, rally, heavy, twin,
+-- skill (an index), done }. Events (every one of a hit carries hype, the meter):
+--   intro, attack { part, balls }, parried { ball, taken }, mistimed { early, line }, sent { ball } (on its way
+--   to the enemy), charged { skill, n }, fired { skill }, warded { blows }, mended { amount }, bounced { ball }
+--   (the enemy bats it back), damage (as rules.lua's, with rally, skill, heavy), absorbed { ball, left },
+--   defeat, victory, level_up, lost (why)
+local here = debug and debug.getinfo(1, "S").source:match("^@(.*[/\\])")
+local folder = here or "game/stealth/battle/"
+local Rules = dofile(folder .. "rules.lua")
+local Hype = dofile(folder .. "hype.lua")
+local Ether = dofile(folder .. "ether_rules.lua")
+
+local Rally = {}
+Rally.__index = Rally
+
+-- the hype meter's rule is the ether fight's: what a perfect note builds, what a miss takes, what a level is
+-- worth and where it stands
+Rally.worth = Ether.worth
+local climb, slip, standing = Ether.climb, Ether.slip, Ether.meter
+
+function Rally.new(data, opts)
+	local D = opts.D
+	local T = D.tuning
+	local id = opts.enemy
+	local def = assert(data.enemies[id], "unknown enemy " .. tostring(id))
+	local chart = opts.chart
+	-- the meter's functions read the levels' steps from data.hype: rally's own, with the game's multipliers
+	local hype = { steps = D.meter.steps, multipliers = data.hype.multipliers }
+	local self = setmetatable({
+		base = data, data = setmetatable({ hype = hype }, { __index = data }), D = D, T = T, chart = chart,
+		random = opts.rng or math.random, latency = opts.latency or 0, rank = opts.rank or 1,
+		plays = opts.plays or "own", events = {}, balls = {}, held = {}, clock = 0, phase = "intro", log = "",
+		next = 0, last = "", count = { turn = -1, here = 0, n = 0, last = -9 }, following = {}, ids = 0,
+		hype = Hype.new(), run = 0, ward = 0, fill = {}, queue = {},
+		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp, ap = 0, maxAp = 0 },
+		enemies = { { id = id, def = def, name = def.name, boss = def.boss or false, hp = T.enemyHp,
+			maxHp = T.enemyHp, brk = 0, breakMax = 0, broken = false, stunned = false } },
+	}, Rally)
+	for i = 1, #D.skills do
+		self.fill[i] = 0
+	end
+	-- two bar turns: where each starts and ends
+	local beats, first = chart.beats, chart.first
+	self.starts, self.ends = {}, {}
+	for k = 0, #chart.lead - 1 do
+		self.starts[k] = beats[first + 8 * k + 1]
+		self.ends[k] = beats[first + 8 * (k + 1) + 1]
+	end
+	self.turns = #chart.lead
+	self:emit("intro", { opening = opts.opening or "normal", enemies = { id }, camera = "wide" })
+	return self
+end
+
+function Rally:emit(kind, fields)
+	fields = fields or {}
+	fields.type, fields.time = kind, self.clock
+	self.events[#self.events + 1] = fields
+end
+
+function Rally:finished()
+	return self.phase == "won" or self.phase == "lost"
+end
+
+function Rally:level()
+	return self.D.levels[self.rank] or self.D.levels[1]
+end
+
+-- The meter as the events tell it; its bar is told in data.lua's steps, which the badge measures by
+function Rally:meter()
+	local m = standing(self)
+	if not m.top then
+		m.progress = m.progress * self.base.hype.steps[m.level] / self.D.meter.steps[m.level]
+	end
+	return m
+end
+
+-- What the meter's level does to damage taken: as the ether fight's parry costs rise, as a multiple of its first
+function Rally:taken()
+	local M, top, level = self.D.meter, #self.data.hype.multipliers, self.hype.level
+	if level >= top then
+		return M.parryMissTop / M.parryMiss
+	end
+	return 1 + (M.parryMissHigh / M.parryMiss - 1) * (level - 1) / (top - 2)
+end
+
+local function round(x)
+	return math.floor(x + 0.5)
+end
+
+-- The time n beats after t, so that everything in flight lands on the music
+function Rally:later(t, n)
+	local beats = self.chart.beats
+	local i = 1
+	while i + 2 <= #beats and beats[i + 1] <= t do
+		i = i + 1
+	end
+	local p = i + (t - beats[i]) / (beats[i + 1] - beats[i]) + n
+	local k = math.max(1, math.min(#beats - 1, math.floor(p)))
+	return beats[k] + (p - k) * (beats[k + 1] - beats[k])
+end
+
+-- The turn a time belongs to, counted from 0
+function Rally:turnAt(t)
+	local k = 0
+	while k < self.turns - 1 and t >= self.ends[k] do
+		k = k + 1
+	end
+	return k
+end
+
+-- The notes of a part ("tune", "drums" or an instrument) which fall in turn k
+function Rally:partOf(name, k)
+	local from, to, out = self.starts[k] - 0.05, self.ends[k] - 0.05, {}
+	for _, n in ipairs(self.chart.parts[name] or {}) do
+		if n[1] >= from and n[1] < to then
+			out[#out + 1] = n
+		end
+	end
+	return out
+end
+
+-- From everything playing while the enemy attacks: the busiest when the screen is clear, a quieter one the more
+-- is already flying, and not the same one twice running
+function Rally:choose(k, flying, last)
+	local live, count = {}, {}
+	for i, name in ipairs(self.D.instruments) do
+		local n = #self:partOf(name, k)
+		if n >= 2 then
+			count[name] = n * 100 - i
+			live[#live + 1] = name
+		end
+	end
+	table.sort(live, function(a, b)
+		return count[a] > count[b]
+	end)
+	if #live > 1 then
+		for i, name in ipairs(live) do
+			if name == last then
+				table.remove(live, i)
+				break
+			end
+		end
+	end
+	if #live == 0 then
+		return "tune"
+	end
+	if flying <= 2 then
+		return live[1]
+	elseif flying == 3 then
+		return live[(#live - 1) // 2 + 1]
+	end
+	return live[#live]
+end
+
+function Rally:push(ball)
+	self.ids = self.ids + 1
+	ball.id, ball.done = self.ids, false
+	self.balls[#self.balls + 1] = ball
+	return ball
+end
+
+-- Thins a list of notes to what this level asks, as blows
+function Rally:blows(list, turnOf)
+	local level, T, c, out = self:level(), self.T, self.count, {}
+	local function add(t, line, heavy, turn)
+		local amount = heavy and T.heavy or T.blow
+		local ball = self:push({ line = line, dir = "in", start = t - T.flight, at = t, dmg = amount, hurt = amount,
+			heavy = heavy, rally = 0, turn = turn })
+		out[#out + 1] = ball
+		return ball
+	end
+	for _, n in ipairs(list) do
+		local turn = self:turnAt(n[1])
+		if turn ~= c.turn then
+			c.turn, c.here = turn, 0
+		end
+		if n[1] - c.last >= level.gap and c.here < T.most then
+			c.last, c.here, c.n = n[1], c.here + 1, c.n + 1
+			local rows, v = level.rows, n[2]
+			if #rows == 1 then
+				v = rows[1]
+			elseif #rows == 2 then
+				v = v < 2 and 0 or 3
+			end
+			local heavy = level.heavy > 0 and c.n % level.heavy == 0
+			local first = add(n[1], v, heavy, turn)
+			if level.twin > 0 and c.n % level.twin == 0 and not heavy then
+				local second = add(n[1], (v + 2) % 4, false, turn)
+				first.twin, second.twin = second.id, first.id
+			end
+		end
+	end
+	return out
+end
+
+-- The enemy's attack of turn k
+function Rally:plan(k, t)
+	local flying = 0
+	for _, b in ipairs(self.balls) do
+		if not b.done and t >= b.start then
+			flying = flying + 1
+		end
+	end
+	local part = self.plays
+	if part == "own" then
+		part = self:choose(k, flying, self.last)
+		self.last = part
+	end
+	local shown = part == "tune" and self.chart.lead[k + 1] or part
+	self.following[k] = shown
+	local balls = self:blows(self:partOf(part, k))
+	self:emit("attack", { part = shown, balls = balls, turn = k })
+end
+
+-- When an attack's first blow would leave
+function Rally:due(k)
+	return self.starts[k] - 0.05 - self.T.flight
+end
+
+-- The skill being held, the last pressed of them
+function Rally:skill()
+	return self.held[#self.held]
+end
+
+function Rally:hold(i, down)
+	for j, s in ipairs(self.held) do
+		if s == i then
+			if not down then
+				table.remove(self.held, j)
+			end
+			return
+		end
+	end
+	if down and self.D.skills[i] then
+		self.held[#self.held + 1] = i
+	end
+end
+
+-- Whether the enemy will bat a ball on its way to it: less likely the longer the rally runs. A skill thrown back
+-- and parried again has no chance of its own left and always lands (as the demo plays)
+function Rally:decide(ball)
+	local level, chance = self:level(), nil
+	if ball.skill then
+		chance = ball.chance and ball.chance * level.answers / 0.65
+	else
+		chance = level.answers
+	end
+	ball.bats = chance ~= nil and self.random() < chance - self.T.tire * ball.rally
+end
+
+-- A full skill goes off by itself, at t
+function Rally:fire(i, t)
+	local skill = self.D.skills[i]
+	self.fill[i] = 0
+	self:emit("fired", { skill = skill, index = i })
+	if skill.blows then
+		self.ward = skill.blows
+		self.log = "WARD up for " .. skill.blows .. " blows."
+		self:emit("warded", { blows = skill.blows })
+		return
+	end
+	if skill.heal then
+		local p = self.player
+		local amount = math.min(skill.heal, p.maxHp - p.hp)
+		p.hp = p.hp + amount
+		self.log = skill.attack and ("DRAIN flies, +" .. amount .. " health.") or ("MEND +" .. amount .. ".")
+		self:emit("mended", { amount = amount, skill = skill, index = i })
+	end
+	if skill.attack then
+		local rows = self:level().rows
+		local ball = self:push({ line = rows[math.floor(self.random() * #rows) % #rows + 1], dir = "out", start = t,
+			at = self:later(t, self.T.back), dmg = skill.attack, hurt = skill.attack, chance = skill.reflect,
+			rally = 0, skill = i })
+		self:decide(ball)
+		if not skill.heal then
+			self.log = skill.name:upper() .. " flies at " .. self.enemies[1].name .. "."
+		end
+		self:emit("sent", { ball = ball })
+	end
+end
+
+-- A perfectly parried blow goes back, and fills the held skill
+function Rally:sendBack(b, t)
+	local T, level = self.T, self:level()
+	b.done = true
+	climb(self, true)
+	self:emit("parried", { ball = b, hype = self:meter() })
+	local back = self:push({ line = b.line, dir = "out", start = b.at,
+		at = self:later(b.at, math.max(T.fastest, T.back - level.quick * b.rally)), dmg = b.dmg, hurt = b.hurt,
+		rally = b.rally + 1, heavy = b.heavy, skill = b.skill })
+	self:decide(back)
+	self:emit("sent", { ball = back })
+	local skill = self:skill()
+	if skill then
+		self.fill[skill] = self.fill[skill] + 1
+		self:emit("charged", { skill = skill, n = self.fill[skill] })
+		if self.fill[skill] >= self.D.skills[skill].need then
+			self:fire(skill, t)
+		end
+	end
+end
+
+-- The press of a line's arrow, `ahead` seconds after the clock
+function Rally:press(line, ahead)
+	if self:finished() then
+		return nil
+	end
+	local T = self.T
+	local t = self.clock + (ahead or 0) - self.latency
+	local near
+	for _, b in ipairs(self.balls) do
+		if not b.done and b.dir == "in" and b.line == line and math.abs(t - b.at) <= T.window
+			and (not near or math.abs(t - b.at) < math.abs(t - near.at)) then
+			near = b
+		end
+	end
+	if not near then
+		return nil
+	end
+	if math.abs(t - near.at) > T.perfect then
+		local early = t < near.at
+		self.log = early and "Too early to parry." or "Too late to parry."
+		self:emit("mistimed", { early = early, line = line, ball = near })
+		return early and "early" or "late"
+	end
+	self.log = "PERFECT: sent back!"
+	-- one press takes everything landing on this line at the same moment
+	local together = {}
+	for _, b in ipairs(self.balls) do
+		if not b.done and b.dir == "in" and b.line == line and math.abs(b.at - near.at) <= T.together + 1e-9 then
+			together[#together + 1] = b
+		end
+	end
+	for _, b in ipairs(together) do
+		self:sendBack(b, t)
+	end
+	return "perfect"
+end
+
+-- A blow which was not sent back
+function Rally:arrive(b)
+	local name = self.enemies[1].name
+	local after = b.rally > 0 and (" after " .. b.rally .. (b.rally > 1 and " returns" or " return")) or ""
+	-- the cost is that of the level the miss was made at
+	local amount, level = round((b.hurt + self.T.rally * b.rally) * self:taken()), self.hype.level
+	slip(self)
+	if self.ward > 0 then
+		self.ward = self.ward - 1
+		self.log = "Your ward took it" .. after .. "."
+		self:emit("absorbed", { ball = b, left = self.ward, hype = self:meter() })
+		return
+	end
+	local p = self.player
+	local dealt = math.min(p.hp, amount)
+	p.hp = p.hp - dealt
+	for i = 1, #self.fill do
+		self.fill[i] = math.floor(self.fill[i] * self.T.shaken)
+	end
+	self.log = "Hit" .. after .. "! -" .. dealt .. ", charge shaken."
+	local top = level >= #self.data.hype.multipliers
+	self:emit("damage", { who = 1, target = "player", amount = dealt, hp = p.hp, maxHp = p.maxHp, ball = b,
+		rally = b.rally, heavy = b.heavy, skill = b.skill, top = top, hype = self:meter(),
+		shake = math.min(0.75, 0.25 + 0.08 * b.rally + (b.heavy and 0.2 or 0) + (top and 0.2 or 0)) })
+	if p.hp <= 0 then
+		self:lose(name .. " takes you")
+	end
+end
+
+-- Something of the player's reaches the enemy
+function Rally:reach(b)
+	if b.bats then
+		local level, T = self:level(), self.T
+		local back = {}
+		for k, v in pairs(b) do
+			back[k] = v
+		end
+		back.dir, back.start, back.bats, back.chance = "in", b.at, nil, nil
+		back.at = self:later(b.at, math.max(T.fastest, T.back - level.quick * b.rally))
+		self:push(back)
+		self.log = "It throws it back!"
+		self:emit("bounced", { ball = back })
+		return
+	end
+	local foe = self.enemies[1]
+	local top = self.hype.level >= #self.data.hype.multipliers
+	local amount = math.min(foe.hp, round((b.dmg + self.T.rally * b.rally) * self:worth(self.hype.level)))
+	foe.hp = foe.hp - amount
+	local name = b.skill and self.D.skills[b.skill].name or "Your return"
+	self.log = name .. " hits " .. foe.name .. ": " .. amount .. "." .. (b.rally > 1 and (" Rally of " .. b.rally .. "!") or "")
+	self:emit("damage", { who = "player", target = 1, amount = amount, hp = foe.hp, maxHp = foe.maxHp, ball = b,
+		rally = b.rally, skill = b.skill, heavy = b.heavy, top = top, hype = self:meter(),
+		shake = math.min(0.75, 0.2 + 0.07 * b.rally + (b.skill and 0.15 or 0) + (top and 0.2 or 0)) })
+	if foe.hp <= 0 then
+		self:emit("defeat", { target = 1 })
+		self:win()
+	end
+end
+
+function Rally:lose(why)
+	self.phase = "lost"
+	self.log = why
+	self.balls = {}
+	self:emit("lost", { why = why, camera = "wide" })
+end
+
+function Rally:win()
+	self.phase = "won"
+	self.balls = {}
+	local p = self.player
+	local xp = self.enemies[1].def.xp
+	p.xp = p.xp + xp
+	self:emit("victory", { xp = xp, level = p.level, camera = "low_angle" })
+	local T = self.base.tuning
+	while p.level < T.maxLevel and p.xp >= Rules.xpNeeded(self.base, p.level) do
+		p.xp = p.xp - Rules.xpNeeded(self.base, p.level)
+		p.level = p.level + 1
+		self:emit("level_up", { level = p.level, maxHp = p.maxHp })
+	end
+end
+
+-- Plans the attacks which are due at t. Turns whose blows would already be too late are passed over
+function Rally:feed(t)
+	if not self.fed then
+		self.fed = true
+		while self.next < self.turns and self:due(self.next) < t do
+			self.next = self.next + 2
+		end
+	end
+	while self.next < self.turns and t >= self:due(self.next) do
+		self:plan(self.next, t)
+		self.next = self.next + 2
+	end
+end
+
+function Rally:update(dt)
+	self.clock = self.clock + (dt or 0)
+	if not self:finished() and dt and dt > 0 then
+		if self.phase == "intro" then
+			self.phase = "player"
+		end
+		local T = self.T
+		local t = self.clock - self.latency
+		self:feed(t)
+		local list = {}
+		for i, b in ipairs(self.balls) do
+			list[i] = b
+		end
+		for _, b in ipairs(list) do
+			if self:finished() then
+				break
+			end
+			if not b.done then
+				if b.dir == "in" and t > b.at + T.perfect then
+					b.done = true
+					self:arrive(b)
+				elseif b.dir == "out" and t >= b.at then
+					b.done = true
+					self:reach(b)
+				end
+			end
+		end
+		local attacking = false
+		for i = #self.balls, 1, -1 do
+			local b = self.balls[i]
+			if b.done then
+				table.remove(self.balls, i)
+			elseif b.dir == "in" and t >= b.start then
+				attacking = true
+			end
+		end
+		if not self:finished() then
+			self.phase = attacking and "enemy" or "player"
+			-- the song is over and both stand: the one with more left has it
+			if t >= self.chart.duration - 0.5 then
+				if self.player.hp > self.enemies[1].hp then
+					self:emit("defeat", { target = 1 })
+					self:win()
+				else
+					self:lose("The song ran out")
+				end
+			end
+		end
+	end
+	local out = self.events
+	self.events = {}
+	return out
+end
+
+return Rally

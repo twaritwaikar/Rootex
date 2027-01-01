@@ -20,8 +20,8 @@ View.__index = View
 local MUSIC = "game/assets/music/"
 -- the player's panel is drawn at this share of its usual size, which gives the lanes their room
 View.PANEL = 0.6
--- the star's seconds of flare after a hit, and where the hype meter's badge stands (a share of the height)
-local FLARE, BADGE = 0.2, 0.34
+-- the star's seconds of flare after a hit
+local FLARE = 0.2
 -- design pixels (ui/gen_ether.py): the strike line, the lanes' ends and middles, the notes of the pool
 local STRIKE, LEFT, RIGHT, LANE, NOTES, BURSTS = 150, 106, 1130, { 36, 140 }, 40, 8
 -- seconds of a lane in sight ahead of the strike line: calm, and angry notes which come faster
@@ -103,7 +103,7 @@ function View.create(opts, data)
 		star.tint = tint
 		self.stars[lane] = star
 	end
-	self.badge, self.kick = BADGE, 0
+	self.kick = 0
 	document:Hide()
 	return self
 end
