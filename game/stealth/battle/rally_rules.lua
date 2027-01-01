@@ -1,9 +1,9 @@
 -- The rules of the rally combat: the enemy's blows fly to the player on the music; only a perfect press sends
 -- one back, the enemy may bat it back again, harder, and perfect parries fill the skill which is held. No engine
--- calls. The playable demo's rules, with the ether fight's hype meter on top (ether_rules.lua's own functions).
+-- calls. The playable demo's rules, with the hype meter (hype.lua) on top.
 --
---   local battle = Rally.new(data, { D = rally_data, chart = rally_charts.boss, enemy = "warden", rank = 1,
---     plays = "own", level = 1, xp = 0 })
+--   local battle = Rally.new(data, { D = rally_data, chart = rally_charts.battle, enemy = "warden", chapter = 1,
+--     plays = "own", level = 1, xp = 0 })       -- data: data.lua; rank: overrides the enemy's own
 --   battle:update(dt) -> events     battle:press(line, ahead) -> "perfect" | "early" | "late" | nil
 --   battle:hold(i, down)            the skill keys; the last one pressed and still held is filled
 --
@@ -16,17 +16,19 @@
 --   defeat, victory, level_up, lost (why)
 local here = debug and debug.getinfo(1, "S").source:match("^@(.*[/\\])")
 local folder = here or "game/stealth/battle/"
-local Rules = dofile(folder .. "rules.lua")
 local Hype = dofile(folder .. "hype.lua")
-local Ether = dofile(folder .. "ether_rules.lua")
 
 local Rally = {}
 Rally.__index = Rally
 
--- the hype meter's rule is the ether fight's: what a perfect note builds, what a miss takes, what a level is
--- worth and where it stands
-Rally.worth = Ether.worth
-local climb, slip, standing = Ether.climb, Ether.slip, Ether.meter
+-- the meter: what a perfect parry builds, what a miss takes, what a level is worth and where it stands
+Rally.worth = Hype.worth
+local climb, slip, standing = Hype.climb, Hype.slip, Hype.meter
+
+-- What level n takes to leave
+function Rally.xpNeeded(data, level)
+	return data.tuning.xpBase + (level - 1) * data.tuning.xpStep
+end
 
 function Rally.new(data, opts)
 	local D = opts.D
@@ -34,17 +36,17 @@ function Rally.new(data, opts)
 	local id = opts.enemy
 	local def = assert(data.enemies[id], "unknown enemy " .. tostring(id))
 	local chart = opts.chart
-	-- the meter's functions read the levels' steps from data.hype: rally's own, with the game's multipliers
-	local hype = { steps = D.meter.steps, multipliers = data.hype.multipliers }
+	local chapter = data.chapters[opts.chapter or 1]
+	local own = chapter.harder and chapter.harder[id] or def.rank
+	local hp = math.floor(def.hp * (def.boss and 1 or chapter.enemyScale or 1) + 0.5)
 	local self = setmetatable({
-		base = data, data = setmetatable({ hype = hype }, { __index = data }), D = D, T = T, chart = chart,
-		random = opts.rng or math.random, latency = opts.latency or 0, rank = opts.rank or 1,
+		data = data, D = D, T = T, chart = chart, ownRank = own,
+		random = opts.rng or math.random, latency = opts.latency or 0, rank = opts.rank or own,
 		plays = opts.plays or "own", events = {}, balls = {}, held = {}, clock = 0, phase = "intro", log = "",
 		next = 0, last = "", count = { turn = -1, here = 0, n = 0, last = -9 }, following = {}, ids = 0,
 		hype = Hype.new(), run = 0, ward = 0, fill = {}, queue = {},
-		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp, ap = 0, maxAp = 0 },
-		enemies = { { id = id, def = def, name = def.name, boss = def.boss or false, hp = T.enemyHp,
-			maxHp = T.enemyHp, brk = 0, breakMax = 0, broken = false, stunned = false } },
+		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp },
+		enemies = { { id = id, def = def, name = def.name, boss = def.boss or false, hp = hp, maxHp = hp } },
 	}, Rally)
 	for i = 1, #D.skills do
 		self.fill[i] = 0
@@ -57,7 +59,9 @@ function Rally.new(data, opts)
 		self.ends[k] = beats[first + 8 * (k + 1) + 1]
 	end
 	self.turns = #chart.lead
-	self:emit("intro", { opening = opts.opening or "normal", enemies = { id }, camera = "wide" })
+	local opening = opts.opening or "normal"
+	self:emit("intro", { opening = opening, enemies = { id }, camera = "wide",
+		splash = (opening == "ambush" and "AMBUSH") or (opening == "spotted" and "SPOTTED") or nil })
 	return self
 end
 
@@ -75,16 +79,12 @@ function Rally:level()
 	return self.D.levels[self.rank] or self.D.levels[1]
 end
 
--- The meter as the events tell it; its bar is told in data.lua's steps, which the badge measures by
+-- The meter as the events tell it
 function Rally:meter()
-	local m = standing(self)
-	if not m.top then
-		m.progress = m.progress * self.base.hype.steps[m.level] / self.D.meter.steps[m.level]
-	end
-	return m
+	return standing(self)
 end
 
--- What the meter's level does to damage taken: as the ether fight's parry costs rise, as a multiple of its first
+-- What the meter's level does to damage taken: a high one is a risk too
 function Rally:taken()
 	local M, top, level = self.D.meter, #self.data.hype.multipliers, self.hype.level
 	if level >= top then
@@ -293,7 +293,7 @@ end
 function Rally:sendBack(b, t)
 	local T, level = self.T, self:level()
 	b.done = true
-	climb(self, true)
+	climb(self)
 	self:emit("parried", { ball = b, hype = self:meter() })
 	local back = self:push({ line = b.line, dir = "out", start = b.at,
 		at = self:later(b.at, math.max(T.fastest, T.back - level.quick * b.rally)), dmg = b.dmg, hurt = b.hurt,
@@ -420,9 +420,9 @@ function Rally:win()
 	local xp = self.enemies[1].def.xp
 	p.xp = p.xp + xp
 	self:emit("victory", { xp = xp, level = p.level, camera = "low_angle" })
-	local T = self.base.tuning
-	while p.level < T.maxLevel and p.xp >= Rules.xpNeeded(self.base, p.level) do
-		p.xp = p.xp - Rules.xpNeeded(self.base, p.level)
+	local T = self.data.tuning
+	while p.level < T.maxLevel and p.xp >= Rally.xpNeeded(self.data, p.level) do
+		p.xp = p.xp - Rally.xpNeeded(self.data, p.level)
 		p.level = p.level + 1
 		self:emit("level_up", { level = p.level, maxHp = p.maxHp })
 	end
@@ -480,9 +480,10 @@ function Rally:update(dt)
 		end
 		if not self:finished() then
 			self.phase = attacking and "enemy" or "player"
-			-- the song is over and both stand: the one with more left has it
+			-- the song is over and both stand: the one with the greater share left has it
 			if t >= self.chart.duration - 0.5 then
-				if self.player.hp > self.enemies[1].hp then
+				local mine, theirs = self.player, self.enemies[1]
+				if mine.hp * theirs.maxHp > theirs.hp * mine.maxHp then
 					self:emit("defeat", { target = 1 })
 					self:win()
 				else

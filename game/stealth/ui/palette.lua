@@ -8,11 +8,11 @@ return {
 	text = "#ece6da", -- neutral off-white
 	dim = "#9d958d",
 	-- Accents. Bright ones only for what wants the player's eye now
-	amber = "#ffb02e", -- attention: timing window, dodge, selected command, Break, exposed
+	amber = "#ffb02e", -- attention: timing, a selected row, exposed
 	rose = "#ff4d6d", -- danger: damage, parry, alert, enemies striking
 	steel = "#645a5c", -- neutral (not an accent): borders and banner backs
-	sand = "#c9a97a", -- amber at rest: AP, stripes, costs, meters
-	-- Rhythm notes by the drum they are on (the kick's are amber)
+	sand = "#c9a97a", -- amber at rest: stripes, costs, meters
+	-- The lines of a fight, by arrow (star.lua; the left one is amber)
 	snare = "#8fce6a",
 	cymbal = "#5cc3e6",
 	-- The one font of the whole UI: change it here, then run build.py. family is the name stored inside

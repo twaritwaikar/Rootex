@@ -1,5 +1,5 @@
 """Writes ui/img/pad_*.png and mouse_left.png: the glyphs of the game pad's buttons and of the left mouse
-button, shown in prompts and on the notes of rhythm combat (scripts/input.lua). Drawn here from circles and strokes: a light shape with dark marks.
+button, shown in prompts and in fights (scripts/input.lua). Drawn here from circles and strokes: a light shape with dark marks.
 
 Run from anywhere: python game/stealth/ui/gen_pad_art.py (standard library only).
 """

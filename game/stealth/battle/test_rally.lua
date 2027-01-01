@@ -265,11 +265,11 @@ do
 	equal("full", b.player.hp, 200)
 end
 
--- The hype meter, by the ether fight's rules ---------------------------------
+-- The hype meter (hype.lua) ---------------------------------
 do
 	local top = #Data.hype.multipliers
 	local sum = 0
-	for _, s in ipairs(D.meter.steps) do
+	for _, s in ipairs(Data.hype.steps) do
 		sum = sum + s
 	end
 	equal("the steps add up to the flawless run", sum, D.meter.flawless)
@@ -342,7 +342,7 @@ do
 	local e = find(events, "damage", "player")
 	check("which is told", e.top and e.hype.level == top - 1)
 	local m = perfect(bare({ rng = never }), 2):meter()
-	check("the badge's bar is in data.lua's steps", m.level == 2 and m.progress == 0)
+	check("two perfect parries climb a level", m.level == 2 and m.progress == 0)
 end
 
 -- The enemy's attacks --------------------------------------------------------
@@ -455,6 +455,54 @@ do
 	b.enemies[1].hp = 100
 	run(b, 0.3)
 	equal("at the song's end the healthier wins", b.phase, "won")
+end
+
+-- Every fight of the game ----------------------------------------------------
+do
+	for c, chapter in ipairs(Data.chapters) do
+		local list = { chapter.boss }
+		for _, id in ipairs(chapter.enemies) do
+			list[#list + 1] = id
+		end
+		for _, id in ipairs(list) do
+			local def = Data.enemies[id]
+			local own = assert(Charts[def.track], "no chart for " .. def.track)
+			local b = Rally.new(Data, { D = D, chart = own, enemy = id, chapter = c })
+			local what = "chapter " .. c .. " " .. id
+			equal(what .. ": its level", b.rank, chapter.harder and chapter.harder[id] or def.rank)
+			equal(what .. ": its health", b.enemies[1].hp,
+				math.floor(def.hp * (def.boss and 1 or chapter.enemyScale or 1) + 0.5))
+			equal(what .. ": overridden", Rally.new(Data, { D = D, chart = own, enemy = id, chapter = c, rank = 2 }).rank, 2)
+			-- played perfectly, Fire held: won well inside the song, with blows early enough not to be a wait
+			math.randomseed(11)
+			local DT, tried, first = 1 / 60, {}, nil
+			b:hold(1, true)
+			while not b:finished() and b.clock < own.duration + 2 do
+				b:update(DT)
+				for _, x in ipairs(b.balls) do
+					first = first or x.at
+					if x.dir == "in" and not x.done and not tried[x] and b.clock >= x.at - DT / 2 then
+						tried[x] = true
+						b:press(x.line)
+					end
+				end
+			end
+			equal(what .. ": perfect play wins", b.phase, "won")
+			print(string.format("  %s (%s, level %d, %d HP): first blow at %.0f s, won at %.0f s of %.0f", what, def.track,
+				b.rank, b.enemies[1].maxHp, first, b.clock, own.duration))
+		end
+	end
+	local b = Rally.new(Data, { D = D, chart = Charts.battle, enemy = "warden", opening = "ambush" })
+	equal("an ambush is told", b:update(0)[1].splash, "AMBUSH")
+	-- at the song's end the greater share of health wins, not the greater number
+	local x = Rally.new(Data, { D = D, chart = Charts.boss_final, enemy = "balthazar", chapter = 4 })
+	x.next, x.fed = 1e9, true
+	x.clock = Charts.boss_final.duration - 0.6
+	x.player.hp, x.enemies[1].hp = 150, 300
+	for _ = 1, 60 do
+		x:update(1 / 120)
+	end
+	equal("three quarters against half", x.phase, "won")
 end
 
 print(string.format("%d checks, %d failures", checks, failures))

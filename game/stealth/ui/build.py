@@ -1,5 +1,5 @@
 """Writes battle.rml, hud.rml and hype.rml with the colours of palette.lua, and the colours of the hype
-meter's levels (hype_theme.lua, and in the style sheets; gen_rhythm.py uses the same).
+meter's levels (hype_theme.lua, and in the style sheets).
 
 Run from anywhere: python game/stealth/ui/build.py (standard library only).
 """
@@ -37,7 +37,7 @@ LEVELS = 8
 TOP = dict(base="#2b0a57", raise_="#4a1c8c", shade="#14032e", text="#ffffff", dim="#e4d8ff", amber="#ffffff",
            rose="#ffffff", steel="#8a4be0", sand="#ffffff", snare="#ffffff", cymbal="#ffffff")
 # what keeps its colours at every level: health bars, action points and the red of being hurt
-KEPT = (".track", ".elag", ".ehp", "#plag", "#phpbar", "#aplabel", "#hurtvig")
+KEPT = (".track", ".elag", ".ehp", "#plag", "#phpbar", "#hurtvig")
 
 
 def sharper(color, heat):
@@ -166,10 +166,6 @@ def chapter_css():
     return "\n".join(css)
 
 
-# action points are blue diamonds in every chapter (battle/ui.lua has the same)
-AP_BLUE = "#4fb0ff"
-
-
 def img(src, x, y, w, h, color=None, cls="", ident=""):
     st = "left:%dpx;top:%dpx;width:%dpx;height:%dpx;" % (x, y, w, h)
     if color:
@@ -189,8 +185,6 @@ def motif(x, y, w, h, color, ident=""):
 
 
 BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @text@; width: 100%; height: 100%; pointer-events: none; }
-        /* the mouse takes the commands only (scripts/mouse.lua) */
-        .item { pointer-events: auto; }
         div { display: block; position: absolute; }
         img { display: block; position: absolute; }
         .group { display: none; left: 0px; top: 0px; transform-origin: 0px 0px; }
@@ -214,9 +208,6 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         .elag, .ehp { left: 0px; top: 0px; height: 18px; }
         .elag { background-color: @dim@; }
         .ehp { background-color: @rose@; }
-        .ebrk { left: 0px; top: 0px; height: 8px; background-color: @amber@; }
-        .broken { display: none; left: 300px; top: 92px; width: 190px; height: 34px; }
-        .broken .t { left: 0px; top: -2px; width: 190px; text-align: center; font-size: 28px; color: @base@; }
 
         /* player */
         #player { width: 700px; height: 280px; }
@@ -228,25 +219,6 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #plag, #phpbar { left: 0px; top: 0px; height: 24px; }
         #plag { background-color: @dim@; }
         #phpbar { background-color: @text@; }
-        #aplabel { left: 62px; top: 176px; font-size: 40px; color: @sand@; }
-
-        /* command menu */
-        /* it bursts out of the fighter: battle/ui.lua places every piece on screen */
-        #menu, #apring { left: 0px; top: 0px; width: 0px; height: 0px; }
-        .item { display: none; width: 480px; height: 70px; left: 0px; top: 0px; transform-origin: 0% 50%; }
-        .link { display: none; left: 0px; top: 0px; width: 256px; height: 64px; transform-origin: 0% 50%; }
-        #mchain { left: 0px; top: 0px; width: 192px; height: 40px; transform-origin: 0% 50%; }
-        .orbit, .halo { display: none; left: 0px; top: 0px; width: 46px; height: 46px; }
-        .halo { width: 100px; height: 100px; }
-        #mglint { display: none; left: 0px; top: 0px; width: 64px; height: 64px; }
-        .label { left: 74px; top: 10px; font-size: 38px; }
-        .cost { left: 340px; top: 20px; width: 100px; text-align: right; font-size: 22px; }
-        /* the chosen command's description, inside its own banner */
-        .idesc { display: none; left: 70px; top: 58px; width: 350px; font-size: 20px; line-height: 24px; color: @base@; }
-        #marker { width: 80px; height: 80px; }
-
-        /* timing: shards flying out of the enemy, placed on screen by battle/ui.lua */
-
         /* floating numbers */
         .dmg { display: none; width: 360px; height: 150px; }
         .dnum { left: 0px; top: 24px; width: 360px; text-align: center; font-size: 84px; font-effect: outline(5px @shade@); }
@@ -254,9 +226,6 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
 
         /* banners */
         #splash, #result { width: 1600px; height: 900px; }
-        #turn { width: 700px; height: 130px; }
-        #turnmain { left: 60px; top: 14px; font-size: 68px; color: @text@; }
-        #turnsub { left: 66px; top: 96px; font-size: 18px; color: @text@; font-effect: outline(2px @shade@); }
         .layer { left: 0px; width: 1600px; text-align: center; }
         #s1, #s2, #s3 { top: 405px; font-size: 95px; }
         #s1 { color: @steel@; }
@@ -334,9 +303,6 @@ def battle():
         a('<div class="track" style="left:40px;top:62px;width:370px;height:18px;">'
           '<div class="elag" id="e%dlag"></div><div class="ehp" id="e%dhp"></div></div>' % (i, i))
         a('<div class="t mono ehpnum" id="e%dnum"></div>' % i)
-        a('<div class="track" style="left:36px;top:86px;width:260px;height:8px;"><div class="ebrk" id="e%dbrk"></div></div>' % i)
-        a('<div class="broken" id="e%dbroken">%s<div class="t big">BROKEN</div></div>' % (
-            i, img("shard", 0, 0, 190, 34, P["amber"])))
         a('</div>')
     a('</div>')
 
@@ -348,48 +314,12 @@ def battle():
     a('<div class="t mono" id="plevel">// OPERATOR</div><div class="t big" id="pname"></div>'
       '<div class="t big" id="php"></div><div class="t head" id="pmax"></div>')
     a('<div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>')
-    a('<div class="t big" id="aplabel">AP</div>')
-    for i in range(1, 9):
-        a(img("diamond", 126 + (i - 1) * 50, 174, 46, 46, AP_BLUE, ident="ap%d" % i))
-    for i in range(1, 9):
-        a(img("dot", 126 + (i - 1) * 50, 174, 46, 46, P["text"], ident="apd%d" % i))
-    a('</div>')
-
-    a('<div id="menu" class="group">')
-    for i in range(1, 8):
-        a(img("wedge", 0, 0, 256, 64, P["base"], cls="link", ident="lk%d" % i))
-    a('<img id="mchain" src="img/chain_iron.png"/>')
-    a(img("glint", 0, 0, 64, 64, P["text"], ident="mglint"))
-    for i in range(1, 8):
-        a('<div class="item" id="m%d" hit="cmd:%d">' % (i, i))
-        a(img("shard", 10, 8, 480, 70, P["shade"], ident="m%dshadow" % i))
-        a(img("shard", 0, 0, 480, 70, P["base"], ident="m%dbg" % i))
-        a(img("shard_tex", 0, 0, 480, 70, P["text"], ident="m%dtex" % i))
-        a(img("diamond", 28, 17, 34, 34, P["steel"], ident="m%dico" % i))
-        a('<div class="t big label" id="m%dlabel"></div><div class="t mono cost" id="m%dcost"></div>'
-          '<div class="head idesc" id="m%ddesc"></div></div>' % (i, i, i))
-    a('</div>')
-
-    a('<div id="apring" class="group">')
-    for i in range(1, 9):
-        a(img("dot", 0, 0, 46, 46, P["text"], cls="orbit", ident="od%d" % i))
-    for i in range(1, 9):
-        a(img("glow", 0, 0, 100, 100, AP_BLUE, cls="halo", ident="h%d" % i))
-    for i in range(1, 9):
-        a(img("diamond", 0, 0, 46, 46, AP_BLUE, cls="orbit", ident="o%d" % i))
     a('</div>')
 
     for i in range(1, 13):
         a('<div class="dmg group" id="d%d">%s<div class="t big dnum" id="d%dnum"></div>'
           '<div class="t big dtag" id="d%dtag"></div></div>' % (
               i, img("jag", 60, 40, 240, 90, P["base"] + "c0", ident="d%dbg" % i), i, i))
-
-    a('<div id="turn" class="group">')
-    a(img("shard", -30, 18, 660, 112, cls="ink"))
-    a(tex("shard", -30, 18, 660, 112))
-    a(img("shard", -60, 4, 660, 100, P["steel"], ident="turnbg"))
-    a(img("chain", 0, 122, 512, 24, P["sand"]))
-    a('<div class="t big" id="turnmain"></div><div class="t mono" id="turnsub"></div></div>')
 
     a('<div id="splash" class="group">')
     a(img("burst", 300, -50, 1000, 1000, P["text"] + "48", ident="sburst"))

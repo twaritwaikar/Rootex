@@ -1,6 +1,6 @@
 -- Turns the exploring camera with a pretend mouse (RTX.InjectMouseDelta), then points at and clicks every
 -- screen which takes it (RTX.InjectMouseMove and InjectMouseButton), checking what the pointer is on each:
--- held (exploring, timed notes, where a left click parries: RTX.InjectMouseClick), a cursor kept in the window (card, conversation, choosing a skill) or free
+-- held (exploring, a fight), a cursor kept in the window (card, conversation) or free
 -- (pause, graphics, debug panel, feedback, start menu), and that a resting cursor and stray clicks do
 -- nothing. Test runs only: the real cursor is never touched. Run in raid.scene.json with RTX_SAVE_DIR set
 -- to an empty folder; look for "[mouse] RESULT PASS" in the log.
@@ -110,13 +110,6 @@ end
 
 local function near(value, expected)
 	return math.abs(value - expected) < 1e-4
-end
-
--- Clicks as the parry reads it, and tells whether the game got the click
-local function parry()
-	RTX.InjectMouseClick()
-	frames(1)
-	return RTX.WasMouseClicked()
 end
 
 local function explore()
@@ -339,53 +332,15 @@ local function run()
 	frames(3)
 	ignored("going into a fight", "held")
 	waitFor(1200, "the fight", function() return d.state == "battle" end)
-	waitFor(12000, "a skill to choose", function() return d.battleView.menuOpen end)
 	local view = d.battleView
-	-- the commands are fired out of the fighter and slam home
-	waitFor(3000, "the commands to arrive", function() return view.commandAge > 1.5 end)
-	ignored("choosing a skill", "window")
-	local x, y = find("cmd:2")
-	frames(3)
-	check(view.selected == 2, "moving onto a skill chooses it: " .. view.selected)
-	d.injected.RaidUp = true
-	frames(3)
-	RTX.InjectMouseMove(x, y)
-	frames(5)
-	check(view.selected == 1, "a resting cursor leaves the keys their skill: " .. view.selected)
-	click(100, 100)
-	check(view.menuOpen, "a click on nothing chooses nothing")
+	waitFor(6000, "the song", function() return view.rally.playing end)
+	ignored("a fight", "held")
 	d.injected.RaidEscape = true
 	frames(3)
 	check(d.pause.open, "paused in the fight")
 	still("pause menu in a fight")
-	check(not parry(), "no parry from a click in pause")
 	clickOn("pause:1")
-	check(not d.pause.open and view.menuOpen, "Resume takes no skill with it")
-	x, y = settle("cmd:1")
-	press(x, y)
-	release(100, 100)
-	frames(3)
-	check(view.menuOpen, "let go elsewhere, no skill is taken")
-	click(x, y)
-	check(not view.menuOpen, "a click takes the skill")
-	waitFor(600, "the notes", function() return view.battle.phase == "player" end)
-	ignored("timed notes", "held")
-	frames(30)
-	check(parry(), "a click while notes play is the parry")
-	frames(1)
-	check(not RTX.WasMouseClicked(), "a click lasts one frame")
-	-- notes can't be paused, but the debug panel and feedback can come up over them
-	d.injected.RaidDebug = true
-	frames(3)
-	check(not parry(), "no parry from a click on the debug panel")
-	d.injected.RaidDebug = true
-	frames(3)
-	Feedback.open()
-	frames(3)
-	check(not parry(), "no parry from a click in feedback")
-	Feedback.cancel()
-	frames(3)
-	check(parry(), "parries again after the panel and feedback")
+	check(not d.pause.open, "Resume goes back to the fight")
 
 	d:load("game/stealth/scenes/menu.scene.json")
 	waitFor(3000, "the menu", function() return RaidMenu and RaidMenu.items end)

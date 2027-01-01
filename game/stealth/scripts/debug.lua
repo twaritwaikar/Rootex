@@ -25,13 +25,10 @@ local NUMBERS = {
 	{ "shoulder", "Shoulder offset", "camera", "shoulder", -2.5, 2.5, 0.25 },
 	{ "turnSpeed", "Turn speed", "camera", "turnSpeed", 1, 5, 0.2 },
 	{ "gameSpeed", "Game speed", "debug", "gameSpeed", 0.25, 3, 0.25 },
-	{ "latency", "Beat latency (ms)", "rhythm", "latency", -200, 200, 10, "%d" },
-	-- the ether combat: a table of names stands for a format
-	{ "etherGrid", "Ether difficulty", "ether", "difficulty", 1, 4, 1, { "Easy 1/4", "Normal 1/8", "Hard 1/16", "Expert 1/32" } },
-	{ "etherStrike", "Strike follows", "ether", "strike", 1, 6, 1, { "Drums", "Bass", "Guitar", "Synth", "Piano", "Choir" } },
-	{ "etherRage", "Rage follows", "ether", "rage", 1, 6, 1, { "Drums", "Bass", "Guitar", "Synth", "Piano", "Choir" } },
-	{ "etherFlood", "Flood follows", "ether", "flood", 1, 6, 1, { "Drums", "Bass", "Guitar", "Synth", "Piano", "Choir" } },
-	{ "rallyLevel", "Rally enemy level", "rally", "level", 1, 4, 1, { "1 Novice", "2 Duelist", "3 Magus", "4 Warden" } },
+	{ "latency", "Beat latency (ms)", "rally", "latency", -200, 200, 10, "%d" },
+	-- a table of names stands for a format
+	{ "rallyLevel", "Rally enemy level", "rally", "level", 0, 4, 1,
+		{ [0] = "own", "1 Novice", "2 Duelist", "3 Magus", "4 Warden" } },
 	{ "rallyPlays", "Rally plays", "rally", "plays", 1, 8, 1,
 		{ "own", "tune", "drums", "guitar", "bass", "synth", "piano", "choir" } },
 	{ "rallyOffset", "Rally timing (ms)", "rally", "offset", -200, 200, 10, "%d" },
@@ -40,7 +37,7 @@ local NUMBERS = {
 }
 local TOGGLES = {
 	{ "unseen", "Wardens cannot detect you", false, "Unseen" },
-	{ "godMode", "HP and AP stay full", false, "God mode" },
+	{ "godMode", "HP stays full", false, "God mode" },
 	{ "effects", "Particles and screen effects", true, "Effects" },
 	{ "shake", "Camera shake", true, "Shake" },
 	{ "breathe", "Combat camera breathing", true, "Breathing" },
@@ -48,13 +45,7 @@ local TOGGLES = {
 	{ "environment", "Environment lighting", true, "Env light" },
 	{ "spots", "Show combat spots", false, "Spots" },
 	{ "ik", "Foot IK, look-at, reach and lean", true, "Body IK" },
-	-- needs the stems on this machine; without them fights stay as they are (battle/duel_view.lua)
-	{ "duel", "Instrument duel (Warden, Balthazar)", false, "Duel" },
-	-- the Warden's fight is the ether combat, whether or not the duel is on too (battle/ether_view.lua)
-	{ "ether", "Ether combat (Warden)", false, "Ether combat" },
-	-- the Warden's fight is the rally, ahead of the ether combat and the duel (battle/rally_view.lua)
-	{ "rally", "Rally combat (Warden)", false, "Rally combat" },
-	{ "rallyKick", "Rally combat lifts the kick", true, "Kick lift" },
+	{ "rallyKick", "Fights lift the kick", true, "Kick lift" },
 }
 local ACTIONS = {
 	{ "resume", "Resume" },
@@ -69,7 +60,7 @@ local ACTIONS = {
 	{ "boss", "Fight boss" },
 	{ "win", "Win this fight" },
 	{ "lose", "Lose this fight" },
-	{ "refill", "Refill HP/AP" },
+	{ "refill", "Refill HP" },
 	{ "defaults", "Restore defaults" },
 }
 local MARKERS = 18
@@ -172,10 +163,6 @@ function Debug:apply()
 		end
 		self.values[spec[1]] = value
 	end
-	-- read by raid.lua as a fight starts
-	self.director.duel = self.values.duel
-	self.director.ether = self.values.ether
-	self.director.rally = self.values.rally
 	self.config.rally.kick = self.values.rallyKick
 	self:applyDetection()
 	self:applyRender()
@@ -431,13 +418,7 @@ end
 function Debug:flip(spec)
 	local id = spec[1]
 	self.values[id] = not self.values[id]
-	if id == "duel" then
-		self.director.duel = self.values.duel
-	elseif id == "ether" then
-		self.director.ether = self.values.ether
-	elseif id == "rally" then
-		self.director.rally = self.values.rally
-	elseif id == "rallyKick" then
+	if id == "rallyKick" then
 		self.config.rally.kick = self.values.rallyKick
 	end
 	if id == "unseen" then
@@ -548,27 +529,23 @@ function Debug:act(id)
 			return self:say("No fight in progress")
 		end
 		if id == "win" then
-			for i, enemy in ipairs(battle.enemies) do
-				enemy.hp, enemy.broken, enemy.stunned = 0, false, false
-				battle:emit("defeat", { target = i })
-			end
+			battle.enemies[1].hp = 0
+			battle:emit("defeat", { target = 1 })
 			battle:win()
 			self:close()
 		elseif id == "lose" then
 			battle.player.hp = 0
-			battle.phase = "lost"
-			battle.queue = {}
-			battle:emit("lost", { camera = "wide" })
+			battle:lose("Given up")
 			self:close()
 		elseif id == "refill" then
 			self:refill(battle)
-			self:say("HP and AP refilled")
+			self:say("HP refilled")
 		end
 	end
 end
 
 function Debug:refill(battle)
-	battle.player.hp, battle.player.ap = battle.player.maxHp, battle.player.maxAp
+	battle.player.hp = battle.player.maxHp
 end
 
 -- Panel ---------------------------------------------------------------------
@@ -576,7 +553,7 @@ end
 -- A fight which runs on its music is held at once, so that it goes on from where it was
 function Debug:holdMusic(held)
 	local view = self.director.battleView
-	local music = view and (view.ether or view.rally)
+	local music = view and view.rally
 	if music then
 		music.audio:setHeld(held)
 	end
@@ -671,8 +648,7 @@ function Debug:refresh()
 		director.player.x, director.player.z)
 	local battle = self:battle()
 	if battle then
-		status = string.format("%s - HP %d/%d AP %d/%d - enemy HP %d", status, battle.player.hp, battle.player.maxHp,
-			battle.player.ap, battle.player.maxAp, battle.enemies[1].hp)
+		status = string.format("%s - HP %d/%d - enemy HP %d", status, battle.player.hp, battle.player.maxHp, battle.enemies[1].hp)
 	end
 	self:text("status", self.message or status)
 end

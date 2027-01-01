@@ -4,12 +4,11 @@
 --   local sfx = Sfx.create(rootEntity)      -- the level root's entity
 --   sfx:play(name, { volume = 0..2 })       -- overlaps with itself and with other sounds; a sound with
 --                                           -- several variants picks one at random
---   sfx:key(key, level, file)                   -- the sound of a rhythm hit ("left" "down" "right" "up", the mouse's
---                                           -- "parry" and "connect"), growing with the hype level, tuned to
---                                           -- the track playing; false while none has been picked
+--   sfx:key(key, level, file)               -- a parry's sound ("parry", or "connect" at the enemy's end) tuned to
+--                                           -- the song `file`, growing with the hype level; false without one
 --   sfx:hurt(name, amount, maxHp)           -- a cry as big as the damage is to whoever took it
 --   sfx:loop(name, on)                      -- starts or stops a looping sound ("chasing")
---   sfx:music("explore"|"battle"|"boss"|"victory"|"victory_boss"|"none")   -- cross-fades
+--   sfx:music("explore"|"victory"|"victory_boss"|"none")   -- cross-fades; a fight plays its own song
 --   sfx:update(dt)                          -- every frame, real (unscaled) seconds
 --   sfx:track()                             -- the MusicComponent playing, or nil
 --   sfx:footsteps(steps, moving, running) -- optional: a step as the feet of the player come down
@@ -29,7 +28,7 @@ local VOLUME = {
 	detected = 0.8, chasing = 0.6, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
 	attack_light = 0.8, attack_heavy = 0.9, spell_cast = 0.75, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
 }
--- A rhythm key's. Keep in step with KEY_VOLUME in tools/audio_entities.py
+-- A key sound's. Keep in step with KEY_VOLUME in tools/audio_entities.py
 local KEY_VOLUME = 0.85
 -- A hit starts a little under KEY_VOLUME and grows to it with the hype level, with a low boom coming in
 -- beneath it; the music dips under it for a moment, so that the hit cuts through
@@ -43,8 +42,6 @@ local DUCK = {
 local TRACKS = {
 	-- volume, seconds to fade in
 	explore = { 0.75, 1.2 },
-	battle = { 0.45, 0.05 },
-	boss = { 0.45, 0.05 },
 	-- the jingles come in at once: the victory sequence is timed to them
 	victory = { 0.6, 0.05 },
 	victory_boss = { 0.6, 0.05 },
@@ -156,43 +153,7 @@ function Sfx:key(key, level, file)
 	return true
 end
 
--- The stretches of each track which a fight that is not a boss's may play (beatmaps.lua), by file path
-local Maps
-local function sectionsOf(path)
-	Maps = Maps or dofile("game/stealth/battle/beatmaps.lua")
-	path = path:gsub("\\", "/")
-	for key, map in pairs(Maps) do
-		if path:sub(-#key) == key then
-			return map.sections
-		end
-	end
-end
-
--- Which of `count` sections to play: any but the one played last. random: math.random
-function Sfx.pick(count, last, random)
-	if count < 2 or not last or last > count then
-		return random(count)
-	end
-	local index = random(count - 1)
-	return index >= last and index + 1 or index
-end
-
--- A regular fight's track begins on one of its sections and loops it
-function Sfx:startSection(track)
-	local sections = track.component.setSection and sectionsOf(track.component:getAudioPath())
-	if not sections then
-		return
-	end
-	RaidLastSection = Sfx.pick(#sections, RaidLastSection, math.random)
-	track.section = sections[RaidLastSection]
-	track.component:setSection(track.section[1], track.section[2])
-	track.playing = false -- stopped by it
-end
-
 function Sfx:music(name)
-	if name == "battle" and self.current ~= name and self.tracks[name] then
-		self:startSection(self.tracks[name])
-	end
 	-- a track which is not on this machine is silence: what was playing still fades out
 	self.current = name
 	local track = self.tracks[name]
@@ -204,13 +165,7 @@ function Sfx:music(name)
 	end
 end
 
--- The { from, to } of the file which is playing and looping, nil when all of it is
-function Sfx:section()
-	local track = self.tracks[self.current]
-	return track and track.section
-end
-
--- The component of the music playing now, for its playback position (battle/beatclock.lua)
+-- The component of the music playing now, for its playback position (battle/victory.lua)
 function Sfx:track()
 	local track = self.tracks[self.current]
 	return track and track.component

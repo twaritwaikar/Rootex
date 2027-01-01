@@ -1,6 +1,6 @@
 -- Legs of everyone who is standing still, in free roam and waiting in a fight: a toe or knee must not
 -- jitter. Patrols are stopped in place, then each kind of enemy in the chapter and its boss is fought,
--- and watched while the fight waits for a command. Prints "[idle] PASS|FAIL who" and a final RESULT.
+-- and watched before its first blow is in the air. Prints "[idle] PASS|FAIL who" and a final RESULT.
 --
 --   tools/testing/run.ps1 -Tag idle -OutDir <dir> -Scene game/stealth/scenes/ch4_diamond.scene.json
 --       -TestScript tools/testing/idle_test.lua -Seconds 75
@@ -103,7 +103,7 @@ function update(deltaMilliseconds)
 	end
 	local view = d.battleView
 	if stage == "fight" and view then
-		if view.battle.phase ~= "command" then
+		if view.battle.phase ~= "player" or not view.rally.playing then
 			clock = 0
 			return
 		end

@@ -1,7 +1,7 @@
 # Rootex
 
 Rootex is a C++17 / DirectX 11 game engine (Windows only) with an ImGui editor. This fork also holds a
-game built on it in `game/stealth`: a turn-based dungeon crawler with sneaking and timed fights.
+game built on it in `game/stealth`: a dungeon crawler with sneaking and fights parried to the music.
 
 ## What to read, and when
 

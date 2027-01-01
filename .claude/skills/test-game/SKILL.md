@@ -46,7 +46,7 @@ The script cannot judge looks. Open the `*-music-*.png` screenshots of each slic
 - **All:** UI text present, not cut off or stretched; nothing missing, pink or giant; hero visible and sharp.
 - **boot:** menu items readable; the level loads after New Game.
 - **stealth:** world readable in the dark; objective and visibility meters shown; no vision cones.
-- **combat:** over-the-shoulder view; no fighter or camera in a wall; menu clear of both fighters.
+- **combat:** side view, both fighters in frame; no fighter or camera in a wall; lanes clear of both.
 - **chapter:** the boss fight happens where there is one; the goal is reached.
 
 A screenshot that breaks a line fails the slice, even if the script passed.

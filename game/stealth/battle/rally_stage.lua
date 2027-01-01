@@ -75,7 +75,7 @@ local function sparks(pos, count, speed, color, opts)
 	end
 end
 
-return function(Handlers)
+return function(Handlers, CRIES)
 	local Stage = {}
 
 	-- at most one every `gap` seconds
@@ -467,7 +467,7 @@ return function(Handlers)
 			return
 		end
 		local enemy = self.battle.enemies[1].id
-		self.sfx:hurt("hurt_" .. enemy, e.amount, e.maxHp)
+		self.sfx:hurt(CRIES[enemy] or ("hurt_" .. enemy), e.amount, e.maxHp)
 		if spaced(self, "landed", 0.1) then
 			self.sfx:play(big and "crit" or "hit_light")
 			self:effect(big and "crit_burst" or "impact", f, 1.15)

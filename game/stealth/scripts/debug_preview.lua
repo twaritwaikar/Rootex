@@ -16,7 +16,6 @@ local AMBER, ROSE, TEXT, DIM, SAND = "#ffb02e", "#ff4d6d", "#ece6da", "#9d958d",
 -- by line, as the rally combat's: down, left, right, up
 local LINES = { [0] = "#8fce6a", "#ffb02e", "#5cc3e6", "#b678ff" }
 local TURNS = { [0] = 90, 180, 0, 270 }
-local ETHER = { "drums", "bass", "guitar", "synth", "piano", "choir" }
 
 function Preview.create()
 	return setmetatable({ time = 0, used = 0, cache = {}, elements = {} }, Preview)
@@ -152,19 +151,11 @@ local PICTURES = {
 	end,
 	latency = timing,
 	rallyOffset = timing,
-	etherGrid = function(p, v, t)
-		local count = ({ 4, 8, 16, 32 })[math.floor(v)] or 4
-		p:bar(160, 110, 290, 3, DIM)
-		local now = math.floor((t % 2) / 2 * count)
-		for i = 0, count - 1 do
-			local size = math.max(7, 26 - count * 0.6)
-			p:put("diamond", 24 + i * 272 / count, 110, i == now and size * 1.7 or size, i == now and size * 1.7 or size,
-				i == now and AMBER or SAND)
-		end
-		return count .. " notes to a bar"
-	end,
 	rallyLevel = function(p, v, t)
 		local level = RallyData.levels[math.floor(v)]
+		if not level then
+			return "each enemy fights at its own level"
+		end
 		local row = {}
 		for i, line in ipairs(level.rows) do
 			row[i] = line
@@ -184,10 +175,6 @@ local PICTURES = {
 		local names = { "tune", "tune", "drums", "guitar", "bass", "synth", "piano", "choir" }
 		notes(p, names[math.floor(v)], t)
 		return math.floor(v) == 1 and "its own choice changes; the tune shown" or "two bars of it"
-	end,
-	etherStrike = function(p, v, t)
-		notes(p, ETHER[math.floor(v)], t)
-		return "two bars of the instrument"
 	end,
 	rallyHit = function(p, v, t)
 		local u = (t % 0.9) / 0.9
@@ -220,12 +207,10 @@ local PICTURES = {
 	end,
 }
 PICTURES.runSpeed = PICTURES.walkSpeed
-PICTURES.etherRage, PICTURES.etherFlood = PICTURES.etherStrike, PICTURES.etherStrike
 
 local NAMES = { walkSpeed = "Walk speed", runSpeed = "Run speed", distance = "Camera distance",
 	height = "Camera height", shoulder = "Shoulder offset", turnSpeed = "Turn speed", gameSpeed = "Game speed",
-	latency = "Beat latency", rallyOffset = "Rally timing", etherGrid = "Ether difficulty",
-	etherStrike = "Strike follows", etherRage = "Rage follows", etherFlood = "Flood follows",
+	latency = "Beat latency", rallyOffset = "Rally timing",
 	rallyLevel = "Rally enemy level", rallyPlays = "Rally plays", rallyHit = "Hit effect size",
 	rallyAura = "Orb aura size" }
 

@@ -1,15 +1,15 @@
--- The rally combat on screen and in the ears: plays the boss song straight through (RTX.LayeredAudio, one
--- layer, its kick lifted), runs the rules' clock from what has been heard, passes the arrows and the skill keys
--- to them and draws the lanes (ui/rally.rml). view.lua holds one in place of rhythm_view.lua; what happens to
--- the fighters and between them is rally_stage.lua.
+-- The fight's sound, time, presses and HUD: plays the enemy's song straight through (RTX.LayeredAudio, one layer,
+-- its kick lifted), runs the rules' clock from what has been heard, passes the arrows and the skill keys to them
+-- and draws the lanes (ui/rally.rml). view.lua holds one; what happens to the fighters and between them is
+-- rally_stage.lua. Without the song (licensed music: not in git) the fight runs silently on the frame clock.
 local folder = "game/stealth/battle/"
 local Rally = dofile(folder .. "rally_rules.lua")
 local Data = dofile(folder .. "rally_data.lua")
+local Content = dofile(folder .. "data.lua")
 local Charts = dofile(folder .. "rally_charts.lua")
 local Input = dofile("game/stealth/scripts/input.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
-local RhythmView = dofile(folder .. "rhythm_view.lua")
-local RhythmUi = dofile(folder .. "rhythm_ui.lua")
+local Star = dofile(folder .. "star.lua")
 local Pulse = dofile(folder .. "pulse.lua")
 local P = dofile("game/stealth/ui/palette.lua")
 
@@ -33,17 +33,16 @@ local SKILL_KEYS = { "RaidLeft", "RaidForward", "RaidRight", "RaidBack", "RaidSp
 local SKILL_PAD = { "RallySkill1", "RallySkill2", "RallySkill3", "RallySkill4", "RallySkill5" }
 local KEY_NAMES = { "A", "W", "D", "S", "SPACE" }
 local PAD_NAMES = { "lb", "rb", "lt", "rt", "down" }
--- each line's colour, the drum fight's for the same key: what comes at you wears it, and so does your star on
+-- each line's colour: what comes at you wears it, and so does your star on
 -- the line. What you send back is pale, rimmed with it
-local LINE_COLOUR = { [0] = RhythmUi.COLOURS.down, RhythmUi.COLOURS.left, RhythmUi.COLOURS.right,
-	RhythmUi.COLOURS.up }
+local LINE_COLOUR = { [0] = Star.COLOURS.down, Star.COLOURS.left, Star.COLOURS.right, Star.COLOURS.up }
 local SENT = "#f4ecdc"
 -- the arrow picture points right
 local TURN = { [0] = 90, 180, 0, 270 }
 local FACES = { [0] = "a", "x", "b", "y" }
 -- further off than this (seconds) the smoothed clock jumps to the sound's
 local SNAP = 0.08
--- as rhythm_view.lua: things are drawn ahead by what stands between a drawn frame and the eye
+-- things are drawn ahead by what stands between a drawn frame and the eye
 local QUEUED, COMPOSED, MOST = 3, 0.01, 0.12
 -- the song starts after this many frames in a row which did not stall (or this many seconds)
 local SMOOTH, PATIENCE = 8, 4
@@ -54,61 +53,59 @@ local function songPath(song)
 	return MUSIC .. song .. ".wav"
 end
 
--- Whether a fight against `enemy` (an id of data.lua) can be a rally fight: it has a chart, the engine can
--- filter a layer and this machine has the song (licensed music: not in git)
-function View.available(enemy)
-	local foe = Data.enemies[enemy]
-	if not (foe and Charts[foe.track] and RTX.LayeredAudio) then
-		return false
-	end
-	if not pcall(function()
-		assert(RTX.LayeredAudio.new().setPeak)
-	end) then
-		print("Rally: this build has no layer filter, fighting the usual way")
-		return false
-	end
-	local file = io.open(songPath(foe.track), "rb")
-	if not file then
-		print("Rally: no song " .. songPath(foe.track) .. ", fighting the usual way")
-		return false
-	end
-	file:close()
-	return true
+-- The song played when this machine or this build cannot: a clock which only counts
+local function silent()
+	local nothing = function() end
+	return { silent = true, setPeak = nothing, schedule = nothing, setMaster = nothing, setHeld = nothing, play = nothing,
+		stop = nothing, keepAlive = nothing, getPosition = function() return 0 end }
 end
 
--- opts: as View.create's (view.lua); data: data.lua
-function View.create(opts, data)
-	local foe = Data.enemies[opts.enemy]
-	local audio = RTX.LayeredAudio.new()
-	if not audio:load({ songPath(foe.track) }) then
-		return nil
+local function load(track)
+	if RTX.LayeredAudio then
+		local audio = RTX.LayeredAudio.new()
+		if audio.setPeak and audio:load({ songPath(track) }) then
+			return audio
+		end
 	end
+	print("Rally: cannot play " .. songPath(track) .. ", the fight is silent")
+	return silent()
+end
+
+-- opts: as View.create's (view.lua)
+function View.create(opts)
+	local foe = Content.enemies[opts.enemy]
+	local audio = load(foe.track)
 	local chart = Charts[foe.track]
-	local latency = (tonumber(os.getenv("RTX_RHYTHM_LATENCY")) or (opts.config.rhythm or {}).latency or 0) / 1000
+	local config = opts.config.rally or {}
+	local latency = (tonumber(os.getenv("RTX_RALLY_LATENCY")) or config.latency or 0) / 1000
 	local document = rmlui.contexts["default"].documents["rally-page"]
 		or rmlui.contexts["default"]:LoadDocument("game/stealth/ui/rally.rml")
 	local self = setmetatable({
-		audio = audio, chart = chart, track = foe.track, document = document, config = opts.config.rally or {},
+		audio = audio, chart = chart, track = foe.track, document = document, config = config,
 		elements = {}, cache = {}, pulse = Pulse.create(), flares = {}, position = 0, frame = 1 / 60,
 		passed = 0, real = 0, smooth = 0, waited = 0, ahead = 0, now_ = 0, master = Data.mix.master,
 		gradeAge = 9,
 	}, View)
-	self.battle = Rally.new(data, { D = Data, chart = chart, enemy = opts.enemy, opening = opts.opening,
-		level = opts.level, xp = opts.xp, latency = latency, rank = self.config.level, plays = self:plays() })
+	self.battle = Rally.new(Content, { D = Data, chart = chart, enemy = opts.enemy, chapter = opts.chapter,
+		opening = opts.opening, level = opts.level, xp = opts.xp, latency = latency, rank = self:rank(),
+		plays = self:plays() })
 	self:choices()
 	-- what the hype meter dresses in its level's colours (hype_view.lua sets skin.tint)
 	self.skin = { document = document }
-	local function tint(id, property, value)
-		return self.skin.tint and self.skin.tint(id, property, value) or value
-	end
 	self.stars = {}
 	for line = 0, 3 do
-		local star = RhythmUi.attach(document, tostring(line))
+		local star = Star.attach(document, tostring(line))
 		star.colour = LINE_COLOUR[line]
 		self.stars[line] = star
 	end
 	document:Hide()
 	return self
+end
+
+-- the level set in the debug panel, over the enemy's own; nil while it is not
+function View:rank()
+	local level = math.floor(self.config.level or 0)
+	return level > 0 and math.min(level, #Data.levels) or nil
 end
 
 -- the names of the debug panel's "plays", in its order
@@ -122,7 +119,7 @@ end
 -- The level, what the enemy plays, the kick's lift: chosen in the debug panel, which may change during a fight
 function View:choices()
 	local battle = self.battle
-	battle.rank = math.max(1, math.min(#Data.levels, math.floor(self.config.level or 1)))
+	battle.rank = self:rank() or battle.ownRank
 	battle.plays = self:plays()
 	local lift = self.config.kick ~= false
 	if self.lifted ~= lift then
@@ -177,8 +174,8 @@ function View:advance(battle)
 	self.audio:setMaster(self.level)
 	self.audio:keepAlive()
 	-- the device reports its place in steps: run on the frame clock and lean towards it
-	local raw = self.audio:getPosition()
 	local position = self.position + math.min(passed, 0.1)
+	local raw = self.audio.silent and position or self.audio:getPosition()
 	if math.abs(raw - position) > SNAP or passed > 0.25 then
 		position = raw
 	else
@@ -489,7 +486,7 @@ function View:update(view, frozen)
 	local beat = math.max(0, self.index - 1 + (now - beats[self.index]) / period)
 	local bob = 0
 	if self.playing and not self.over then
-		bob = RhythmView.bob({ inBar = function(_, k) return k % 4 end }, beat)
+		bob = Pulse.bob(beat)
 		if math.floor(beat) ~= self.beatN then
 			self.beatN = math.floor(beat)
 			self.pulse:hit(self.beatN % 2 == 0 and 1 or 2, 0.6)
@@ -498,7 +495,7 @@ function View:update(view, frozen)
 	self.pulse:update(dt)
 	self.gradeAge = self.gradeAge + dt
 	view.ui:beat(bob, nil)
-	RhythmView.sway(view, bob, self.pulse, beat, period, dt, frozen)
+	Pulse.sway(view, bob, self.pulse, beat, period, dt, frozen)
 
 	if view.ending or view.show or self.over or view.entry then
 		if self.shown then
@@ -527,5 +524,4 @@ function View:close()
 	self:hide()
 end
 
-View.Data = Data
 return View

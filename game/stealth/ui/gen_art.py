@@ -308,7 +308,7 @@ def iron():
 
 
 def shine():
-    """The glow behind lit action points, the dot of an empty slot and the glint which runs along metal."""
+    """A soft glow, the dot of an empty slot and the glint which runs along metal."""
     field("glow", 64, 64, lambda x, y: max(0.0, 1 - math.hypot(x - 32, y - 32) / 32) ** 1.6)
     field("dot", 32, 32, lambda x, y: smooth(14.5, 12.5, math.hypot(x - 16, y - 16)))
 
@@ -593,23 +593,11 @@ def chain_iron(w=192, h=40):
     png("chain_iron", w, h, alpha, colors)
 
 
-def wedge():
-    """A torn sliver from the fighter (thin end) to a command (wide end)."""
-    def f(x, y):
-        t = x / 256.0
-        half = 2.0 + 20.0 * t ** 1.5
-        tear = 3.0 * ((x * 7 // 23) % 3 - 1) * t
-        return smooth(1.0, -1.0, abs(y - 32 - tear) - half) * min(1.0, 0.25 + t * 1.5)
-
-    field("wedge", 256, 64, f)
-
-
 if __name__ == "__main__":
     main()
     motifs()
     textures()
     iron()
-    wedge()
     shine()
     chain_iron()
     paper()

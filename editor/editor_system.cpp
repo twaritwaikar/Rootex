@@ -24,7 +24,6 @@
 #include "gui/file_editor.h"
 #include "gui/content_browser.h"
 #include "gui/sequencer_dock.h"
-#include "gui/beat_editor_dock.h"
 #include "remote_input.h"
 
 #include "imgui_stdlib.h"
@@ -55,7 +54,6 @@ bool EditorSystem::initialize(const JSON::json& systemData)
 	m_FileEditor.reset(new FileEditor());
 	m_ContentBrowser.reset(new ContentBrowser());
 	m_Sequencer.reset(new SequencerDock());
-	m_BeatEditor.reset(new BeatEditorDock());
 
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
@@ -200,7 +198,6 @@ void EditorSystem::update(float deltaMilliseconds)
 	m_Viewport->draw(deltaMilliseconds);
 	m_ContentBrowser->draw(deltaMilliseconds);
 	m_Sequencer->draw(deltaMilliseconds);
-	m_BeatEditor->draw(deltaMilliseconds);
 	popFont();
 
 	RenderingDevice::GetSingleton()->setMainRT();
@@ -454,7 +451,6 @@ void EditorSystem::drawDefaultUI(float deltaMilliseconds)
 					ImGui::Checkbox("Inspector", &m_Inspector->getSettings().m_IsActive);
 					ImGui::Checkbox("Content Browser", &m_ContentBrowser->getSettings().m_IsActive);
 					ImGui::Checkbox("Sequencer", &m_Sequencer->getSettings().m_IsActive);
-					ImGui::Checkbox("Beat Editor", &m_BeatEditor->getSettings().m_IsActive);
 					ImGui::EndMenu();
 				}
 				ImGui::EndMenu();
