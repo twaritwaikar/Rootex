@@ -104,4 +104,4 @@ puffs dust on each footfall. Camera bob or pull-back would belong in `raid.lua`'
 Exploring, the player is always crouched, with no crouch button: `raid.lua` passes `crouched` to
 `locomotion.lua`, which plays `crouch` (idle), `crouchWalk` and, for Shift, `sneak` (there is no crouched run
 clip). Fights have stances of their own. Not yet used: the `combat*` movement
-clips, and weapon upgrades (`dofile("game/stealth/scripts/gear.lua").setTier(1..3)`).
+clips.

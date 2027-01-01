@@ -75,11 +75,6 @@ function Post:update(entity, delta)
 	else
 		self.health = nil
 	end
-	if director.state == "caught" and self.state ~= "caught" then
-		PostFx.impact(1)
-	end
-	self.state = director.state
-
 	local target = battle and 1 or 0
 	self.combat = self.combat + (target - self.combat) * math.min(dt * 4, 1)
 	PostFx.jolt = math.max(0, PostFx.jolt - dt * 2.4)

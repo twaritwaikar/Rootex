@@ -26,7 +26,6 @@ WEAPON_MATERIALS = {
     "axe": ["wood", "iron", "leather", "silver"],
     "strap": ["leather"],
     "ribbon": ["crimson"],
-    "guitar": ["iron", "obsidian", "crimson", "silver", "violet", "wood"],
 }
 
 # (model folder, weapon in the right hand, weapon in the left hand)
@@ -144,11 +143,6 @@ def apply(ctx):
         model["children"].append(build.held("%sWeapon_%s" % (owner, weapon), weapon, fingers=fingers))
         if off_hand:
             model["children"].append(build.held(owner + "OffHand", off_hand, "Left", fingers=fingers))
-
-    # Hidden. battle/view.lua is handed it; the victory routine no longer plays it
-    guitar = build.mesh("guitar", {"TransformComponent": ctx.transform()})
-    guitar["ModelComponent"]["isVisible"] = False
-    ctx.children.append(ctx.scene("Guitar", guitar, script=SCRIPTS + "/actor.lua"))
 
     player = model_of("Player")
     player["children"].extend(build.player_gear())

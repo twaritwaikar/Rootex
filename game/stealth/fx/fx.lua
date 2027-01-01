@@ -18,7 +18,7 @@
 -- (the hero, in first person) is drawn on the screen instead.
 --
 -- opts: dir {x,z} or {x,y,z}, color {r,g,b}, scale, duration, from (caster position),
---       impactAt (seconds until spell_fang / eclipse land), follow (function returning a position)
+--       impactAt (seconds until eclipse lands), follow (function returning a position)
 local Fx = {}
 Fx.__index = Fx
 
@@ -44,7 +44,7 @@ local SCREEN_STRENGTH = { flash = 0.45, desaturate = 0.4, chromatic = 0.45, blur
 local SCREEN_TIME = { flash = 0.8, chromatic = 0.65, blur = 0.6, speedLines = 0.6 }
 -- Multiplies the scale asked for, per effect
 local SIZE = { slash = 0.55, impact = 0.55, hurt = 0.55, crit_burst = 0.5, break_shatter = 0.5, parry_spark = 0.6,
-	dodge_trail = 0.7, spell_fang = 0.6, veil = 0.6, aura = 0.7, snuff_smoke = 0.55, eclipse = 0.55, ambush = 0.5,
+	veil = 0.6, aura = 0.7, snuff_smoke = 0.55, eclipse = 0.55, ambush = 0.5,
 	sleep_z = 0.7 }
 local EFFEKSEER = "game/stealth/fx/effekseer/"
 -- Effekseer handles still playing
@@ -398,75 +398,6 @@ function effects.parry_spark(fx, pos, o)
 	punch(fx, pos, 1.2)
 end
 
-function effects.dodge_trail(fx, pos, o)
-	local c, s, d = o.color or PALETTE.cyan, o.scale, o.dir
-	if not atCamera(pos) then
-		for i = 1, 3 do
-			-- Faint afterimages left along the path
-			local at = back(add3(pos, -d[1] * i * 0.45, -d[2] * i * 0.45, -d[3] * i * 0.45), 0.4)
-			trail(add3(at, 0, -1.0 * s, 0), add3(at, rand(-0.08, 0.08), 0.7 * s, 0), 0.32 * s, c, 0.24,
-				{ alpha = 0.4 - i * 0.08, sweep = 0.1, trail = 1, delay = (3 - i) * 0.03 })
-		end
-		for _ = 1, 9 do
-			local y = rand(-0.8, 0.7) * s
-			local from = back(add3(pos, -d[1] * 1.7, y - d[2], -d[3] * 1.7), 0.35)
-			trail(from, back(add3(pos, -d[1] * 0.3, y - d[2] * 0.3, -d[3] * 0.3), 0.35), rand(0.02, 0.05) * s,
-				PALETTE.white, rand(0.16, 0.26), { delay = rand(0, 0.08) })
-		end
-	end
-	fx:screen("chromatic", 0.6, 0.25)
-	fx:screen("blur", 0.6, 0.2)
-end
-
-function effects.spell_fang(fx, pos, o)
-	local c, s = o.color or PALETTE.violet, o.scale
-	local impact = o.impactAt or 0.4
-	local from = o.from or add3(pos, -o.dir[1] * 3, 0, -o.dir[3] * 3)
-	local near = atCamera(from)
-	if near then
-		-- thrown from the hand, below and ahead of the eyes
-		local f = direction({ pos[1] - from[1], 0, pos[3] - from[3] })
-		from = add3(from, f[1] * 0.9 + f[3] * 0.25, -0.25, f[3] * 0.9 - f[1] * 0.25)
-	else
-		efk("spell_cast", back(from, 0.5), s, 24 / math.max(impact * 60, 12))
-	end
-	for i = 1, 14 do
-		local v = onSphere()
-		local reach = (near and 0.4 or 1.6 * s)
-		trail(add3(from, v[1] * reach, v[2] * reach, v[3] * reach), from, near and 0.015 or 0.05, c, impact * 0.55,
-			{ sweep = 0.8, delay = i * 0.008 })
-	end
-	-- Two serpentine strands of shadow streak to the target
-	local travel = impact * 0.65
-	for side = -1, 1, 2 do
-		local bulge = { -o.dir[3] * side * 0.9, 0.5 * side, o.dir[1] * side * 0.9 }
-		trail(from, pos, 0.5 * s, PALETTE.ink, travel * 1.8, { add = 0, bulge = bulge, sweep = 0.55, delay = impact - travel })
-		trail(from, pos, 0.2 * s, c, travel * 1.6, { bulge = bulge, sweep = 0.6, delay = impact - travel })
-		trail(from, pos, 0.07 * s, PALETTE.white, travel * 1.4, { bulge = bulge, sweep = 0.68, jag = 0.25, delay = impact - travel })
-	end
-	fx:after(impact - 0.06, function()
-		-- The jaws close: long thin fangs stabbing in from above and below
-		local _, _, right = view(pos)
-		for half = -1, 1, 2 do
-			for i = -2, 2 do
-				local x = i * 0.34 * s
-				local root = back(add3(pos, right[1] * x * 1.3, half * (1.7 - i * i * 0.1) * s, right[3] * x * 1.3), 0.3)
-				local tip = back(add3(pos, right[1] * x * 0.5, half * 0.3 * s, right[3] * x * 0.5), 0.3)
-				trail(root, tip, (0.16 - 0.025 * math.abs(i)) * s, half > 0 and PALETTE.white or c, 0.2, { sweep = 0.3, trail = 1 })
-			end
-		end
-	end)
-	fx:after(impact, function()
-		local behind = back(pos, 0.6)
-		efk("spell_hit", behind, s)
-		streaks(pos, 30, 14, c, { dir = o.dir, spread = 1.0, length = 0.5, from = 0.2 })
-		shockwave(behind, 1.8 * s / 0.6, c)
-		fx:screen("flash", 0.35, 0.1, { 0.6, 0.2, 0.9 })
-		punch(fx, pos, 1.3)
-	end)
-	fx:screen("tint", 0.55, impact + 0.3, { 0.55, 0.35, 0.85 })
-end
-
 -- A ward or a mending: quiet, slow light
 function effects.veil(fx, pos, o)
 	local c, s = o.color or PALETTE.teal, o.scale
@@ -708,7 +639,7 @@ function Fx:prewarm()
 	if not RTX.VFX then
 		return
 	end
-	for _, name in ipairs({ "break", "crit", "eclipse", "hurt", "impact", "parry", "snuff", "spell_cast", "spell_hit" }) do
+	for _, name in ipairs({ "break", "crit", "eclipse", "hurt", "impact", "parry", "snuff" }) do
 		local handle = RTX.VFX.PlayEffect(EFFEKSEER .. name .. ".efkefc", 0, -100, 0, 0.1, 1)
 		if handle and handle >= 0 then
 			RTX.VFX.StopEffect(handle)
