@@ -56,18 +56,19 @@ function ACTS.yawn(p, t, i, n)
 	p.turn = (i - (n + 1) / 2) * 2.2 * open
 end
 
--- eyes snapping open: shut flat, then slammed wide one after another; shut again before the next
+-- eyes snapping open: half shut, then slammed wide one after another; half shut again before the next. Never
+-- so flat that the word can't be read
 function ACTS.snap(p, t, i)
 	local u = t % 3
 	local v = u - 0.15 - i * 0.09
 	local open
 	if v < 0.16 then
-		open = 0.07 + 1.28 * Ease.hit(v / 0.16)
+		open = 0.45 + 0.9 * Ease.hit(v / 0.16)
 	else
 		open = 1.35 - 0.35 * smooth((v - 0.16) / 0.25)
 	end
 	if u > 2.85 then
-		open = 1 - 0.93 * smooth((u - 2.85) / 0.15)
+		open = 1 - 0.55 * smooth((u - 2.85) / 0.15)
 	end
 	p.sy = open
 end
@@ -101,7 +102,7 @@ function ACTS.shout(p, t, i, n, word)
 		return
 	end
 	local k = u < at and 0 or 1 - Ease.hit(clamp((u - at) / 0.16))
-	p.sx = 1 + (big - 1) * k * 0.7
+	p.sx = 1 + (big - 1) * k * 0.25
 	p.sy = 1 + (big - 1) * k
 	p.y = -8 * k
 	if i == n then
@@ -114,7 +115,7 @@ end
 function ACTS.mosaic() end
 
 -- the rows of BORING coming down: how many, and how many times a second one of them makes the whole way
-Names.ROWS, Names.ROW_RATE = 4, 0.14
+Names.ROWS, Names.ROW_RATE = 2, 0.28
 
 function Names.pose(act, t, i, n, word)
 	local p = { x = 0, y = 0, sx = 1, sy = 1, turn = 0, flare = 0 }

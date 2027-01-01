@@ -251,6 +251,7 @@ function View:spell(level)
 		local row = self.document:GetElementById("hrow" .. k)
 		row.inner_rml = rows and Hype.LEVELS[level] or ""
 		self.cache["hrow" .. k .. ".opacity"], self.cache["hrow" .. k .. ".transform"] = nil, nil
+		self.cache["hrow" .. k .. ".visibility"] = nil
 	end
 end
 
@@ -295,9 +296,12 @@ function View:act(dt)
 	for k = 1, Names.ROWS do
 		local u = (t * Names.ROW_RATE + (k - 1) / Names.ROWS) % 1
 		local id = "hrow" .. k
-		self:style(id, "transform", string.format("translateY(%.1fpx) scale(1, %.3f)", -150 + 180 * u, 1 - 0.55 * u * u))
+		self:style(id, "transform", string.format("translateY(%.1fpx) scale(1, %.3f)", -52 + 44 * u, 1 - 0.55 * u * u))
 		-- in steps, as a change of opacity lays the row out again
-		self:style(id, "opacity", string.format("%.2f", 0.25 * math.floor(3 * math.min(1, u * 4, (1 - u) * 5) + 0.5)))
+		local shown = 0.25 * math.floor(3 * math.min(1, u * 4, (1 - u) * 5) + 0.5)
+		self:style(id, "opacity", string.format("%.2f", shown))
+		-- a row faded right out would still draw its outline, as a black box
+		self:style(id, "visibility", shown > 0 and "visible" or "hidden")
 	end
 end
 
