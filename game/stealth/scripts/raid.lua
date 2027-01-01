@@ -481,7 +481,7 @@ function Raid:startBattle(warden, opening)
 		boss = not warden, level = math.max(chapter.level, RaidProgress.level), xp = RaidProgress.xp,
 		stage = Level.stage, stageRoot = actors.BossStage,
 		player = { name = "hero", root = actors.Player, model = actors.PlayerModel, x = player.x, z = player.z },
-		foe = foe, camera = actors.Camera, light = actors.KeyLight, guitar = actors.Guitar, hud = self.hud,
+		foe = foe, camera = actors.Camera, light = actors.KeyLight, hud = self.hud,
 		ui = self.ui, sfx = self.sfx, fx = self.fx,
 	})
 	self.barks:watch(self.battleView, Level.chapter, enemy)

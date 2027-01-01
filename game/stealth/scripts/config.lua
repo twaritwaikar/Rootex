@@ -1,4 +1,4 @@
--- Gameplay tuning. Level geometry, lamp positions and patrol routes live in tools/build_level.py.
+-- Gameplay tuning. Level geometry, lamp positions and patrol routes live in levels/chN_*.py.
 return {
 	player = {
 		-- The player is always crouched (locomotion.lua). The steps keep pace with the ground, so speed
