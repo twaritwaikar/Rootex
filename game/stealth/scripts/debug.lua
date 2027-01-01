@@ -24,6 +24,11 @@ local NUMBERS = {
 	{ "turnSpeed", "Turn speed", "camera", "turnSpeed", 1, 5, 0.2 },
 	{ "gameSpeed", "Game speed", "debug", "gameSpeed", 0.25, 3, 0.25 },
 	{ "latency", "Beat latency (ms)", "rhythm", "latency", -200, 200, 10, "%d" },
+	-- the ether combat: a table of names stands for a format
+	{ "etherGrid", "Ether difficulty", "ether", "difficulty", 1, 4, 1, { "Easy 1/4", "Normal 1/8", "Hard 1/16", "Expert 1/32" } },
+	{ "etherStrike", "Strike follows", "ether", "strike", 1, 6, 1, { "Drums", "Bass", "Guitar", "Synth", "Piano", "Choir" } },
+	{ "etherRage", "Rage follows", "ether", "rage", 1, 6, 1, { "Drums", "Bass", "Guitar", "Synth", "Piano", "Choir" } },
+	{ "etherFlood", "Flood follows", "ether", "flood", 1, 6, 1, { "Drums", "Bass", "Guitar", "Synth", "Piano", "Choir" } },
 }
 local TOGGLES = {
 	{ "unseen", "Wardens cannot detect you", false, "Unseen" },
@@ -37,6 +42,8 @@ local TOGGLES = {
 	{ "ik", "Foot IK, look-at, reach and lean", true, "Body IK" },
 	-- needs the stems on this machine; without them fights stay as they are (battle/duel_view.lua)
 	{ "duel", "Instrument duel (Warden, Balthazar)", false, "Duel" },
+	-- the Warden's fight is the ether combat, whether or not the duel is on too (battle/ether_view.lua)
+	{ "ether", "Ether combat (Warden)", false, "Ether combat" },
 }
 local ACTIONS = {
 	{ "resume", "Resume" },
@@ -156,6 +163,7 @@ function Debug:apply()
 	end
 	-- read by raid.lua as a fight starts
 	self.director.duel = self.values.duel
+	self.director.ether = self.values.ether
 	self:applyDetection()
 	self:applyRender()
 end
@@ -411,6 +419,8 @@ function Debug:flip(spec)
 	self.values[id] = not self.values[id]
 	if id == "duel" then
 		self.director.duel = self.values.duel
+	elseif id == "ether" then
+		self.director.ether = self.values.ether
 	end
 	if id == "unseen" then
 		self:applyDetection()
@@ -616,7 +626,8 @@ function Debug:refresh()
 		self:class("r_" .. item.id, "selected", i == self.selected)
 		if item.kind == "number" then
 			local value = self:number(item.spec)
-			self:text("v_" .. item.id, string.format(item.spec[8] or "%.2f", value))
+			local format = item.spec[8] or "%.2f"
+			self:text("v_" .. item.id, type(format) == "table" and format[math.floor(value)] or string.format(format, value))
 			self:class("v_" .. item.id, "changed", value ~= self.defaults[item.id])
 		elseif item.kind == "toggle" then
 			local value = self.values[item.id]

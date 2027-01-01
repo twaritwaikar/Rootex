@@ -4,7 +4,7 @@
 --   local sfx = Sfx.create(rootEntity)      -- the level root's entity
 --   sfx:play(name, { volume = 0..2 })       -- overlaps with itself and with other sounds; a sound with
 --                                           -- several variants picks one at random
---   sfx:key(key, level)                     -- the sound of a rhythm hit ("left" "down" "right" "up", the mouse's
+--   sfx:key(key, level, file)                   -- the sound of a rhythm hit ("left" "down" "right" "up", the mouse's
 --                                           -- "parry" and "connect"), growing with the hype level, tuned to
 --                                           -- the track playing; false while none has been picked
 --   sfx:hurt(name, amount, maxHp)           -- a cry as big as the damage is to whoever took it
@@ -122,10 +122,11 @@ function Sfx:play(name, opts)
 end
 
 -- The voices "key_<track>_<key>" come from audio_entities.py, for the takes installed by gen_rhythm_sfx.py
-function Sfx:key(key, level)
+-- file: the track whose keys these are, where the music playing is not a track of the game's own
+function Sfx:key(key, level, file)
 	local heat = math.max(0, math.min(1, ((level or 1) - 1) / (HYPE_TOP - 1)))
-	local track = self:track()
-	local file = track and track:getAudioPath():gsub("\\", "/"):match("([^/]+)%.%w+$")
+	local track = not file and self:track()
+	file = file or (track and track:getAudioPath():gsub("\\", "/"):match("([^/]+)%.%w+$"))
 	local voices = file and self.voices["key_" .. file .. "_" .. key]
 	if not voices then
 		return false

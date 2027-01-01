@@ -274,6 +274,31 @@ Notes in a row raise the hype meter, a level for every four, which is also what 
 `battle/duel_data.lua`; rules: `battle/duel_rules.lua`; note times: `battle/duel_charts.lua`, written by
 `tools/gen_duel_charts.py`. Tests: `texlua game/stealth/battle/test_duel.lua`.
 
+### Ether combat (the Warden's fight, off by default)
+
+Turn it on with F1 → Toggles → "Ether combat"; a fight with a warden is then this one, against a Warden of
+700 HP with you at 100. It wins over "Instrument duel" if both are on. It needs the boss track's stems in
+`game/assets/music/stems/boss/` (as the duel does); without them fights stay as they are.
+
+The song plays once, from near its start, with the instrument you follow far in front. Two lanes of notes
+come in: hit them on your turn to fill the ether of a skill, which fires when full. The Warden then answers
+for two bars: parry their notes, 4 HP for each let through. A skill not filled in 14 bars and they strike
+first. Staying on the ether builds Fervor (+5 a bar, +4 a missed note of yours, -4 an enemy bar); full, it
+lashes out for 20 HP at the end of an enemy turn. A song which runs out is a lost fight.
+
+| | Keyboard | Pad |
+| --- | --- | --- |
+| Top / bottom lane (hold the long ones) | W / Space | RB / A |
+| Strike (8 notes, 60), Rage (16, 120), Flood (32, 280) | 1, 2, 3 | d-pad left, up, right |
+
+Rage is angry: its notes come faster, with more of them, jagged. The enemy's always are. F1 also chooses
+which instrument each skill follows (Drums, Guitar and Choir by default; the enemy plays the drums, and a
+bar a track leaves empty borrows them) and the difficulty, which is the grid the notes land on: 1/4, 1/8,
+1/16 or 1/32 notes of the song's own beat. Numbers: `battle/ether_data.lua`; rules:
+`battle/ether_rules.lua`; beat maps: `battle/ether_maps.lua`, written by `tools/gen_ether_maps.py` from the
+beat mapper's saves. Tests: `texlua game/stealth/battle/test_ether.lua`, and in the game
+`tools/testing/ether_test.lua`.
+
 ### Beat Editor
 
 The editor edits `battle/patterns.lua` over the music: `tools\testing\build.ps1 -Target Editor`, run

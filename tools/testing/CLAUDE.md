@@ -21,6 +21,9 @@ Usage is in `README.md`; which checks to run for a change is in `.claude/skills/
   again in a level for the pause menu, with `RTX_SAVE_DIR` set; `GFX_STEPS` picks what runs (see its head);
   look for `[gfx] RESULT PASS`
 
+`ether_test.lua` (run.ps1 `-TestScript`, in `raid.scene.json`) plays the ether combat to victory, or with a
+pretend pad, a pause or a defeat (see its head); look for `[ether] RESULT PASS`.
+
 `duel_test.lua` (run.ps1 `-TestScript`) plays an instrument duel; `duel_sync.py` measures a recording of it
 for layer sync, gains and clipping. Both say how at the top.
 

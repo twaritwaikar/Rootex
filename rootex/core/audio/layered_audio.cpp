@@ -42,6 +42,9 @@ bool LayeredAudio::load(const Vector<String>& paths)
 {
 	halt();
 	m_Layers.clear();
+	m_Gains.clear();
+	m_Targets.clear();
+	m_Held = false;
 	for (const String& path : paths)
 	{
 		if (!OS::IsExists(path))
@@ -65,6 +68,8 @@ bool LayeredAudio::load(const Vector<String>& paths)
 		return false;
 	}
 	m_Rate = (int)m_Layers.front()->getFrequency();
+	m_Gains.assign(m_Layers.size(), 1.0f);
+	m_Targets.assign(m_Layers.size(), 1.0f);
 	return true;
 }
 
@@ -86,6 +91,30 @@ void LayeredAudio::setMaster(float master)
 {
 	std::lock_guard<std::mutex> lock(m_Mutex);
 	m_Master = std::max(master, 0.0f);
+}
+
+void LayeredAudio::setGains(const Vector<float>& gains, bool atOnce)
+{
+	std::lock_guard<std::mutex> lock(m_Mutex);
+	for (int layer = 0; layer < (int)std::min(gains.size(), m_Targets.size()); layer++)
+	{
+		m_Targets[layer] = std::max(gains[layer], 0.0f);
+		if (atOnce)
+		{
+			m_Gains[layer] = m_Targets[layer];
+		}
+	}
+}
+
+void LayeredAudio::setGainTime(float seconds)
+{
+	std::lock_guard<std::mutex> lock(m_Mutex);
+	m_GainTime = std::max(seconds, 0.001f);
+}
+
+void LayeredAudio::setHeld(bool held)
+{
+	m_Held = held;
 }
 
 void LayeredAudio::play()
@@ -179,7 +208,7 @@ void LayeredAudio::run()
 	{
 		{
 			std::lock_guard<std::mutex> lock(m_Mutex);
-			const bool hold = std::chrono::steady_clock::now() - m_Alive > HOLD_AFTER;
+			const bool hold = m_Held || std::chrono::steady_clock::now() - m_Alive > HOLD_AFTER;
 			if (hold != m_Paused)
 			{
 				m_Paused = hold;
@@ -223,6 +252,22 @@ void LayeredAudio::fill(ALuint buffer)
 	const long long first = m_Rendered;
 	const long long edge = std::llround(EDGE * m_Rate);
 
+	// the live gain of each layer over this buffer
+	const float step = std::exp(-1.0f / (m_GainTime * m_Rate));
+	m_Ramps.resize(m_Layers.size() * BUFFER_FRAMES);
+	for (int layer = 0; layer < (int)m_Layers.size(); layer++)
+	{
+		float gain = m_Gains[layer];
+		const float target = m_Targets[layer];
+		for (int frame = 0; frame < BUFFER_FRAMES; frame++)
+		{
+			m_Ramps[layer * BUFFER_FRAMES + frame] = gain;
+			gain = target + (gain - target) * step;
+		}
+		// settled, so that it stays exactly there
+		m_Gains[layer] = std::abs(gain - target) < 1e-4f ? target : gain;
+	}
+
 	for (const Segment& segment : m_Segments)
 	{
 		const long long begin = std::max(first, segment.at);
@@ -240,6 +285,7 @@ void LayeredAudio::fill(ALuint buffer)
 			{
 				continue;
 			}
+			const float* live = &m_Ramps[layer * BUFFER_FRAMES];
 			for (long long frame = begin; frame < end; frame++)
 			{
 				const long long inside = frame - segment.at;
@@ -250,7 +296,7 @@ void LayeredAudio::fill(ALuint buffer)
 				}
 				const long long toEnd = segment.length - inside;
 				const float fade = std::min(1.0f, (float)std::min(inside, toEnd) / edge);
-				const float scale = gain * fade / 32768.0f;
+				const float scale = gain * live[frame - first] * fade / 32768.0f;
 				const int out = (int)(frame - first) * 2;
 				mix[out] += samples[source * 2] * scale;
 				mix[out + 1] += samples[source * 2 + 1] * scale;

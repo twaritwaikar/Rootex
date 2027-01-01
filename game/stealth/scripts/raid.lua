@@ -33,10 +33,12 @@ local NOTES = {
 	NoteRight = { "RaidRight" }, NoteParry = { "RaidParry", "RaidStrike" },
 	-- the instrument duel's two notes: on the beat and off it
 	DuelBeat = { "RaidSpace" }, DuelOff = { "RaidForward" }, DuelClick = {},
+	-- the ether combat's two lanes
+	EtherTop = { "RaidForward" }, EtherBottom = { "RaidSpace" },
 }
 -- Actions only the pad has, which no input scheme maps
 local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true, DuelPick1 = true, DuelPick2 = true,
-	DuelPick3 = true, DuelPick4 = true, DuelPick5 = true }
+	DuelPick3 = true, DuelPick4 = true, DuelPick5 = true, EtherPick1 = true, EtherPick2 = true, EtherPick3 = true }
 
 local function exploreHint()
 	return Input:say("WASD move - Shift run - Mouse or arrows look - E surprise attack (from behind) - Esc pause - R restart",
@@ -497,14 +499,18 @@ function Raid:startBattle(warden, opening)
 	-- the instrument duel (the debug panel's toggle, or director.duel from a test script): a regular fight
 	-- is then the Warden's, and Balthazar's is a duel too
 	local duel = false
-	if self.duel then
+	-- the ether combat (the debug panel's toggle, or director.ether): the Warden's fight, ahead of the duel
+	local ether = false
+	if self.ether and warden and View.Ether.available("warden") then
+		ether, enemy = true, "warden"
+	elseif self.duel then
 		local wanted = warden and "warden" or enemy
 		if View.Duel.available(wanted) then
 			duel, enemy = true, wanted
 		end
 	end
 	self.battleView = View.create({
-		duel = duel,
+		duel = duel, ether = ether,
 		config = Config, World = World, arenas = self.name, chapter = Level.chapter, enemy = enemy, opening = opening,
 		boss = not warden, level = math.max(chapter.level, RaidProgress.level), xp = RaidProgress.xp,
 		stage = Level.stage, stageRoot = actors.BossStage,
