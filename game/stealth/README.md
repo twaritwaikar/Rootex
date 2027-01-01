@@ -53,7 +53,7 @@ last thing used, and keys again after a key. The buttons of each action are in `
 | Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose | |
 | Right stick | Look | | |
 | D-pad | | Choose and change | Down: hold Drain |
-| A, X, B, Y | X: surprise attack | A confirm, continue, skip; B back, resume | Parry the down, left, right and up lines |
+| A, X, B, Y | X: surprise attack | A confirm, continue, skip; B back, resume | A and Y: parry the down and up lines |
 | LB, RB, LT | | | Hold Fire, Lightning, Ward |
 | RT | Run (hold) | | Hold Mend |
 | Start | Pause: resume, volumes, look speed, restart level, main menu | | Pause |
@@ -89,14 +89,15 @@ call it a frame or more after `open`), `Feedback.cancel()` and `Feedback.isOpen(
 A warden whose suspicion fills chases you and starts a fight when they reach you; a surprise strike starts one
 too. Each chapter's goal is guarded by a boss. Winning puts the enemy to sleep; losing restarts the level.
 
-A fight is a rally to the music. The enemy's song plays through; for two bars they throw blows along up to four
-lines, then leave two bars quiet. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
+A fight is a rally to the music. The enemy's song plays through; for two bars they throw blows along one or two
+lines (up and down), then leave two bars quiet. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
 enemy throws back again is a rally, each exchange worth more. One press takes every blow landing on that line at
-the same moment. Hold a skill's key to have your parries fill it; it fires by itself when full.
+the same moment. What you have in the air (a return, or a skill's projectile) smashes a blow it crosses on the same
+line if it is the faster of the two, and flies on: that blow needs no parry, does no harm and fills nothing. Hold a skill's key to have your parries fill it; it fires by itself when full.
 
 | | Keyboard | Pad |
 | --- | --- | --- |
-| Parry the down, left, right, up line | The arrows | A, X, B, Y |
+| Parry the down, up line | Down, Up arrows | A, Y |
 | Hold Fire (30 damage), Lightning (70), Ward (stops 3 blows), Mend (heal 50), Drain (15 and heal 20) | A, W, D, S, Space | LB, RB, LT, RT, d-pad down |
 | Shift the timing | `[` and `]` | |
 
@@ -107,7 +108,7 @@ and how often they throw yours back:
 | --- | --- | --- |
 | Apprentice | 1 Novice: one line | 160, 184, -, 240 |
 | Ward Caster | 2 Duelist: two lines | -, 230, 270, 300 |
-| Warden | 3 Magus: four lines, heavy blows (4 Warden in chapters 3 and 4: twin blows too) | 200, 230, 270, 300 |
+| Warden | 3 Magus: two lines, heavy blows (4 Warden in chapters 3 and 4: twin blows, on both lines at once, too) | 200, 230, 270, 300 |
 | Bosses | 4 | 600, 750, 900, 1000 |
 
 Patrols are fought to `battle.wav`, the first three bosses to `boss.wav` and Balthazar to `boss_final.wav`. A song

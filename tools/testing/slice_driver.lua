@@ -42,8 +42,8 @@ local function hook(sfx)
 	note("music", sfx.current)
 end
 
--- The arrow of each line a blow comes on (0 down, 1 left, 2 right, 3 up)
-local ARROW = { [0] = "RallyDown", "RallyLeft", "RallyRight", "RallyUp" }
+-- The arrow of each line a blow comes on (0 down, 3 up)
+local ARROW = { [0] = "RallyDown", [3] = "RallyUp" }
 
 local function press(owner, name)
 	owner.injected[name] = true

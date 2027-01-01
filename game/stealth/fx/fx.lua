@@ -193,6 +193,8 @@ local function blade(pos, angle, length, width, color, life, delay, onTop)
 	slice(pos, angle, length * 1.1, width * 0.3, PALETTE.white, life * 0.7, { delay = delay, onTop = onTop })
 end
 
+local FLOOR = 0.1
+
 -- Sparks stretched along their flight. dir throws them as a cone, spread 0..1 (1 is every way)
 local function streaks(pos, count, speed, color, opts)
 	opts = opts or {}
@@ -206,11 +208,20 @@ local function streaks(pos, count, speed, color, opts)
 		local pace = rand(0.3, 1) * speed
 		local hot = math.random() < 0.25
 		local start = opts.from or 0.08
-		spawn({ shape = "streak", style = "trail", pos = add3(pos, v[1] * start, v[2] * start, v[3] * start),
-			vel = mul3(v, pace), drag = opts.drag or 4, gravity = opts.gravity or 7,
+		local from = add3(pos, v[1] * start, v[2] * start, v[3] * start)
+		local vel, drag, gravity = mul3(v, pace), opts.drag or 4, opts.gravity or 7
+		local life = rand(0.5, 1) * (opts.life or 0.34)
+		-- a spark thrown from above the floor is not let fall into it: the least upward speed which ends its
+		-- life at FLOOR or higher (drag and gravity as the engine's)
+		if from[2] > FLOOR then
+			local gone = (1 - math.exp(-drag * life)) / drag
+			vel[2] = math.max(vel[2], (FLOOR + 0.15 - from[2] + gravity / drag * life) / gone - gravity / drag)
+		end
+		spawn({ shape = "streak", style = "trail", pos = from,
+			vel = vel, drag = drag, gravity = gravity,
 			size = rand(0.5, 1.4) * (opts.length or 0.42), width = rand(0.5, 1.2) * (opts.width or 0.028),
 			color = rgba(hot and PALETTE.white or c, 1), color1 = rgba(mul3(c, 0.6), 0.8),
-			life = rand(0.5, 1) * (opts.life or 0.34), delay = opts.delay, fadeOut = 0.45, add = opts.add })
+			life = life, delay = opts.delay, fadeOut = 0.45, add = opts.add })
 	end
 end
 

@@ -45,6 +45,12 @@
             font-effect: outline(4px #030304); }
         #ward { display: none; left: 478px; top: 638px; width: 140px; text-align: left; font-size: 24px;
             color: #ece6da; font-effect: outline(3px #030304); }
+        /* where a faster one smashed a blow: its middle is at the group's corner */
+        .smash { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
+        .mflare { left: -64px; top: -64px; width: 128px; height: 128px; }
+        .mring { left: -40px; top: -40px; width: 80px; height: 80px; }
+        .mword { left: -80px; top: -62px; width: 160px; text-align: center; font-size: 28px;
+            font-effect: outline(4px #030304); }
         /* the rally counter, at the top's middle */
         #rally { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         #rallyword { left: -200px; top: -34px; width: 400px; text-align: center; font-size: 60px;
@@ -231,39 +237,21 @@
         <img id="post0" class="post" src="img/chain_iron.png" style="left: 334px; top: 746px;"/>
         <img id="post1" class="post" src="img/chain_iron.png" style="left: 1014px; top: 746px;"/>
         <div class="line" id="line0">
-            <img class="strip" src="img/shard.png" style="top: 816px;"/>
-            <img class="grain" src="img/shard_tex.png" style="top: 816px;"/>
-            <div class="wire" style="top: 837px;"></div>
-            <img id="foe0" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 818px;"/>
-        </div>
-        <div class="line" id="line1">
-            <img class="strip" src="img/shard.png" style="top: 768px;"/>
-            <img class="grain" src="img/shard_tex.png" style="top: 768px;"/>
-            <div class="wire" style="top: 789px;"></div>
-            <img id="foe1" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 770px;"/>
-        </div>
-        <div class="line" id="line2">
-            <img class="strip" src="img/shard.png" style="top: 720px;"/>
-            <img class="grain" src="img/shard_tex.png" style="top: 720px;"/>
-            <div class="wire" style="top: 741px;"></div>
-            <img id="foe2" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 722px;"/>
+            <img class="strip" src="img/shard.png" style="top: 792px;"/>
+            <img class="grain" src="img/shard_tex.png" style="top: 792px;"/>
+            <div class="wire" style="top: 813px;"></div>
+            <img id="foe0" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 794px;"/>
         </div>
         <div class="line" id="line3">
-            <img class="strip" src="img/shard.png" style="top: 672px;"/>
-            <img class="grain" src="img/shard_tex.png" style="top: 672px;"/>
-            <div class="wire" style="top: 693px;"></div>
-            <img id="foe3" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 674px;"/>
+            <img class="strip" src="img/shard.png" style="top: 708px;"/>
+            <img class="grain" src="img/shard_tex.png" style="top: 708px;"/>
+            <div class="wire" style="top: 729px;"></div>
+            <img id="foe3" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 710px;"/>
         </div>
         <div id="mytrack"></div><div id="myfill"></div><div id="mycount"></div>
         <img id="starback0" class="star starback" src="img/rhythm_star.png"/>
         <img id="star0" class="star" src="img/rhythm_star.png"/>
         <img id="flare0" class="flare" src="img/rhythm_flare.png"/>
-        <img id="starback1" class="star starback" src="img/rhythm_star.png"/>
-        <img id="star1" class="star" src="img/rhythm_star.png"/>
-        <img id="flare1" class="flare" src="img/rhythm_flare.png"/>
-        <img id="starback2" class="star starback" src="img/rhythm_star.png"/>
-        <img id="star2" class="star" src="img/rhythm_star.png"/>
-        <img id="flare2" class="flare" src="img/rhythm_flare.png"/>
         <img id="starback3" class="star starback" src="img/rhythm_star.png"/>
         <img id="star3" class="star" src="img/rhythm_star.png"/>
         <img id="flare3" class="flare" src="img/rhythm_flare.png"/>
@@ -303,6 +291,10 @@
         <div class="ball" id="b26"><img id="t26" class="trail" src="img/glow.png"/><img id="r26" class="ring" src="img/ring_fat.png"/><img id="e26" class="edge" src="img/diamond.png"/><img id="f26" class="face" src="img/diamond.png"/><div class="sign" id="g26"></div><div class="who" id="w26"></div><div class="count" id="c26"></div></div>
         <div class="ball" id="b27"><img id="t27" class="trail" src="img/glow.png"/><img id="r27" class="ring" src="img/ring_fat.png"/><img id="e27" class="edge" src="img/diamond.png"/><img id="f27" class="face" src="img/diamond.png"/><div class="sign" id="g27"></div><div class="who" id="w27"></div><div class="count" id="c27"></div></div>
         <div class="ball" id="b28"><img id="t28" class="trail" src="img/glow.png"/><img id="r28" class="ring" src="img/ring_fat.png"/><img id="e28" class="edge" src="img/diamond.png"/><img id="f28" class="face" src="img/diamond.png"/><div class="sign" id="g28"></div><div class="who" id="w28"></div><div class="count" id="c28"></div></div>
+        <div class="smash" id="m1"><img id="mf1" class="mflare" src="img/rhythm_flare.png"/><img id="mr1" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
+        <div class="smash" id="m2"><img id="mf2" class="mflare" src="img/rhythm_flare.png"/><img id="mr2" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
+        <div class="smash" id="m3"><img id="mf3" class="mflare" src="img/rhythm_flare.png"/><img id="mr3" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
+        <div class="smash" id="m4"><img id="mf4" class="mflare" src="img/rhythm_flare.png"/><img id="mr4" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
         <div id="ward"></div><div id="grade"></div><div id="phase"></div><div id="log"></div>
         <div class="skill" id="s1" style="top: 676px;"><div class="key" id="key1"></div><div class="sname">FIRE</div><div class="pip" id="p1_1" style="left: 54px;"></div><div class="pip" id="p1_2" style="left: 67px;"></div><div class="pip" id="p1_3" style="left: 80px;"></div><div class="pip" id="p1_4" style="left: 93px;"></div><div class="pip" id="p1_5" style="left: 106px;"></div><div class="pip" id="p1_6" style="left: 119px;"></div><div class="pip" id="p1_7" style="left: 132px;"></div><div class="pip" id="p1_8" style="left: 145px;"></div><div class="pip" id="p1_9" style="left: 158px;"></div><div class="pip" id="p1_10" style="left: 171px;"></div></div>
         <div class="skill" id="s2" style="top: 712px;"><div class="key" id="key2"></div><div class="sname">LIGHTNING</div><div class="pip" id="p2_1" style="left: 54px;"></div><div class="pip" id="p2_2" style="left: 67px;"></div><div class="pip" id="p2_3" style="left: 80px;"></div><div class="pip" id="p2_4" style="left: 93px;"></div><div class="pip" id="p2_5" style="left: 106px;"></div><div class="pip" id="p2_6" style="left: 119px;"></div><div class="pip" id="p2_7" style="left: 132px;"></div><div class="pip" id="p2_8" style="left: 145px;"></div><div class="pip" id="p2_9" style="left: 158px;"></div><div class="pip" id="p2_10" style="left: 171px;"></div></div>

@@ -13,9 +13,9 @@ Preview.__index = Preview
 
 local SPRITES = 60
 local AMBER, ROSE, TEXT, DIM, SAND = "#ffb02e", "#ff4d6d", "#ece6da", "#9d958d", "#c9a97a"
--- by line, as the rally combat's: down, left, right, up
-local LINES = { [0] = "#8fce6a", "#ffb02e", "#5cc3e6", "#b678ff" }
-local TURNS = { [0] = 90, 180, 0, 270 }
+-- by line, as the rally combat's: down, up
+local LINES = { [0] = "#8fce6a", [3] = "#b678ff" }
+local TURNS = { [0] = 90, [3] = 270 }
 
 function Preview.create()
 	return setmetatable({ time = 0, used = 0, cache = {}, elements = {} }, Preview)
@@ -86,14 +86,16 @@ local function notes(p, part, time)
 	local beats = Charts.boss.beats
 	local from, to = beats[9], beats[17]
 	local head = from + time % (to - from)
-	for line = 0, 3 do
+	for _, line in ipairs({ 0, 3 }) do
 		p:bar(160, 160 - line * 34, 290, 3, DIM)
 	end
 	for _, e in ipairs(events) do
 		if e[1] >= from and e[1] < to then
 			local near = math.abs(e[1] - head) < 0.08
-			p:put("diamond", 20 + (e[1] - from) / (to - from) * 280, 160 - e[2] * 34, near and 24 or 15,
-				near and 24 or 15, LINES[e[2]])
+			-- the chart's four pitch lines fold onto the fight's two
+			local line = e[2] < 2 and 0 or 3
+			p:put("diamond", 20 + (e[1] - from) / (to - from) * 280, 160 - line * 34, near and 24 or 15,
+				near and 24 or 15, LINES[line])
 		end
 	end
 	p:bar(20 + (head - from) / (to - from) * 280, 108, 3, 130, TEXT)
@@ -198,11 +200,11 @@ local PICTURES = {
 	rallyAura = function(p, v, t)
 		local x = 280 - (t * 140) % 240
 		figure(p, 40, 180, DIM)
-		p:put("glow", x, 120, 64 * v, 64 * v, LINES[1] .. "b0")
-		p:put("ring", x, 120, 40 * v, 40 * v, LINES[1])
+		p:put("glow", x, 120, 64 * v, 64 * v, AMBER .. "b0")
+		p:put("ring", x, 120, 40 * v, 40 * v, AMBER)
 		p:dot(x, 120, 22, "#06030a")
 		p:dot(x, 120, 9, TEXT)
-		p:put("glow", x + 30, 120, 60, 16, LINES[1] .. "c0")
+		p:put("glow", x + 30, 120, 60, 16, AMBER .. "c0")
 		return "a blow in flight with its aura"
 	end,
 }

@@ -28,7 +28,7 @@ local KEYS = {
 	"RaidChoice3", "RaidChoice4", "RaidChoice5", "RaidChoice6", "RaidUp", "RaidDown",
 }
 -- the rally combat's arrows (the pad's face buttons) and timing keys: gainput's codes, mapped in Raid:setup
-local RALLY_KEYS = { RallyLeft = 97, RallyRight = 98, RallyUp = 99, RallyDown = 100,
+local RALLY_KEYS = { RallyUp = 99, RallyDown = 100,
 	-- [ and ] (Windows maps them to the keyboard's "extra" codes)
 	RallyEarlier = 171, RallyLater = 172 }
 -- Actions only the pad has, which no input scheme maps

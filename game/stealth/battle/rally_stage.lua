@@ -10,10 +10,13 @@ local ROSE, AMBER, GOLD = { 1.1, 0.16, 0.25 }, { 1.15, 0.65, 0.12 }, { 1.15, 0.8
 local WHITE, COLD, CRIMSON = { 1.1, 1.05, 1.0 }, { 0.5, 0.78, 1.2 }, { 0.75, 0.0, 0.12 }
 local FIRE, EMBER, TEAL = { 1.2, 0.38, 0.03 }, { 1.2, 0.7, 0.1 }, { 0.25, 0.85, 0.65 }
 local INK, SMOKE = { 0.03, 0.01, 0.04 }, { 0.12, 0.08, 0.14 }
--- how high each line's flight arcs, by its number: down, left, right, up
-local ARC = { [0] = -0.5, -0.12, 0.3, 0.85 }
--- what comes at the player, by its line: down, left, right, up (the HUD's colours, rally_view.lua)
-local LINES = { [0] = { 0.4, 1.1, 0.2 }, { 1.15, 0.55, 0.05 }, { 0.15, 0.75, 1.15 }, { 0.6, 0.25, 1.2 } }
+-- how high each line's flight arcs, by its number: down, up
+-- both stay well over the floor: the lower one flies level from the hands, the upper one lofts
+local ARC = { [0] = 0, [3] = 1.15 }
+-- nothing of a blow or a hit goes nearer the floor (y = 0) than this
+local FLOOR = 0.12
+-- what comes at the player, by its line: down, up (the HUD's colours, rally_view.lua)
+local LINES = { [0] = { 0.4, 1.1, 0.2 }, [3] = { 0.6, 0.25, 1.2 } }
 -- what each skill is told by: its colour and what it lays on the one it lands on
 local LOOK = { fire = FIRE, lightning = COLD, ward = COLD, mend = TEAL, drain = CRIMSON }
 
@@ -41,6 +44,7 @@ local function array(p)
 end
 
 local function glow(pos, size, color, alpha, life, add)
+	-- soft, so it keeps its size where the floor is nearer than its edge
 	size = size * SIZE
 	spawn({ shape = "sprite", style = "glow", pos = pos, size = size, size1 = size * 0.9, color = rgba(color, alpha),
 		color1 = rgba(color, 0), life = life, fadeOut = 0.5, add = add })
@@ -54,10 +58,27 @@ local function beam(from, to, width, color, alpha, life, jag, style, add)
 		jag = jag, add = add })
 end
 
-local function ring(pos, from, to, width, color, life)
+-- flat: lying on the floor; else facing the camera. One which grows wider than the floor under it allows rises
+-- as it grows, so that it keeps its size and stays over the floor
+local function ring(pos, from, to, width, color, life, flat)
 	from, to, width = from * SIZE, to * SIZE, width * SIZE
+	local rise, drag
+	local over = math.max(from, to) - math.max(0, pos[2] - FLOOR)
+	if not flat and over > 0 then
+		-- drag of 3 a life follows the way the ring opens (the engine's ease out)
+		drag = 3 / life
+		rise = { 0, over / 0.93 * drag, 0 }
+	end
 	spawn({ shape = "ring", style = "shock", pos = pos, size = from, size1 = to, width = width, width1 = 0.01,
-		color = rgba(color, 0.9), color1 = rgba(color, 0), life = life, rot = rand(0, TAU) })
+		color = rgba(color, 0.9), color1 = rgba(color, 0), life = life, rot = rand(0, TAU),
+		normal = flat and { 0, 1, 0 } or nil, vel = rise, drag = drag })
+end
+
+-- the upward speed a particle starting at y needs, at least, to end its life no nearer the floor than FLOOR
+local function floored(y, vy, drag, gravity, life)
+	local gone = (1 - math.exp(-drag * life)) / drag
+	local needed = (FLOOR + 0.2 - y + gravity / drag * life) / gone - gravity / drag
+	return math.max(vy, needed)
 end
 
 local function sparks(pos, count, speed, color, opts)
@@ -66,11 +87,15 @@ local function sparks(pos, count, speed, color, opts)
 		local y = rand(-1, 1)
 		local a, r = rand(0, TAU), math.sqrt(1 - y * y)
 		local pace = rand(0.35, 1) * speed * SIZE
-		local v = { r * math.cos(a) * pace, y * pace + (opts.rise or 0), r * math.sin(a) * pace }
-		spawn({ shape = "streak", style = "trail", pos = pos, vel = v, drag = opts.drag or 3.5,
-			gravity = opts.gravity or 7, size = rand(0.15, opts.length or 0.4) * SIZE,
+		local drag, gravity = opts.drag or 3.5, opts.gravity or 7
+		local life = rand(0.5, 1) * (opts.life or 0.4)
+		-- thrown no harder down than leaves it over the floor at the end of its fall
+		local v = { r * math.cos(a) * pace, floored(pos[2], y * pace + (opts.rise or 0), drag, gravity, life),
+			r * math.sin(a) * pace }
+		spawn({ shape = "streak", style = "trail", pos = pos, vel = v, drag = drag,
+			gravity = gravity, size = rand(0.15, opts.length or 0.4) * SIZE,
 			width = rand(0.015, opts.width or 0.035) * SIZE,
-			color = rgba(color, 1), color1 = rgba(color, 0), life = rand(0.5, 1) * (opts.life or 0.4),
+			color = rgba(color, 1), color1 = rgba(color, 0), life = life,
 			fadeOut = 0.5, add = opts.add })
 	end
 end
@@ -325,6 +350,21 @@ return function(Handlers, CRIES)
 		end)
 	end
 
+	-- a faster one met their blow on its way: it bursts there, and the faster one flies on
+	function Stage.smashed(self, e)
+		local at = path(self, e.ball, 1 - e.f)
+		local color = LINES[e.ball.line]
+		glow(at, 1.8, color, 0.95, 0.22)
+		glow(at, 0.9, WHITE, 1, 0.14)
+		ring(at, 0.15, 1.1, 0.14, WHITE, 0.24)
+		ring(at, 0.1, 0.7, 0.1, color, 0.3)
+		sparks(at, 18, 7, color, { life = 0.45 })
+		sparks(at, 10, 5, GOLD, { life = 0.4 })
+		self:impulse(0.08, 0)
+		self.sfx:play("iron", { volume = 0.9 })
+		self.sfx:play("break", { volume = 0.55 })
+	end
+
 	-- the enemy bats it back: steel on steel at their end, louder each time
 	function Stage.bounced(self, e)
 		local b, foe = e.ball, self.foe
@@ -409,7 +449,7 @@ return function(Handlers, CRIES)
 		self.sfx:play("heal")
 		self:effect("veil", hero, 1.0, { scale = 1.4 })
 		local chest = array(self:chest(hero, 1.0))
-		ring({ chest[1], 0.15, chest[3] }, 0.3, 1.6, 0.14, TEAL, 0.6)
+		ring({ chest[1], 0.15, chest[3] }, 0.3, 1.6, 0.14, TEAL, 0.6, true)
 		glow(chest, 2.0, TEAL, 0.5, 0.6)
 		if e.amount > 0 then
 			self:number(hero, e.amount, "heal")

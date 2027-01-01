@@ -63,8 +63,8 @@ local function shot(name)
 	frames(3)
 end
 
--- the face button of each line a blow comes on (0 down, 1 left, 2 right, 3 up)
-local FACE = { [0] = "a", "x", "b", "y" }
+-- the face button of each line a blow comes on (0 down, 3 up)
+local FACE = { [0] = "a", [3] = "y" }
 
 -- holds LB (the first skill) and presses each blow's button as it arrives
 local function fight(d, label)

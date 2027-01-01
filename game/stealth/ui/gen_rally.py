@@ -1,4 +1,4 @@
-"""Writes ui/rally.rml and the beat star (ui/img/rhythm_star.png, rhythm_flare.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the four lines
+"""Writes ui/rally.rml and the beat star (ui/img/rhythm_star.png, rhythm_flare.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the two lines
 between the two cursors with the blows on them, the skills, the rally counter and what just happened. Colours and
 font from palette.lua; the health bars are battle.rml's.
 
@@ -15,8 +15,9 @@ from gen_art import png
 
 BALLS = 28
 LINKS = 8
-# the height of each line, by its number: 0 down, 1 left, 2 right, 3 up
-LINES = (838, 790, 742, 694)
+SMASHES = 4
+# the height of each line, by its number: 0 down, 3 up
+LINES = {0: 814, 3: 730}
 # where your cursor stands and the enemy's
 MINE, FOE = 430, 1110
 SKILLS = ("FIRE", "LIGHTNING", "WARD", "MEND", "DRAIN")
@@ -65,6 +66,12 @@ STYLE = """
             font-effect: outline(4px @shade@); }
         #ward { display: none; left: 478px; top: 638px; width: 140px; text-align: left; font-size: 24px;
             color: @text@; font-effect: outline(3px @shade@); }
+        /* where a faster one smashed a blow: its middle is at the group's corner */
+        .smash { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
+        .mflare { left: -64px; top: -64px; width: 128px; height: 128px; }
+        .mring { left: -40px; top: -40px; width: 80px; height: 80px; }
+        .mword { left: -80px; top: -62px; width: 160px; text-align: center; font-size: 28px;
+            font-effect: outline(4px @shade@); }
         /* the rally counter, at the top's middle */
         #rally { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         #rallyword { left: -200px; top: -34px; width: 400px; text-align: center; font-size: 60px;
@@ -119,7 +126,7 @@ def main():
     # an iron chain stands behind each cursor
     for x, name in ((MINE, "post0"), (FOE, "post1")):
         body.append('        %s' % img("chain_iron", name, "post", "left: %dpx; top: 746px;" % (x - 96)))
-    for line, y in enumerate(LINES):
+    for line, y in LINES.items():
         body.append('        <div class="line" id="line%d">' % line)
         body.append('            %s' % img("shard", cls="strip", style="top: %dpx;" % (y - 22)))
         body.append('            %s' % img("shard_tex", cls="grain", style="top: %dpx;" % (y - 22)))
@@ -128,7 +135,7 @@ def main():
                                            "left: %dpx; top: %dpx;" % (FOE - 20, y - 20)))
         body.append('        </div>')
     body.append('        <div id="mytrack"></div><div id="myfill"></div><div id="mycount"></div>')
-    for line in range(4):
+    for line in LINES:
         body.append('        %s' % img("rhythm_star", "starback%d" % line, "star starback"))
         body.append('        %s' % img("rhythm_star", "star%d" % line, "star"))
         body.append('        %s' % img("rhythm_flare", "flare%d" % line, "flare"))
@@ -139,6 +146,9 @@ def main():
                     '<div class="who" id="w%d"></div><div class="count" id="c%d"></div></div>' % (
                         i, img("glow", "t%d" % i, "trail"), img("ring_fat", "r%d" % i, "ring"),
                         img("diamond", "e%d" % i, "edge"), img("diamond", "f%d" % i, "face"), i, i, i))
+    for i in range(1, SMASHES + 1):
+        body.append('        <div class="smash" id="m%d">%s%s<div class="mword">SMASH</div></div>' % (
+            i, img("rhythm_flare", "mf%d" % i, "mflare"), img("ring_fat", "mr%d" % i, "mring")))
     body.append('        <div id="ward"></div><div id="grade"></div><div id="phase"></div><div id="log"></div>')
     for i, name in enumerate(SKILLS, 1):
         pips = "".join('<div class="pip" id="p%d_%d" style="left: %dpx;"></div>' % (i, k, 54 + (k - 1) * 13)

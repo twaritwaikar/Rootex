@@ -1,6 +1,7 @@
 -- The rules of the rally combat: the enemy's blows fly to the player on the music; only a perfect press sends
--- one back, the enemy may bat it back again, harder, and perfect parries fill the skill which is held. No engine
--- calls. The playable demo's rules, with the hype meter (hype.lua) on top.
+-- one back, the enemy may bat it back again, harder, and perfect parries fill the skill which is held. What the
+-- player has in the air smashes a slower blow it crosses on its line, and flies on. No engine calls. The playable
+-- demo's rules, with the hype meter (hype.lua) and the smash on top.
 --
 --   local battle = Rally.new(data, { D = rally_data, chart = rally_charts.battle, enemy = "warden", chapter = 1,
 --     plays = "own", level = 1, xp = 0 })       -- data: data.lua; rank: overrides the enemy's own
@@ -12,7 +13,8 @@
 -- skill (an index), done }. Events (every one of a hit carries hype, the meter):
 --   intro, attack { part, balls }, parried { ball, taken }, mistimed { early, line }, sent { ball } (on its way
 --   to the enemy), charged { skill, n }, fired { skill }, warded { blows }, mended { amount }, bounced { ball }
---   (the enemy bats it back), damage (as rules.lua's, with rally, skill, heavy), absorbed { ball, left },
+--   (the enemy bats it back), smashed { ball, by, f (where on the line, 0 the player's end, 1 the
+--   enemy's) }, damage (as rules.lua's, with rally, skill, heavy), absorbed { ball, left },
 --   defeat, victory, level_up, lost (why)
 local here = debug and debug.getinfo(1, "S").source:match("^@(.*[/\\])")
 local folder = here or "game/stealth/battle/"
@@ -186,16 +188,13 @@ function Rally:blows(list, turnOf)
 		end
 		if n[1] - c.last >= level.gap and c.here < T.most then
 			c.last, c.here, c.n = n[1], c.here + 1, c.n + 1
+			-- the chart's four pitch lines fold onto the level's one or two
 			local rows, v = level.rows, n[2]
-			if #rows == 1 then
-				v = rows[1]
-			elseif #rows == 2 then
-				v = v < 2 and 0 or 3
-			end
+			v = (#rows == 1 or v < 2) and rows[1] or rows[2]
 			local heavy = level.heavy > 0 and c.n % level.heavy == 0
 			local first = add(n[1], v, heavy, turn)
 			if level.twin > 0 and c.n % level.twin == 0 and not heavy then
-				local second = add(n[1], (v + 2) % 4, false, turn)
+				local second = add(n[1], v == rows[1] and rows[2] or rows[1], false, turn)
 				first.twin, second.twin = second.id, first.id
 			end
 		end
@@ -310,6 +309,40 @@ function Rally:sendBack(b, t)
 	end
 end
 
+-- When what the player has in the air (`out`) crosses a blow coming the other way (`blow`) on the same line, if
+-- it is the faster of the two: nil if it is not, or they do not meet before the blow is due at the player
+function Rally.crossing(out, blow)
+	local mine, theirs = out.at - out.start, blow.at - blow.start
+	if mine >= theirs - 0.01 then
+		return nil
+	end
+	-- each has come as far from its own end: (t - out.start) / mine = 1 - (t - blow.start) / theirs
+	local t = (mine * theirs + out.start * theirs + blow.start * mine) / (mine + theirs)
+	if t < out.start or t < blow.start or t >= blow.at - 1e-6 or t >= out.at - 1e-6 then
+		return nil
+	end
+	return t
+end
+
+-- Everything which has met by t: the blow is gone, as if it had never been thrown, and the faster one flies on
+function Rally:clash(t)
+	for _, out in ipairs(self.balls) do
+		if out.dir == "out" and not out.done then
+			for _, b in ipairs(self.balls) do
+				if b.dir == "in" and not b.done and b.line == out.line then
+					local met = Rally.crossing(out, b)
+					if met and met <= t then
+						b.done = true
+						local name = out.skill and self.D.skills[out.skill].name or "Your return"
+						self.log = name .. " smashes their blow."
+						self:emit("smashed", { ball = b, by = out, f = (met - out.start) / (out.at - out.start) })
+					end
+				end
+			end
+		end
+	end
+end
+
 -- The press of a line's arrow, `ahead` seconds after the clock
 function Rally:press(line, ahead)
 	if self:finished() then
@@ -317,6 +350,7 @@ function Rally:press(line, ahead)
 	end
 	local T = self.T
 	local t = self.clock + (ahead or 0) - self.latency
+	self:clash(t)
 	local near
 	for _, b in ipairs(self.balls) do
 		if not b.done and b.dir == "in" and b.line == line and math.abs(t - b.at) <= T.window
@@ -451,6 +485,7 @@ function Rally:update(dt)
 		local T = self.T
 		local t = self.clock - self.latency
 		self:feed(t)
+		self:clash(t)
 		local list = {}
 		for i, b in ipairs(self.balls) do
 			list[i] = b
