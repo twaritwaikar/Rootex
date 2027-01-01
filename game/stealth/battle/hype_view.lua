@@ -1,5 +1,5 @@
 -- The hype meter on screen (hype.lua keeps it): the level's name and a bar filling
--- towards the next in the bottom right corner (ui/hype.rml), and what the level does to the combat UI.
+-- towards the next in the top right corner (ui/hype.rml), and what the level does to the combat UI.
 -- A collage of iron and torn paper (ui/img/frame.png, corner.png) lies round the screen, under the rest of the
 -- UI, and closes in a step with every level. It eases there, falls back on a miss and leaves with the fight. At
 -- the top level it draws back out and the fight's own soft vignette turns purple in its place (ui/build.py's
