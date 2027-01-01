@@ -4,8 +4,8 @@
 --   Ui:show(bool)                     also gives the exploration HUD the class "battle" (hint moves up)
 --   Ui:setCombatants(list)            {id, name, hp, maxHp, isPlayer, boss}
 --   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
---                                     kind "weak"|"perfect"|"crit"|"heal"|"hurt"|"break"|nil
---   Ui:splash(text, kind)             kind "ambush"|"spotted"|"break"|"parry"|"perfect"|"onemore"|...
+--                                     kind "heal", a style { color, size, tag }, or nil
+--   Ui:splash(text, kind)             kind "ambush"|"spotted"|"boss"|"skill"|"level"
 --   Ui:result("victory"|"defeat", subtitle)   Ui:update(dt)   -- dt in seconds
 --   Ui:typing()   Ui:finishTyping()    dialogue and card text rolls out by itself (ui/typewriter.lua);
 --                                     confirm should finish it first and advance only afterwards
@@ -37,7 +37,7 @@ end
 
 -- Seconds each thing which pops takes to slam home (ui/ease.lua). Nothing waits on any of them: keys
 -- are taken from the first frame.
-local POPS = { panel = 0.45, number = 0.3, banner = 0.45, ribbon = 0.4, call = 0.35, result = 0.5, party = 0.5 }
+local POPS = { panel = 0.45, number = 0.3, banner = 0.45, ribbon = 0.4, result = 0.5, party = 0.5 }
 -- how far along what slides in from off the screen shows up, before it draws back
 local OUTSIDE = 0.1
 
@@ -184,7 +184,7 @@ function Ui:prewarm()
 	self:display("iron", true)
 	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, isPlayer = true },
 		{ id = 1, name = "Foe", hp = 1, maxHp = 1, isPlayer = false } })
-	self:damage(1, 0.5, 0.5, "weak")
+	self:damage(1, 0.5, 0.5, "heal")
 	self:splash("Ambush", "ambush")
 	self.splashData = { age = 0.3, style = { seconds = 9, big = true }, length = 6 }
 	-- the cards first: the result screen, which comes last, hides them
@@ -361,13 +361,7 @@ end
 
 local NUMBERS = {
 	hit = { color = P.text, size = 1.0 },
-	weak = { color = P.amber, size = 1.2, tag = "WEAK!" },
-	perfect = { color = P.amber, size = 1.3, tag = "PERFECT!" },
-	crit = { color = P.amber, size = 1.45, tag = "CRITICAL!" },
 	heal = { color = P.text, size = 1.0, tag = "RECOVER", sign = "+" },
-	hurt = { color = P.rose, size = 1.25, tag = "DAMAGE" },
-	["break"] = { color = P.amber, size = 1.5, tag = "BREAK!" },
-	ethereal = { color = P.amber, size = 2.1, tag = "ETHEREAL!" },
 }
 
 function Ui:damage(amount, x, y, kind)
@@ -384,15 +378,8 @@ function Ui:damage(amount, x, y, kind)
 	self:text(id .. "tag", style.tag or "")
 	self:style(id .. "num", "color", style.color)
 	self:style(id .. "tag", "color", P.text)
-	self:style(id .. "bg", "image-color", kind == "hurt" and P.shade .. "e0" or self.chapter.base .. "c0")
+	self:style(id .. "bg", "image-color", self.chapter.base .. "c0")
 	self:display(id, true)
-	if kind == "hurt" then
-		self.hurt = 1
-	elseif kind == "crit" or kind == "break" then
-		self.flash = math.max(self.flash, 0.45)
-	elseif kind == "ethereal" then
-		self.flash = math.max(self.flash, 0.8)
-	end
 end
 
 function Ui:updateNumbers(dt)
@@ -419,8 +406,7 @@ end
 local SPLASH_TEXT = 2
 -- The calls which burst out of the enemy, small, where it stands (self.callAt, set by battle/view.lua:
 -- screen fractions, and size by the distance). The others keep their places at the edges
-local BURSTS = { ambush = true, spotted = true, ["break"] = true, onemore = true, counter = true,
-	phase = true, perfect = true, weak = true, stun = true }
+local BURSTS = { ambush = true, spotted = true }
 local BURST, SHARDS = 0.2, 8
 
 local SPLASH = {
@@ -430,17 +416,6 @@ local SPLASH = {
 	level = { band = P.amber, seconds = 1.2, big = true },
 	-- move names: a short ribbon at the left edge
 	skill = { band = P.steel, seconds = 0.8, ribbon = true },
-	enemy = { band = P.rose, seconds = 0.9, ribbon = true },
-	stun = { band = P.steel, seconds = 1.0, ribbon = true },
-	denied = { band = P.rose, seconds = 0.7, ribbon = true },
-	dodge = { band = P.amber, seconds = 0.55, ink = P.amber },
-	["break"] = { band = P.amber, seconds = 1.3, big = true, flash = 0.8 },
-	phase = { band = P.rose, seconds = 1.7, big = true, flash = 0.6 },
-	onemore = { band = P.amber, seconds = 1.1, big = true },
-	counter = { band = P.amber, seconds = 1.2, big = true, flash = 0.7 },
-	parry = { band = P.rose, seconds = 0.65, flash = 0.5, ink = P.rose },
-	perfect = { band = P.amber, seconds = 0.65, ink = P.amber },
-	weak = { band = P.amber, seconds = 0.65, ink = P.amber },
 }
 
 function Ui:splash(text, kind)
@@ -459,7 +434,7 @@ function Ui:splash(text, kind)
 		self:text("s" .. i, text)
 	end
 	self:style("sband2", "image-color", style.band)
-	self:style("s3", "color", style.ink or P.text)
+	self:style("s3", "color", P.text)
 	self:display("sburst", false)
 	local banded = not burst and (style.big or style.ribbon) or false
 	self:display("stex", not burst and style.big or false)
@@ -495,8 +470,7 @@ function Ui:updateSplash(dt)
 		return
 	end
 	local style, age, t = d.style, d.age, self.time
-	-- short calls slam sooner, to be home before they go
-	local takes = style.ribbon and POPS.ribbon or (style.seconds < 1 and POPS.call or POPS.banner)
+	local takes = style.ribbon and POPS.ribbon or POPS.banner
 	local enter = Ease.bang(age / takes, OUTSIDE) -- the bands, which come from off the screen
 	local stamp = Ease.bang(age / takes) -- the words, which come from large
 	local leave = clamp((age - (style.seconds - 0.2)) / 0.2, 0, 1)

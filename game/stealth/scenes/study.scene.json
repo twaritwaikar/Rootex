@@ -1,5 +1,5 @@
 {
-    "ID": 892,
+    "ID": 891,
     "name": "study",
     "importStyle": 0,
     "sceneFile": "game/stealth/scenes/study.scene.json",
@@ -21141,7 +21141,7 @@
                     },
                     "children": [
                         {
-                            "ID": 863,
+                            "ID": 862,
                             "name": "PlayerDagger1",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -21227,7 +21227,7 @@
                             "children": []
                         },
                         {
-                            "ID": 864,
+                            "ID": 863,
                             "name": "PlayerDagger2",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -21316,7 +21316,7 @@
                             "children": []
                         },
                         {
-                            "ID": 865,
+                            "ID": 864,
                             "name": "PlayerDagger3",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -21404,7 +21404,7 @@
                             "children": []
                         },
                         {
-                            "ID": 873,
+                            "ID": 872,
                             "name": "PlayerBeltStrap",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -21480,7 +21480,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 866,
+                                    "ID": 865,
                                     "name": "PlayerBeltStrap1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -21533,7 +21533,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 867,
+                                    "ID": 866,
                                     "name": "PlayerBeltStrap2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -21586,7 +21586,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 868,
+                                    "ID": 867,
                                     "name": "PlayerBeltStrap3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -21639,7 +21639,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 869,
+                                    "ID": 868,
                                     "name": "PlayerBeltStrap4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -21692,7 +21692,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 870,
+                                    "ID": 869,
                                     "name": "PlayerBeltStrap5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -21745,7 +21745,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 871,
+                                    "ID": 870,
                                     "name": "PlayerBeltStrap6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -21798,7 +21798,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 872,
+                                    "ID": 871,
                                     "name": "PlayerBeltStrap7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -21853,7 +21853,7 @@
                             ]
                         },
                         {
-                            "ID": 881,
+                            "ID": 880,
                             "name": "PlayerWristTail",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -21929,7 +21929,7 @@
                             },
                             "children": [
                                 {
-                                    "ID": 874,
+                                    "ID": 873,
                                     "name": "PlayerWristTail1",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -21982,7 +21982,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 875,
+                                    "ID": 874,
                                     "name": "PlayerWristTail2",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22035,7 +22035,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 876,
+                                    "ID": 875,
                                     "name": "PlayerWristTail3",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22088,7 +22088,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 877,
+                                    "ID": 876,
                                     "name": "PlayerWristTail4",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22141,7 +22141,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 878,
+                                    "ID": 877,
                                     "name": "PlayerWristTail5",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22194,7 +22194,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 879,
+                                    "ID": 878,
                                     "name": "PlayerWristTail6",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22247,7 +22247,7 @@
                                     "children": []
                                 },
                                 {
-                                    "ID": 880,
+                                    "ID": 879,
                                     "name": "PlayerWristTail7",
                                     "importStyle": 0,
                                     "sceneFile": "",
@@ -22461,7 +22461,7 @@
                     },
                     "children": [
                         {
-                            "ID": 882,
+                            "ID": 881,
                             "name": "Warden1Weapon_spear",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -22749,7 +22749,7 @@
                     },
                     "children": [
                         {
-                            "ID": 883,
+                            "ID": 882,
                             "name": "Warden2Weapon_mace",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -23038,7 +23038,7 @@
                     },
                     "children": [
                         {
-                            "ID": 884,
+                            "ID": 883,
                             "name": "Warden3Weapon_sword",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -23325,7 +23325,7 @@
                     },
                     "children": [
                         {
-                            "ID": 885,
+                            "ID": 884,
                             "name": "Warden4Weapon_spear",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -23831,7 +23831,7 @@
                     },
                     "children": [
                         {
-                            "ID": 886,
+                            "ID": 885,
                             "name": "BossWeapon_dagger2",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -23920,7 +23920,7 @@
                             "children": []
                         },
                         {
-                            "ID": 887,
+                            "ID": 886,
                             "name": "BossOffHand",
                             "importStyle": 0,
                             "sceneFile": "",
@@ -43020,70 +43020,7 @@
             "children": []
         },
         {
-            "ID": 862,
-            "name": "Guitar",
-            "importStyle": 0,
-            "sceneFile": "",
-            "pause": true,
-            "settings": {
-                "camera": 1,
-                "listener": 1,
-                "inputSchemes": {},
-                "preloads": [],
-                "startScheme": ""
-            },
-            "entity": {
-                "components": {
-                    "TransformComponent": {
-                        "position": {
-                            "x": 0,
-                            "y": 0,
-                            "z": 0
-                        },
-                        "rotation": {
-                            "x": 0.0,
-                            "y": 0.0,
-                            "z": -0.0,
-                            "w": 1.0
-                        },
-                        "scale": {
-                            "x": 1,
-                            "y": 1,
-                            "z": 1
-                        }
-                    },
-                    "ModelComponent": {
-                        "resFile": "game/stealth/models/weapons/guitar.obj",
-                        "materialOverrides": {
-                            "game/assets/materials/guitar/iron.basic.rmat": "game/stealth/materials/weapon_iron.basic.rmat",
-                            "game/assets/materials/guitar/obsidian.basic.rmat": "game/stealth/materials/weapon_obsidian.basic.rmat",
-                            "game/assets/materials/guitar/crimson.basic.rmat": "game/stealth/materials/weapon_crimson.basic.rmat",
-                            "game/assets/materials/guitar/silver.basic.rmat": "game/stealth/materials/weapon_silver.basic.rmat",
-                            "game/assets/materials/guitar/violet.basic.rmat": "game/stealth/materials/weapon_violet.basic.rmat",
-                            "game/assets/materials/guitar/wood.basic.rmat": "game/stealth/materials/weapon_wood.basic.rmat"
-                        },
-                        "castShadows": true,
-                        "affectingStaticLights": [
-                            2,
-                            3,
-                            4,
-                            5,
-                            6,
-                            7,
-                            8
-                        ],
-                        "isVisible": false
-                    }
-                },
-                "script": {
-                    "path": "game/stealth/scripts/actor.lua",
-                    "overrides": {}
-                }
-            },
-            "children": []
-        },
-        {
-            "ID": 888,
+            "ID": 887,
             "name": "Moonlight",
             "importStyle": 0,
             "sceneFile": "",
@@ -43138,7 +43075,7 @@
             "children": []
         },
         {
-            "ID": 889,
+            "ID": 888,
             "name": "Haze",
             "importStyle": 0,
             "sceneFile": "",
@@ -43185,7 +43122,7 @@
             "children": []
         },
         {
-            "ID": 890,
+            "ID": 889,
             "name": "NightSky",
             "importStyle": 0,
             "sceneFile": "",
@@ -43226,7 +43163,7 @@
             "children": []
         },
         {
-            "ID": 891,
+            "ID": 890,
             "name": "HUD",
             "importStyle": 0,
             "sceneFile": "",

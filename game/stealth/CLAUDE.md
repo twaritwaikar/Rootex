@@ -20,7 +20,6 @@ changing anything. How the scripts connect is in "The game" section of the root 
 | `tools/gen_textures.py` | `textures/surfaces/` |
 | `tools/gen_victory.py` (run by Blender, headless; needs the local Mixamo dance clips) | `game/assets/models/player/animations/dance/routines/` (local only) |
 | `tools/gen_weapons.py` | `models/weapons/`, `materials/weapon_*` |
-| `tools/gen_guitar.py` (run by Blender, headless) | `models/weapons/guitar.*` |
 | `tools/gen_opening_art.py` | `ui/opening/`, `ui/opening.rml` |
 | `tools/gen_portrait_art.py` | `ui/portraits/` |
 | `ui/build.py` (colours from `ui/palette.lua`), `ui/gen_art.py` | `ui/battle.rml`, `ui/hud.rml`, `ui/hype.rml`, `ui/hype_theme.lua`; `ui/img/` |
