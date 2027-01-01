@@ -12,7 +12,14 @@
         .strip { left: 372px; width: 788px; height: 44px; image-color: #0c0b0dd8; }
         .grain { left: 372px; width: 788px; height: 44px; image-color: #ece6da; }
         .wire { left: 430px; width: 680px; height: 2px; background-color: #c9a97a50; }
-        .foecursor { width: 40px; height: 40px; image-color: #ff4d6d; }
+        /* the enemy's emblem, one to a line (battle/foe_emblem.lua moves it), and the pieces it places blows with:
+           each one's middle is at the group's corner */
+        .emblem, .place, .piece { left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
+        .place, .piece { display: none; }
+        .emback { left: -42px; top: -42px; width: 84px; height: 84px; image-color: #030304; }
+        .emface { left: -34px; top: -34px; width: 68px; height: 68px; image-color: #645a5c; }
+        .emrim { left: -26px; top: -26px; width: 52px; height: 52px; image-color: #9d958d; }
+        .emheart { left: -14px; top: -14px; width: 28px; height: 28px; image-color: #ff4d6d; }
         .post { width: 192px; height: 40px; transform: rotate(90deg); }
         #myfill { left: 372px; width: 12px; height: 0px; background-color: #ffb02e; }
         #mytrack { left: 372px; top: 672px; width: 12px; height: 188px; background-color: #0c0b0de8;
@@ -49,8 +56,6 @@
         .smash { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         .mflare { left: -64px; top: -64px; width: 128px; height: 128px; }
         .mring { left: -40px; top: -40px; width: 80px; height: 80px; }
-        .mword { left: -80px; top: -62px; width: 160px; text-align: center; font-size: 28px;
-            font-effect: outline(4px #030304); }
         /* the rally counter, at the top's middle */
         #rally { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         #rallyword { left: -200px; top: -34px; width: 400px; text-align: center; font-size: 60px;
@@ -73,7 +78,10 @@
         body#rally-page.hype2 .strip { image-color: #080708d8; }
         body#rally-page.hype2 .grain { image-color: #f4efe6; }
         body#rally-page.hype2 .wire { background-color: #d2af7c50; }
-        body#rally-page.hype2 .foecursor { image-color: #ff4d6d; }
+        body#rally-page.hype2 .emback { image-color: #000000; }
+        body#rally-page.hype2 .emface { image-color: #665a5d; }
+        body#rally-page.hype2 .emrim { image-color: #a39a91; }
+        body#rally-page.hype2 .emheart { image-color: #ff4d6d; }
         body#rally-page.hype2 #myfill { background-color: #ffb02e; }
         body#rally-page.hype2 #mytrack { background-color: #080708e8; }
         body#rally-page.hype2 .starback { image-color: #000000; }
@@ -96,7 +104,10 @@
         body#rally-page.hype3 .strip { image-color: #030304d8; }
         body#rally-page.hype3 .grain { image-color: #faf8f4; }
         body#rally-page.hype3 .wire { background-color: #dab58050; }
-        body#rally-page.hype3 .foecursor { image-color: #ff4d6d; }
+        body#rally-page.hype3 .emback { image-color: #000000; }
+        body#rally-page.hype3 .emface { image-color: #685b5d; }
+        body#rally-page.hype3 .emrim { image-color: #a89f95; }
+        body#rally-page.hype3 .emheart { image-color: #ff4d6d; }
         body#rally-page.hype3 #myfill { background-color: #ffb02e; }
         body#rally-page.hype3 #mytrack { background-color: #030304e8; }
         body#rally-page.hype3 .starback { image-color: #000000; }
@@ -119,7 +130,10 @@
         body#rally-page.hype4 .strip { image-color: #000000d8; }
         body#rally-page.hype4 .grain { image-color: #ffffff; }
         body#rally-page.hype4 .wire { background-color: #e1bb8450; }
-        body#rally-page.hype4 .foecursor { image-color: #ff4d6d; }
+        body#rally-page.hype4 .emback { image-color: #000000; }
+        body#rally-page.hype4 .emface { image-color: #6a5b5e; }
+        body#rally-page.hype4 .emrim { image-color: #aea499; }
+        body#rally-page.hype4 .emheart { image-color: #ff4d6d; }
         body#rally-page.hype4 #myfill { background-color: #ffb02e; }
         body#rally-page.hype4 #mytrack { background-color: #000000e8; }
         body#rally-page.hype4 .starback { image-color: #000000; }
@@ -142,7 +156,10 @@
         body#rally-page.hype5 .strip { image-color: #000000d8; }
         body#rally-page.hype5 .grain { image-color: #ffffff; }
         body#rally-page.hype5 .wire { background-color: #e8c18850; }
-        body#rally-page.hype5 .foecursor { image-color: #ff4d6d; }
+        body#rally-page.hype5 .emback { image-color: #000000; }
+        body#rally-page.hype5 .emface { image-color: #6c5c5f; }
+        body#rally-page.hype5 .emrim { image-color: #b3a89e; }
+        body#rally-page.hype5 .emheart { image-color: #ff4d6d; }
         body#rally-page.hype5 #myfill { background-color: #ffb02e; }
         body#rally-page.hype5 #mytrack { background-color: #000000e8; }
         body#rally-page.hype5 .starback { image-color: #000000; }
@@ -165,7 +182,10 @@
         body#rally-page.hype6 .strip { image-color: #000000d8; }
         body#rally-page.hype6 .grain { image-color: #ffffff; }
         body#rally-page.hype6 .wire { background-color: #eec78e50; }
-        body#rally-page.hype6 .foecursor { image-color: #ff4d6d; }
+        body#rally-page.hype6 .emback { image-color: #000000; }
+        body#rally-page.hype6 .emface { image-color: #6e5c60; }
+        body#rally-page.hype6 .emrim { image-color: #b8ada2; }
+        body#rally-page.hype6 .emheart { image-color: #ff4d6d; }
         body#rally-page.hype6 #myfill { background-color: #ffb02e; }
         body#rally-page.hype6 #mytrack { background-color: #000000e8; }
         body#rally-page.hype6 .starback { image-color: #000000; }
@@ -188,7 +208,10 @@
         body#rally-page.hype7 .strip { image-color: #000000d8; }
         body#rally-page.hype7 .grain { image-color: #ffffff; }
         body#rally-page.hype7 .wire { background-color: #f3cd9450; }
-        body#rally-page.hype7 .foecursor { image-color: #ff4d6d; }
+        body#rally-page.hype7 .emback { image-color: #000000; }
+        body#rally-page.hype7 .emface { image-color: #715c60; }
+        body#rally-page.hype7 .emrim { image-color: #bdb2a7; }
+        body#rally-page.hype7 .emheart { image-color: #ff4d6d; }
         body#rally-page.hype7 #myfill { background-color: #ffb02e; }
         body#rally-page.hype7 #mytrack { background-color: #000000e8; }
         body#rally-page.hype7 .starback { image-color: #000000; }
@@ -211,7 +234,10 @@
         body#rally-page.hype8 .strip { image-color: #2b0a57d8; }
         body#rally-page.hype8 .grain { image-color: #ffffff; }
         body#rally-page.hype8 .wire { background-color: #ffffff50; }
-        body#rally-page.hype8 .foecursor { image-color: #ffffff; }
+        body#rally-page.hype8 .emback { image-color: #14032e; }
+        body#rally-page.hype8 .emface { image-color: #8a4be0; }
+        body#rally-page.hype8 .emrim { image-color: #e4d8ff; }
+        body#rally-page.hype8 .emheart { image-color: #ffffff; }
         body#rally-page.hype8 #myfill { background-color: #ffffff; }
         body#rally-page.hype8 #mytrack { background-color: #2b0a57e8; }
         body#rally-page.hype8 .starback { image-color: #14032e; }
@@ -240,14 +266,22 @@
             <img class="strip" src="img/shard.png" style="top: 792px;"/>
             <img class="grain" src="img/shard_tex.png" style="top: 792px;"/>
             <div class="wire" style="top: 813px;"></div>
-            <img id="foe0" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 794px;"/>
+            <div class="emblem" id="em0"><img class="emback" src="img/foe_sigil.png"/><img class="emface" src="img/foe_sigil.png"/><img class="emrim" src="img/ring_fat.png"/><img class="emheart" src="img/diamond.png"/></div>
         </div>
         <div class="line" id="line3">
             <img class="strip" src="img/shard.png" style="top: 708px;"/>
             <img class="grain" src="img/shard_tex.png" style="top: 708px;"/>
             <div class="wire" style="top: 729px;"></div>
-            <img id="foe3" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 710px;"/>
+            <div class="emblem" id="em3"><img class="emback" src="img/foe_sigil.png"/><img class="emface" src="img/foe_sigil.png"/><img class="emrim" src="img/ring_fat.png"/><img class="emheart" src="img/diamond.png"/></div>
         </div>
+        <div class="place" id="pl1"><div class="piece" id="pl1_1"></div><div class="piece" id="pl1_2"></div><div class="piece" id="pl1_3"></div><div class="piece" id="pl1_4"></div><div class="piece" id="pl1_5"></div><div class="piece" id="pl1_6"></div><div class="piece" id="pl1_7"></div><div class="piece" id="pl1_8"></div><div class="piece" id="pl1_9"></div><div class="piece" id="pl1_10"></div><div class="piece" id="pl1_11"></div><div class="piece" id="pl1_12"></div><div class="piece" id="pl1_13"></div><div class="piece" id="pl1_14"></div><div class="piece" id="pl1_15"></div><div class="piece" id="pl1_16"></div></div>
+        <div class="place" id="pl2"><div class="piece" id="pl2_1"></div><div class="piece" id="pl2_2"></div><div class="piece" id="pl2_3"></div><div class="piece" id="pl2_4"></div><div class="piece" id="pl2_5"></div><div class="piece" id="pl2_6"></div><div class="piece" id="pl2_7"></div><div class="piece" id="pl2_8"></div><div class="piece" id="pl2_9"></div><div class="piece" id="pl2_10"></div><div class="piece" id="pl2_11"></div><div class="piece" id="pl2_12"></div><div class="piece" id="pl2_13"></div><div class="piece" id="pl2_14"></div><div class="piece" id="pl2_15"></div><div class="piece" id="pl2_16"></div></div>
+        <div class="place" id="pl3"><div class="piece" id="pl3_1"></div><div class="piece" id="pl3_2"></div><div class="piece" id="pl3_3"></div><div class="piece" id="pl3_4"></div><div class="piece" id="pl3_5"></div><div class="piece" id="pl3_6"></div><div class="piece" id="pl3_7"></div><div class="piece" id="pl3_8"></div><div class="piece" id="pl3_9"></div><div class="piece" id="pl3_10"></div><div class="piece" id="pl3_11"></div><div class="piece" id="pl3_12"></div><div class="piece" id="pl3_13"></div><div class="piece" id="pl3_14"></div><div class="piece" id="pl3_15"></div><div class="piece" id="pl3_16"></div></div>
+        <div class="place" id="pl4"><div class="piece" id="pl4_1"></div><div class="piece" id="pl4_2"></div><div class="piece" id="pl4_3"></div><div class="piece" id="pl4_4"></div><div class="piece" id="pl4_5"></div><div class="piece" id="pl4_6"></div><div class="piece" id="pl4_7"></div><div class="piece" id="pl4_8"></div><div class="piece" id="pl4_9"></div><div class="piece" id="pl4_10"></div><div class="piece" id="pl4_11"></div><div class="piece" id="pl4_12"></div><div class="piece" id="pl4_13"></div><div class="piece" id="pl4_14"></div><div class="piece" id="pl4_15"></div><div class="piece" id="pl4_16"></div></div>
+        <div class="place" id="pl5"><div class="piece" id="pl5_1"></div><div class="piece" id="pl5_2"></div><div class="piece" id="pl5_3"></div><div class="piece" id="pl5_4"></div><div class="piece" id="pl5_5"></div><div class="piece" id="pl5_6"></div><div class="piece" id="pl5_7"></div><div class="piece" id="pl5_8"></div><div class="piece" id="pl5_9"></div><div class="piece" id="pl5_10"></div><div class="piece" id="pl5_11"></div><div class="piece" id="pl5_12"></div><div class="piece" id="pl5_13"></div><div class="piece" id="pl5_14"></div><div class="piece" id="pl5_15"></div><div class="piece" id="pl5_16"></div></div>
+        <div class="place" id="pl6"><div class="piece" id="pl6_1"></div><div class="piece" id="pl6_2"></div><div class="piece" id="pl6_3"></div><div class="piece" id="pl6_4"></div><div class="piece" id="pl6_5"></div><div class="piece" id="pl6_6"></div><div class="piece" id="pl6_7"></div><div class="piece" id="pl6_8"></div><div class="piece" id="pl6_9"></div><div class="piece" id="pl6_10"></div><div class="piece" id="pl6_11"></div><div class="piece" id="pl6_12"></div><div class="piece" id="pl6_13"></div><div class="piece" id="pl6_14"></div><div class="piece" id="pl6_15"></div><div class="piece" id="pl6_16"></div></div>
+        <div class="place" id="pl7"><div class="piece" id="pl7_1"></div><div class="piece" id="pl7_2"></div><div class="piece" id="pl7_3"></div><div class="piece" id="pl7_4"></div><div class="piece" id="pl7_5"></div><div class="piece" id="pl7_6"></div><div class="piece" id="pl7_7"></div><div class="piece" id="pl7_8"></div><div class="piece" id="pl7_9"></div><div class="piece" id="pl7_10"></div><div class="piece" id="pl7_11"></div><div class="piece" id="pl7_12"></div><div class="piece" id="pl7_13"></div><div class="piece" id="pl7_14"></div><div class="piece" id="pl7_15"></div><div class="piece" id="pl7_16"></div></div>
+        <div class="place" id="pl8"><div class="piece" id="pl8_1"></div><div class="piece" id="pl8_2"></div><div class="piece" id="pl8_3"></div><div class="piece" id="pl8_4"></div><div class="piece" id="pl8_5"></div><div class="piece" id="pl8_6"></div><div class="piece" id="pl8_7"></div><div class="piece" id="pl8_8"></div><div class="piece" id="pl8_9"></div><div class="piece" id="pl8_10"></div><div class="piece" id="pl8_11"></div><div class="piece" id="pl8_12"></div><div class="piece" id="pl8_13"></div><div class="piece" id="pl8_14"></div><div class="piece" id="pl8_15"></div><div class="piece" id="pl8_16"></div></div>
         <div id="mytrack"></div><div id="myfill"></div><div id="mycount"></div>
         <img id="starback0" class="star starback" src="img/rhythm_star.png"/>
         <img id="star0" class="star" src="img/rhythm_star.png"/>
@@ -291,10 +325,10 @@
         <div class="ball" id="b26"><img id="t26" class="trail" src="img/glow.png"/><img id="r26" class="ring" src="img/ring_fat.png"/><img id="e26" class="edge" src="img/diamond.png"/><img id="f26" class="face" src="img/diamond.png"/><div class="sign" id="g26"></div><div class="who" id="w26"></div><div class="count" id="c26"></div></div>
         <div class="ball" id="b27"><img id="t27" class="trail" src="img/glow.png"/><img id="r27" class="ring" src="img/ring_fat.png"/><img id="e27" class="edge" src="img/diamond.png"/><img id="f27" class="face" src="img/diamond.png"/><div class="sign" id="g27"></div><div class="who" id="w27"></div><div class="count" id="c27"></div></div>
         <div class="ball" id="b28"><img id="t28" class="trail" src="img/glow.png"/><img id="r28" class="ring" src="img/ring_fat.png"/><img id="e28" class="edge" src="img/diamond.png"/><img id="f28" class="face" src="img/diamond.png"/><div class="sign" id="g28"></div><div class="who" id="w28"></div><div class="count" id="c28"></div></div>
-        <div class="smash" id="m1"><img id="mf1" class="mflare" src="img/rhythm_flare.png"/><img id="mr1" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
-        <div class="smash" id="m2"><img id="mf2" class="mflare" src="img/rhythm_flare.png"/><img id="mr2" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
-        <div class="smash" id="m3"><img id="mf3" class="mflare" src="img/rhythm_flare.png"/><img id="mr3" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
-        <div class="smash" id="m4"><img id="mf4" class="mflare" src="img/rhythm_flare.png"/><img id="mr4" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
+        <div class="smash" id="m1"><img id="mf1" class="mflare" src="img/rhythm_flare.png"/><img id="mr1" class="mring" src="img/ring_fat.png"/></div>
+        <div class="smash" id="m2"><img id="mf2" class="mflare" src="img/rhythm_flare.png"/><img id="mr2" class="mring" src="img/ring_fat.png"/></div>
+        <div class="smash" id="m3"><img id="mf3" class="mflare" src="img/rhythm_flare.png"/><img id="mr3" class="mring" src="img/ring_fat.png"/></div>
+        <div class="smash" id="m4"><img id="mf4" class="mflare" src="img/rhythm_flare.png"/><img id="mr4" class="mring" src="img/ring_fat.png"/></div>
         <div id="ward"></div><div id="grade"></div><div id="phase"></div><div id="log"></div>
         <div class="skill" id="s1" style="top: 676px;"><div class="key" id="key1"></div><div class="sname">FIRE</div><div class="pip" id="p1_1" style="left: 54px;"></div><div class="pip" id="p1_2" style="left: 67px;"></div><div class="pip" id="p1_3" style="left: 80px;"></div><div class="pip" id="p1_4" style="left: 93px;"></div><div class="pip" id="p1_5" style="left: 106px;"></div><div class="pip" id="p1_6" style="left: 119px;"></div><div class="pip" id="p1_7" style="left: 132px;"></div><div class="pip" id="p1_8" style="left: 145px;"></div><div class="pip" id="p1_9" style="left: 158px;"></div><div class="pip" id="p1_10" style="left: 171px;"></div></div>
         <div class="skill" id="s2" style="top: 712px;"><div class="key" id="key2"></div><div class="sname">LIGHTNING</div><div class="pip" id="p2_1" style="left: 54px;"></div><div class="pip" id="p2_2" style="left: 67px;"></div><div class="pip" id="p2_3" style="left: 80px;"></div><div class="pip" id="p2_4" style="left: 93px;"></div><div class="pip" id="p2_5" style="left: 106px;"></div><div class="pip" id="p2_6" style="left: 119px;"></div><div class="pip" id="p2_7" style="left: 132px;"></div><div class="pip" id="p2_8" style="left: 145px;"></div><div class="pip" id="p2_9" style="left: 158px;"></div><div class="pip" id="p2_10" style="left: 171px;"></div></div>

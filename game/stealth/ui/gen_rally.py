@@ -1,4 +1,5 @@
-"""Writes ui/rally.rml and the beat star (ui/img/rhythm_star.png, rhythm_flare.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the two lines
+"""Writes ui/rally.rml, the beat star (ui/img/rhythm_star.png, rhythm_flare.png) and the enemy's emblem
+(ui/img/foe_sigil.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the two lines
 between the two cursors with the blows on them, the skills, the rally counter and what just happened. Colours and
 font from palette.lua; the health bars are battle.rml's.
 
@@ -7,6 +8,7 @@ LINES, MINE and FOE in step with it.
 
 Run from anywhere: python game/stealth/ui/gen_rally.py (standard library only).
 """
+import math
 import os
 import re
 
@@ -16,6 +18,8 @@ from gen_art import png
 BALLS = 28
 LINKS = 8
 SMASHES = 4
+# as battle/foe_emblem.lua's SLOTS and PIECES
+PLACES, PIECES = 8, 16
 # the height of each line, by its number: 0 down, 3 up
 LINES = {0: 814, 3: 730}
 # where your cursor stands and the enemy's
@@ -33,7 +37,14 @@ STYLE = """
         .strip { left: 372px; width: 788px; height: 44px; image-color: @base@d8; }
         .grain { left: 372px; width: 788px; height: 44px; image-color: #ece6da; }
         .wire { left: 430px; width: 680px; height: 2px; background-color: @sand@50; }
-        .foecursor { width: 40px; height: 40px; image-color: @rose@; }
+        /* the enemy's emblem, one to a line (battle/foe_emblem.lua moves it), and the pieces it places blows with:
+           each one's middle is at the group's corner */
+        .emblem, .place, .piece { left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
+        .place, .piece { display: none; }
+        .emback { left: -42px; top: -42px; width: 84px; height: 84px; image-color: @shade@; }
+        .emface { left: -34px; top: -34px; width: 68px; height: 68px; image-color: @steel@; }
+        .emrim { left: -26px; top: -26px; width: 52px; height: 52px; image-color: @dim@; }
+        .emheart { left: -14px; top: -14px; width: 28px; height: 28px; image-color: @rose@; }
         .post { width: 192px; height: 40px; transform: rotate(90deg); }
         #myfill { left: 372px; width: 12px; height: 0px; background-color: @amber@; }
         #mytrack { left: 372px; top: 672px; width: 12px; height: 188px; background-color: @base@e8;
@@ -70,8 +81,6 @@ STYLE = """
         .smash { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         .mflare { left: -64px; top: -64px; width: 128px; height: 128px; }
         .mring { left: -40px; top: -40px; width: 80px; height: 80px; }
-        .mword { left: -80px; top: -62px; width: 160px; text-align: center; font-size: 28px;
-            font-effect: outline(4px @shade@); }
         /* the rally counter, at the top's middle */
         #rally { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         #rallyword { left: -200px; top: -34px; width: 400px; text-align: center; font-size: 60px;
@@ -119,7 +128,30 @@ def astroid(name, size, power, spurs=0.0):
     png(name, size, size, alpha)
 
 
+def sigil(name, size):
+    """The enemy's emblem: a hoop of iron with four long thorns on the diagonals and four short ones between."""
+    half, sub = size / 2, 4
+    alpha = []
+    for y in range(size):
+        for x in range(size):
+            inside = 0
+            for j in range(sub):
+                for i in range(sub):
+                    u = (x + (i + 0.5) / sub - half) / half
+                    v = (y + (j + 0.5) / sub - half) / half
+                    r, a = math.hypot(u, v), math.degrees(math.atan2(v, u))
+                    hit = 0.40 <= r <= 0.66
+                    for turn, reach, wide in ((45, 0.99, 17.0), (0, 0.84, 11.0)):
+                        off = abs((a - turn + 45) % 90 - 45)
+                        if 0.66 < r < reach:
+                            hit = hit or off < wide * (reach - r) / (reach - 0.66)
+                    inside += hit
+            alpha.append(inside / (sub * sub))
+    png(name, size, size, alpha)
+
+
 def main():
+    sigil("foe_sigil", 128)
     astroid("rhythm_star", 128, 0.45)
     astroid("rhythm_flare", 192, 0.38, spurs=0.55)
     body = ['    <div id="lanes">']
@@ -131,9 +163,13 @@ def main():
         body.append('            %s' % img("shard", cls="strip", style="top: %dpx;" % (y - 22)))
         body.append('            %s' % img("shard_tex", cls="grain", style="top: %dpx;" % (y - 22)))
         body.append('            <div class="wire" style="top: %dpx;"></div>' % (y - 1))
-        body.append('            %s' % img("diamond_line", "foe%d" % line, "foecursor",
-                                           "left: %dpx; top: %dpx;" % (FOE - 20, y - 20)))
+        body.append('            <div class="emblem" id="em%d">%s%s%s%s</div>' % (
+            line, img("foe_sigil", cls="emback"), img("foe_sigil", cls="emface"), img("ring_fat", cls="emrim"),
+            img("diamond", cls="emheart")))
         body.append('        </div>')
+    for i in range(1, PLACES + 1):
+        body.append('        <div class="place" id="pl%d">%s</div>' % (
+            i, "".join('<div class="piece" id="pl%d_%d"></div>' % (i, k) for k in range(1, PIECES + 1))))
     body.append('        <div id="mytrack"></div><div id="myfill"></div><div id="mycount"></div>')
     for line in LINES:
         body.append('        %s' % img("rhythm_star", "starback%d" % line, "star starback"))
@@ -147,7 +183,7 @@ def main():
                         i, img("glow", "t%d" % i, "trail"), img("ring_fat", "r%d" % i, "ring"),
                         img("diamond", "e%d" % i, "edge"), img("diamond", "f%d" % i, "face"), i, i, i))
     for i in range(1, SMASHES + 1):
-        body.append('        <div class="smash" id="m%d">%s%s<div class="mword">SMASH</div></div>' % (
+        body.append('        <div class="smash" id="m%d">%s%s</div>' % (
             i, img("rhythm_flare", "mf%d" % i, "mflare"), img("ring_fat", "mr%d" % i, "mring")))
     body.append('        <div id="ward"></div><div id="grade"></div><div id="phase"></div><div id="log"></div>')
     for i, name in enumerate(SKILLS, 1):

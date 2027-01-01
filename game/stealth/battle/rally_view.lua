@@ -11,6 +11,7 @@ local Input = dofile("game/stealth/scripts/input.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
 local Star = dofile(folder .. "star.lua")
 local Pulse = dofile(folder .. "pulse.lua")
+local FoeEmblem = dofile(folder .. "foe_emblem.lua")
 local P = dofile("game/stealth/ui/palette.lua")
 
 local View = {}
@@ -101,6 +102,9 @@ function View.create(opts)
 		star.colour = LINE_COLOUR[line]
 		self.stars[line] = star
 	end
+	self.emblem = FoeEmblem.create(self, { x = FOE, lines = LINE })
+	-- the blows whose placing has been played, and those the enemy batted back
+	self.placed, self.batted = {}, {}
 	document:Hide()
 	return self
 end
@@ -230,6 +234,8 @@ function View:event(e)
 			table.remove(self.smashes, 1)
 		end
 		self.pulse:hit(3, 0.7)
+	elseif e.type == "bounced" then
+		self.batted[e.ball.id] = true
 	elseif e.type == "mistimed" then
 		self:grade(e.early and "EARLY" or "LATE", P.dim)
 		self.flares[e.line] = { age = 0.1, enemy = true }
@@ -370,7 +376,24 @@ function View:drawBalls(now)
 	end
 end
 
--- Where the faster one met a blow: a burst which opens and fades, and the word for it
+-- Each blow as it leaves the enemy: their emblem places it, in the manner of the instrument the attack follows
+function View:drawEmblem(now, dt)
+	local battle = self.battle
+	for _, b in ipairs(battle.balls) do
+		if b.dir == "in" and not b.done and not self.placed[b.id] and now >= b.start then
+			self.placed[b.id] = true
+			-- (one already well on its way, as after a pause of the HUD, is not placed again)
+			if now - b.start < FoeEmblem.SECONDS then
+				self.kind = battle.following[b.turn] or self.kind
+				self.emblem:place(b.line, self.kind, { heavy = b.heavy, bat = self.batted[b.id],
+					twin = b.twin ~= nil and b.line == ROWS[2] })
+			end
+		end
+	end
+	self.emblem:update(dt)
+end
+
+-- Where the faster one met a blow: a burst which opens and fades
 function View:drawSmashes(dt)
 	for i = #self.smashes, 1, -1 do
 		local x = self.smashes[i]
@@ -546,6 +569,7 @@ function View:update(view, frozen)
 	self:move("lanes", size.x / 2 - LANES_X * s * LANES_K, oy + (LANES_AT - LANES_Y * LANES_K) * s, s * LANES_K)
 	self:move("head", size.x / 2, size.y * 0.135, s)
 	self:drawStars(now, beat, bob, dt, s, ox, oy)
+	self:drawEmblem(now, dt)
 	self:drawBalls(now)
 	self:drawSmashes(dt)
 	self:drawText(battle)
