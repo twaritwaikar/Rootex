@@ -59,4 +59,5 @@ changing anything. How the scripts connect is in "The game" section of the root 
 - Saves are `scripts/save.lua` (format and where it goes: "Saves" in `README.md`), headless tests in
   `scripts/test_save.lua`. Anything new that counts as progress goes into its slot data; bump `VERSION`
   only when old files would be read wrongly.
-- Battle rules have headless tests: `texlua battle/test_rally.lua` (or `lua`), run from `game/stealth`.
+- Headless tests, run from the repository root with `texlua` (plain `lua` needs LPeg for `test_ink`): `battle/test_rally.lua`,
+  `scripts/test_save.lua`, `scripts/test_ink.lua`, `ui/test_ease.lua` under `game/stealth/`. CI runs them.
