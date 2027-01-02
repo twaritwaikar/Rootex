@@ -1,5 +1,5 @@
 -- The rules of the rally combat: the enemy's blows fly to the player on the music; only a perfect press sends
--- one back, the enemy may bat it back again, harder, and perfect parries fill the skill which is held. What the
+-- one back, the enemy may bat it back again, harder, and perfect parries fill the chosen skill. What the
 -- player has in the air smashes a slower blow it crosses on its line, and flies on (the meter counts it too). No engine calls. The playable
 -- demo's rules, with the hype meter (hype.lua) and the smash on top.
 --

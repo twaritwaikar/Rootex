@@ -79,9 +79,9 @@ STYLE = """
         /* what just happened, at the top middle of the screen (the group stands there) */
         #log { left: -420px; top: -104px; width: 840px; text-align: center; font-size: 18px; color: @sand@;
             font-effect: outline(2px @shade@); }
-        #grade { display: none; left: 170px; top: 640px; width: 200px; text-align: center; font-size: 36px;
+        #grade { display: none; left: 513px; top: 660px; width: 200px; text-align: center; font-size: 36px;
             font-effect: outline(4px @shade@); }
-        #ward { display: none; left: 318px; top: 638px; width: 140px; text-align: left; font-size: 24px;
+        #ward { display: none; left: 722px; top: 662px; width: 140px; text-align: left; font-size: 24px;
             color: @text@; font-effect: outline(3px @shade@); }
         /* where a faster one smashed a blow: its middle is at the group's corner */
         .smash { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }

@@ -447,7 +447,6 @@ return function(Handlers, CRIES)
 		local hero, foe = self.hero, self.foe
 		local id = e.skill.id
 		local color = LOOK[id]
-		self.ui:splash(e.skill.name, "skill")
 		local chest = array(self:chest(hero, 1.1))
 		ring(chest, 0.3, 2.6, 0.2, color, 0.35)
 		glow(chest, 2.6, color, 0.6, 0.4)
@@ -487,7 +486,6 @@ return function(Handlers, CRIES)
 		self.sfx:play("iron")
 		self.fx:play("break_shatter", { x = at[1], y = at[2], z = at[3] }, { scale = 0.6 * SIZE })
 		ring(at, 0.4, 1.9, 0.16, COLD, 0.3)
-		self:number(hero, "WARD", { color = P.text, size = 0.9 })
 		self:lean(hero, 0.1, 0.2)
 		if e.left == 0 then
 			self.sfx:play("break", { volume = 0.7 })
