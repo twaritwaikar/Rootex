@@ -40,6 +40,8 @@ local PAD_NAMES = { "lb", "rb", "lt", "rt", "down" }
 -- the line. What you send back is pale, rimmed with it
 local LINE_COLOUR = { [0] = Star.COLOURS.down, [3] = Star.COLOURS.up }
 local SENT = "#f4ecdc"
+-- a ghost note: a smashed blow, hollow
+local GHOST = "#bfe8ff"
 -- the arrow picture points right
 local TURN = { [0] = 90, [3] = 270 }
 local FACES = { [0] = "a", [3] = "y" }
@@ -230,6 +232,15 @@ function View:event(e)
 			table.remove(self.smashes, 1)
 		end
 		self.pulse:hit(3, 0.7)
+	elseif e.type == "ghosted" then
+		self.flares[e.ball.line] = { age = 0, enemy = false }
+		-- a burst at your cursor, with no word
+		self.smashes[#self.smashes + 1] = { age = 0, line = e.ball.line, x = MINE, ghost = true }
+		if #self.smashes > SMASHES then
+			table.remove(self.smashes, 1)
+		end
+		self.pulse:hit(1, 0.7)
+		RaidInput:rumble(0.08, 0.15, 0.04)
 	elseif e.type == "mistimed" then
 		self:grade(e.early and "EARLY" or "LATE", P.dim)
 		self.flares[e.line] = { age = 0.1, enemy = true }
@@ -319,11 +330,17 @@ function View:drawBalls(now)
 			local colour = out and SENT or own
 			local scale = (b.heavy and 1.3 or 1) * (1 + 0.06 * math.min(5, b.rally))
 			self:show("b" .. i, true)
-			self:move("b" .. i, x, y, scale)
+			self:move("b" .. i, x, y, b.ghost and 1 or scale)
+			-- a ghost is the outline and its sign, nothing else
+			local ghost = b.ghost or false
+			self:show("o" .. i, ghost)
+			self:show("f" .. i, not ghost)
+			self:show("e" .. i, not ghost)
+			self:show("t" .. i, not ghost)
 			self:style("f" .. i, "image-color", colour, true)
 			self:style("e" .. i, "image-color", out and own or ((b.heavy or b.skill) and P.text or P.shade), true)
 			-- a ring marks a heavy blow and a skill
-			self:show("r" .. i, b.heavy or b.skill ~= nil)
+			self:show("r" .. i, not ghost and (b.heavy or b.skill ~= nil))
 			self:style("r" .. i, "image-color", colour, true)
 			-- the trail grows with the rally, behind the way it goes
 			local length = 60 + 34 * math.min(5, b.rally) + (b.skill and 60 or 0)
@@ -333,13 +350,15 @@ function View:drawBalls(now)
 			local sign
 			if Input.device == "pad" then
 				-- the button wears its line's colour, as the blow does
-				sign = '<img class="pad" src="img/pad_' .. FACES[b.line] .. '.png" style="image-color: ' .. colour .. ';"/>'
+				sign = '<img class="pad" src="img/pad_' .. FACES[b.line] .. '.png" style="image-color: '
+					.. (ghost and GHOST or colour) .. ';"/>'
 			else
-				sign = '<img class="arrow" src="img/arrow.png" style="transform: rotate(' .. TURN[b.line] .. 'deg);"/>'
+				sign = '<img class="arrow" src="img/arrow.png" style="transform: rotate(' .. TURN[b.line] .. 'deg);'
+					.. (ghost and (" image-color: " .. GHOST .. ";") or "") .. '"/>'
 			end
 			self:text("g" .. i, sign)
-			self:text("w" .. i, b.skill and Data.skills[b.skill].name:upper() or "")
-			self:text("c" .. i, b.rally > 0 and ("x" .. b.rally) or "")
+			self:text("w" .. i, not ghost and b.skill and Data.skills[b.skill].name:upper() or "")
+			self:text("c" .. i, not ghost and b.rally > 0 and ("x" .. b.rally) or "")
 		end
 	end
 	for i = used + 1, BALLS do
@@ -384,10 +403,11 @@ function View:drawSmashes(dt)
 		self:show("m" .. i, x ~= nil)
 		if x then
 			local u = x.age / SMASH
+			self:text("mw" .. i, x.ghost and "" or "SMASH")
 			self:move("m" .. i, x.x, LINE[x.line], 0.6 + 0.9 * math.sqrt(u))
 			local fade = string.format("%02x", math.floor(255 * math.min(1, 2.5 * (1 - u))))
-			self:style("mf" .. i, "image-color", LINE_COLOUR[x.line] .. fade, true)
-			self:style("mr" .. i, "image-color", SENT .. fade, true)
+			self:style("mf" .. i, "image-color", (x.ghost and GHOST or LINE_COLOUR[x.line]) .. fade, true)
+			self:style("mr" .. i, "image-color", (x.ghost and GHOST or SENT) .. fade, true)
 		end
 	end
 end
@@ -401,7 +421,8 @@ function View:drawStars(now, beat, bob, dt, s, ox, oy)
 	local due = {}
 	for _, b in ipairs(self.battle.balls) do
 		lines[b.line] = true
-		if b.dir == "in" and not b.done and math.abs(b.at - now) <= 0.07 then
+		-- (a ghost lights nothing until it is played: the star's other light says it was met)
+		if b.dir == "in" and not b.done and not b.ghost and math.abs(b.at - now) <= 0.07 then
 			due[b.line] = { enemy = true, close = math.abs(b.at - now) < 0.035 }
 		end
 	end
@@ -435,7 +456,7 @@ function View:drawText(battle)
 	local pad = Input.device == "pad"
 	local attacking, rally, turn = false, 0, nil
 	for _, b in ipairs(battle.balls) do
-		if not b.done and battle.clock >= b.start then
+		if not b.done and not b.ghost and battle.clock >= b.start then
 			attacking = attacking or b.dir == "in"
 			-- a rally: something which has been thrown back
 			if b.rally >= 2 or (b.dir == "in" and b.rally >= 1) then

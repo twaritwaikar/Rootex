@@ -67,6 +67,7 @@ STYLE = """
         #ward { display: none; left: 478px; top: 638px; width: 140px; text-align: left; font-size: 24px;
             color: @text@; font-effect: outline(3px @shade@); }
         /* where a faster one smashed a blow: its middle is at the group's corner */
+        .ghost { display: none; left: -27px; top: -27px; width: 54px; height: 54px; image-color: #bfe8ff; }
         .smash { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         .mflare { left: -64px; top: -64px; width: 128px; height: 128px; }
         .mring { left: -40px; top: -40px; width: 80px; height: 80px; }
@@ -119,7 +120,29 @@ def astroid(name, size, power, spurs=0.0):
     png(name, size, size, alpha)
 
 
+def ghost_diamond(size=128, rim=9, dashes=3):
+    """A dashed outline of a diamond over a faint fill: a ghost note."""
+    half, sub = size / 2, 4
+    alpha = []
+    for y in range(size):
+        for x in range(size):
+            total = 0.0
+            for j in range(sub):
+                for i in range(sub):
+                    u, v = x + (i + 0.5) / sub - half, y + (j + 0.5) / sub - half
+                    d = abs(u) + abs(v)
+                    if d > half:
+                        continue
+                    # how far along its side: a dash at each corner and evenly between
+                    along = abs(u) / d if d else 0.0
+                    dash = (along * (dashes - 0.5)) % 1.0 < 0.55
+                    total += 1.0 if d >= half - rim and dash else 0.14
+            alpha.append(total / (sub * sub))
+    png("diamond_ghost", size, size, alpha)
+
+
 def main():
+    ghost_diamond()
     astroid("rhythm_star", 128, 0.45)
     astroid("rhythm_flare", 192, 0.38, spurs=0.55)
     body = ['    <div id="lanes">']
@@ -142,13 +165,14 @@ def main():
     for i in range(1, LINKS + 1):
         body.append('        <div class="link" id="k%d"></div>' % i)
     for i in range(1, BALLS + 1):
-        body.append('        <div class="ball" id="b%d">%s%s%s%s<div class="sign" id="g%d"></div>'
+        body.append('        <div class="ball" id="b%d">%s%s%s%s%s<div class="sign" id="g%d"></div>'
                     '<div class="who" id="w%d"></div><div class="count" id="c%d"></div></div>' % (
                         i, img("glow", "t%d" % i, "trail"), img("ring_fat", "r%d" % i, "ring"),
-                        img("diamond", "e%d" % i, "edge"), img("diamond", "f%d" % i, "face"), i, i, i))
+                        img("diamond", "e%d" % i, "edge"), img("diamond", "f%d" % i, "face"),
+                        img("diamond_ghost", "o%d" % i, "ghost"), i, i, i))
     for i in range(1, SMASHES + 1):
-        body.append('        <div class="smash" id="m%d">%s%s<div class="mword">SMASH</div></div>' % (
-            i, img("rhythm_flare", "mf%d" % i, "mflare"), img("ring_fat", "mr%d" % i, "mring")))
+        body.append('        <div class="smash" id="m%d">%s%s<div class="mword" id="mw%d">SMASH</div></div>' % (
+            i, img("rhythm_flare", "mf%d" % i, "mflare"), img("ring_fat", "mr%d" % i, "mring"), i))
     body.append('        <div id="ward"></div><div id="grade"></div><div id="phase"></div><div id="log"></div>')
     for i, name in enumerate(SKILLS, 1):
         pips = "".join('<div class="pip" id="p%d_%d" style="left: %dpx;"></div>' % (i, k, 54 + (k - 1) * 13)

@@ -53,9 +53,9 @@ return {
 	},
 	caughtSeconds = 2.8,
 	-- The fights (battle/rally_view.lua): the enemy's level, 1 to 4 (battle/rally_data.lua), 0 for its own
-	-- (battle/data.lua); what the enemy plays (1 its own choice, then the tune, drums, guitar, bass, synth, piano,
+	-- (battle/data.lua); what the enemy plays (1 its own choice, then the tune, which is the default, drums, guitar, bass, synth, piano,
 	-- choir); the timing shift in ms, which moves the fight against the sound; latency in ms, taken off every press
 	-- for a screen or keyboard which is slow (the sound device's own delay is already counted); whether the kick is
 	-- lifted; the size of the hit effects and of the orbs' aura
-	rally = { level = 0, plays = 1, offset = 0, latency = 0, kick = true, hit = 1, aura = 1 },
+	rally = { level = 0, plays = 2, offset = 0, latency = 0, kick = true, hit = 1, aura = 1 },
 }

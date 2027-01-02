@@ -69,13 +69,14 @@ local function run(b, seconds, out)
 	end
 	return out
 end
+local HP = D.tuning.hp
 local never, always = function() return 1 end, function() return 0 end
 
 -- Health, blows and the press ------------------------------------------------
 do
 	local b = bare()
-	equal("your health", b.player.hp, 200)
-	equal("the Warden's", b.enemies[1].hp, 200)
+	equal("your health", b.player.hp, 300)
+	equal("the Warden's", b.enemies[1].hp, 300)
 	blow(b, 11)
 	b.clock = 11 - 0.1
 	equal("early is not a parry", b:press(0), "early")
@@ -96,12 +97,12 @@ do
 	b = bare()
 	blow(b, 11)
 	local events = run(b, 1.2)
-	equal("an unparried blow hits", b.player.hp, 194)
+	equal("an unparried blow hits", b.player.hp, HP - 6)
 	equal("and says so", types(events).damage, 1)
 	b = bare()
 	blow(b, 11, 0, { hurt = 12, dmg = 12, heavy = true, rally = 2 })
 	run(b, 1.2)
-	equal("a heavy one in a rally", b.player.hp, 200 - 12 - 8)
+	equal("a heavy one in a rally", b.player.hp, HP - 12 - 8)
 end
 
 -- One press takes everything on its line at the same moment ------------------
@@ -164,21 +165,29 @@ do
 	local fill, level, progress, run_, hp = b.fill[1], b.hype.level, b.hype.progress, b.run, b.player.hp
 	local events = run(b, back.at - b.clock - 0.02)
 	local smash = find(events, "smashed")
-	check("it is smashed", smash and smash.ball == second and smash.by == back and second.done)
+	check("it is smashed", smash and smash.ball == second and smash.by == back and second.ghost and not second.done)
 	check("somewhere along the line", smash and smash.f > 0 and smash.f < 1)
 	near("where both were", smash.f, 1 - (back.start + smash.f * (back.at - back.start) - second.start) / 1.6, 1e-6)
 	check("mine flies on", not back.done)
 	check("the other line is untouched", not other.done)
 	equal("no damage", b.player.hp, hp)
 	equal("no skill filled", b.fill[1], fill)
-	check("it counts on the meter, as a parry: one of two, so a level", progress == 1 and b.hype.level == level + 1)
-	equal("and on the run", b.run, run_ + 1)
+	check("the smash itself counts nothing on the meter",
+		b.hype.progress == progress and b.hype.level == level and b.run == run_)
 	equal("which is told", smash.hype.level, b.hype.level)
+	local flying = #b.balls
 	b.clock = second.at
-	equal("there is nothing to parry", b:press(0), nil)
-	equal("and no miss for it", types(run(b, 0.2)).damage, 1) -- (my return landing on them)
-	equal("only theirs is hurt", b.player.hp, hp)
-	check("it lands", b.enemies[1].hp < 200)
+	equal("the ghost is played", b:press(0), "perfect")
+	local played = find(b.events, "ghosted")
+	check("which is told", played and played.ball == second and second.done)
+	equal("nothing flies back", #b.balls, flying)
+	equal("it fills the held skill", b.fill[1], fill + 1)
+	check("and counts on the meter: one of two, so a level", progress == 1 and b.hype.level == level + 1)
+	equal("and on the run", b.run, run_ + 1)
+	b.events = {}
+	equal("no miss for it", types(run(b, 0.2)).damage, 1) -- (my return landing on them)
+	equal("I am not hurt", b.player.hp, hp)
+	check("mine landed", b.enemies[1].hp < b.enemies[1].maxHp)
 
 	-- a slower return smashes nothing
 	b = bare()
@@ -194,9 +203,9 @@ do
 	b.events = {}
 	local events = run(b, fire.at - b.clock + 0.02)
 	equal("Fire smashes both", types(events).smashed, 2)
-	check("they are gone", a.done and c.done)
+	check("they are ghosts", a.ghost and c.ghost)
 	equal("and lands", types(events).damage, 1)
-	equal("unhurt", b.player.hp, 200)
+	equal("unhurt", b.player.hp, HP)
 
 	-- one press and twins: a smashed twin leaves its partner to be parried
 	b = bare({ rng = never })
@@ -204,7 +213,7 @@ do
 	local low, high = blow(b, 11.2, 0), blow(b, 11.2, 3)
 	low.twin, high.twin = high.id, low.id
 	run(b, 0.6)
-	check("one twin smashed", low.done and not high.done)
+	check("one twin smashed", low.ghost and not high.ghost)
 	b.clock = 11.2
 	equal("the other still parries", b:press(3), "perfect")
 
@@ -221,20 +230,114 @@ do
 	local events = run(b, 2)
 	equal("or to be hit by", types(events).damage, 2) -- theirs on me, mine on them
 	equal("not smashed", types(events).smashed, nil)
-	equal("I am hit", b.player.hp, 194)
+	equal("I am hit", b.player.hp, HP - 6)
 	b = bare()
 	due = blow(b, 11)
 	out(b, 0, 10.99, 0.8)
 	events = run(b, 1.2)
 	equal("just before it is due, it is smashed", types(events).smashed, 1)
-	equal("and I am not hit", b.player.hp, 200)
+	equal("and I am not hit", b.player.hp, HP)
 	-- a long frame which steps over both the meeting and the arrival still smashes
 	b = bare()
 	blow(b, 11)
 	out(b, 0, 10.2, 0.8)
 	local list = b:update(1.2)
 	equal("smashed in one long frame", types(list).smashed, 1)
-	equal("unhurt by it", b.player.hp, 200)
+	equal("unhurt by it", b.player.hp, HP)
+end
+
+-- Ghost notes ----------------------------------------------------------------
+do
+	local function ghost(b, at, line)
+		return blow(b, at, line, { ghost = true })
+	end
+	-- let go, or pressed off the beat: nothing at all
+	local b = bare({ rng = never })
+	b.hype.level, b.hype.progress, b.run, b.ward, b.fill[1] = 3, 1, 5, 2, 2
+	ghost(b, 11)
+	b.clock = 11 - 0.1
+	equal("early on a ghost is nothing", b:press(0), nil)
+	b.clock = 11 + 0.1
+	equal("nor is late", b:press(0), nil)
+	local events = run(b, 0.3)
+	local n = types(events)
+	check("nothing is told", not (n.mistimed or n.damage or n.absorbed or n.ghosted))
+	check("nothing is lost", b.player.hp == HP and b.ward == 2 and b.fill[1] == 2 and b.run == 5
+		and b.hype.level == 3 and b.hype.progress == 1)
+	equal("and it is gone", #b.balls, 0)
+	-- it is not smashed again
+	b = bare({ rng = never })
+	local g = ghost(b, 11)
+	b:push({ line = 0, dir = "out", start = 10, at = 10.8, dmg = 0, rally = 1, bats = false })
+	equal("no second smash", types(run(b, 0.9)).smashed, nil)
+	-- a real blow is not swallowed by a ghost which is nearer the press
+	b = bare({ rng = never })
+	ghost(b, 11)
+	local real = blow(b, 11.06)
+	b.clock = 11.01
+	equal("perfect", b:press(0), "perfect")
+	check("the real one goes back", real.done)
+	-- a ghost on the beat counts though a real blow is close by but not yet
+	b = bare({ rng = never })
+	g = ghost(b, 11)
+	real = blow(b, 11.12)
+	b.clock = 11
+	equal("the ghost is taken", b:press(0), "perfect")
+	check("and the real one stays", g.done and not real.done)
+	-- one press takes a ghost and a blow of the same moment, and both fill the skill
+	b = bare({ rng = never })
+	b:hold(1, true)
+	g, real = ghost(b, 11), blow(b, 11.02)
+	b.clock = 11
+	b:press(0)
+	check("both are taken", g.done and real.done)
+	equal("both fill", b.fill[1], 2)
+	-- the press which sends a blow back plays a ghost close before or after it; played as the fight runs, so a
+	-- ghost before the blow has to be kept long enough
+	for _, gap in ipairs({ -0.14, -0.12, -0.08, -0.04, 0, 0.04, 0.08, 0.12, 0.14 }) do
+		for _, off in ipairs({ -0.065, 0, 0.065 }) do
+			b = bare({ rng = never })
+			real, g = blow(b, 11), ghost(b, 11 + gap)
+			local played, DT = 0, 1 / 200
+			while b.clock < 11 + off - DT / 2 do
+				played = played + (types(b:update(DT)).ghosted or 0)
+			end
+			b.clock = 11 + off
+			b:press(0)
+			played = played + (types(b.events).ghosted or 0)
+			check(string.format("one press takes both, ghost %+.2f, pressed %+.3f", gap, off), real.done and played == 1)
+		end
+	end
+	b = bare({ rng = never })
+	real, g = blow(b, 11), ghost(b, 11.16)
+	local other = ghost(b, 11.05, 3)
+	b.clock = 11
+	b:press(0)
+	check("a ghost further off, or on another line, stays", real.done and not g.done and not other.done)
+	-- a press which takes a ghost leaves a blow further off than a moment to its own press
+	b = bare({ rng = never })
+	g, real = ghost(b, 11), blow(b, 11.1)
+	b.clock = 11
+	b.events = {}
+	b:press(0)
+	check("the ghost alone, with nothing said against the blow", g.done and not real.done and not types(b.events).mistimed)
+	b.clock = 11.1
+	equal("and the blow is still there", b:press(0), "perfect")
+	check("sent back", real.done)
+	-- real blows group as before
+	b = bare({ rng = never })
+	local first, second = blow(b, 11), blow(b, 11.08)
+	b.clock = 11
+	b:press(0)
+	check("two blows 80 ms apart take two presses", first.done and not second.done)
+	-- a ghost's charge can fill the skill, which goes off
+	b = bare({ rng = never })
+	b:hold(1, true)
+	b.fill[1] = D.skills[1].need - 1
+	ghost(b, 11)
+	b.clock = 11
+	b:press(0)
+	equal("it fires", types(b.events).fired, 1)
 end
 
 -- Rallies --------------------------------------------------------------------
@@ -248,7 +351,7 @@ do
 	local events = run(b, back.at - b.clock + 0.02)
 	local again = find(events, "bounced")
 	check("it is", again ~= nil)
-	equal("no damage yet", b.enemies[1].hp, 200)
+	equal("no damage yet", b.enemies[1].hp, b.enemies[1].maxHp)
 	b.clock = again.ball.at
 	b:press(0)
 	local third = b.balls[#b.balls]
@@ -364,9 +467,9 @@ do
 	equal("the ward is spent", b.ward, 0)
 	-- mend does not overfill
 	b = bare()
-	b.player.hp = 180
+	b.player.hp = HP - 20
 	b:fire(4, b.clock)
-	equal("full", b.player.hp, 200)
+	equal("full", b.player.hp, HP)
 end
 
 -- The hype meter (hype.lua) ---------------------------------
@@ -409,21 +512,24 @@ do
 	equal("below the top a miss only drains", b.hype.level, level)
 	miss(b)
 	equal("and empty, a level is lost", b.hype.level, level - 1)
-	-- a smashed blow counts as a perfect parry does, up to ETHEREAL; a miss still ends the run
+	-- a ghost note played counts as a perfect parry does, up to ETHEREAL; a miss still ends the run
 	local function smash(x)
 		x:push({ line = 0, dir = "out", start = x.clock, at = x.clock + 0.8, dmg = 0, rally = 1, bats = false })
-		blow(x, x.clock + 1)
-		run(x, 1.1)
+		local g = blow(x, x.clock + 1)
+		run(x, 0.5)
+		x.clock = g.at
+		x:press(0)
+		x.balls = {}
 		return x
 	end
 	b = perfect(bare({ rng = never }), D.meter.flawless - 2)
 	smash(b)
-	equal("a smash is one of the twelve", b.run, D.meter.flawless - 1)
+	equal("a ghost is one of the twelve", b.run, D.meter.flawless - 1)
 	equal("not yet", b.hype.level, top - 1)
 	smash(b)
-	equal("a smash reaches ETHEREAL", b.hype.level, top)
+	equal("a ghost reaches ETHEREAL", b.hype.level, top)
 	b = smash(smash(bare({ rng = never })))
-	check("two smashes climb a level", b.hype.level == 2 and b.hype.progress == 0)
+	check("two ghosts climb a level", b.hype.level == 2 and b.hype.progress == 0)
 	miss(b)
 	equal("a miss after them begins the run again", b.run, 0)
 
@@ -448,19 +554,19 @@ do
 		y.hype.level = case[1]
 		blow(y, y.clock + 0.1)
 		run(y, 0.25)
-		equal("a blow at level " .. case[1], 200 - y.player.hp, case[2])
+		equal("a blow at level " .. case[1], HP - y.player.hp, case[2])
 		y = bare({ rng = never })
 		y.hype.level = case[1]
 		y:fire(1, y.clock)
 		run(y, 2)
-		equal("Fire at level " .. case[1], 200 - y.enemies[1].hp, case[3])
+		equal("Fire at level " .. case[1], y.enemies[1].maxHp - y.enemies[1].hp, case[3])
 	end
 	-- a reflected skill scales too
 	local y = bare({ rng = always })
 	y:fire(1, y.clock)
 	y.hype.level = top
 	local events = run(y, 4)
-	equal("reflected Fire at ETHEREAL", 200 - y.player.hp, 60)
+	equal("reflected Fire at ETHEREAL", HP - y.player.hp, 60)
 	local e = find(events, "damage", "player")
 	check("which is told", e.top and e.hype.level == top - 1)
 	local m = perfect(bare({ rng = never }), 2):meter()
@@ -471,6 +577,14 @@ end
 do
 	local b = new()
 	equal("turns", b.turns, 76)
+	equal("the enemy follows the tune", b.plays, "tune")
+	-- and rests no turn: the chart's tune covers every other one, the leading instrument the rest
+	for _, k in ipairs({ 2, 3, 4, 5, 6, 7 }) do
+		local x = new({ rng = never })
+		x:plan(k, x:due(k))
+		local attack = x.events[#x.events]
+		check("the tune has blows at turn " .. k, x.chart.lead[k + 1] == "drums" or #attack.balls > 0)
+	end
 	-- the choosing: busiest when clear, quietest when crowded, never twice running
 	for k = 2, 40, 2 do
 		local live = {}
@@ -574,7 +688,7 @@ do
 	for rank = 1, 4 do
 		local b, events = fight({ rank = rank }, function() return true end, 1)
 		equal("perfect play wins rank " .. rank, b.phase, "won")
-		equal("unhurt", b.player.hp, 200)
+		equal("unhurt", b.player.hp, HP)
 		check("with a victory and xp", find(events, "victory") and find(events, "victory").xp > 0)
 		print(string.format("  rank %d, perfect, holding Fire: won at %.0f s, %d parries", rank, b.clock,
 			types(events).parried))
