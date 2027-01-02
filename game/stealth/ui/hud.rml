@@ -49,7 +49,21 @@
             animation: 1.1s sine-in-out infinite alternate breathe;
         }
 
-        /* what enemies shout: scraps cut out and pasted together, which ui/scraps.lua places beside whoever
+        /* what an enemy says in a fight: a hard slanted slab with a thin rule, the name cut out of it, bottom
+           middle between the two health bars (ui/subtitle.lua sizes its letters by the screen; everything
+           here is in em of that) */
+        #bark { display: none; position: absolute; left: 30%; width: 40%; bottom: 3%; font-size: 40px;
+            text-align: center; }
+        #barkbox { position: relative; padding: 0em 1em 0.25em 1em; }
+        #barkslab { position: absolute; left: 0px; top: 0.55em; right: 0px; bottom: 0px; background-color: #0c0b0df0;
+            border-left-width: 6px; border-left-color: #ff4d6d; border-right-width: 2px; border-right-color: #ece6da;
+            transform: skewX(-16deg); }
+        #barkplate { position: relative; text-align: left; height: 1em; }
+        #barkwho { display: inline-block; position: relative; margin-left: 0.4em; padding: 0em 0.7em; font-size: 0.75em;
+            line-height: 1.25em; color: #0c0b0d; background-color: #ece6da; transform: skewX(-16deg); }
+        #barkline { position: relative; line-height: 1.1em; color: #ece6da; }
+
+        /* what enemies shout while you explore: scraps cut out and pasted together, which ui/scraps.lua places beside whoever
            says it. They hold still: nothing here moves by itself */
         #scraps { position: absolute; left: 0px; top: 0px; width: 100%; height: 100%; }
         .scrap {
@@ -183,6 +197,9 @@
         body#raid-hud.hype2 #objective { color: #f4efe6; border-left-color: #d2af7c; }
         body#raid-hud.hype2 #hint { color: #a39a91; border-left-color: #665a5d; }
         body#raid-hud.hype2 #prompt { color: #ffb02e; }
+        body#raid-hud.hype2 #barkslab { background-color: #080708f0; border-left-color: #ff4d6d; border-right-color: #f4efe6; }
+        body#raid-hud.hype2 #barkwho { color: #080708; background-color: #f4efe6; }
+        body#raid-hud.hype2 #barkline { color: #f4efe6; }
         body#raid-hud.hype2 .scrap { color: #080708; image-color: #f4efe6; }
         body#raid-hud.hype2 .scrap.card { image-color: #d2af7c; }
         body#raid-hud.hype2 .scrap.iron { image-color: #080708; color: #f4efe6; }
@@ -213,16 +230,16 @@
         body#raid-hud.hype2 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype2.raid .ink { image-color: #080708f2; }
         body#raid-hud.hype2.raid .solid { background-color: #080708f4; }
-        body#raid-hud.hype2.raid .bar { background-color: #231f23; }
+        body#raid-hud.hype2.raid .track, body#raid-hud.hype2.raid .bar { background-color: #231f23; }
         body#raid-hud.hype2.study .ink { image-color: #080708f2; }
         body#raid-hud.hype2.study .solid { background-color: #080708f4; }
-        body#raid-hud.hype2.study .bar { background-color: #231f23; }
+        body#raid-hud.hype2.study .track, body#raid-hud.hype2.study .bar { background-color: #231f23; }
         body#raid-hud.hype2.ch3_weak_island .ink { image-color: #080708f2; }
         body#raid-hud.hype2.ch3_weak_island .solid { background-color: #080708f4; }
-        body#raid-hud.hype2.ch3_weak_island .bar { background-color: #231f23; }
+        body#raid-hud.hype2.ch3_weak_island .track, body#raid-hud.hype2.ch3_weak_island .bar { background-color: #231f23; }
         body#raid-hud.hype2.ch4_diamond .ink { image-color: #080708f2; }
         body#raid-hud.hype2.ch4_diamond .solid { background-color: #080708f4; }
-        body#raid-hud.hype2.ch4_diamond .bar { background-color: #231f23; }
+        body#raid-hud.hype2.ch4_diamond .track, body#raid-hud.hype2.ch4_diamond .bar { background-color: #231f23; }
         body#raid-hud.hype3 { color: #faf8f4; }
         body#raid-hud.hype3 .ink { image-color: #030304f2; }
         body#raid-hud.hype3 .solid { background-color: #030304f6; }
@@ -234,6 +251,9 @@
         body#raid-hud.hype3 #objective { color: #faf8f4; border-left-color: #dab580; }
         body#raid-hud.hype3 #hint { color: #a89f95; border-left-color: #685b5d; }
         body#raid-hud.hype3 #prompt { color: #ffb02e; }
+        body#raid-hud.hype3 #barkslab { background-color: #030304f0; border-left-color: #ff4d6d; border-right-color: #faf8f4; }
+        body#raid-hud.hype3 #barkwho { color: #030304; background-color: #faf8f4; }
+        body#raid-hud.hype3 #barkline { color: #faf8f4; }
         body#raid-hud.hype3 .scrap { color: #030304; image-color: #faf8f4; }
         body#raid-hud.hype3 .scrap.card { image-color: #dab580; }
         body#raid-hud.hype3 .scrap.iron { image-color: #030304; color: #faf8f4; }
@@ -264,16 +284,16 @@
         body#raid-hud.hype3 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype3.raid .ink { image-color: #030304f2; }
         body#raid-hud.hype3.raid .solid { background-color: #030304f4; }
-        body#raid-hud.hype3.raid .bar { background-color: #211c21; }
+        body#raid-hud.hype3.raid .track, body#raid-hud.hype3.raid .bar { background-color: #211c21; }
         body#raid-hud.hype3.study .ink { image-color: #030304f2; }
         body#raid-hud.hype3.study .solid { background-color: #030304f4; }
-        body#raid-hud.hype3.study .bar { background-color: #211c21; }
+        body#raid-hud.hype3.study .track, body#raid-hud.hype3.study .bar { background-color: #211c21; }
         body#raid-hud.hype3.ch3_weak_island .ink { image-color: #030304f2; }
         body#raid-hud.hype3.ch3_weak_island .solid { background-color: #030304f4; }
-        body#raid-hud.hype3.ch3_weak_island .bar { background-color: #211c21; }
+        body#raid-hud.hype3.ch3_weak_island .track, body#raid-hud.hype3.ch3_weak_island .bar { background-color: #211c21; }
         body#raid-hud.hype3.ch4_diamond .ink { image-color: #030304f2; }
         body#raid-hud.hype3.ch4_diamond .solid { background-color: #030304f4; }
-        body#raid-hud.hype3.ch4_diamond .bar { background-color: #211c21; }
+        body#raid-hud.hype3.ch4_diamond .track, body#raid-hud.hype3.ch4_diamond .bar { background-color: #211c21; }
         body#raid-hud.hype4 { color: #ffffff; }
         body#raid-hud.hype4 .ink { image-color: #000000f2; }
         body#raid-hud.hype4 .solid { background-color: #000000f6; }
@@ -285,6 +305,9 @@
         body#raid-hud.hype4 #objective { color: #ffffff; border-left-color: #e1bb84; }
         body#raid-hud.hype4 #hint { color: #aea499; border-left-color: #6a5b5e; }
         body#raid-hud.hype4 #prompt { color: #ffb02e; }
+        body#raid-hud.hype4 #barkslab { background-color: #000000f0; border-left-color: #ff4d6d; border-right-color: #ffffff; }
+        body#raid-hud.hype4 #barkwho { color: #000000; background-color: #ffffff; }
+        body#raid-hud.hype4 #barkline { color: #ffffff; }
         body#raid-hud.hype4 .scrap { color: #000000; image-color: #ffffff; }
         body#raid-hud.hype4 .scrap.card { image-color: #e1bb84; }
         body#raid-hud.hype4 .scrap.iron { image-color: #000000; color: #ffffff; }
@@ -315,16 +338,16 @@
         body#raid-hud.hype4 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype4.raid .ink { image-color: #000000f2; }
         body#raid-hud.hype4.raid .solid { background-color: #000000f4; }
-        body#raid-hud.hype4.raid .bar { background-color: #1e1a1e; }
+        body#raid-hud.hype4.raid .track, body#raid-hud.hype4.raid .bar { background-color: #1e1a1e; }
         body#raid-hud.hype4.study .ink { image-color: #000000f2; }
         body#raid-hud.hype4.study .solid { background-color: #000000f4; }
-        body#raid-hud.hype4.study .bar { background-color: #1e1a1e; }
+        body#raid-hud.hype4.study .track, body#raid-hud.hype4.study .bar { background-color: #1e1a1e; }
         body#raid-hud.hype4.ch3_weak_island .ink { image-color: #000000f2; }
         body#raid-hud.hype4.ch3_weak_island .solid { background-color: #000000f4; }
-        body#raid-hud.hype4.ch3_weak_island .bar { background-color: #1e1a1e; }
+        body#raid-hud.hype4.ch3_weak_island .track, body#raid-hud.hype4.ch3_weak_island .bar { background-color: #1e1a1e; }
         body#raid-hud.hype4.ch4_diamond .ink { image-color: #000000f2; }
         body#raid-hud.hype4.ch4_diamond .solid { background-color: #000000f4; }
-        body#raid-hud.hype4.ch4_diamond .bar { background-color: #1e1a1e; }
+        body#raid-hud.hype4.ch4_diamond .track, body#raid-hud.hype4.ch4_diamond .bar { background-color: #1e1a1e; }
         body#raid-hud.hype5 { color: #ffffff; }
         body#raid-hud.hype5 .ink { image-color: #000000f2; }
         body#raid-hud.hype5 .solid { background-color: #000000f6; }
@@ -336,6 +359,9 @@
         body#raid-hud.hype5 #objective { color: #ffffff; border-left-color: #e8c188; }
         body#raid-hud.hype5 #hint { color: #b3a89e; border-left-color: #6c5c5f; }
         body#raid-hud.hype5 #prompt { color: #ffb02e; }
+        body#raid-hud.hype5 #barkslab { background-color: #000000f0; border-left-color: #ff4d6d; border-right-color: #ffffff; }
+        body#raid-hud.hype5 #barkwho { color: #000000; background-color: #ffffff; }
+        body#raid-hud.hype5 #barkline { color: #ffffff; }
         body#raid-hud.hype5 .scrap { color: #000000; image-color: #ffffff; }
         body#raid-hud.hype5 .scrap.card { image-color: #e8c188; }
         body#raid-hud.hype5 .scrap.iron { image-color: #000000; color: #ffffff; }
@@ -366,16 +392,16 @@
         body#raid-hud.hype5 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype5.raid .ink { image-color: #000000f2; }
         body#raid-hud.hype5.raid .solid { background-color: #000000f4; }
-        body#raid-hud.hype5.raid .bar { background-color: #1b171b; }
+        body#raid-hud.hype5.raid .track, body#raid-hud.hype5.raid .bar { background-color: #1b171b; }
         body#raid-hud.hype5.study .ink { image-color: #000000f2; }
         body#raid-hud.hype5.study .solid { background-color: #000000f4; }
-        body#raid-hud.hype5.study .bar { background-color: #1b171b; }
+        body#raid-hud.hype5.study .track, body#raid-hud.hype5.study .bar { background-color: #1b171b; }
         body#raid-hud.hype5.ch3_weak_island .ink { image-color: #000000f2; }
         body#raid-hud.hype5.ch3_weak_island .solid { background-color: #000000f4; }
-        body#raid-hud.hype5.ch3_weak_island .bar { background-color: #1b171b; }
+        body#raid-hud.hype5.ch3_weak_island .track, body#raid-hud.hype5.ch3_weak_island .bar { background-color: #1b171b; }
         body#raid-hud.hype5.ch4_diamond .ink { image-color: #000000f2; }
         body#raid-hud.hype5.ch4_diamond .solid { background-color: #000000f4; }
-        body#raid-hud.hype5.ch4_diamond .bar { background-color: #1b171b; }
+        body#raid-hud.hype5.ch4_diamond .track, body#raid-hud.hype5.ch4_diamond .bar { background-color: #1b171b; }
         body#raid-hud.hype6 { color: #ffffff; }
         body#raid-hud.hype6 .ink { image-color: #000000f2; }
         body#raid-hud.hype6 .solid { background-color: #000000f6; }
@@ -387,6 +413,9 @@
         body#raid-hud.hype6 #objective { color: #ffffff; border-left-color: #eec78e; }
         body#raid-hud.hype6 #hint { color: #b8ada2; border-left-color: #6e5c60; }
         body#raid-hud.hype6 #prompt { color: #ffb02e; }
+        body#raid-hud.hype6 #barkslab { background-color: #000000f0; border-left-color: #ff4d6d; border-right-color: #ffffff; }
+        body#raid-hud.hype6 #barkwho { color: #000000; background-color: #ffffff; }
+        body#raid-hud.hype6 #barkline { color: #ffffff; }
         body#raid-hud.hype6 .scrap { color: #000000; image-color: #ffffff; }
         body#raid-hud.hype6 .scrap.card { image-color: #eec78e; }
         body#raid-hud.hype6 .scrap.iron { image-color: #000000; color: #ffffff; }
@@ -417,16 +446,16 @@
         body#raid-hud.hype6 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype6.raid .ink { image-color: #000000f2; }
         body#raid-hud.hype6.raid .solid { background-color: #000000f4; }
-        body#raid-hud.hype6.raid .bar { background-color: #191419; }
+        body#raid-hud.hype6.raid .track, body#raid-hud.hype6.raid .bar { background-color: #191419; }
         body#raid-hud.hype6.study .ink { image-color: #000000f2; }
         body#raid-hud.hype6.study .solid { background-color: #000000f4; }
-        body#raid-hud.hype6.study .bar { background-color: #191419; }
+        body#raid-hud.hype6.study .track, body#raid-hud.hype6.study .bar { background-color: #191419; }
         body#raid-hud.hype6.ch3_weak_island .ink { image-color: #000000f2; }
         body#raid-hud.hype6.ch3_weak_island .solid { background-color: #000000f4; }
-        body#raid-hud.hype6.ch3_weak_island .bar { background-color: #191419; }
+        body#raid-hud.hype6.ch3_weak_island .track, body#raid-hud.hype6.ch3_weak_island .bar { background-color: #191419; }
         body#raid-hud.hype6.ch4_diamond .ink { image-color: #000000f2; }
         body#raid-hud.hype6.ch4_diamond .solid { background-color: #000000f4; }
-        body#raid-hud.hype6.ch4_diamond .bar { background-color: #191419; }
+        body#raid-hud.hype6.ch4_diamond .track, body#raid-hud.hype6.ch4_diamond .bar { background-color: #191419; }
         body#raid-hud.hype7 { color: #ffffff; }
         body#raid-hud.hype7 .ink { image-color: #000000f2; }
         body#raid-hud.hype7 .solid { background-color: #000000f6; }
@@ -438,6 +467,9 @@
         body#raid-hud.hype7 #objective { color: #ffffff; border-left-color: #f3cd94; }
         body#raid-hud.hype7 #hint { color: #bdb2a7; border-left-color: #715c60; }
         body#raid-hud.hype7 #prompt { color: #ffb02e; }
+        body#raid-hud.hype7 #barkslab { background-color: #000000f0; border-left-color: #ff4d6d; border-right-color: #ffffff; }
+        body#raid-hud.hype7 #barkwho { color: #000000; background-color: #ffffff; }
+        body#raid-hud.hype7 #barkline { color: #ffffff; }
         body#raid-hud.hype7 .scrap { color: #000000; image-color: #ffffff; }
         body#raid-hud.hype7 .scrap.card { image-color: #f3cd94; }
         body#raid-hud.hype7 .scrap.iron { image-color: #000000; color: #ffffff; }
@@ -468,16 +500,16 @@
         body#raid-hud.hype7 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype7.raid .ink { image-color: #000000f2; }
         body#raid-hud.hype7.raid .solid { background-color: #000000f4; }
-        body#raid-hud.hype7.raid .bar { background-color: #161216; }
+        body#raid-hud.hype7.raid .track, body#raid-hud.hype7.raid .bar { background-color: #161216; }
         body#raid-hud.hype7.study .ink { image-color: #000000f2; }
         body#raid-hud.hype7.study .solid { background-color: #000000f4; }
-        body#raid-hud.hype7.study .bar { background-color: #161216; }
+        body#raid-hud.hype7.study .track, body#raid-hud.hype7.study .bar { background-color: #161216; }
         body#raid-hud.hype7.ch3_weak_island .ink { image-color: #000000f2; }
         body#raid-hud.hype7.ch3_weak_island .solid { background-color: #000000f4; }
-        body#raid-hud.hype7.ch3_weak_island .bar { background-color: #161216; }
+        body#raid-hud.hype7.ch3_weak_island .track, body#raid-hud.hype7.ch3_weak_island .bar { background-color: #161216; }
         body#raid-hud.hype7.ch4_diamond .ink { image-color: #000000f2; }
         body#raid-hud.hype7.ch4_diamond .solid { background-color: #000000f4; }
-        body#raid-hud.hype7.ch4_diamond .bar { background-color: #161216; }
+        body#raid-hud.hype7.ch4_diamond .track, body#raid-hud.hype7.ch4_diamond .bar { background-color: #161216; }
         body#raid-hud.hype8 { color: #ffffff; }
         body#raid-hud.hype8 .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8 .solid { background-color: #2b0a57f6; }
@@ -489,6 +521,9 @@
         body#raid-hud.hype8 #objective { color: #ffffff; border-left-color: #ffffff; }
         body#raid-hud.hype8 #hint { color: #e4d8ff; border-left-color: #8a4be0; }
         body#raid-hud.hype8 #prompt { color: #ffffff; }
+        body#raid-hud.hype8 #barkslab { background-color: #2b0a57f0; border-left-color: #ffffff; border-right-color: #ffffff; }
+        body#raid-hud.hype8 #barkwho { color: #2b0a57; background-color: #ffffff; }
+        body#raid-hud.hype8 #barkline { color: #ffffff; }
         body#raid-hud.hype8 .scrap { color: #2b0a57; image-color: #ffffff; }
         body#raid-hud.hype8 .scrap.card { image-color: #ffffff; }
         body#raid-hud.hype8 .scrap.iron { image-color: #2b0a57; color: #ffffff; }
@@ -519,16 +554,16 @@
         body#raid-hud.hype8 #ending .motif { image-color: #ffffff28; }
         body#raid-hud.hype8.raid .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8.raid .solid { background-color: #2b0a57f4; }
-        body#raid-hud.hype8.raid .bar { background-color: #4a1c8c; }
+        body#raid-hud.hype8.raid .track, body#raid-hud.hype8.raid .bar { background-color: #4a1c8c; }
         body#raid-hud.hype8.study .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8.study .solid { background-color: #2b0a57f4; }
-        body#raid-hud.hype8.study .bar { background-color: #4a1c8c; }
+        body#raid-hud.hype8.study .track, body#raid-hud.hype8.study .bar { background-color: #4a1c8c; }
         body#raid-hud.hype8.ch3_weak_island .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8.ch3_weak_island .solid { background-color: #2b0a57f4; }
-        body#raid-hud.hype8.ch3_weak_island .bar { background-color: #4a1c8c; }
+        body#raid-hud.hype8.ch3_weak_island .track, body#raid-hud.hype8.ch3_weak_island .bar { background-color: #4a1c8c; }
         body#raid-hud.hype8.ch4_diamond .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8.ch4_diamond .solid { background-color: #2b0a57f4; }
-        body#raid-hud.hype8.ch4_diamond .bar { background-color: #4a1c8c; }
+        body#raid-hud.hype8.ch4_diamond .track, body#raid-hud.hype8.ch4_diamond .bar { background-color: #4a1c8c; }
     </style>
 </head>
 
@@ -537,6 +572,13 @@
     <div id="hint" class="solid">WASD move - Shift run - Mouse or arrows look - E surprise attack - Esc pause - R restart</div>
     <div id="prompt"></div>
     <div id="scraps"></div>
+    <div id="bark">
+        <div id="barkbox">
+            <div id="barkslab"></div>
+            <div id="barkplate"><div id="barkwho"></div></div>
+            <div id="barkline"></div>
+        </div>
+    </div>
     <div id="card" class="panel solid">
         <div class="motif"></div>
         <div class="grain"></div>

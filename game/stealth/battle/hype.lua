@@ -6,9 +6,7 @@
 -- D.meter (rally_data.lua's).
 local Hype = {}
 
-Hype.LEVELS = { "BOOOOOOOO", "BOOOOOORING", "YAWNING", "AWAKE", "SHAKING", "BLAZING", "HELL YEA!", "ETHEREAL" }
--- how each name is animated on the badge (hype_names.lua), so that a name can change on its own
-Hype.ACTS = { "boo", "boring", "yawn", "snap", "quake", "flare", "shout", "mosaic" }
+Hype.LEVELS = { "WARMING UP", "VIBING", "GROOVING", "LOCKED IN", "SOARING", "BLAZING", "HELL YEA!", "ETHEREAL" }
 
 -- The meter as a fight begins; progress counts the perfects towards the next level
 function Hype.new()

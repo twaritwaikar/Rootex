@@ -637,7 +637,7 @@ end
 
 function View:number(f, amount, kind)
 	local x, y = self:project(f.x + f.ox, 1.75 * f.scale / 0.9, f.z + f.oz)
-	self.ui:damage(amount, x, y, kind)
+	self.ui:damage(amount, x, y, kind, f.isPlayer)
 end
 
 function View:impulse(shake, stop)
