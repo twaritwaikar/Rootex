@@ -8,8 +8,11 @@
 --                                           -- the song `file`, growing with the hype level; false without one
 --   sfx:hurt(name, amount, maxHp)           -- a cry as big as the damage is to whoever took it
 --   sfx:loop(name, on)                      -- starts or stops a looping sound ("chasing")
+--   sfx:cheer(level)                        -- the hero's cry at a hype level, cutting off the one before;
+--                                           -- false where its clip is not on this machine
+--   sfx:songLevel()                         -- what the fight's song is multiplied by, to be heard under a cheer
 --   sfx:music("explore"|"victory"|"victory_boss"|"none")   -- cross-fades; a fight plays its own song
---   sfx:update(dt)                          -- every frame, real (unscaled) seconds
+--   sfx:update(dt, paused)                  -- every frame, real (unscaled) seconds; paused holds a cheer
 --   sfx:track()                             -- the MusicComponent playing, or nil
 --   sfx:footsteps(steps, moving, running) -- optional: a step as the feet of the player come down
 local Sfx = {}
@@ -28,6 +31,12 @@ local VOLUME = {
 	detected = 0.8, chasing = 0.6, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
 	attack_light = 0.8, attack_heavy = 0.9, spell_cast = 0.75, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
 }
+-- The hero's cheers, one to each hype level (tools/install_cheers.py). The voice is a cloned one and stays on
+-- this machine: no scene names these files, as a scene naming a missing one would not load
+local CHEER = "game/assets/sfx/cheer_%d.wav"
+local CHEER_VOLUME = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 }
+-- The fight's song under a cheer, and how long a stream is kept past its clip, to be heard out
+local CHEER_DUCK, CHEER_TAIL = 0.65, 0.15
 -- A key sound's. Keep in step with KEY_VOLUME in tools/audio_entities.py
 local KEY_VOLUME = 0.85
 -- A hit starts a little under KEY_VOLUME and grows to it with the hype level, with a low boom coming in
@@ -54,7 +63,9 @@ local CHIP, HEAVY = 0.02, 0.30
 local CRY_QUIET, CRY_LOUD = 0.45, 1.1
 
 function Sfx.create(rootEntity)
-	local self = setmetatable({ voices = {}, tracks = {}, current = "none", duck = 0, level = 1, step = 0 }, Sfx)
+	local self = setmetatable({ voices = {}, tracks = {}, cheers = {}, current = "none", duck = 0, level = 1,
+		song = 1, step = 0 }, Sfx)
+	self:loadCheers()
 	local group
 	for _, child in pairs(rootEntity:getScene().children) do
 		if child.name == "Audio" then
@@ -76,6 +87,42 @@ function Sfx.create(rootEntity)
 		end
 	end
 	return self
+end
+
+-- Each cheer is a stream of its own (RTX.LayeredAudio, which takes 16 bit stereo), loaded only where its file is
+function Sfx:loadCheers()
+	for level = 1, #CHEER_VOLUME do
+		local path = CHEER:format(level)
+		local file = RTX.LayeredAudio and io.open(path, "rb")
+		if file then
+			file:close()
+			local audio = RTX.LayeredAudio.new()
+			if audio:load({ path }) then
+				self.cheers[level] = { audio = audio, length = RTX.ResourceLoader.CreateAudio(path):getDuration() }
+			end
+		end
+	end
+end
+
+function Sfx:cheer(level)
+	local cheer = self.cheers[level]
+	if not cheer then
+		return false
+	end
+	if self.cheering then
+		self.cheering.audio:stop()
+	end
+	self.cheering, self.cheerLeft = cheer, cheer.length + CHEER_TAIL
+	cheer.audio:stop()
+	cheer.audio:schedule(0, 0, cheer.length, { 1 })
+	cheer.audio:setMaster(CHEER_VOLUME[level] * Settings.gain("sfx"))
+	cheer.audio:play()
+	print("Sfx: cheer " .. level)
+	return true
+end
+
+function Sfx:songLevel()
+	return self.song
 end
 
 -- 0 (a scratch) to 1 (a heavy blow)
@@ -171,12 +218,27 @@ function Sfx:track()
 	return track and track.component
 end
 
-function Sfx:update(dt)
+function Sfx:update(dt, paused)
 	self.duck = math.max(self.duck - dt, 0)
 	-- Down quickly, back up slowly
 	local wanted = self.duck > 0 and 0.45 or 1
 	local rate = wanted < self.level and 8 or 1.2
 	self.level = self.level + math.max(-rate * dt, math.min(rate * dt, wanted - self.level))
+	if self.cheering then
+		-- the pause menu holds a cheer where it is, as it does the fight's song
+		self.cheering.audio:setHeld(paused or false)
+		self.cheerLeft = self.cheerLeft - (paused and 0 or dt)
+		if self.cheerLeft > 0 then
+			self.cheering.audio:keepAlive()
+		else
+			self.cheering.audio:stop()
+			self.cheering = nil
+		end
+	end
+	-- the song dips and comes back as the other music does
+	local under = self.cheering and self.cheerLeft > CHEER_TAIL and CHEER_DUCK or 1
+	local pace = under < self.song and 8 or 1.2
+	self.song = self.song + math.max(-pace * dt, math.min(pace * dt, under - self.song))
 	self.dip = math.max((self.dip or 0) - dt, 0)
 	-- held, then let back over as long again
 	local dipped = 1 - (1 - DIP) * math.min(1, 2 * self.dip / DIP_SECONDS)

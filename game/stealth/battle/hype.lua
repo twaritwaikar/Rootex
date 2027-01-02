@@ -6,9 +6,7 @@
 -- D.meter (rally_data.lua's).
 local Hype = {}
 
-Hype.LEVELS = { "BOOOOOOOO", "BOOOOOORING", "YAWNING", "AWAKE", "SHAKING", "BLAZING", "HELL YEA!", "ETHEREAL" }
--- how each name is animated on the badge (hype_names.lua), so that a name can change on its own
-Hype.ACTS = { "boo", "boring", "yawn", "snap", "quake", "flare", "shout", "mosaic" }
+Hype.LEVELS = { "WARMING UP", "VIBING", "GROOVING", "LOCKED IN", "SOARING", "BLAZING", "HELL YEA!", "ETHEREAL" }
 
 -- The meter as a fight begins; progress counts the perfects towards the next level
 function Hype.new()
@@ -32,6 +30,15 @@ function Hype.meter(battle)
 	return { level = meter.level, progress = math.max(0, meter.progress), need = hype.steps[meter.level],
 		multiplier = Hype.worth(battle, meter.level), top = top,
 		punch = top and 1 or battle.D.meter.punch * (meter.level - 1) / (#hype.multipliers - 2) }
+end
+
+-- The level to cheer now (sfx.lua), or nil: each level once a fight, so one won back after a fall is not cheered
+-- again. Every fight starts at the first, which is cheered at the first blow counted. heard: the highest level
+-- cheered so far in the fight, 0 for none
+function Hype.cheer(meter, heard)
+	if meter.level > heard and (meter.level > 1 or meter.progress > 0) then
+		return meter.level
+	end
 end
 
 -- A perfect parry or a smashed blow, counted into the meter

@@ -84,7 +84,7 @@ function View.create(opts)
 	local document = rmlui.contexts["default"].documents["rally-page"]
 		or rmlui.contexts["default"]:LoadDocument("game/stealth/ui/rally.rml")
 	local self = setmetatable({
-		audio = audio, chart = chart, track = foe.track, document = document, config = config,
+		audio = audio, chart = chart, track = foe.track, document = document, config = config, sfx = opts.sfx,
 		elements = {}, cache = {}, pulse = Pulse.create(), flares = {}, smashes = {}, position = 0, frame = 1 / 60,
 		passed = 0, real = 0, smooth = 0, waited = 0, ahead = 0, now_ = 0, master = Data.mix.master,
 		gradeAge = 9,
@@ -173,7 +173,7 @@ function View:advance(battle)
 		end
 		self:start()
 	end
-	self.level = self.master * Settings.gain("music")
+	self.level = self.master * Settings.gain("music") * (self.sfx and self.sfx:songLevel() or 1)
 	self.audio:setMaster(self.level)
 	self.audio:keepAlive()
 	-- the device reports its place in steps: run on the frame clock and lean towards it

@@ -1,10 +1,12 @@
--- Says the lines of barks.lua as scraps beside whoever shouts them (ui/scraps.lua): from what the wardens
--- are doing while you explore, and from the events of a fight. It only watches, and nothing waits for it:
+-- Says the lines of barks.lua: from what the wardens are doing while you explore, as scraps beside whoever
+-- shouts them (ui/scraps.lua), and from the events of a fight, on a strip at the bottom of the screen
+-- (ui/subtitle.lua). It only watches, and nothing waits for it:
 -- nothing in wardens.lua, view.lua or rally_rules.lua knows.
 local Lines = dofile("game/stealth/barks.lua")
 local Data = dofile("game/stealth/battle/data.lua")
 
 local Scraps = dofile("game/stealth/ui/scraps.lua")
+local Subtitle = dofile("game/stealth/ui/subtitle.lua")
 
 -- Seconds a line stays up: longer the longer it is
 local function upTime(line)
@@ -18,12 +20,12 @@ local Barks = {}
 Barks.__index = Barks
 
 function Barks.create(hud, sfx, alertAt)
-	return setmetatable({ scraps = Scraps.create(hud), sfx = sfx, alertAt = alertAt, left = 0, turn = {}, wardens = {} },
-		Barks)
+	return setmetatable({ scraps = Scraps.create(hud), strip = Subtitle.create(hud), sfx = sfx, alertAt = alertAt,
+		left = 0, turn = {}, wardens = {} }, Barks)
 end
 
--- where: a function giving the speaker's head and what to keep clear of (ui/scraps.lua). delay: seconds
--- until it is said
+-- where: a function giving the speaker's head and what to keep clear of (ui/scraps.lua); nil in a fight,
+-- where the line goes on the strip. delay: seconds until it is said
 function Barks:say(chapter, enemy, moment, where, delay)
 	local override = Lines.chapters[chapter] and Lines.chapters[chapter][enemy]
 	local lines = (override or Lines[enemy] or {})[moment]
@@ -39,6 +41,7 @@ end
 function Barks:clear()
 	self.queued, self.left = nil, 0
 	self.scraps:hide()
+	self.strip:hide()
 end
 
 function Barks:update(dt)
@@ -48,16 +51,24 @@ function Barks:update(dt)
 		if queued.wait <= 0 then
 			self.queued = nil
 			self.left = upTime(queued.line)
-			self.scraps:show(queued.name, queued.line, queued.where)
+			if queued.where then
+				self.strip:hide()
+				self.scraps:show(queued.name, queued.line, queued.where)
+			else
+				self.scraps:hide()
+				self.strip:show(queued.name, queued.line)
+			end
 			self.sfx:play("dialogue_speaker", { volume = 0.6 })
 		end
 	elseif self.left > 0 then
 		self.left = self.left - dt
 		if self.left <= 0 then
 			self.scraps:hide()
+			self.strip:hide()
 		end
 	end
 	self.scraps:update(dt)
+	self.strip:update(dt)
 end
 
 -- Called every frame of exploration. enemies: the chapter's list of enemy ids, in warden order.
@@ -100,70 +111,30 @@ function Barks:explore(chapter, enemies, wardens, dt)
 	end
 end
 
--- In a fight: the enemy's head, and the screen rectangles (left, top, right, bottom as fractions) which a
--- scrap stays off: the controls, both cards, the counter, the skills and lanes, the hype meter and the player
-function Barks.inFight(view)
-	local foe, hero = view.foe, view.hero
-	local size = rmlui.contexts["default"].dimensions
-	local s = math.max(0.45, math.min(1.6, math.min(size.x / 1600, size.y / 900) * 1.06)) -- as battle/ui.lua
-	local keep = {
-		{ 0, 0, 1, 0.06 },
-		-- the enemy's card, bottom right
-		{ 1 - 430 * s / size.x, 1 - 220 * s / size.y, 1, 1 },
-		{ 0, 1 - 260 * s / size.y, 620 * s / size.x, 1 },
-	}
-	if not view.show then
-		-- the hype meter, top right, which grows with the screen further than the panels (hype_view.lua)
-		local h = math.max(0.45, math.min(2.6, math.min(size.x / 1600, size.y / 900) * 1.06))
-		keep[#keep + 1] = { 1 - 480 * h / size.x, 0, 1, 180 * h / size.y }
-	end
-	if not view.show then
-		-- the rally counter, the skills and the lanes (battle/rally_view.lua)
-		keep[#keep + 1] = { 0.3, 0.08, 0.7, 0.2 }
-		keep[#keep + 1] = { 0.08, 0.5, 0.92, 0.92 }
-	end
-	if view.show then
-		-- the result, down the left of the victory dance
-		keep[#keep + 1] = { 0, 0, 0.4, 1 }
-	end
-	if RTX.VFX then
-		local u, top = RTX.VFX.Project(hero.x + hero.ox, hero.y + 1.75, hero.z + hero.oz)
-		local _, feet = RTX.VFX.Project(hero.x + hero.ox, hero.y, hero.z + hero.oz)
-		if u and top and feet then
-			local half = math.abs(feet - top) * 0.22 * size.y / size.x
-			keep[#keep + 1] = { u - half, top, u + half, feet }
-		end
-	end
-	return { foe.x + foe.ox, foe.y + view.foeHeight + 0.1, foe.z + foe.oz }, keep
-end
-
 -- Watches one fight: wraps the view's event handler
 function Barks:watch(view, chapter, enemy)
 	self:clear()
 	self.wardens = {}
 	local hurt, parries = false, 0
-	local where = function()
-		return Barks.inFight(view)
-	end
 	local handle = view.handle
 	view.handle = function(v, event)
 		local kind = event.type
 		if kind == "intro" then
-			self:say(chapter, enemy, "opening", where, 0.9)
+			self:say(chapter, enemy, "opening", nil, 0.9)
 		elseif kind == "parried" then
 			parries = parries + 1
 			-- the first, then every tenth, so it stays a shock
 			if parries % 10 == 1 then
-				self:say(chapter, enemy, "parried", where, 0.25)
+				self:say(chapter, enemy, "parried", nil, 0.25)
 			end
 		elseif kind == "damage" and event.target ~= "player" and not hurt then
 			local foe = v.battle.enemies[1]
 			if foe.hp > 0 and foe.hp <= foe.maxHp * LOW then
 				hurt = true
-				self:say(chapter, enemy, "low", where, 0.4)
+				self:say(chapter, enemy, "low", nil, 0.4)
 			end
 		elseif kind == "defeat" then
-			self:say(chapter, enemy, "defeat", where, 0.4)
+			self:say(chapter, enemy, "defeat", nil, 0.4)
 		end
 		return handle(v, event)
 	end

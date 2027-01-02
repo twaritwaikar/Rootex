@@ -154,6 +154,13 @@ dropping to a knee) on the last hit of the jingle (`victory.wav`; boss fights pl
 there). The scene moves on a few seconds later; Enter or Space skips it. The routines are cut from Mixamo clips by
 `tools/gen_victory.py` (see `CHARACTERS.md`); without them she only stands.
 
+### Health and damage
+
+Each side's health is a bar of twenty slanted blocks under a name slab, in the low corners, with no numbers
+(`battle/ui.lua`). Damage floats up as a bare number, no words: its size, and for hard blows a black slab, a
+knock and for the hardest a second copy in an accent and a flash, tell how hard it was (`TIERS` there, by the
+health it took: 9, 18 and 35 and up).
+
 ### Hype meter
 
 In the top right corner. Perfect parries fill it (a blow smashed by your return or skill counts as one), a blow let through costs the level's bar, and it lasts for the
@@ -161,35 +168,39 @@ fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.l
 
 | Level | Perfects and smashes | Damage |
 | --- | --- | --- |
-| BOOOOOOOO | 0 | x1 |
-| BOOOOOORING | 2 | x1.2 |
-| YAWNING | 4 | x1.4 |
-| AWAKE | 6 | x1.6 |
-| SHAKING | 8 | x1.8 |
+| WARMING UP | 0 | x1 |
+| VIBING | 2 | x1.2 |
+| GROOVING | 4 | x1.4 |
+| LOCKED IN | 6 | x1.6 |
+| SOARING | 8 | x1.8 |
 | BLAZING | 10 | x2 |
 | HELL YEA! | 11 | x2.2 |
-| ETHEREAL | 12 | x2.95 |
+| ETHEREAL | 12 | x3.3 |
 
 ETHEREAL takes 12 with nothing let through; a miss there drops one level. Lower down a miss drains the level's
 bar, and a level is lost only by missing on an empty one (`Data.meter` in `battle/rally_data.lua`).
 
-The badge names the level and shows the way to the next; the multipliers are not shown on screen.
+The level's name shows, and under it what the level does to your blows ("1.6x Damage!"; nothing at x1); the
+way to the next level is not on screen. The name
+tells how strong the meter is by itself: every level is bigger, leans further and stands on a hotter accent. It
+cuts in letter by letter, and from SOARING up its backing copy is knocked out now and then, oftener the higher
+(`battle/hype_names.lua`, `battle/hype_view.lua`).
 
-Each name acts itself out, letter by letter (`battle/hype_names.lua`; names and which act each has in
-`battle/hype.lua`): BOOOOOOOO jeers and sags, BOOOOOORING is pressed down by a run of itself scrolling in from
-above, YAWNING opens like a mouth, AWAKE snaps open, SHAKING quakes, BLAZING has a flare running along it,
-HELL YEA! is shouted in, and ETHEREAL is laid in travelling purple mosaic (the fire shader's alpha 253).
-
-A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
-half way. Each level sharpens the colours; ETHEREAL turns the combat UI purple and white, all but the health
-bars, and burns purple. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
+Each level sharpens the colours; ETHEREAL turns the combat UI purple and white, all but the health
+bars. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
 UI and closes in a step with every level (2.6% of the screen's height at the bottom level, 10.7% at HELL YEA).
 At ETHEREAL it draws back out and the fight's soft vignette turns purple in its place. It eases, falls back on a
 miss and leaves with the fight (`battle/hype_view.lua`, art by `ui/gen_art.py`; `TOP_FRAME` in `ui/build.py`
 brings the frame back at ETHEREAL, in purple). Rule in `battle/hype.lua`; the levels' colours are made by
-`ui/build.py` (after a palette change also run `ui/gen_rally.py`); the fire is
-`rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl` (text with alpha 254, and images of
-`ui/img/rtx_fire.png`).
+`ui/build.py` (after a palette change also run `ui/gen_rally.py`).
+
+### Cheers
+
+The hero cries out as the meter rises: a line for each level, once a fight, so a level won back after a miss is
+quiet. A fight starts at WARMING UP, whose line comes with the first blow counted. A new cry cuts off the one
+before, and the fight's song dips under it; the sfx volume sets how loud it is. The clips are a cloned voice,
+kept out of git: `python game/stealth/tools/install_cheers.py <folder>` installs them from `1-*.wav` to `8-*.wav`.
+Without them the fight is as before.
 
 ## Being noticed
 
@@ -326,10 +337,10 @@ shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 ## Enemy lines
 
 `barks.lua` holds what each enemy shouts when suspicious, alerted, searching, and at the opening,
-low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight, and
-`ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
-speaker's head and hold still there, clear of the lanes, the cards and the player. Nothing
-waits for them.
+low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight. While you
+explore, `ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
+speaker's head and hold still there. In a fight it is a slanted black slab at the bottom middle, under the lanes
+and between the health bars (`ui/subtitle.lua`, `#bark` in `ui/build.py`). Nothing waits for them.
 
 ## Needed locally
 

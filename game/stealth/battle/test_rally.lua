@@ -638,5 +638,16 @@ do
 	equal("three quarters against half", x.phase, "won")
 end
 
+do
+	local Hype = dofile(here .. "hype.lua")
+	equal("no cheer as a fight begins", Hype.cheer(Hype.new(), 0), nil)
+	equal("the first level at the first blow counted", Hype.cheer({ level = 1, progress = 1 }, 0), 1)
+	equal("once", Hype.cheer({ level = 1, progress = 1 }, 1), nil)
+	equal("a rise is cheered", Hype.cheer({ level = 2, progress = 0 }, 1), 2)
+	equal("a fall is not", Hype.cheer({ level = 2, progress = 1 }, 3), nil)
+	equal("nor a level won back", Hype.cheer({ level = 3, progress = 0 }, 3), nil)
+	equal("a leap cheers where it lands", Hype.cheer({ level = 8, progress = 0 }, 3), 8)
+end
+
 print(string.format("%d checks, %d failures", checks, failures))
 os.exit(failures == 0 and 0 or 1)
