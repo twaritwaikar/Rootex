@@ -28,7 +28,8 @@ local ROWS = { 0, 3 }
 local BALLS, LINKS, SMASHES = 28, 8, 4
 -- seconds a smash shows on the lanes
 local SMASH = 0.4
-local STAR_SIZE, FLARE = 0.52, 0.22
+-- seconds a cursor's flare shows: a hit or a note due, and a perfect parry's, long enough to be seen turning
+local STAR_SIZE, FLARE, PERFECT_FLARE = 0.52, 0.22, 0.32
 -- the lanes are drawn this much larger than designed, their middle (LANES_X, LANES_Y in the design) moved up
 -- to LANES_AT: the lower middle of the screen
 local LANES_K, LANES_X, LANES_Y, LANES_AT = 1.28, 730, 766, 625
@@ -436,9 +437,10 @@ function View:drawStars(now, beat, bob, dt, s, ox, oy)
 		local flare = self.flares[line]
 		if flare then
 			flare.age = flare.age + dt
-			if flare.age < FLARE then
+			local last = flare.enemy and FLARE or PERFECT_FLARE
+			if flare.age < last then
 				due[line] = { close = true, enemy = flare.enemy, boost = flare.enemy and 1 or 1.5,
-					spin = not flare.enemy and flare.age / FLARE or nil }
+					spin = not flare.enemy and flare.age / last or nil }
 			else
 				self.flares[line] = nil
 			end
