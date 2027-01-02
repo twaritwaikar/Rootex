@@ -169,7 +169,7 @@ fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.l
 | Level | Perfects and smashes | Damage |
 | --- | --- | --- |
 | WARMING UP | 0 | x1 |
-| IN TIME | 2 | x1.2 |
+| VIBING | 2 | x1.2 |
 | GROOVING | 4 | x1.4 |
 | LOCKED IN | 6 | x1.6 |
 | SOARING | 8 | x1.8 |
