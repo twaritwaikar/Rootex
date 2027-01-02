@@ -451,8 +451,9 @@ HUD = """<rml>
             font-size: 32px; color: @base@; decorator: image(img/paper_fill.png); image-color: @text@;
         }
         .tear { position: absolute; left: 0px; width: 100%; height: 0.5em; image-color: @text@; }
-        #teartop { top: -0.48em; decorator: image(img/paper_top.png); }
-        #tearbottom { bottom: -0.48em; decorator: image(img/paper_bottom.png); }
+        /* they lie over the strip by a little: gen_art.py keeps a clear row there */
+        #teartop { top: -0.44em; decorator: image(img/paper_top.png); }
+        #tearbottom { bottom: -0.44em; decorator: image(img/paper_bottom.png); }
         .hang { position: absolute; top: -1.75em; width: 2.9em; height: 0.6em; }
         #hangleft { left: -0.85em; transform: rotate(68deg); }
         #hangright { right: -0.85em; transform: rotate(112deg); }
