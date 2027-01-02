@@ -67,7 +67,7 @@ end
 -- state.beat, and swells with state.bob and state.drums. section: there is something to press, so it is at
 -- its place x, y (at scale s); otherwise it rests at state.rest, and jumps between the two over state.dt.
 -- flare: nil, or { enemy, close, boost, spin } while a note is due or just met; spin, 0 to 1, is how far through
--- the whole turn a perfect parry gives it
+-- the half turn a perfect parry gives it, clockwise, star and flare together
 function Star:beatStar(state, x, y, s, section, flare)
 	-- on round by a step a beat, at rest too: it draws back and slams home on the beat. It swells and shrinks with the bob
 	local beat = math.floor(state.beat)
@@ -77,7 +77,8 @@ function Star:beatStar(state, x, y, s, section, flare)
 	local met = flare and not flare.enemy
 	if flare and flare.spin then
 		local left = 1 - clamp(flare.spin, 0, 1)
-		angle = angle + 360 * (1 - left * left)
+		-- half a turn and no more: a shape of four points turned much faster reads as going backwards
+		angle = angle + 180 * (1 - left * left)
 	end
 	local drums = state.drums
 	local thud = drums and math.max(drums.kick, drums.snare * 0.7) or 0
@@ -125,7 +126,7 @@ function Star:beatStar(state, x, y, s, section, flare)
 	self:style(starId, "image-color",
 		met and Star.FLASH or self.colour or (flare and P.rose) or (bob > 0.5 and P.text or P.sand))
 	if flare and a >= 1 then
-		self:place(flareId, x - 96, y - 96, -angle, s * STAR * (flare.close and 1.5 or 1.15) * (flare.boost or 1))
+		self:place(flareId, x - 96, y - 96, met and angle or -angle, s * STAR * (flare.close and 1.5 or 1.15) * (flare.boost or 1))
 		self:style(flareId, "image-color", flare.enemy and P.rose or Star.FLASH)
 	else
 		self:style(flareId, "display", "none")
