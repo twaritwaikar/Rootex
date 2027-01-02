@@ -27,6 +27,7 @@ local LOOKS = {
 	{ 1.08, P.text, P.amber, 14 }, { 1.18, P.amber, P.shade, 16 }, { 1.28, P.text, P.rose, 18 },
 	{ 1.4, P.text, P.steel, 18 },
 }
+local GAP = 16 -- pixels of a space in the name
 -- how far the frame reaches into the screen at each level, as a share of its height (of a 16:9 height in a
 -- window narrower than that, so that the middle stays clear)
 local REACH = { 0.026, 0.042, 0.055, 0.067, 0.080, 0.093, 0.107, 0.124 }
@@ -75,7 +76,7 @@ function View:dress(level, on)
 end
 
 function View:set(level)
-	self.fell, self.age = level < self.level, 0
+	self.age = 0
 	self.level = level
 	self:dress(level, true)
 end
@@ -220,10 +221,11 @@ end
 -- Sets the level's name letter by letter, in front and behind, so that each can be moved on its own
 function View:spell(level)
 	self.shown = level
-	self.letters = 0
+	self.letters, self.gaps = 0, 0
 	local front, back = {}, {}
 	for c in Hype.LEVELS[level]:gmatch(".") do
 		if c == " " then
+			self.gaps = self.gaps + 1
 			front[#front + 1] = '<span class="gap"></span>'
 			back[#back + 1] = '<span class="gap"></span>'
 		else
@@ -244,7 +246,8 @@ end
 function View:act(level)
 	local look = LOOKS[level]
 	local lean = string.format("skewX(%ddeg)", -look[4])
-	local width = 0
+	-- the spaces are as wide as span.gap in ui/build.py
+	local width = self.gaps * GAP
 	for i = 1, self.letters do
 		local p = Names.pose(self.age, i)
 		local move = string.format("translateX(%.1fpx) %s scale(%.3f)", p.x, lean, p.s)
@@ -259,7 +262,7 @@ function View:act(level)
 	self:style("hback", "color", themed(level, look[3]))
 	self:style("hback", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)", 6 * knock, 5 * knock))
 	-- the rule under it, as long as the name (which has no width until it has been laid out)
-	if width > 0 then
+	if width > self.gaps * GAP then
 		local shown = math.floor(width * math.min(1, self.age / 0.15) + 0.5)
 		self:style("hrule", "left", (416 - shown) .. "px")
 		self:style("hrule", "width", shown .. "px")

@@ -5,7 +5,7 @@
 --   A  segments   twenty slanted blocks under a huge number, the name cut out of a white plate
 --   B  blade      a black wedge in each low corner with a thin accent edge and one hard bar
 --   C  rails      thin gauges standing at the screen's two sides, emptying downwards
---   D  underfoot  a thin line, number and name on the floor under each fighter
+--   D  underfoot  a thin line with number and name in one row under each fighter
 local P = dofile("game/stealth/ui/palette.lua")
 
 local ORDER = { "", "A", "B", "C", "D" }
@@ -130,12 +130,13 @@ function BUILD.C(u, right)
 		.. words(u .. "name", right and -244 or 0, 500, 244, 28, P.dim, right and "right" or "left")
 end
 
+-- one shallow row under the bar: it has only the room between the feet and the upper lane
 function BUILD.D(u)
-	return slab(nil, -102, 8, 204, 10, P.shade)
-		.. slab(u .. "lag", -100, 10, 200, 6, P.dim)
-		.. slab(u .. "fill", -100, 10, 200, 6)
-		.. words(u .. "num", -150, 18, 300, 44, P.text, "center", true)
-		.. words(u .. "name", -150, 66, 300, 22, P.dim, "center")
+	return slab(nil, -102, 0, 204, 10, P.shade)
+		.. slab(u .. "lag", -100, 2, 200, 6, P.dim)
+		.. slab(u .. "fill", -100, 2, 200, 6)
+		.. words(u .. "num", -150, 6, 142, 34, P.text, "right", true)
+		.. words(u .. "name", 8, 14, 142, 22, P.dim, "left")
 end
 
 -- the units of this option for these fighters
@@ -155,7 +156,7 @@ function Options:build(style, units)
 	self.document:GetElementById("units").inner_rml = table.concat(out)
 end
 
--- Where a fighter's feet are on the screen (D), in pixels
+-- Where a fighter's feet are on the screen (D), in pixels; never so low that D's row reaches the upper lane
 local function feet(c, size)
 	local view = RaidDirector and RaidDirector.battleView
 	local who = view and (c.isPlayer and view.hero or view.foe)
@@ -166,7 +167,7 @@ local function feet(c, size)
 	if not u then
 		return
 	end
-	return math.max(0.1, math.min(0.9, u)) * size.x, math.max(0.16, math.min(0.8, v)) * size.y
+	return math.max(0.1, math.min(0.9, u)) * size.x, math.max(0.16, math.min(0.545, v)) * size.y
 end
 
 -- ui: battle/ui.lua's, after it has brought the health up to date
@@ -241,6 +242,10 @@ function Options:update(ui)
 		else
 			k = s * 1.1
 			x, y = feet(c, size)
+			-- hers stands a little to the inside, off the skills' words
+			if x and c.isPlayer then
+				x = x + 50 * s
+			end
 		end
 		self:style(id, "display", x and "block" or "none")
 		if x then

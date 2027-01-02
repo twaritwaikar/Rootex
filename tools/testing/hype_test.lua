@@ -10,9 +10,10 @@ local function note(...)
 	out:flush()
 end
 
--- seconds since the level was reached, by level (battle/hype_names.lua): where its letters reach furthest
-local MOMENTS = { { 0.25, 1.9 }, { 0.6, 3.6 }, { 1.5 }, { 0.31, 0.7 }, { 0.1, 1.75 }, { 0.45, 1.1 },
-	{ 0.05, 0.32, 0.62, 1.4 }, { 0.5 } }
+-- seconds since the level was reached, by level (battle/hype_names.lua): the name settled (every letter is in
+-- by 0.35), and from SHAKING up its backing knocked out furthest
+local MOMENTS = { { 0.45 }, { 0.45 }, { 0.45 }, { 0.45 }, { 0.45, 1.62 }, { 0.45, 1.22 }, { 0.45, 0.92 },
+	{ 0.45, 0.62 } }
 
 local t, stepAt, state, started = 0, 0, "", false
 local level, moment, held, capture = 1, 1, 0, 0
@@ -53,7 +54,7 @@ function update(deltaMilliseconds)
 		local view = d.battleView
 		hold(view)
 		held = held + dt
-		-- long enough for the fire to have climbed
+		-- long enough for the level's frame and colours to have settled
 		if held > 1.2 then
 			capture = capture + 1
 			if capture == 1 then
