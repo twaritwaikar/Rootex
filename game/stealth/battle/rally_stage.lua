@@ -8,6 +8,8 @@ local P = dofile("game/stealth/ui/palette.lua")
 local TAU = math.pi * 2
 local ROSE, AMBER, GOLD = { 1.1, 0.16, 0.25 }, { 1.15, 0.65, 0.12 }, { 1.15, 0.85, 0.4 }
 local WHITE, COLD, CRIMSON = { 1.1, 1.05, 1.0 }, { 0.5, 0.78, 1.2 }, { 0.75, 0.0, 0.12 }
+-- a ghost note: a smashed blow, hollow
+local GHOST = { 0.75, 0.91, 1.0 }
 local FIRE, EMBER, TEAL = { 1.2, 0.38, 0.03 }, { 1.2, 0.7, 0.1 }, { 0.25, 0.85, 0.65 }
 local INK, SMOKE = { 0.03, 0.01, 0.04 }, { 0.12, 0.08, 0.14 }
 -- how high each line's flight arcs, by its number: down, up
@@ -154,6 +156,13 @@ return function(Handlers, CRIES)
 		if f < 0 or f > 1.04 then
 			return
 		end
+		if b.ghost then
+			-- hollow: two thin rings and nothing inside them
+			local at = path(self, b, f)
+			ring(at, 0.17, 0.18, 0.015, GHOST, 0.06)
+			ring(at, 0.1, 0.11, 0.008, GHOST, 0.06)
+			return
+		end
 		local out = b.dir == "out"
 		local id = skillId(self, b)
 		local rally = math.min(5, b.rally)
@@ -266,7 +275,7 @@ return function(Handlers, CRIES)
 				draw(self, b, now, ember)
 				local twin = b.twin and b.twin > b.id and byId[b.twin]
 				local f = (now - b.start) / (b.at - b.start)
-				if twin and not twin.done and f >= 0 and f <= 1 then
+				if twin and not twin.done and not b.ghost and not twin.ghost and f >= 0 and f <= 1 then
 					beam(path(self, b, f), path(self, twin, (now - twin.start) / (twin.at - twin.start)), 0.07, WHITE, 0.9,
 						0.06, 0.18)
 				end
@@ -413,6 +422,16 @@ return function(Handlers, CRIES)
 		self:impulse(0.08, 0)
 		self.sfx:play("iron", { volume = 0.9 })
 		self.sfx:play("break", { volume = 0.55 })
+	end
+
+	-- a ghost note played: it chimes and bursts at your hands, and nothing goes back
+	function Stage.ghosted(self, e)
+		local at = array(hand(self, self.hero))
+		at[2] = at[2] + ARC[e.ball.line] * 0.35
+		glow(at, 1.1, GHOST, 0.8, 0.18)
+		ring(at, 0.15, 1.0, 0.07, GHOST, 0.24)
+		sparks(at, 10, 4, GHOST, { life = 0.35 })
+		self.sfx:play("perfect", { volume = 0.7 })
 	end
 
 	-- the enemy bats it back: steel on steel at their end, louder each time

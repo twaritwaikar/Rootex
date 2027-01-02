@@ -27,7 +27,7 @@ Data.instruments = { "drums", "guitar", "bass", "synth", "piano", "choir" }
 
 Data.tuning = {
 	-- the player's health (the enemies' are data.lua's)
-	hp = 200,
+	hp = 300,
 	-- a blow, and a heavy one; each exchange of a rally adds `rally`
 	blow = 6, heavy = 12, rally = 4,
 	-- how long a blow flies

@@ -1,20 +1,21 @@
 -- The rules of the rally combat: the enemy's blows fly to the player on the music; only a perfect press sends
 -- one back, the enemy may bat it back again, harder, and perfect parries fill the chosen skill. What the
--- player has in the air smashes a slower blow it crosses on its line, and flies on (the meter counts it too). No engine calls. The playable
+-- player has in the air smashes a slower blow it crosses on its line, and flies on; the smashed blow comes on as
+-- a ghost note, which does no harm and may be played for the meter and the skill. No engine calls. The playable
 -- demo's rules, with the hype meter (hype.lua) and the smash on top.
 --
 --   local battle = Rally.new(data, { D = rally_data, chart = rally_charts.battle, enemy = "warden", chapter = 1,
---     plays = "own", level = 1, xp = 0 })       -- data: data.lua; rank: overrides the enemy's own
+--     plays = "tune", level = 1, xp = 0 })       -- data: data.lua; rank: overrides the enemy's own
 --   battle:update(dt) -> events     battle:press(line, ahead) -> "perfect" | "early" | "late" | nil
 --   battle:select(i) / :scroll(by)  the skill the parries fill; one is always chosen, the first at the start
 --
 -- The clock is the song's time: the view sets it by what has been heard. A blow in the air is an entry of
 -- battle.balls: { id, line, dir = "in" | "out", start, at (when it arrives), dmg, hurt, rally, heavy, twin,
--- skill (an index), done }. Events (every one of a hit carries hype, the meter):
+-- skill (an index), ghost, done }. Events (every one of a hit carries hype, the meter):
 --   intro, attack { part, balls }, parried { ball, taken }, mistimed { early, line }, sent { ball } (on its way
 --   to the enemy), charged { skill, n }, fired { skill }, warded { blows }, mended { amount }, bounced { ball }
 --   (the enemy bats it back), smashed { ball, by, f (where on the line, 0 the player's end, 1 the
---   enemy's) }, damage (as rules.lua's, with rally, skill, heavy), absorbed { ball, left },
+--   enemy's) }, ghosted { ball } (a ghost note played), damage (as rules.lua's, with rally, skill, heavy), absorbed { ball, left },
 --   defeat, victory, level_up, lost (why)
 local here = debug and debug.getinfo(1, "S").source:match("^@(.*[/\\])")
 local folder = here or "game/stealth/battle/"
@@ -44,7 +45,7 @@ function Rally.new(data, opts)
 	local self = setmetatable({
 		data = data, D = D, T = T, chart = chart, ownRank = own,
 		random = opts.rng or math.random, latency = opts.latency or 0, rank = opts.rank or own,
-		plays = opts.plays or "own", events = {}, balls = {}, selected = 1, clock = 0, phase = "intro", log = "",
+		plays = opts.plays or "tune", events = {}, balls = {}, selected = 1, clock = 0, phase = "intro", log = "",
 		next = 0, last = "", count = { turn = -1, here = 0, n = 0, last = -9 }, following = {}, ids = 0,
 		hype = Hype.new(), run = 0, ward = 0, fill = {}, queue = {},
 		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp },
@@ -206,7 +207,7 @@ end
 function Rally:plan(k, t)
 	local flying = 0
 	for _, b in ipairs(self.balls) do
-		if not b.done and t >= b.start then
+		if not b.done and not b.ghost and t >= b.start then
 			flying = flying + 1
 		end
 	end
@@ -217,7 +218,13 @@ function Rally:plan(k, t)
 	end
 	local shown = part == "tune" and self.chart.lead[k + 1] or part
 	self.following[k] = shown
-	local balls = self:blows(self:partOf(part, k))
+	local notes = self:partOf(part, k)
+	-- the chart's tune was written for every other turn (tools/gen_rally_charts.py, from when the enemy rested the
+	-- turns between): in the others the leading instrument's own notes are the tune
+	if part == "tune" and #notes == 0 then
+		notes = self:partOf(shown, k)
+	end
+	local balls = self:blows(notes)
 	self:emit("attack", { part = shown, balls = balls, turn = k })
 end
 
@@ -296,6 +303,19 @@ function Rally:sendBack(b, t)
 		rally = b.rally + 1, heavy = b.heavy, skill = b.skill })
 	self:decide(back)
 	self:emit("sent", { ball = back })
+	self:charge(t)
+end
+
+-- A ghost note met on the beat: nothing flies back, but it counts as a parry would
+function Rally:playGhost(b, t)
+	b.done = true
+	climb(self)
+	self:emit("ghosted", { ball = b, hype = self:meter() })
+	self:charge(t)
+end
+
+-- One parry into the skill being held
+function Rally:charge(t)
 	local skill = self:skill()
 	self.fill[skill] = self.fill[skill] + 1
 	self:emit("charged", { skill = skill, n = self.fill[skill] })
@@ -324,11 +344,10 @@ function Rally:clash(t)
 	for _, out in ipairs(self.balls) do
 		if out.dir == "out" and not out.done then
 			for _, b in ipairs(self.balls) do
-				if b.dir == "in" and not b.done and b.line == out.line then
+				if b.dir == "in" and not b.done and not b.ghost and b.line == out.line then
 					local met = Rally.crossing(out, b)
 					if met and met <= t then
-						b.done = true
-						climb(self)
+						b.ghost = true
 						local name = out.skill and self.D.skills[out.skill].name or "Your return"
 						self.log = name .. " smashes their blow."
 						self:emit("smashed", { ball = b, by = out, f = (met - out.start) / (out.at - out.start),
@@ -348,12 +367,22 @@ function Rally:press(line, ahead)
 	local T = self.T
 	local t = self.clock + (ahead or 0) - self.latency
 	self:clash(t)
-	local near
+	-- a real blow comes first, then a ghost: only a real one is ever early or late
+	local near, ghost
 	for _, b in ipairs(self.balls) do
-		if not b.done and b.dir == "in" and b.line == line and math.abs(t - b.at) <= T.window
-			and (not near or math.abs(t - b.at) < math.abs(t - near.at)) then
-			near = b
+		if not b.done and b.dir == "in" and b.line == line then
+			local off = math.abs(t - b.at)
+			if b.ghost then
+				if off <= T.perfect and (not ghost or off < math.abs(t - ghost.at)) then
+					ghost = b
+				end
+			elseif off <= T.window and (not near or off < math.abs(t - near.at)) then
+				near = b
+			end
 		end
+	end
+	if ghost and not (near and math.abs(t - near.at) <= T.perfect) then
+		near = ghost
 	end
 	if not near then
 		return nil
@@ -364,16 +393,22 @@ function Rally:press(line, ahead)
 		self:emit("mistimed", { early = early, line = line, ball = near })
 		return early and "early" or "late"
 	end
-	self.log = "PERFECT: sent back!"
-	-- one press takes everything landing on this line at the same moment
+	self.log = near.ghost and "Ghost note played." or "PERFECT: sent back!"
+	-- one press takes everything landing on this line at the same moment; a blow sent back also takes any ghost
+	-- close enough to it to be heard as one with it
 	local together = {}
 	for _, b in ipairs(self.balls) do
-		if not b.done and b.dir == "in" and b.line == line and math.abs(b.at - near.at) <= T.together + 1e-9 then
+		if not b.done and b.dir == "in" and b.line == line
+			and math.abs(b.at - near.at) <= ((b.ghost and not near.ghost) and T.window or T.together) + 1e-9 then
 			together[#together + 1] = b
 		end
 	end
 	for _, b in ipairs(together) do
-		self:sendBack(b, t)
+		if b.ghost then
+			self:playGhost(b, t)
+		else
+			self:sendBack(b, t)
+		end
 	end
 	return "perfect"
 end
@@ -492,9 +527,12 @@ function Rally:update(dt)
 				break
 			end
 			if not b.done then
-				if b.dir == "in" and t > b.at + T.perfect then
+				-- (a ghost is kept longer: a blow sent back after it may still take it)
+				if b.dir == "in" and t > b.at + T.perfect + (b.ghost and T.window or 0) then
 					b.done = true
-					self:arrive(b)
+					if not b.ghost then
+						self:arrive(b)
+					end
 				elseif b.dir == "out" and t >= b.at then
 					b.done = true
 					self:reach(b)
@@ -506,7 +544,7 @@ function Rally:update(dt)
 			local b = self.balls[i]
 			if b.done then
 				table.remove(self.balls, i)
-			elseif b.dir == "in" and t >= b.start then
+			elseif b.dir == "in" and not b.ghost and t >= b.start then
 				attacking = true
 			end
 		end
