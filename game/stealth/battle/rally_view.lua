@@ -249,8 +249,6 @@ function View:event(e)
 		end
 		self.pulse:hit(1, 0.7)
 		RaidInput:rumble(0.08, 0.15, 0.04)
-	elseif e.type == "charged" then
-		self.fan:charged(e.skill)
 	elseif e.type == "fired" then
 		self.fan:fired(e.index)
 	elseif e.type == "bounced" then
@@ -262,6 +260,12 @@ function View:event(e)
 		self.flares[e.ball.line] = { age = 0, enemy = true }
 	elseif e.type == "damage" and e.who == "player" then
 		self.emblem:hurt(e.ball.line)
+	elseif e.type == "cast" then
+		if e.grade == "miss" then
+			self:grade("MISS", P.dim)
+		else
+			self:grade(e.grade:upper(), e.grade == "perfect" and P.amber or P.text)
+		end
 	elseif e.type == "absorbed" then
 		self:grade("WARDED", P.text)
 	elseif e.type == "victory" or e.type == "lost" then

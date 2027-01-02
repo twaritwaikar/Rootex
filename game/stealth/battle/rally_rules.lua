@@ -15,7 +15,7 @@
 -- battle.balls: { id, line, dir = "in" | "out", start, at (when it arrives), dmg, hurt, rally, heavy, twin,
 -- skill (an index), ghost, done }. Events (every one of a hit carries hype, the meter):
 --   intro, attack { part, balls }, parried { ball, taken }, mistimed { early, line }, sent { ball } (on its way
---   to the enemy), charged { skill, n, ether }, cast { skill, index, grade, early, ether }, short { skill, index, ether },
+--   to the enemy), charged { skill, ether }, cast { skill, index, grade, early, ether }, short { skill, index, ether },
 --   fired { skill, index, grade }, warded { blows }, mended { amount }, bounced { ball }
 --   (the enemy bats it back), smashed { ball, by, f (where on the line, 0 the player's end, 1 the
 --   enemy's) }, ghosted { ball } (a ghost note played), damage (as rules.lua's, with rally, skill, heavy), absorbed { ball, left },
@@ -50,7 +50,7 @@ function Rally.new(data, opts)
 		random = opts.rng or math.random, latency = opts.latency or 0, rank = opts.rank or own,
 		plays = opts.plays or "tune", events = {}, balls = {}, selected = 1, clock = 0, phase = "intro", log = "",
 		next = 0, last = "", count = { turn = -1, here = 0, n = 0, last = -9 }, following = {}, ids = 0,
-		hype = Hype.new(), run = 0, ward = 0, fill = {}, queue = {},
+		hype = Hype.new(), run = 0, ward = 0, queue = {},
 		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp },
 		enemies = { { id = id, def = def, name = def.name, boss = def.boss or false, hp = hp, maxHp = hp } },
 	}, Rally)
@@ -265,10 +265,6 @@ end
 -- Puts n in the ether meter, as much as it holds
 function Rally:store(n)
 	self.ether = math.max(0, math.min(self.T.ether, n))
-	-- each skill's share of its cost, for the rows which draw it
-	for i, skill in ipairs(self.D.skills) do
-		self.fill[i] = math.min(skill.cost, self.ether)
-	end
 end
 
 -- How far t is from the nearest beat (after it: positive), and that beat
@@ -373,8 +369,7 @@ end
 -- One parry into the ether
 function Rally:charge()
 	self:store(self.ether + 1)
-	local i = self:skill()
-	self:emit("charged", { skill = i, n = self.fill[i], ether = self.ether })
+	self:emit("charged", { skill = self:skill(), ether = self.ether })
 end
 
 -- When what the player has in the air (`out`) crosses a blow coming the other way (`blow`) on the same line, if

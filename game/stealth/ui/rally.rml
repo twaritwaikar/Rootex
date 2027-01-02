@@ -58,10 +58,8 @@
         #fan { left: 0px; top: 0px; width: 0px; height: 0px; }
         .skill { left: 0px; top: 0px; width: 260px; height: 30px; transform-origin: 100% 50%; }
         .skill img { left: 0px; top: 0px; width: 260px; height: 30px; }
-        /* a charge's share of the plate (bar_N_K.png: the K-th of N), in the skill's colour */
+        /* one ether of a cost (bar_N_K.png: the K-th of N) */
         .sname { left: 15px; top: -1px; font-size: 25px; color: #ece6da; font-effect: shadow(2px 2px #030304); }
-        .have { left: 262px; top: 2px; width: 46px; text-align: center; font-size: 20px; color: #ece6da;
-            font-effect: shadow(2px 2px #030304); }
         .idesc { display: none; left: 16px; top: 27px; width: 230px; font-size: 18px; color: #ece6da;
             font-effect: shadow(2px 2px #030304); }
         .tie { left: 0px; top: 0px; width: 256px; height: 48px; image-color: #9d958da0; transform-origin: 0% 50%; }
@@ -80,7 +78,6 @@
         body#rally-page.hype2 #ward { color: #f4efe6; }
         body#rally-page.hype2 .rallychain { image-color: #d2af7c; }
         body#rally-page.hype2 .sname { color: #f4efe6; }
-        body#rally-page.hype2 .have { color: #f4efe6; }
         body#rally-page.hype2 .idesc { color: #f4efe6; }
         body#rally-page.hype2 .tie { image-color: #a39a91a0; }
         body#rally-page.hype3 { color: #faf8f4; }
@@ -97,7 +94,6 @@
         body#rally-page.hype3 #ward { color: #faf8f4; }
         body#rally-page.hype3 .rallychain { image-color: #dab580; }
         body#rally-page.hype3 .sname { color: #faf8f4; }
-        body#rally-page.hype3 .have { color: #faf8f4; }
         body#rally-page.hype3 .idesc { color: #faf8f4; }
         body#rally-page.hype3 .tie { image-color: #a89f95a0; }
         body#rally-page.hype4 { color: #ffffff; }
@@ -114,7 +110,6 @@
         body#rally-page.hype4 #ward { color: #ffffff; }
         body#rally-page.hype4 .rallychain { image-color: #e1bb84; }
         body#rally-page.hype4 .sname { color: #ffffff; }
-        body#rally-page.hype4 .have { color: #ffffff; }
         body#rally-page.hype4 .idesc { color: #ffffff; }
         body#rally-page.hype4 .tie { image-color: #aea499a0; }
         body#rally-page.hype5 { color: #ffffff; }
@@ -131,7 +126,6 @@
         body#rally-page.hype5 #ward { color: #ffffff; }
         body#rally-page.hype5 .rallychain { image-color: #e8c188; }
         body#rally-page.hype5 .sname { color: #ffffff; }
-        body#rally-page.hype5 .have { color: #ffffff; }
         body#rally-page.hype5 .idesc { color: #ffffff; }
         body#rally-page.hype5 .tie { image-color: #b3a89ea0; }
         body#rally-page.hype6 { color: #ffffff; }
@@ -148,7 +142,6 @@
         body#rally-page.hype6 #ward { color: #ffffff; }
         body#rally-page.hype6 .rallychain { image-color: #eec78e; }
         body#rally-page.hype6 .sname { color: #ffffff; }
-        body#rally-page.hype6 .have { color: #ffffff; }
         body#rally-page.hype6 .idesc { color: #ffffff; }
         body#rally-page.hype6 .tie { image-color: #b8ada2a0; }
         body#rally-page.hype7 { color: #ffffff; }
@@ -165,7 +158,6 @@
         body#rally-page.hype7 #ward { color: #ffffff; }
         body#rally-page.hype7 .rallychain { image-color: #f3cd94; }
         body#rally-page.hype7 .sname { color: #ffffff; }
-        body#rally-page.hype7 .have { color: #ffffff; }
         body#rally-page.hype7 .idesc { color: #ffffff; }
         body#rally-page.hype7 .tie { image-color: #bdb2a7a0; }
         body#rally-page.hype8 { color: #ffffff; }
@@ -182,7 +174,6 @@
         body#rally-page.hype8 #ward { color: #ffffff; }
         body#rally-page.hype8 .rallychain { image-color: #ffffff; }
         body#rally-page.hype8 .sname { color: #ffffff; }
-        body#rally-page.hype8 .have { color: #ffffff; }
         body#rally-page.hype8 .idesc { color: #ffffff; }
         body#rally-page.hype8 .tie { image-color: #e4d8ffa0; }
     </style>
@@ -266,11 +257,11 @@
         <img id="sl4" class="tie" src="img/skill_tie.png"/>
         <img id="sl5" class="tie" src="img/skill_tie.png"/>
         <img id="schain" src="img/chain_iron.png"/>
-        <div class="skill" id="sk1"><img id="sk1p1" class="plate" src="img/skill_full.png"/><img id="sk1p2" class="plate" src="img/skill_full.png"/><img id="sk1p3" class="plate" src="img/skill_full.png"/><img id="sk1p4" class="plate" src="img/skill_full.png"/><img id="sk1b1" class="bar" src="img/bar_5_1.png" style="left: 1px; width: 57px;"/><img id="sk1b2" class="bar" src="img/bar_5_2.png" style="left: 51px; width: 57px;"/><img id="sk1b3" class="bar" src="img/bar_5_3.png" style="left: 101px; width: 58px;"/><img id="sk1b4" class="bar" src="img/bar_5_4.png" style="left: 152px; width: 57px;"/><img id="sk1b5" class="bar" src="img/bar_5_5.png" style="left: 202px; width: 57px;"/><img id="sk1_1" class="bar" src="img/bar_5_1.png" style="left: 1px; width: 57px;"/><img id="sk1_2" class="bar" src="img/bar_5_2.png" style="left: 51px; width: 57px;"/><img id="sk1_3" class="bar" src="img/bar_5_3.png" style="left: 101px; width: 58px;"/><img id="sk1_4" class="bar" src="img/bar_5_4.png" style="left: 152px; width: 57px;"/><img id="sk1_5" class="bar" src="img/bar_5_5.png" style="left: 202px; width: 57px;"/><img id="sk1tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk1label">FIRE</div><div class="have" id="sk1have"></div><div class="idesc" id="sk1desc">30 damage</div></div>
-        <div class="skill" id="sk2"><img id="sk2p1" class="plate" src="img/skill_full.png"/><img id="sk2p2" class="plate" src="img/skill_full.png"/><img id="sk2p3" class="plate" src="img/skill_full.png"/><img id="sk2p4" class="plate" src="img/skill_full.png"/><img id="sk2b1" class="bar" src="img/bar_10_1.png" style="left: 1px; width: 32px;"/><img id="sk2b2" class="bar" src="img/bar_10_2.png" style="left: 26px; width: 32px;"/><img id="sk2b3" class="bar" src="img/bar_10_3.png" style="left: 51px; width: 32px;"/><img id="sk2b4" class="bar" src="img/bar_10_4.png" style="left: 76px; width: 32px;"/><img id="sk2b5" class="bar" src="img/bar_10_5.png" style="left: 101px; width: 32px;"/><img id="sk2b6" class="bar" src="img/bar_10_6.png" style="left: 127px; width: 32px;"/><img id="sk2b7" class="bar" src="img/bar_10_7.png" style="left: 152px; width: 32px;"/><img id="sk2b8" class="bar" src="img/bar_10_8.png" style="left: 177px; width: 32px;"/><img id="sk2b9" class="bar" src="img/bar_10_9.png" style="left: 202px; width: 32px;"/><img id="sk2b10" class="bar" src="img/bar_10_10.png" style="left: 227px; width: 32px;"/><img id="sk2_1" class="bar" src="img/bar_10_1.png" style="left: 1px; width: 32px;"/><img id="sk2_2" class="bar" src="img/bar_10_2.png" style="left: 26px; width: 32px;"/><img id="sk2_3" class="bar" src="img/bar_10_3.png" style="left: 51px; width: 32px;"/><img id="sk2_4" class="bar" src="img/bar_10_4.png" style="left: 76px; width: 32px;"/><img id="sk2_5" class="bar" src="img/bar_10_5.png" style="left: 101px; width: 32px;"/><img id="sk2_6" class="bar" src="img/bar_10_6.png" style="left: 127px; width: 32px;"/><img id="sk2_7" class="bar" src="img/bar_10_7.png" style="left: 152px; width: 32px;"/><img id="sk2_8" class="bar" src="img/bar_10_8.png" style="left: 177px; width: 32px;"/><img id="sk2_9" class="bar" src="img/bar_10_9.png" style="left: 202px; width: 32px;"/><img id="sk2_10" class="bar" src="img/bar_10_10.png" style="left: 227px; width: 32px;"/><img id="sk2tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk2label">LIGHTNING</div><div class="have" id="sk2have"></div><div class="idesc" id="sk2desc">70 damage</div></div>
-        <div class="skill" id="sk3"><img id="sk3p1" class="plate" src="img/skill_full.png"/><img id="sk3p2" class="plate" src="img/skill_full.png"/><img id="sk3p3" class="plate" src="img/skill_full.png"/><img id="sk3p4" class="plate" src="img/skill_full.png"/><img id="sk3b1" class="bar" src="img/bar_3_1.png" style="left: 1px; width: 91px;"/><img id="sk3b2" class="bar" src="img/bar_3_2.png" style="left: 85px; width: 90px;"/><img id="sk3b3" class="bar" src="img/bar_3_3.png" style="left: 168px; width: 91px;"/><img id="sk3_1" class="bar" src="img/bar_3_1.png" style="left: 1px; width: 91px;"/><img id="sk3_2" class="bar" src="img/bar_3_2.png" style="left: 85px; width: 90px;"/><img id="sk3_3" class="bar" src="img/bar_3_3.png" style="left: 168px; width: 91px;"/><img id="sk3tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk3label">WARD</div><div class="have" id="sk3have"></div><div class="idesc" id="sk3desc">stops 3 blows</div></div>
-        <div class="skill" id="sk4"><img id="sk4p1" class="plate" src="img/skill_full.png"/><img id="sk4p2" class="plate" src="img/skill_full.png"/><img id="sk4p3" class="plate" src="img/skill_full.png"/><img id="sk4p4" class="plate" src="img/skill_full.png"/><img id="sk4b1" class="bar" src="img/bar_4_1.png" style="left: 1px; width: 70px;"/><img id="sk4b2" class="bar" src="img/bar_4_2.png" style="left: 64px; width: 69px;"/><img id="sk4b3" class="bar" src="img/bar_4_3.png" style="left: 127px; width: 69px;"/><img id="sk4b4" class="bar" src="img/bar_4_4.png" style="left: 189px; width: 70px;"/><img id="sk4_1" class="bar" src="img/bar_4_1.png" style="left: 1px; width: 70px;"/><img id="sk4_2" class="bar" src="img/bar_4_2.png" style="left: 64px; width: 69px;"/><img id="sk4_3" class="bar" src="img/bar_4_3.png" style="left: 127px; width: 69px;"/><img id="sk4_4" class="bar" src="img/bar_4_4.png" style="left: 189px; width: 70px;"/><img id="sk4tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk4label">MEND</div><div class="have" id="sk4have"></div><div class="idesc" id="sk4desc">heal 50</div></div>
-        <div class="skill" id="sk5"><img id="sk5p1" class="plate" src="img/skill_full.png"/><img id="sk5p2" class="plate" src="img/skill_full.png"/><img id="sk5p3" class="plate" src="img/skill_full.png"/><img id="sk5p4" class="plate" src="img/skill_full.png"/><img id="sk5b1" class="bar" src="img/bar_4_1.png" style="left: 1px; width: 70px;"/><img id="sk5b2" class="bar" src="img/bar_4_2.png" style="left: 64px; width: 69px;"/><img id="sk5b3" class="bar" src="img/bar_4_3.png" style="left: 127px; width: 69px;"/><img id="sk5b4" class="bar" src="img/bar_4_4.png" style="left: 189px; width: 70px;"/><img id="sk5_1" class="bar" src="img/bar_4_1.png" style="left: 1px; width: 70px;"/><img id="sk5_2" class="bar" src="img/bar_4_2.png" style="left: 64px; width: 69px;"/><img id="sk5_3" class="bar" src="img/bar_4_3.png" style="left: 127px; width: 69px;"/><img id="sk5_4" class="bar" src="img/bar_4_4.png" style="left: 189px; width: 70px;"/><img id="sk5tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk5label">DRAIN</div><div class="have" id="sk5have"></div><div class="idesc" id="sk5desc">15 damage, heal 20</div></div>
+        <div class="skill" id="sk1"><img id="sk1p1" class="plate" src="img/skill_full.png"/><img id="sk1p2" class="plate" src="img/skill_full.png"/><img id="sk1b1" class="bar" src="img/bar_5_1.png" style="left: 1px; width: 57px;"/><img id="sk1b2" class="bar" src="img/bar_5_2.png" style="left: 51px; width: 57px;"/><img id="sk1b3" class="bar" src="img/bar_5_3.png" style="left: 101px; width: 58px;"/><img id="sk1b4" class="bar" src="img/bar_5_4.png" style="left: 152px; width: 57px;"/><img id="sk1b5" class="bar" src="img/bar_5_5.png" style="left: 202px; width: 57px;"/><img id="sk1tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk1label">FIRE</div><div class="idesc" id="sk1desc">30 damage</div></div>
+        <div class="skill" id="sk2"><img id="sk2p1" class="plate" src="img/skill_full.png"/><img id="sk2p2" class="plate" src="img/skill_full.png"/><img id="sk2b1" class="bar" src="img/bar_10_1.png" style="left: 1px; width: 32px;"/><img id="sk2b2" class="bar" src="img/bar_10_2.png" style="left: 26px; width: 32px;"/><img id="sk2b3" class="bar" src="img/bar_10_3.png" style="left: 51px; width: 32px;"/><img id="sk2b4" class="bar" src="img/bar_10_4.png" style="left: 76px; width: 32px;"/><img id="sk2b5" class="bar" src="img/bar_10_5.png" style="left: 101px; width: 32px;"/><img id="sk2b6" class="bar" src="img/bar_10_6.png" style="left: 127px; width: 32px;"/><img id="sk2b7" class="bar" src="img/bar_10_7.png" style="left: 152px; width: 32px;"/><img id="sk2b8" class="bar" src="img/bar_10_8.png" style="left: 177px; width: 32px;"/><img id="sk2b9" class="bar" src="img/bar_10_9.png" style="left: 202px; width: 32px;"/><img id="sk2b10" class="bar" src="img/bar_10_10.png" style="left: 227px; width: 32px;"/><img id="sk2tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk2label">LIGHTNING</div><div class="idesc" id="sk2desc">70 damage</div></div>
+        <div class="skill" id="sk3"><img id="sk3p1" class="plate" src="img/skill_full.png"/><img id="sk3p2" class="plate" src="img/skill_full.png"/><img id="sk3b1" class="bar" src="img/bar_3_1.png" style="left: 1px; width: 91px;"/><img id="sk3b2" class="bar" src="img/bar_3_2.png" style="left: 85px; width: 90px;"/><img id="sk3b3" class="bar" src="img/bar_3_3.png" style="left: 168px; width: 91px;"/><img id="sk3tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk3label">WARD</div><div class="idesc" id="sk3desc">stops 3 blows</div></div>
+        <div class="skill" id="sk4"><img id="sk4p1" class="plate" src="img/skill_full.png"/><img id="sk4p2" class="plate" src="img/skill_full.png"/><img id="sk4b1" class="bar" src="img/bar_4_1.png" style="left: 1px; width: 70px;"/><img id="sk4b2" class="bar" src="img/bar_4_2.png" style="left: 64px; width: 69px;"/><img id="sk4b3" class="bar" src="img/bar_4_3.png" style="left: 127px; width: 69px;"/><img id="sk4b4" class="bar" src="img/bar_4_4.png" style="left: 189px; width: 70px;"/><img id="sk4tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk4label">MEND</div><div class="idesc" id="sk4desc">heal 50</div></div>
+        <div class="skill" id="sk5"><img id="sk5p1" class="plate" src="img/skill_full.png"/><img id="sk5p2" class="plate" src="img/skill_full.png"/><img id="sk5b1" class="bar" src="img/bar_4_1.png" style="left: 1px; width: 70px;"/><img id="sk5b2" class="bar" src="img/bar_4_2.png" style="left: 64px; width: 69px;"/><img id="sk5b3" class="bar" src="img/bar_4_3.png" style="left: 127px; width: 69px;"/><img id="sk5b4" class="bar" src="img/bar_4_4.png" style="left: 189px; width: 70px;"/><img id="sk5tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk5label">DRAIN</div><div class="idesc" id="sk5desc">15 damage, heal 20</div></div>
     </div>
     <div id="head">
         <div id="log"></div>

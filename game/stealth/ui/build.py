@@ -37,7 +37,7 @@ LEVELS = 8
 TOP = dict(base="#2b0a57", raise_="#4a1c8c", shade="#14032e", text="#ffffff", dim="#e4d8ff", amber="#ffffff",
            rose="#ffffff", steel="#8a4be0", sand="#ffffff", snare="#ffffff", cymbal="#ffffff")
 # what keeps its colours at every level: health bars and the red of being hurt
-KEPT = (".hbplate", ".hbname", ".hbseg", "#hurtvig")
+KEPT = (".hbplate", ".hbname", ".hbcut", "#hurtvig")
 
 
 def sharper(color, heat):
@@ -185,12 +185,13 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #vig { image-color: @shade@a0; }
         #hurtvig { image-color: @rose@; }
 
-        /* the health bars: the name in black on a white slab trimmed to it, over twenty slanted blocks, one
-           unit in each low corner and no numbers (battle/ui.lua fills and places them) */
-        .hb { width: 420px; height: 84px; }
-        .hbplate { top: 24px; height: 34px; background-color: @text@; transform: skewX(-20deg); }
-        .hbname { top: 21px; text-align: center; font-size: 23px; color: @base@; }
-        .hbseg { top: 66px; width: 16px; height: 18px; transform: skewX(-20deg); }
+        /* the upright bars: health and ether, each a column cut into blocks, its group's corner at the middle of
+           its foot, with the name in black on a white slab under it and no numbers (battle/ui.lua) */
+        .hb { width: 0px; height: 0px; }
+        .hbpart { left: 0px; top: 0px; width: 0px; height: 0px; }
+        .hbcut { display: none; left: 0px; top: 0px; width: 0px; height: 2px; background-color: @base@; }
+        .hbplate { top: 12px; height: 34px; background-color: @text@; transform: skewX(-20deg); }
+        .hbname { top: 9px; text-align: center; font-size: 23px; color: @base@; white-space: nowrap; }
         /* floating numbers, with no words: how hard the blow was is told by size, a slab behind and an accent
            copy (battle/ui.lua) */
         .dmg { display: none; width: 360px; height: 200px; }
@@ -254,8 +255,8 @@ def iron_css():
     return css
 
 
-# blocks in a health bar (battle/ui.lua)
-SEGMENTS = 20
+# the most blocks in an upright bar (battle/ui.lua): the lines which cut them are one fewer
+BLOCKS = 50
 
 
 def battle():
@@ -269,11 +270,16 @@ def battle():
     a('    </style>\n</head>\n<body id="battle-ui">')
     a('<img id="vig" src="img/vignette.png"/>' + iron() + '<img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>')
 
+    def upright(name, layers, blocks):
+        return "".join('<div class="hbpart" id="%s%s"></div>' % (name, layer) for layer in layers) + "".join(
+            '<div class="hbcut" id="%scut%d"></div>' % (name, n) for n in range(1, blocks))
+
     for u in range(4):
-        a('<div class="hb group" id="hb%d"><div class="hbplate" id="hb%dplate"></div>'
-          '<div class="hbname" id="hb%dname"><span id="hb%dword"></span></div>' % (u, u, u, u))
-        a("".join('<div class="hbseg" id="hb%ds%d"></div>' % (u, n) for n in range(1, SEGMENTS + 1)))
-        a('</div>')
+        a('<div class="hb group" id="hb%d">%s<div class="hbplate" id="hb%dplate"></div>'
+          '<div class="hbname" id="hb%dname"><span id="hb%dword"></span></div></div>' % (
+              u, upright("hb%d" % u, ("track", "lag", "fill"), BLOCKS), u, u, u))
+    a('<div class="hb group" id="eth">%s<div class="hbpart" id="ethmark"></div></div>' % upright(
+        "eth", ("track", "fill"), 10))
 
     for i in range(1, 13):
         a('<div class="dmg group" id="d%d"><div class="dbg" id="d%dbg"></div><div class="t big dback" id="d%dback"></div>'

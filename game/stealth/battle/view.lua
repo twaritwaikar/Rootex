@@ -821,6 +821,8 @@ function View:updateHud()
 		})
 	end
 
+	ui:setEther(battle.ether, battle.T.ether, battle.D.skills[battle:skill()].cost)
+
 	local phase = battle.phase
 	-- nothing is written over a fight, only how to go on from one won
 	self.hud:show("hint", CONTROLS[phase] ~= nil)

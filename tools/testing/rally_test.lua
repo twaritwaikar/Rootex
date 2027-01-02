@@ -1,5 +1,6 @@
 -- Plays a fight with a pretend player and logs it: blows parried (one pressed early and every 7th let
--- through), each of the five skills chosen in turn and cast on a beat until it has gone off, to victory. Run with run.ps1 -TestScript in
+-- through), each of the five skills chosen in turn and cast on a beat until it has gone off, to victory. Before
+-- that: one press of Space without the ether for it, one cast just off the beat (good) and one far off it (miss). Run with run.ps1 -TestScript in
 -- any chapter's scene; needs that fight's song.
 --   RTX_RALLY_LOG=<file>   what happened (default rally_test.log)
 --   RTX_RALLY_PAD=1        play with a pretend pad
@@ -37,6 +38,9 @@ local t, stepAt, state, started, hooked, result = 0, 0, "", false, nil, nil
 local tried, fake, tapped, fired = {}, {}, {}, {}
 local holding, count, parried, top, together = 1, 0, 0, 1, 0
 local castBeat, casts = nil, 0
+-- how far after its beat each of the first casts is pressed: good, then a miss; the rest are on it
+local LATE = { 0.1, 0.18 }
+local shorted, grades = false, {}
 local frames, worst, slow, sum = 0, 0, 0, 0
 local pausedAt, pauseDone, clockAtPause
 
@@ -65,20 +69,32 @@ end
 -- Space (pad: X) as a beat passes, once there is the ether for the chosen skill
 local function cast(d, battle)
 	local skill = battle:skill()
-	if skill ~= holding or battle.ether < battle.D.skills[skill].cost then
+	if skill ~= holding then
 		return
 	end
-	local off, beat = battle:offBeat(battle.clock - battle.latency)
+	local function space()
+		if PAD then
+			fake.x = true
+			tapped.x = 2
+		else
+			d.injected.RaidSpace = true
+		end
+	end
+	if battle.ether < battle.D.skills[skill].cost then
+		if not shorted and battle.clock > 5 then
+			shorted = true
+			space()
+		end
+		return
+	end
+	local t = battle.clock - battle.latency
+	local late = LATE[casts + 1] or 0
+	local off, beat = battle:offBeat(t - late)
 	if off < -0.012 or off > 0.03 or beat == castBeat then
 		return
 	end
 	castBeat = beat
-	if PAD then
-		fake.x = true
-		tapped.x = 2
-	else
-		d.injected.RaidSpace = true
-	end
+	space()
 end
 
 local function hook(view)
@@ -107,7 +123,11 @@ local function hook(view)
 			note(at, "mistimed", e.early and "early" or "late")
 		elseif e.type == "cast" then
 			casts = casts + 1
+			grades[e.grade] = true
 			note(at, "cast", e.skill.name, e.grade, "ether left", e.ether)
+		elseif e.type == "short" then
+			grades.short = true
+			note(at, "short of ether for", e.skill.name, "ether", e.ether)
 		elseif e.type == "fired" then
 			fired[e.skill.id] = true
 			note(at, "fired", e.skill.name)
@@ -204,6 +224,7 @@ function update(deltaMilliseconds)
 		if result == "victory" and state ~= "battle" then
 			local every = fired.fire and fired.lightning and fired.ward and fired.mend and fired.drain
 			passed = not LOSE and (not HP or every) and (not FLAWLESS or top == 8)
+				and (not HP or (grades.perfect and grades.short))
 		elseif result == "lost" and state == "leaving" then
 			passed = LOSE
 		end

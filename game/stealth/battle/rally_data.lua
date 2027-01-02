@@ -23,11 +23,6 @@ Data.skills = {
 	{ id = "drain", name = "Drain", cost = 4, attack = 15, reflect = 0.35, heal = 20, desc = "15 damage, heal 20" },
 }
 
--- the skill rows still draw a segment for each of `need` (until they are redrawn to show costs)
-for _, skill in ipairs(Data.skills) do
-	skill.need = skill.cost
-end
-
 -- the instruments the enemy may follow, in the order ties are settled
 Data.instruments = { "drums", "guitar", "bass", "synth", "piano", "choir" }
 

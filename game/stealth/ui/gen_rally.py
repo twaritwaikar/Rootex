@@ -96,10 +96,8 @@ STYLE = """
         #fan { left: 0px; top: 0px; width: 0px; height: 0px; }
         .skill { left: 0px; top: 0px; width: 260px; height: 30px; transform-origin: 100% 50%; }
         .skill img { left: 0px; top: 0px; width: 260px; height: 30px; }
-        /* a charge's share of the plate (bar_N_K.png: the K-th of N), in the skill's colour */
+        /* one ether of a cost (bar_N_K.png: the K-th of N) */
         .sname { left: 15px; top: -1px; font-size: 25px; color: @text@; font-effect: shadow(2px 2px @shade@); }
-        .have { left: 262px; top: 2px; width: 46px; text-align: center; font-size: 20px; color: @text@;
-            font-effect: shadow(2px 2px @shade@); }
         .idesc { display: none; left: 16px; top: 27px; width: 230px; font-size: 18px; color: @text@;
             font-effect: shadow(2px 2px @shade@); }
         .tie { left: 0px; top: 0px; width: 256px; height: 48px; image-color: @dim@a0; transform-origin: 0% 50%; }
@@ -271,7 +269,7 @@ def slant(name, wide, left, right, paper=None):
 
 
 def bar(need, k, paper):
-    """The k-th of `need` segments which make up a row, one for each charge."""
+    """The k-th of `need` segments which make up a row, one for each ether."""
     share = (WIDE - LEAN) / need
     return slant("bar_%d_%d" % (need, k), WIDE, (k - 1) * share + GAP / 2, k * share - GAP / 2, paper)
 
@@ -315,16 +313,15 @@ def main():
     fan.append('        %s' % img("chain_iron", "schain"))
     for i, name in enumerate(SKILLS, 1):
         need = NEEDS[i - 1]
-        # the plates behind (the chosen one's frame, the body, the last segment's rim, the count's chip), then each
-        # segment's empty slot and its charge
-        parts = "".join(img("skill_full", "sk%dp%d" % (i, k), "plate") for k in range(1, 5))
+        # the plates behind (the chosen one's frame, the body), then each
+        # segment
+        parts = "".join(img("skill_full", "sk%dp%d" % (i, k), "plate") for k in range(1, 3))
         parts += "".join(img("bar_%d_%d" % (need, k), "sk%d%s%d" % (i, layer, k), "bar",
                              "left: %dpx; width: %dpx;" % bars[need, k])
-                         for layer in ("b", "_") for k in range(1, need + 1))
+                         for layer in ("b",) for k in range(1, need + 1))
         parts += img("skill_tab", "sk%dtab" % i, "tab", "width: %dpx;" % tab[1])
         fan.append('        <div class="skill" id="sk%d">%s<div class="sname" id="sk%dlabel">%s</div>'
-                   '<div class="have" id="sk%dhave"></div><div class="idesc" id="sk%ddesc">%s</div></div>' % (
-                       i, parts, i, name, i, i, DESCS[i - 1]))
+                   '<div class="idesc" id="sk%ddesc">%s</div></div>' % (i, parts, i, name, i, DESCS[i - 1]))
     fan.append("    </div>")
     body = ['    <div id="lanes">']
     # an iron chain stands behind each cursor

@@ -295,9 +295,9 @@ return function(Handlers, CRIES)
 		end
 		-- the chosen skill gathers on the player, thicker the fuller it is
 		local held = battle:skill()
-		if battle.fill[held] > 0 and spaced(self, "gathered", 0.07) then
+		if battle.ether > 0 and spaced(self, "gathered", 0.07) then
 			local skill = battle.D.skills[held]
-			local share = battle.fill[held] / skill.need
+			local share = math.min(1, battle.ether / skill.cost)
 			local a = rand(0, TAU)
 			spawn({ shape = "streak", style = "trail", pos = { chest.x + math.cos(a) * 0.55, rand(0.2, 1.1),
 				chest.z + math.sin(a) * 0.55 }, vel = { 0, 0.8 + 1.4 * share, 0 }, size = 0.15 + 0.4 * share,
@@ -457,9 +457,18 @@ return function(Handlers, CRIES)
 
 	function Stage.charged(self, e)
 		local skill = self.battle.D.skills[e.skill]
-		local share = e.n / skill.need
+		local share = math.min(1, e.ether / skill.cost)
 		ring(array(self:chest(self.hero, 0.9)), 0.3, 0.7 + share, 0.05 + 0.05 * share, LOOK[skill.id], 0.25)
 		sparks(array(self:chest(self.hero, 0.9)), 3 + math.floor(8 * share), 2.5, LOOK[skill.id], { gravity = -2, life = 0.5 })
+	end
+
+	-- the ether meter answers a cast, and one it cannot pay for
+	function Stage.cast(self, e)
+		self.ui:cast(e.grade)
+	end
+
+	function Stage.short(self)
+		self.ui:cast("short")
 	end
 
 	function Stage.fired(self, e)

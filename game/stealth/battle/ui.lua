@@ -21,7 +21,18 @@ end
 local Typewriter = dofile("game/stealth/ui/typewriter.lua")
 local Portraits = dofile("game/stealth/ui/portraits.lua")
 local Ease = dofile("game/stealth/ui/ease.lua")
-local SEGMENTS = 20 -- blocks in a health bar (ui/build.py)
+-- The upright bars (design pixels of 1600 x 900, as the rally's lanes are laid out, standing on the bottom).
+-- Health is to scale: so many pixels and blocks for so much health, whoever's it is
+local PER_HP, BLOCK_HP = 0.42, 30
+local TALLEST, BLOCKS = 630, 50 -- (ui/build.py has as many cuts)
+-- where each stands: the middle of its foot, and its width. Yours is on the outer side, the ether inside it by
+-- your cursors; the enemy's on the right
+local MINE_BAR = { x = 92, foot = 700, wide = 34 }
+local ETHER_BAR = { x = 137, foot = 700, wide = 22, tall = 106 }
+local FOE_BAR = { x = 1515, foot = 814, wide = 30 }
+local ETHER, ETHER_LIT = "#9a6cf0", "#e6d9ff"
+-- seconds the meter answers a cast
+local CAST = 0.35
 
 local DESIGN_W, DESIGN_H = 1600, 900
 -- All colours live in ui/palette.lua
@@ -227,9 +238,9 @@ function Ui:show(visible)
 	else
 		self.combatants, self.cards = {}, {}
 		self.playerData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil
-		self.party = nil
+		self.party, self.etherData, self.casting = nil, nil, nil
 		self.hurt, self.flash, self.level = 0, 0, nil
-		for _, id in ipairs({ "hb0", "hb1", "hb2", "hb3", "splash", "result", "victory", "dim", "flash", "hurtvig", "iron" }) do
+		for _, id in ipairs({ "hb0", "hb1", "hb2", "hb3", "eth", "splash", "result", "victory", "dim", "flash", "hurtvig", "iron" }) do
 			self:display(id, false)
 		end
 		for i = 1, 12 do
@@ -275,8 +286,37 @@ function Ui:setCombatants(list)
 	end
 end
 
--- One health bar: unit 0 is the player's, 1 to 3 the enemies'. nil hides it. row: how far above the lowest
-function Ui:bar(unit, c, dt, row)
+-- A rectangle of a bar, from `from` to `to` pixels above its foot
+function Ui:part(id, wide, from, to, colour)
+	self:style(id, "width", wide .. "px")
+	self:style(id, "height", int(math.max(0, to - from)) .. "px")
+	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)", -wide / 2, -int(to)))
+	self:style(id, "background-color", colour)
+end
+
+-- The lines which cut a bar `tall` high into blocks of `block`
+function Ui:cuts(id, wide, tall, block, most)
+	for n = 1, most - 1 do
+		local cut, up = id .. "cut" .. n, n * block
+		self:display(cut, up < tall - 2)
+		if up < tall - 2 then
+			self:style(cut, "width", wide .. "px")
+			self:style(cut, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)", -wide / 2, -int(up) - 1))
+		end
+	end
+end
+
+-- Puts a bar's group on the screen: its foot's middle at the design point, off by dx design pixels
+function Ui:stand(id, bar, dx)
+	local w, h = self.width, self.height
+	local s = clamp(math.min(w / DESIGN_W, h / DESIGN_H), 0.45, 2.4)
+	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f)",
+		(w - DESIGN_W * s) / 2 + (bar.x + dx) * s, h - DESIGN_H * s + bar.foot * s, s))
+end
+
+-- One health bar: unit 0 is the player's, 1 to 3 the enemies'. nil hides it. Its height is its owner's greatest
+-- health, to scale
+function Ui:bar(unit, c, dt)
 	local id = "hb" .. unit
 	self:display(id, c ~= nil)
 	if not c then
@@ -286,44 +326,76 @@ function Ui:bar(unit, c, dt, row)
 	local f = clamp(c.hp / c.maxHp, 0, 1)
 	c.lag = c.lag > f and math.max(f, c.lag - dt * (t - c.hit > 0.35 and 0.8 or 0)) or f
 	local mine = unit == 0
+	local bar = mine and MINE_BAR or FOE_BAR
 	local colour = (mine and f > 0.3) and P.text or P.rose
-	local whole, behind = math.ceil(f * SEGMENTS - 0.001), math.ceil(c.lag * SEGMENTS - 0.001)
-	for n = 1, SEGMENTS do
-		local seg = id .. "s" .. n
-		-- from the side of the screen inwards
-		self:style(seg, "left", (mine and (n - 1) * 21 + 2 or 420 - n * 21 + 2) .. "px")
-		self:style(seg, "background-color", n <= whole and colour or (n <= behind and P.dim or P.steel .. "60"))
-	end
+	local tall = math.min(TALLEST, c.maxHp * PER_HP)
+	local block = tall / math.min(BLOCKS, c.maxHp / BLOCK_HP)
+	self:part(id .. "track", bar.wide, 0, tall, P.steel .. "60")
+	self:part(id .. "lag", bar.wide, 0, tall * c.lag, P.dim)
+	self:part(id .. "fill", bar.wide, 0, tall * f, colour)
+	self:cuts(id, bar.wide, tall, block, BLOCKS)
 	self:text(id .. "word", (c.name or ""):upper())
-	-- the slab is trimmed to the name (which has no width until it has been laid out)
+	-- the slab is trimmed to the name (which has no width until it has been laid out), and kept on the screen
 	local word = self:element(id .. "word").offset_width
 	local wide = int(word > 0 and word + 44 or 120)
-	local left = mine and 0 or 420 - wide
+	local shift = mine and math.max(0, wide / 2 + 12 - bar.x) or math.min(0, DESIGN_W - 24 - wide / 2 - bar.x)
 	for _, part in ipairs({ "plate", "name" }) do
 		self:style(id .. part, "width", wide .. "px")
-		self:style(id .. part, "left", left .. "px")
+		self:style(id .. part, "left", int(shift - wide / 2) .. "px")
 	end
 	self:style(id, "opacity", c.hp <= 0 and "0.4" or "1")
 	-- cut in from its side; a blow knocks it in two hard steps
-	local s, since = self.scale, t - c.hit
+	local since = t - c.hit
 	local away = 1 - easeOut((t - c.since) / POPS.panel)
 	local knock = since < 0.05 and 14 or since < 0.1 and -7 or 0
-	local x = mine and (30 - 500 * away + knock) * s or self.width - (30 + 420 - 500 * away - knock) * s
-	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f)",
-		x, self.height - (120 + 70 * (row or 0)) * s, s))
+	-- (enemies after the first stand to its left)
+	local dx = mine and (-300 * away + knock) or (300 * away - knock - 90 * math.max(0, unit - 1))
+	self:stand(id, bar, dx)
+end
+
+-- The ether meter: what it holds, of how much, and what the chosen skill costs
+function Ui:setEther(ether, most, cost)
+	self.etherData = self.etherData or { since = self.time }
+	local e = self.etherData
+	e.ether, e.most, e.cost = ether, most, cost
+end
+
+-- The meter answers a cast: "perfect", "good", "miss", or "short" of the ether for it
+function Ui:cast(grade)
+	self.casting = { grade = grade, at = self.time }
+end
+
+function Ui:ether(e)
+	self:display("eth", e ~= nil)
+	if not e then
+		return
+	end
+	local bar = ETHER_BAR
+	local block = bar.tall / e.most
+	local age = self.casting and self.time - self.casting.at
+	local grade = age and age < CAST and self.casting.grade
+	local short = grade == "short" or grade == "miss"
+	local flash = (grade == "perfect" and P.text) or (grade == "good" and ETHER_LIT)
+	self:part("ethtrack", bar.wide, 0, bar.tall, short and (P.rose .. "90") or (P.steel .. "60"))
+	self:part("ethfill", bar.wide, 0, block * e.ether, flash or ETHER)
+	self:cuts("eth", bar.wide, bar.tall, block, 10)
+	-- the chosen skill's cost: white once there is the ether for it
+	local at = block * e.cost
+	self:part("ethmark", bar.wide + 14, at - 2, at + 2,
+		(e.ether >= e.cost and P.text) or (grade == "short" and P.rose) or P.dim)
+	-- refused, it shakes
+	local shake = short and ({ 9, -9, 6, -6, 3, -3 })[math.floor(age / CAST * 6) + 1] or 0
+	local away = 1 - easeOut((self.time - e.since) / POPS.panel)
+	self:stand("eth", bar, shake - 300 * away)
 end
 
 function Ui:updateCombatants(dt)
 	local shown = not self.resultData
 	self:bar(0, shown and self.playerData or nil, dt)
-	local count = 0
-	while self.cards[count + 1] do
-		count = count + 1
-	end
 	for i = 1, 3 do
-		-- stacked up from the corner, the first on top
-		self:bar(i, shown and self.cards[i] or nil, dt, count - i)
+		self:bar(i, shown and self.cards[i] or nil, dt)
 	end
+	self:ether(shown and self.etherData or nil)
 end
 
 -- The fight's layout -----------------------------------------------------

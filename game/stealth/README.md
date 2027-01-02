@@ -53,7 +53,7 @@ last thing used, and keys again after a key. The buttons of each action are in `
 | Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose | |
 | Right stick | Look | | |
 | D-pad | | Choose and change | Left and right: choose a skill |
-| A, X, B, Y | X: surprise attack | A confirm, continue, skip; B back, resume | A and Y: parry the down and up lines |
+| A, X, B, Y | X: surprise attack | A confirm, continue, skip; B back, resume | A and Y: parry the down and up lines; X: cast |
 | LB, RB | | | Choose a skill |
 | RT | Run (hold) | | |
 | Start | Pause: resume, volumes, look speed, restart level, main menu | | Pause |
@@ -95,18 +95,19 @@ it, each instrument they follow in its own way. A blow you have parried swooshes
 higher the longer the rally runs. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
 enemy throws back again is a rally, each exchange worth more. One press takes every blow landing on that line at
 the same moment. What you have in the air (a return, or a skill's projectile) smashes a blow it crosses on the same
-line if it is the faster of the two, and flies on: that blow needs no parry, does no harm and fills nothing. Parries and ghost notes fill the ether meter (10; a hit takes a quarter of it). One skill is always chosen (Fire at the
-start; W or A and S or D, the pad's shoulders or d-pad, choose another) and is cast from the ether on the beat: within
-70 ms in full, within 140 ms at 60 %, further off it fizzles and the ether is spent. (The rules only, so far: the cast key
-and the meter are not in the game yet.)
- line if it is the faster of the two, and flies on. The smashed blow keeps coming as a hollow ghost note which does no
-harm: a perfect press on it counts as a parry for the skill and the meter, though nothing flies back, and missing it
-costs nothing. The press which sends a blow back also plays a ghost on its line within 0.14 s of that blow. One skill is always chosen (Fire at the start): your parries fill it and it fires by itself when full, and stays chosen. W or A and S or D (the pad's shoulders or d-pad) choose another; each keeps its own charge.
+line if it is the faster of the two, and flies on. The smashed blow keeps coming as a hollow ghost note which does no
+harm: a perfect press on it counts as a parry for the ether and the meter, though nothing flies back, and missing it
+costs nothing. The press which sends a blow back also plays a ghost on its line within 0.14 s of that blow.
+
+Parries and ghost notes fill the ether meter, one each, to 10; a hit takes a quarter of it. One skill is always chosen
+(Fire at the start) and is cast from the ether with Space, on the beat: within 70 ms of it in full, within 140 ms at
+60 %, and further off it fizzles and the ether is spent all the same. Without the ether for it nothing is spent.
 
 | | Keyboard | Pad |
 | --- | --- | --- |
 | Parry the down, up line | Down, Up arrows | A, Y |
-| Choose a skill: Fire (30 damage), Lightning (70), Ward (stops 3 blows), Mend (heal 50), Drain (15 and heal 20) | W or A: up the list; S or D: down | LB and RB, d-pad left and right |
+| Cast the chosen skill | Space | X |
+| Choose a skill (cost): Fire (5; 30 damage), Lightning (10; 70), Ward (3; stops 3 blows), Mend (4; heal 50), Drain (4; 15 and heal 20) | W or A: up the list; S or D: down | LB and RB, d-pad left and right |
 | Shift the timing | `[` and `]` | |
 
 You have 300 HP in every fight. An enemy fights at a level, which sets the lines in play, how close the blows come
@@ -164,8 +165,11 @@ there). The scene moves on a few seconds later; Enter or Space skips it. The rou
 
 ### Health and damage
 
-Each side's health is a bar of twenty slanted blocks under a name slab, in the low corners, with no numbers
-(`battle/ui.lua`). Damage floats up as a bare number, no words: its size, and for hard blows a black slab, a
+Health is an upright bar cut into blocks, with its owner's name on a slab under it and no numbers. It is to scale: its
+height is its owner's greatest health, so yours is short, on the far left, and a boss's towers on the right. The ether
+meter stands inside yours, by your cursors, with a mark across it at the chosen skill's cost; a skill which cannot be
+paid for is dim in the list (`battle/ui.lua`).
+Damage floats up as a bare number, no words: its size, and for hard blows a black slab, a
 knock and for the hardest a second copy in an accent and a flash, tell how hard it was (`TIERS` there, by the
 health it took: 9, 18 and 35 and up).
 

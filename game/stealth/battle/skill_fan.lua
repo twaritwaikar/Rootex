@@ -1,13 +1,12 @@
 -- The rally fight's skills, fanned out of the fighter's back, away from the enemy and where the blows fly: each a
--- slim, sharp, slanted row with a tab of its skill's colour, its name on a black plate, a segment for each charge it
--- needs (a perfect parry fills one) and the count on a chip at its end. One parry short, the last segment stays
--- empty and pulses; full, the whole row floods with the skill's colour as it goes off. The chosen one is framed,
+-- slim, sharp, slanted row with a tab of its skill's colour, its name on a black plate and a violet segment for each
+-- ether it costs. One which cannot be paid for is dim, its segments grey; cast, the whole row floods with the skill's colour as it goes off. The chosen one is framed,
 -- larger, stands further out with what it does, hangs on a chain and bobs on the beat; the others are tied by
 -- hairlines and stay still. One is always chosen (rally_rules.lua), and rally_view.lua moves through them. The
 -- pieces are ui/rally.rml's (ui/gen_rally.py).
 --
 --   fan:update(view, battle view, battle, dt, beat's bob)   each frame the lanes are up
---   fan:charged(i) / fan:fired(i)               as the rules say so
+--   fan:fired(i)                                as the rules say so
 local P = dofile("game/stealth/ui/palette.lua")
 
 local SkillFan = {}
@@ -18,8 +17,9 @@ SkillFan.__index = SkillFan
 local COLOURS = { fire = "#f2661a", lightning = "#3f97f2", ward = "#aab6c4", mend = "#1fae84", drain = "#c81436" }
 -- a plate's design size (gen_rally.py), and how tall it is closed and with its description
 local WIDE, CLOSED, OPEN = 260, 30, 48
--- where the segments start, how far the count's chip reaches past the row, and the slant's lean (gen_rally.py)
-local SEGMENTS, CHIP, LEAN = 138, 50, 9
+-- where the segments start, and the slant's lean (gen_rally.py)
+local SEGMENTS, LEAN = 138, 9
+local ETHER = "#9a6cf0"
 -- from one plate to the next
 local STEP = 62
 -- seconds: the burst out of the back, a change of choice, a bar landing, a skill going off
@@ -41,16 +41,12 @@ end
 
 -- data: the skills (rally_data.lua)
 function SkillFan.create(data)
-	return setmetatable({ data = data, time = 0, open = {}, landed = {}, firedAt = {} }, SkillFan)
+	return setmetatable({ data = data, time = 0, open = {}, landed = {}, firedAt = {}, could = {} }, SkillFan)
 end
 
 -- The list bursts out again the next time it shows
 function SkillFan:close()
 	self.since, self.ax = nil, nil
-end
-
-function SkillFan:charged(i)
-	self.landed[i] = self.time
 end
 
 function SkillFan:fired(i)
@@ -96,48 +92,34 @@ local function span(view, id, from, to, top, height, colour)
 	view:style(id, "image-color", colour, true)
 end
 
--- One row's plates and segments. r: id, need, filled, on (chosen), full, tall, colour, time, landing
+-- One row's plates and segments. r: id, cost, on (chosen), can (be paid for), going (off), tall, colour, time,
+-- landing (just become affordable)
 local function draw(view, r)
-	local id, tall, need = r.id, r.tall, r.need
-	local beat = 0.5 + 0.5 * math.sin(r.time * 11)
-	local short = not r.full and r.filled == need - 1
-	-- p1 the chosen one's frame, p2 the body, p3 the pulsing rim of the last empty segment, p4 the count's chip
+	local id, tall, cost = r.id, r.tall, r.cost
+	local full = r.going
+	-- p1 the chosen one's frame, p2 the body
 	if r.on then
-		local edge = r.full and 8 + 3 * beat or 6
-		span(view, id .. "p1", -edge, WIDE + edge, -edge, tall + 2 * edge, P.text .. "ff")
+		local edge = full and 8 + 3 * (0.5 + 0.5 * math.sin(r.time * 11)) or 6
+		span(view, id .. "p1", -edge, WIDE + edge, -edge, tall + 2 * edge, P.text .. ((r.can or full) and "ff" or "70"))
 	else
 		view:show(id .. "p1", false)
 	end
-	if r.full then
+	if full then
 		span(view, id .. "p2", 0, WIDE, 0, tall, r.colour .. (r.on and "ff" or "c0"))
 	else
-		span(view, id .. "p2", 0, r.on and WIDE or SEGMENTS + 2, 0, tall, P.shade .. (r.on and "ff" or "e8"))
+		span(view, id .. "p2", 0, WIDE, 0, tall, P.shade .. ((r.can and (r.on and "ff" or "e8")) or (r.on and "c8" or "80")))
 	end
-	local share = (WIDE - LEAN) / need
+	local share = (WIDE - LEAN) / cost
 	local f = (WIDE - SEGMENTS) / WIDE
-	if short then
-		local from = SEGMENTS + (WIDE - SEGMENTS) * (need - 1) / need
-		span(view, id .. "p3", from - 4 - 3 * beat, WIDE + 4 + 3 * beat, -6 - 4 * beat, tall + 12 + 8 * beat,
-			P.text .. string.format("%02x", math.floor(90 + 165 * beat)))
-	else
-		view:show(id .. "p3", false)
-	end
-	span(view, id .. "p4", WIDE + 3, WIDE + CHIP, 2, tall - 4, P.shade .. "f4")
-	for k = 1, need do
+	for k = 1, cost do
 		-- each picture is scaled about its own middle, then moved to where the squeezed row has it
 		local mid = (k - 0.5) * share + LEAN / 2
-		local move = string.format("translateX(%.1fpx) scaleX(%.4f)", SEGMENTS + mid * f - mid, f)
-		local lit = k <= r.filled and not r.full
-		local last = short and k == need
-		for _, bar in ipairs({ id .. "b" .. k, id .. "_" .. k }) do
-			view:style(bar, "height", tall .. "px", true)
-			view:style(bar, "transform", move, true)
-		end
-		view:show(id .. "b" .. k, not r.full and not lit)
-		view:style(id .. "b" .. k, "image-color", last and P.shade .. "ff" or P.sand .. (r.on and "48" or "30"), true)
-		view:show(id .. "_" .. k, lit)
-		-- (white as it lands)
-		view:style(id .. "_" .. k, "image-color", (k == r.filled and r.landing) and P.text or r.colour .. "ff", true)
+		local bar = id .. "b" .. k
+		view:style(bar, "height", tall .. "px", true)
+		view:style(bar, "transform", string.format("translateX(%.1fpx) scaleX(%.4f)", SEGMENTS + mid * f - mid, f), true)
+		view:show(bar, not full)
+		-- (white as it becomes affordable)
+		view:style(bar, "image-color", (r.landing and P.text) or (r.can and ETHER .. "ff") or P.sand .. "30", true)
 	end
 end
 
@@ -194,23 +176,23 @@ function SkillFan:update(view, battleView, battle, dt, bob)
 		-- (a plate grows about the middle of its right end)
 		place(view, id, px - WIDE, py - CLOSED / 2, scale, -d * 5)
 
-		-- (a skill which goes off is spent at once: it stays flooded while it goes)
-		local full = going > 0 or battle.fill[i] >= skill.need
-		local filled = full and skill.need or battle.fill[i]
+		local can = battle.ether >= skill.cost
+		if can and self.could[i] == false then
+			self.landed[i] = t
+		end
+		self.could[i] = can
 		local colour = COLOURS[skill.id]
-		view:text(id .. "have", filled .. " / " .. skill.need)
 		view:show(id .. "desc", self.open[i] > 0.6)
-		view:style(id .. "tab", "image-color", colour, true)
-		view:style(id .. "label", "color", (on or full) and P.text or P.sand)
-		view:style(id .. "have", "color", on and P.text or P.sand)
-		draw(view, { id = id, need = skill.need, filled = filled, on = on, full = full, tall = tall, colour = colour,
+		view:style(id .. "tab", "image-color", colour .. ((can or going > 0) and "ff" or "60"), true)
+		view:style(id .. "label", "color", ((can or going > 0) and (on and P.text or P.sand)) or P.sand .. "70")
+		draw(view, { id = id, cost = skill.cost, on = on, can = can, going = going > 0, tall = tall, colour = colour,
 			time = t, landing = self.landed[i] ~= nil and t - self.landed[i] < LAND / 2 })
 
 		view:show(link, not on and intro > 0.05)
 		if on then
-			ex, ey = px + (CHIP - 6) * s, py
+			ex, ey = px - 6 * s, py
 		else
-			strip(view, link, fromX, fromY, px + (CHIP - 4) * s, py, 256, 48, s)
+			strip(view, link, fromX, fromY, px - 4 * s, py, 256, 48, s)
 		end
 	end
 
