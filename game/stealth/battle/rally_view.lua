@@ -246,6 +246,8 @@ function View:event(e)
 		self.flares[e.line] = { age = 0.1, enemy = true }
 	elseif (e.type == "damage" and e.target == "player") then
 		self.flares[e.ball.line] = { age = 0, enemy = true }
+	elseif e.type == "damage" and e.who == "player" then
+		self.emblem:hurt(e.ball.line)
 	elseif e.type == "absorbed" then
 		self:grade("WARDED", P.text)
 	elseif e.type == "victory" or e.type == "lost" then
