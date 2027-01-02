@@ -11,7 +11,7 @@ local function note(...)
 end
 
 -- seconds since the level was reached, by level (battle/hype_names.lua): the name settled (every letter is in
--- by 0.35), and from SHAKING up its backing knocked out furthest
+-- by 0.35), and from SOARING up its backing knocked out furthest
 local MOMENTS = { { 0.45 }, { 0.45 }, { 0.45 }, { 0.45 }, { 0.45, 1.62 }, { 0.45, 1.22 }, { 0.45, 0.92 },
 	{ 0.45, 0.62 } }
 

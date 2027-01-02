@@ -6,7 +6,7 @@
 -- D.meter (rally_data.lua's).
 local Hype = {}
 
-Hype.LEVELS = { "BOOOOOOOO", "BOOOOOORING", "YAWNING", "AWAKE", "SHAKING", "BLAZING", "HELL YEA!", "ETHEREAL" }
+Hype.LEVELS = { "WARMING UP", "IN TIME", "GROOVING", "LOCKED IN", "SOARING", "BLAZING", "HELL YEA!", "ETHEREAL" }
 
 -- The meter as a fight begins; progress counts the perfects towards the next level
 function Hype.new()

@@ -168,11 +168,11 @@ fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.l
 
 | Level | Perfects and smashes | Damage |
 | --- | --- | --- |
-| BOOOOOOOO | 0 | x1 |
-| BOOOOOORING | 2 | x1.2 |
-| YAWNING | 4 | x1.4 |
-| AWAKE | 6 | x1.6 |
-| SHAKING | 8 | x1.8 |
+| WARMING UP | 0 | x1 |
+| IN TIME | 2 | x1.2 |
+| GROOVING | 4 | x1.4 |
+| LOCKED IN | 6 | x1.6 |
+| SOARING | 8 | x1.8 |
 | BLAZING | 10 | x2 |
 | HELL YEA! | 11 | x2.2 |
 | ETHEREAL | 12 | x3.3 |
@@ -183,7 +183,7 @@ bar, and a level is lost only by missing on an empty one (`Data.meter` in `battl
 The level's name shows, and under it what the level does to your blows ("1.6x Damage!"; nothing at x1); the
 way to the next level is not on screen. The name
 tells how strong the meter is by itself: every level is bigger, leans further and stands on a hotter accent. It
-cuts in letter by letter, and from SHAKING up its backing copy is knocked out now and then, oftener the higher
+cuts in letter by letter, and from SOARING up its backing copy is knocked out now and then, oftener the higher
 (`battle/hype_names.lua`, `battle/hype_view.lua`).
 
 Each level sharpens the colours; ETHEREAL turns the combat UI purple and white, all but the health
