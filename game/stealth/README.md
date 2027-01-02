@@ -90,7 +90,7 @@ A warden whose suspicion fills chases you and starts a fight when they reach you
 too. Each chapter's goal is guarded by a boss. Winning puts the enemy to sleep; losing restarts the level.
 
 A fight is a rally to the music. The enemy's song plays through; for two bars they throw blows along one or two
-lines (up and down), then leave two bars quiet. The iron emblem at their end of each line puts every blow on
+lines (up and down), then leave two bars quiet. Their emblem (a shape to each kind of enemy and each boss) at their end of each line puts every blow on
 it, each instrument they follow in its own way. A blow you have parried swooshes as it flies back, quicker and
 higher the longer the rally runs. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
 enemy throws back again is a rally, each exchange worth more. One press takes every blow landing on that line at

@@ -1,12 +1,13 @@
--- The enemy's end of the lanes: an iron emblem to each line, the counterpart of the player's beat star, and the
+-- The enemy's end of the lanes: their emblem on each line, the counterpart of the player's beat star, and the
 -- short animation with which it puts a blow on its lane as the enemy throws it. Each instrument the enemy can
 -- follow in an attack has its own, as a skill would; a heavy blow, twins and a bat-back add to it. The emblem is
 -- still unless it is placing. It only draws: the blow is on the lane, and moving, from its first frame.
 --
---   local emblem = FoeEmblem.create(view, { x = FOE, lines = { [0] = y, [3] = y } })
+--   local emblem = FoeEmblem.create(view, { x = FOE, lines = { [0] = y, [3] = y }, foe = "warden" })
 --   emblem:place(line, kind, { heavy, twin, bat })   -- kind: "drums" .. "choir"
 --   emblem:update(dt)
--- view is rally_view's (show, move, style, text). Elements: ui/gen_rally.py (em<line>, and pl<i> with pl<i>_<k>).
+-- view is rally_view's (show, move, style, text). foe: the enemy's id (data.lua), which gives the shape.
+-- Elements: ui/gen_rally.py (em<line>, and pl<i> with pl<i>_<k>).
 local P = dofile("game/stealth/ui/palette.lua")
 
 local FoeEmblem = {}
@@ -17,7 +18,7 @@ FoeEmblem.SLOTS, FoeEmblem.PIECES = 8, 16
 -- seconds a placing takes
 FoeEmblem.SECONDS = 0.3
 
-local BONE, IRON, INK, ROSE = P.text, "#a89ea2", P.shade, P.rose
+local BONE, ROSE = P.text, P.rose
 local sin, cos, pi, max, min, abs, floor = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.floor
 
 -- a picture (or, with none, a plain bar) w by h, its middle at the piece's place
@@ -39,140 +40,115 @@ end
 -- Each kind: the pieces it puts down, and how the emblem itself moves: pose(u) -> degrees, across, down
 local KINDS = {}
 
--- drums: a stamp. A heavy hoop slams down on the emblem and the skin jolts sideways
+-- drums: a stamp. A hoop slams down on the emblem
 KINDS.drums = {
 	emblem = function(u)
 		local k = u < 0.3 and 1 - 0.35 * sin(u / 0.3 * pi) or 1
 		return 0, 2 - k, k
 	end,
 	pieces = function()
-		local list = { piece("ring_fat", 96, 96, BONE, function(u)
+		return { piece("ring_fat", 96, 96, BONE, function(u)
 			local s = u < 0.3 and 1.9 - 3 * u or 1 + 0.15 * out((u - 0.3) / 0.7)
 			return 0, 0, 0, s, s, fade(u, 0.45)
 		end) }
-		for _, side in ipairs({ -1, 1 }) do
-			for _, y in ipairs({ -14, 14 }) do
-				list[#list + 1] = piece(nil, 26, 6, IRON, function(u)
-					local v = max(0, u - 0.3) / 0.7
-					return side * (44 + 30 * out(v)), y, 0, 1 - 0.6 * v, 1, u < 0.3 and 0 or fade(v, 0.4)
-				end)
-			end
-		end
-		return list
 	end,
 }
 
 -- guitar: a cut. A blade is drawn across the emblem and the blow falls out of it
 KINDS.guitar = {
 	emblem = function(u)
-		return -50 * sin(min(1, u * 1.6) * pi), 1, 1
+		return -40 * sin(min(1, u * 1.6) * pi), 1, 1
 	end,
 	pieces = function()
-		local function blade(w, h, colour, late, drop)
-			return piece("slash", w, h, colour, function(u)
-				local v = min(1, max(0, u - late) / 0.35)
-				return 46 - 92 * out(v), drop - 24 + 48 * out(v), -8, 0.4 + 0.9 * sin(v * pi * 0.75), 1,
-					u < late and 0 or fade(u, 0.5)
-			end)
-		end
-		return { blade(110, 42, INK, 0, 5), blade(104, 30, BONE, 0, 0), blade(80, 14, ROSE, 0.12, -9) }
+		return { piece("slash", 112, 24, BONE, function(u)
+			local v = min(1, u / 0.35)
+			return 46 - 92 * out(v), -24 + 48 * out(v), -28, 0.4 + 0.9 * sin(v * pi * 0.75), 1, fade(u, 0.5)
+		end) }
 	end,
 }
 
--- bass: a swell. The emblem spreads wide and low and two thick rings roll out of it
+-- bass: a swell. The emblem spreads wide and low and a thick ring rolls out of it
 KINDS.bass = {
 	emblem = function(u)
 		local k = sin(min(1, u * 1.4) * pi)
 		return 0, 1 + 0.55 * k, 1 - 0.35 * k
 	end,
 	pieces = function()
-		local function wave(late, colour)
-			return piece("ring_fat", 80, 80, colour, function(u)
-				local v = max(0, u - late) / (1 - late)
-				local s = 0.5 + 1.3 * out(v)
-				return 0, 0, 0, s * 1.35, s * 0.72, u < late and 0 or 1 - v
-			end)
-		end
-		return { wave(0, ROSE), wave(0.28, BONE) }
+		return { piece("ring_fat", 80, 80, ROSE, function(u)
+			local s = 0.5 + 1.3 * out(u)
+			return 0, 0, 0, s * 1.35, s * 0.72, 1 - u
+		end) }
 	end,
 }
 
--- synth: a glitch. Square slices of the emblem jump aside in steps
+-- synth: a glitch. Three bars jump aside in steps
 KINDS.synth = {
 	emblem = function(u)
 		local step = floor(u * 8)
-		return step < 6 and step % 2 * 45 or 0, 1, 1
+		return step < 6 and (step % 2 == 0 and 14 or -14) or 0, 1, 1
 	end,
 	pieces = function()
 		local list = {}
-		for i, bar in ipairs({ { -26, 54, BONE }, { -9, 40, ROSE }, { 8, 66, IRON }, { 24, 34, BONE } }) do
-			list[#list + 1] = piece(nil, bar[2], 11, bar[3], function(u)
+		for i, bar in ipairs({ { -20, 58 }, { 2, 74 }, { 22, 40 } }) do
+			list[#list + 1] = piece(nil, bar[2], 7, i == 2 and ROSE or BONE, function(u)
 				local step = floor(u * 9)
 				local x = ({ 44, -38, 30, -22, 14, -8, 4, 0, 0 })[step + 1] or 0
-				return x * (i % 2 == 0 and -1 or 1), bar[1], 0, (step + i) % 4 == 0 and 0.5 or 1, 1, fade(u, 0.6)
+				return x * (i % 2 == 0 and -1 or 1), bar[1], 0, 1, 1, fade(u, 0.6)
 			end)
 		end
 		return list
 	end,
 }
 
--- piano: keys. Five hammers fall one after another across the lane
+-- piano: keys. Three hammers fall one after another across the lane
 KINDS.piano = {
 	emblem = function(u)
-		return 0, 1, 1 + 0.3 * abs(sin(u * pi * 5)) * (1 - u)
+		return 0, 1, 1 + 0.3 * abs(sin(u * pi * 3)) * (1 - u)
 	end,
 	pieces = function()
 		local list = {}
-		for i = 1, 5 do
-			local late = (i - 1) * 0.11
-			local function at(u)
+		for i = 1, 3 do
+			local late = (i - 1) * 0.14
+			list[i] = piece(nil, 8, 40, BONE, function(u)
 				local v = min(1, max(0, u - late) / 0.22)
-				return (i - 3) * 17, -54 + 54 * v * v, 0, 1, 1, u < late and 0 or fade(u, late + 0.4)
-			end
-			list[#list + 1] = piece(nil, 14, 46, INK, at)
-			list[#list + 1] = piece(nil, 8, 40, i % 2 == 0 and IRON or BONE, at)
+				return (i - 2) * 22, -54 + 54 * v * v, 0, 1, 1, u < late and 0 or fade(u, late + 0.4)
+			end)
 		end
 		return list
 	end,
 }
 
--- choir: a gathering. Six shards of iron come in from a circle and close on the blow
+-- choir: a gathering. Four shards come in from a circle and close on the blow
 KINDS.choir = {
 	emblem = function(u)
 		local s = u < 0.65 and 1 - 0.3 * u or 1 + 0.35 * sin((u - 0.65) / 0.35 * pi)
-		return 60 * out(u) % 60, s, s
+		return 0, s, s
 	end,
 	pieces = function()
 		local list = {}
-		for i = 0, 5 do
-			local a = i / 6 * 2 * pi
-			list[#list + 1] = piece("diamond", 20, 20, i % 2 == 0 and BONE or ROSE, function(u)
+		for i = 0, 3 do
+			local a = i / 4 * 2 * pi + pi / 4
+			list[#list + 1] = piece("diamond", 20, 20, BONE, function(u)
 				local v = min(1, u / 0.65)
-				local r, turn = 62 * (1 - v * v) + 16, a + v * 1.4
-				return r * cos(turn), r * sin(turn) * 0.75, math.deg(turn), 1.6, 0.7, fade(u, 0.65)
+				local r, turn = 62 * (1 - v * v) + 16, a + v * 0.8
+				return r * cos(turn), r * sin(turn) * 0.75, math.deg(turn), 1.6, 0.6, fade(u, 0.65)
 			end)
 		end
 		return list
 	end,
 }
 
--- a heavy blow: two iron chains clamp shut over it from above and below
+-- a heavy blow: a wide hoop closes on it
 local function heavy()
-	local list = {}
-	for _, side in ipairs({ -1, 1 }) do
-		list[#list + 1] = piece("chain_iron", 104, 22, "#ffffff", function(u)
-			local v = min(1, u / 0.3)
-			return 0, side * (62 - 34 * v * v), side * 8, 1, 1, fade(u, 0.6)
-		end)
-	end
-	return list
+	return { piece("ring_fat", 128, 128, ROSE, function(u)
+		local s = 1.5 - 0.8 * out(min(1, u / 0.3))
+		return 0, 0, 0, s, s, fade(u, 0.6)
+	end) }
 end
 
--- twins: an iron bar thrown between the two emblems (put down by the upper one's)
+-- twins: a line thrown between the two emblems (put down by the upper one's)
 local function twin(gap)
-	return { piece(nil, 12, gap, INK, function(u)
-		return 0, gap / 2, 0, 1, out(min(1, u / 0.3)), fade(u, 0.6)
-	end), piece(nil, 4, gap, BONE, function(u)
+	return { piece(nil, 4, gap, BONE, function(u)
 		return 0, gap / 2, 0, 1, out(min(1, u / 0.3)), fade(u, 0.6)
 	end) }
 end
@@ -181,7 +157,7 @@ end
 local function swat()
 	local list = {}
 	for _, turn in ipairs({ 30, -74 }) do
-		list[#list + 1] = piece("slash", 112, 22, ROSE, function(u)
+		list[#list + 1] = piece("slash", 112, 18, ROSE, function(u)
 			local s = 0.3 + 1.1 * out(min(1, u / 0.25))
 			return -8, 0, turn, s, 1, fade(u, 0.5)
 		end)
@@ -193,6 +169,14 @@ function FoeEmblem.create(view, layout)
 	local self = setmetatable({ view = view, x = layout.x, lines = layout.lines, playing = {}, next = 0,
 		-- the last placing of each line, which moves its emblem
 		moving = {} }, FoeEmblem)
+	-- the enemy's own shape, from one of the two sets (ui/gen_rally.py's FOES); RTX_EMBLEMS=b shows the other
+	local set = os.getenv("RTX_EMBLEMS") == "b" and "b" or "a"
+	local picture = "img/foe_" .. set .. "_" .. (layout.foe or "apprentice") .. ".png"
+	local face = set == "b" and ' style="image-color: ' .. BONE .. ';"' or ""
+	for line in pairs(self.lines) do
+		view:text("em" .. line, string.format('<img class="emback" src="%s"/><img class="emface" src="%s"%s/>',
+			picture, picture, face))
+	end
 	return self
 end
 
@@ -264,7 +248,8 @@ function FoeEmblem:update(dt)
 				sx, sy = sx * 1.25, sy * 1.25
 			end
 			if p.bat then
-				turn = turn + 180 * out(min(1, p.age / FoeEmblem.SECONDS))
+				-- a whole turn: the shapes have a right way up
+				turn = turn + 360 * out(min(1, p.age / FoeEmblem.SECONDS))
 			end
 		end
 		view:style("em" .. line, "transform", string.format(
