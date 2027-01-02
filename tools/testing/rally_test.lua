@@ -1,5 +1,5 @@
 -- Plays a fight with a pretend player and logs it: blows parried (one pressed early and every 7th let
--- through), each of the five skills held in turn until it has fired, to victory. Run with run.ps1 -TestScript in
+-- through), each of the five skills chosen in turn until it has fired, to victory. Run with run.ps1 -TestScript in
 -- any chapter's scene; needs that fight's song.
 --   RTX_RALLY_LOG=<file>   what happened (default rally_test.log)
 --   RTX_RALLY_PAD=1        play with a pretend pad
@@ -32,8 +32,6 @@ end
 
 local ARROW = { [0] = "RallyDown", [3] = "RallyUp" }
 local FACE = { [0] = "a", [3] = "y" }
-local SKILL = { "RaidLeft", "RaidForward", "RaidRight", "RaidBack", "RaidSpace" }
-local SHOULDER = { "lb", "rb", "lt", "rt", "down" }
 
 local t, stepAt, state, started, hooked, result = 0, 0, "", false, nil, nil
 local tried, fake, tapped, fired = {}, {}, {}, {}
@@ -41,14 +39,16 @@ local holding, count, parried, top, together = 1, 0, 0, 1, 0
 local frames, worst, slow, sum = 0, 0, 0, 0
 local pausedAt, pauseDone, clockAtPause
 
-local function hold(d, skill, down)
-	if PAD then
-		-- (the triggers are axes, the rest buttons)
-		local name = SHOULDER[skill]
-		fake[name] = down and ((name == "lt" or name == "rt") and 1 or true) or nil
-	else
-		d.held = d.held or {}
-		d.held[SKILL[skill]] = down or nil
+-- scrolls on until `skill` is the chosen one, a press at a time
+local function choose(d, battle, skill)
+	if battle:skill() == skill then
+		return
+	end
+	if not PAD then
+		d.injected.RaidRight = true
+	elseif tapped.rb == nil and fake.rb == nil then
+		fake.rb = true
+		tapped.rb = 2
 	end
 end
 
@@ -88,7 +88,6 @@ local function hook(view)
 		elseif e.type == "fired" then
 			fired[e.skill.id] = true
 			note(at, "fired", e.skill.name)
-			hold(RaidDirector, holding, false)
 			holding = holding % 5 + 1
 		elseif e.type == "damage" then
 			note(at, "damage", e.target, e.amount, "left", e.hp, "level", level, e.top and "TOP" or "")
@@ -138,7 +137,7 @@ local function fight(d, dt)
 		return
 	end
 	local idle = LOSE and parried >= 4
-	hold(d, holding, not idle)
+	choose(d, battle, holding)
 	for _, b in ipairs(battle.balls) do
 		if b.dir == "in" and not b.done and not tried[b] then
 			-- one blow in all is pressed too early, to see it told

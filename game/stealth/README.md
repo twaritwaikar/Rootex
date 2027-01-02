@@ -52,10 +52,10 @@ last thing used, and keys again after a key. The buttons of each action are in `
 | --- | --- | --- | --- |
 | Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose | |
 | Right stick | Look | | |
-| D-pad | | Choose and change | Down: hold Drain |
+| D-pad | | Choose and change | Left and right: choose a skill |
 | A, X, B, Y | X: surprise attack | A confirm, continue, skip; B back, resume | A and Y: parry the down and up lines |
-| LB, RB, LT | | | Hold Fire, Lightning, Ward |
-| RT | Run (hold) | | Hold Mend |
+| LB, RB | | | Choose a skill |
+| RT | Run (hold) | | |
 | Start | Pause: resume, volumes, look speed, restart level, main menu | | Pause |
 
 "Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera,
@@ -95,12 +95,12 @@ it, each instrument they follow in its own way. A blow you have parried swooshes
 higher the longer the rally runs. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
 enemy throws back again is a rally, each exchange worth more. One press takes every blow landing on that line at
 the same moment. What you have in the air (a return, or a skill's projectile) smashes a blow it crosses on the same
-line if it is the faster of the two, and flies on: that blow needs no parry, does no harm and fills nothing. Hold a skill's key to have your parries fill it; it fires by itself when full.
+line if it is the faster of the two, and flies on: that blow needs no parry, does no harm and fills nothing. One skill is always chosen (Fire at the start): your parries fill it and it fires by itself when full, and stays chosen. W or A and S or D (the pad's shoulders or d-pad) choose another; each keeps its own charge.
 
 | | Keyboard | Pad |
 | --- | --- | --- |
 | Parry the down, up line | Down, Up arrows | A, Y |
-| Hold Fire (30 damage), Lightning (70), Ward (stops 3 blows), Mend (heal 50), Drain (15 and heal 20) | A, W, D, S, Space | LB, RB, LT, RT, d-pad down |
+| Choose a skill: Fire (30 damage), Lightning (70), Ward (stops 3 blows), Mend (heal 50), Drain (15 and heal 20) | W or A: up the list; S or D: down | LB and RB, d-pad left and right |
 | Shift the timing | `[` and `]` | |
 
 You have 200 HP in every fight. An enemy fights at a level, which sets the lines in play, how close the blows come

@@ -111,7 +111,7 @@ do
 	blow(b, 11.049, 0)
 	blow(b, 11.02, 3)
 	blow(b, 11.12, 0)
-	b:hold(1, true)
+	b:select(1)
 	b.clock = 11
 	equal("perfect", b:press(0), "perfect")
 	equal("both of the moment fill the skill", b.fill[1], 2)
@@ -159,7 +159,7 @@ do
 	local back = b.balls[#b.balls]
 	local second = blow(b, 12.9, 0, { heavy = true, hurt = 12 })
 	local other = blow(b, 20, 3)
-	b:hold(1, true)
+	b:select(1)
 	b.events = {}
 	local fill, progress, run_, hp = b.fill[1], b.hype.progress, b.run, b.player.hp
 	local events = run(b, back.at - b.clock - 0.02)
@@ -276,6 +276,8 @@ do
 		for i, n in ipairs(beats) do
 			local ball = blow(x, 11, 0, { rally = i - 1 })
 			x.clock = 11
+			-- (the fifth parry would set the chosen skill off, and put its projectile last)
+			x.fill[1] = 0
 			x:press(0)
 			local out = x.balls[#x.balls]
 			near("rank " .. rank .. " exchange " .. i, out.at, x:later(11, n))
@@ -298,7 +300,7 @@ end
 do
 	local function fill(b, i, n)
 		local events = {}
-		b:hold(i, true)
+		b:select(i)
 		for _ = 1, n do
 			local at = b.clock + 0.2
 			blow(b, at)
@@ -336,19 +338,27 @@ do
 			equal(skill.name .. " flies", found and found.dmg, skill.attack)
 		end
 	end
-	-- letting go keeps the charge; the last key pressed is the one filled
+	-- the first is chosen at the start; each keeps its own charge, and one which fires stays chosen
 	local b = bare({ rng = never })
+	equal("the first at the start", b:skill(), 1)
 	fill(b, 1, 2)
-	b:hold(2, true)
+	b:scroll(1)
+	equal("scrolled down", b:skill(), 2)
 	fill(b, 2, 1)
 	equal("charge kept", b.fill[1], 2)
-	equal("the later key fills", b.fill[2], 1)
-	b:hold(2, false)
-	equal("back to the first", b:skill(), 1)
-	b:hold(1, false)
-	equal("none", b:skill(), nil)
+	equal("the chosen one fills", b.fill[2], 1)
+	b:scroll(-1)
+	equal("scrolled back", b:skill(), 1)
+	b:scroll(-1)
+	equal("round to the last", b:skill(), #D.skills)
+	b:scroll(1)
+	equal("round to the first", b:skill(), 1)
+	b:select(9)
+	equal("no such skill", b:skill(), 1)
+	fill(b, 3, D.skills[3].need)
+	equal("stays chosen", b:skill(), 3)
 	-- a hit cuts every meter by a quarter
-	b.fill = { 4, 8, 2, 3, 1 }
+	b.ward, b.fill = 0, { 4, 8, 2, 3, 1 }
 	blow(b, b.clock + 0.1)
 	run(b, 0.3)
 	equal("shaken", table.concat(b.fill, ","), "3,6,1,2,0")
@@ -531,7 +541,7 @@ end
 local function fight(opts, play, skill)
 	local b = new(opts)
 	if skill then
-		b:hold(skill, true)
+		b:select(skill)
 	end
 	local DT, events = 1 / 120, {}
 	local tried = {}
@@ -557,7 +567,7 @@ do
 		equal("perfect play wins rank " .. rank, b.phase, "won")
 		equal("unhurt", b.player.hp, 200)
 		check("with a victory and xp", find(events, "victory") and find(events, "victory").xp > 0)
-		print(string.format("  rank %d, perfect, holding Fire: won at %.0f s, %d parries", rank, b.clock,
+		print(string.format("  rank %d, perfect, on Fire: won at %.0f s, %d parries", rank, b.clock,
 			types(events).parried))
 		local c = fight({ rank = rank }, function() return false end)
 		equal("no parries loses rank " .. rank, c.phase, "lost")
@@ -587,10 +597,10 @@ do
 			equal(what .. ": its health", b.enemies[1].hp,
 				math.floor(def.hp * (def.boss and 1 or chapter.enemyScale or 1) + 0.5))
 			equal(what .. ": overridden", Rally.new(Data, { D = D, chart = own, enemy = id, chapter = c, rank = 2 }).rank, 2)
-			-- played perfectly, Fire held: won well inside the song, with blows early enough not to be a wait
+			-- played perfectly, Fire chosen: won well inside the song, with blows early enough not to be a wait
 			math.randomseed(11)
 			local DT, tried, first = 1 / 60, {}, nil
-			b:hold(1, true)
+			b:select(1)
 			while not b:finished() and b.clock < own.duration + 2 do
 				b:update(DT)
 				for _, x in ipairs(b.balls) do

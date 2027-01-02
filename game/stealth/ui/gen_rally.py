@@ -1,6 +1,6 @@
-"""Writes ui/rally.rml, the beat star (ui/img/rhythm_star.png, rhythm_flare.png) and the enemy's emblem
-(ui/img/foe_sigil.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the two lines
-between the two cursors with the blows on them, the skills, the rally counter and what just happened. Colours and
+"""Writes ui/rally.rml, the beat star (ui/img/rhythm_star.png, rhythm_flare.png), the enemy's emblem
+(ui/img/foe_sigil.png) and the skills' ties (ui/img/skill_tie.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the two lines
+between the two cursors with the blows on them, the skills fanned out of the fighter, the rally counter and, at the top, what just happened. Colours and
 font from palette.lua; the health bars are battle.rml's.
 
 Positions are design pixels of a 1600 x 900 picture; rally_view.lua places and scales each group as a whole. Keep
@@ -10,10 +10,15 @@ Run from anywhere: python game/stealth/ui/gen_rally.py (standard library only).
 """
 import math
 import os
+import random
 import re
+import sys
 
 from build import FONT, HERE, P, hype_css
 from gen_art import png
+# (tools/ is beside ui/)
+sys.path.append(os.path.join(HERE, "..", "tools"))
+from gen_opening_art import value_noise
 
 BALLS = 28
 LINKS = 8
@@ -23,9 +28,16 @@ PLACES, PIECES = 8, 16
 # the height of each line, by its number: 0 down, 3 up
 LINES = {0: 814, 3: 730}
 # where your cursor stands and the enemy's
-MINE, FOE = 430, 1110
+MINE, FOE = 270, 1190
 SKILLS = ("FIRE", "LIGHTNING", "WARD", "MEND", "DRAIN")
 PIPS = 10
+# rally_data.lua's skills' need
+NEEDS = (5, 10, 3, 4, 4)
+# a skill's plate, a slim parallelogram: its width, height, how far its top leans past its bottom, and the gap
+# between the bars which fill it
+WIDE, TALL, LEAN, GAP = 260, 30, 9.0, 3.0
+# rally_data.lua's skills' desc
+DESCS = ("30 damage", "70 damage", "stops 3 blows", "heal 50", "15 damage, heal 20")
 
 STYLE = """
         body { font-family: @font@; color: @text@; width: 100%; height: 100%; pointer-events: none; }
@@ -34,9 +46,9 @@ STYLE = """
         img.glyph { display: inline-block; position: static; vertical-align: middle; }
         #lanes, #head { left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         .line { left: 0px; width: 0px; height: 0px; }
-        .strip { left: 372px; width: 788px; height: 44px; image-color: @base@d8; }
-        .grain { left: 372px; width: 788px; height: 44px; image-color: #ece6da; }
-        .wire { left: 430px; width: 680px; height: 2px; background-color: @sand@50; }
+        .strip { left: 212px; width: 1028px; height: 44px; image-color: @base@d8; }
+        .grain { left: 212px; width: 1028px; height: 44px; image-color: #ece6da; }
+        .wire { left: 270px; width: 920px; height: 2px; background-color: @sand@50; }
         /* the enemy's emblem, one to a line (battle/foe_emblem.lua moves it), and the pieces it places blows with:
            each one's middle is at the group's corner */
         .emblem, .place, .piece { left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
@@ -46,11 +58,6 @@ STYLE = """
         .emrim { left: -26px; top: -26px; width: 52px; height: 52px; image-color: @dim@; }
         .emheart { left: -14px; top: -14px; width: 28px; height: 28px; image-color: @rose@; }
         .post { width: 192px; height: 40px; transform: rotate(90deg); }
-        #myfill { left: 372px; width: 12px; height: 0px; background-color: @amber@; }
-        #mytrack { left: 372px; top: 672px; width: 12px; height: 188px; background-color: @base@e8;
-            border-width: 2px; border-color: @steel@; }
-        #mycount { left: 322px; top: 638px; width: 156px; text-align: center; font-size: 26px;
-            font-effect: outline(3px @shade@); }
         /* the beat star (battle/star.lua moves it), one to a line */
         .star, .flare { display: none; left: 0px; top: 0px; transform-origin: 50% 50%; }
         .star { width: 128px; height: 128px; }
@@ -69,13 +76,12 @@ STYLE = """
             font-effect: outline(3px @shade@); }
         .count { left: 20px; top: -38px; width: 60px; font-size: 24px; font-effect: outline(3px @shade@); }
         .link { display: none; left: 0px; top: 0px; width: 10px; background-color: @text@; }
-        #phase { left: 360px; top: 866px; width: 600px; text-align: center; font-size: 32px;
+        /* what just happened, at the top middle of the screen (the group stands there) */
+        #log { left: -420px; top: -104px; width: 840px; text-align: center; font-size: 18px; color: @sand@;
+            font-effect: outline(2px @shade@); }
+        #grade { display: none; left: 170px; top: 640px; width: 200px; text-align: center; font-size: 36px;
             font-effect: outline(4px @shade@); }
-        #log { left: 360px; top: 902px; width: 600px; text-align: center; font-size: 22px;
-            font-effect: outline(3px @shade@); }
-        #grade { display: none; left: 330px; top: 640px; width: 200px; text-align: center; font-size: 36px;
-            font-effect: outline(4px @shade@); }
-        #ward { display: none; left: 478px; top: 638px; width: 140px; text-align: left; font-size: 24px;
+        #ward { display: none; left: 318px; top: 638px; width: 140px; text-align: left; font-size: 24px;
             color: @text@; font-effect: outline(3px @shade@); }
         /* where a faster one smashed a blow: its middle is at the group's corner */
         .smash { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
@@ -86,19 +92,18 @@ STYLE = """
         #rallyword { left: -200px; top: -34px; width: 400px; text-align: center; font-size: 60px;
             font-effect: outline(5px @shade@); }
         .rallychain { top: -20px; height: 40px; image-color: @sand@; }
-        /* the skills, a compact stack just left of your cursor, on the lanes' own level */
-        .skill { left: 164px; width: 190px; height: 34px; background-color: @base@e8; border-left-width: 8px;
-            border-left-color: @steel@; }
-        .skill.held { background-color: @raise@f8; border-left-color: @amber@; }
-        .key { left: 0px; top: 3px; width: 50px; height: 26px; line-height: 26px; text-align: center;
-            font-size: 18px; color: @dim@; }
-        .skill.held .key { color: @text@; }
-        .sname { left: 52px; top: -3px; width: 136px; font-size: 22px; color: @dim@; }
-        .skill.held .sname { color: @text@; }
-        .pip { top: 24px; width: 10px; height: 7px; background-color: @raise@; }
-        .pip.on { background-color: @sand@; }
-        .skill.held .pip.on { background-color: @amber@; }
-        #gear { left: 164px; top: 622px; width: 200px; font-size: 17px; color: @dim@; }
+        /* the skills fanned out of the fighter (battle/skill_fan.lua), every piece placed in screen pixels */
+        #fan { left: 0px; top: 0px; width: 0px; height: 0px; }
+        .skill { left: 0px; top: 0px; width: 260px; height: 30px; transform-origin: 100% 50%; }
+        .skill img { left: 0px; top: 0px; width: 260px; height: 30px; }
+        /* a charge's share of the plate (bar_N_K.png: the K-th of N), in the skill's colour */
+        .sname { left: 18px; top: -3px; font-size: 29px; color: @text@; font-effect: shadow(2px 2px @shade@); }
+        .have { left: 150px; top: 2px; width: 94px; text-align: right; font-size: 20px; color: @text@;
+            font-effect: shadow(2px 2px @shade@); }
+        .idesc { display: none; left: 16px; top: 27px; width: 230px; font-size: 18px; color: @text@;
+            font-effect: shadow(2px 2px @shade@); }
+        .tie { left: 0px; top: 0px; width: 256px; height: 48px; image-color: @dim@a0; transform-origin: 0% 50%; }
+        #schain { left: 0px; top: 0px; width: 192px; height: 28px; transform-origin: 0% 50%; }
 """
 
 
@@ -150,10 +155,96 @@ def sigil(name, size):
     png(name, size, size, alpha)
 
 
+def tie(name):
+    """From the fighter (left end) to a skill: a crisp hairline."""
+    alpha = []
+    for y in range(64):
+        for x in range(256):
+            fade = min(1.0, 0.1 + (x / 256.0) * 1.2)
+            alpha.append(fade if y in (31, 32) else 0.0)
+    png(name, 256, 64, alpha)
+
+
+# the paper of the skills' rows, as the opening's cut-outs are (tools/gen_opening_art.py): torn along the top and
+# bottom, with its fibre and a halftone. One sheet for all of them, so that a row's segments are torn as one piece
+def sheet():
+    rng = random.Random("skills")
+    fibre = value_noise(WIDE + 8, TALL, 2, rng)
+    blotch = value_noise(WIDE + 8, TALL, 17, rng)
+    torn = []
+    for _ in range(2):
+        edge, drift = [], 1.0
+        for x in range((WIDE + 8) // 4 + 2):
+            drift = drift * 0.35 + rng.uniform(0.0, 3.6) * 0.65
+            edge.append(drift)
+        torn.append([edge[x // 4] + (edge[x // 4 + 1] - edge[x // 4]) * (x % 4) / 4 for x in range(WIDE + 8)])
+    return fibre, blotch, torn[0], torn[1]
+
+
+def slant(name, wide, left, right, paper=None):
+    """The part of a row between `left` and `right` along its bottom edge, cut on the row's slant, cropped to its
+    own width: where it starts in the row and how wide its picture is. paper: sheet()'s, torn and printed; white
+    where the colour it is given in shows fully."""
+    start = max(0, int(left))
+    across = min(wide, int(math.ceil(right + LEAN))) - start
+    alpha, colors = [], []
+    cos, sin = math.cos(0.42), math.sin(0.42)
+    for y in range(TALL):
+        for x in range(across):
+            inside = 0
+            for j in range(4):
+                for i in range(4):
+                    px, py = start + x + (i + 0.5) / 4, y + (j + 0.5) / 4
+                    top, bottom = (paper[2][int(px)], TALL - paper[3][int(px)]) if paper else (0, TALL)
+                    inside += left <= px - LEAN * (TALL - py) / TALL <= right and top <= py <= bottom
+            alpha.append(inside / 16)
+            if paper:
+                gx, at = start + x, y * (WIDE + 8) + start + x
+                shade = 0.9 + (paper[0][at] - 0.5) * 0.2 + (paper[1][at] - 0.5) * 0.24
+                # the halftone, thicker towards the foot
+                u, v = (gx * cos + y * sin) % 5 - 2.5, (y * cos - gx * sin) % 5 - 2.5
+                dot = min(1.0, max(0.0, 5 * 0.5 * (y / TALL) ** 1.5 - math.hypot(u, v) + 0.5))
+                shade *= 1 - 0.34 * dot
+                # the pale torn rim along the top
+                if y < paper[2][gx] + 2.0:
+                    shade = 1.25
+                level = max(0, min(255, int(255 * shade)))
+                colors.append((level, level, level))
+    png(name, across, TALL, alpha, colors or None)
+    return start, across
+
+
+def bar(need, k, paper):
+    """The k-th of `need` segments which make up a row, one for each charge."""
+    share = (WIDE - LEAN) / need
+    return slant("bar_%d_%d" % (need, k), WIDE, (k - 1) * share + GAP / 2, k * share - GAP / 2, paper)
+
+
 def main():
+    paper = sheet()
+    bars = {(n, k): bar(n, k, paper) for n in sorted(set(NEEDS)) for k in range(1, n + 1)}
+    tab = slant("skill_tab", WIDE, 0, 5)
+    tie("skill_tie")
     sigil("foe_sigil", 128)
     astroid("rhythm_star", 128, 0.45)
     astroid("rhythm_flare", 192, 0.38, spurs=0.55)
+    fan = ['    <div id="fan">']
+    for i in range(1, len(SKILLS) + 1):
+        fan.append('        %s' % img("skill_tie", "sl%d" % i, "tie"))
+    fan.append('        %s' % img("chain_iron", "schain"))
+    for i, name in enumerate(SKILLS, 1):
+        need = NEEDS[i - 1]
+        # the plate is its segments and nothing behind them, so that the scene shows through the gaps: each one a
+        # layer in the accent colour, set off below it, the torn pale edge of the paper showing above, the black
+        # segment and what has been charged of it
+        parts = "".join(img("bar_%d_%d" % (need, k), "sk%d%s%d" % (i, layer, k), "bar",
+                            "left: %dpx; top: %dpx; width: %dpx;" % (bars[need, k][0] + dx, dy, bars[need, k][1]))
+                        for layer, dx, dy in (("u", 5, 4), ("r", 0, -2), ("b", 0, 0), ("_", 0, 0)) for k in range(1, need + 1))
+        parts += img("skill_tab", "sk%dtab" % i, "tab", "width: %dpx;" % tab[1])
+        fan.append('        <div class="skill" id="sk%d">%s<div class="sname" id="sk%dlabel">%s</div>'
+                   '<div class="have" id="sk%dhave"></div><div class="idesc" id="sk%ddesc">%s</div></div>' % (
+                       i, parts, i, name, i, i, DESCS[i - 1]))
+    fan.append("    </div>")
     body = ['    <div id="lanes">']
     # an iron chain stands behind each cursor
     for x, name in ((MINE, "post0"), (FOE, "post1")):
@@ -170,7 +261,6 @@ def main():
     for i in range(1, PLACES + 1):
         body.append('        <div class="place" id="pl%d">%s</div>' % (
             i, "".join('<div class="piece" id="pl%d_%d"></div>' % (i, k) for k in range(1, PIECES + 1))))
-    body.append('        <div id="mytrack"></div><div id="myfill"></div><div id="mycount"></div>')
     for line in LINES:
         body.append('        %s' % img("rhythm_star", "starback%d" % line, "star starback"))
         body.append('        %s' % img("rhythm_star", "star%d" % line, "star"))
@@ -185,15 +275,11 @@ def main():
     for i in range(1, SMASHES + 1):
         body.append('        <div class="smash" id="m%d">%s%s</div>' % (
             i, img("rhythm_flare", "mf%d" % i, "mflare"), img("ring_fat", "mr%d" % i, "mring")))
-    body.append('        <div id="ward"></div><div id="grade"></div><div id="phase"></div><div id="log"></div>')
-    for i, name in enumerate(SKILLS, 1):
-        pips = "".join('<div class="pip" id="p%d_%d" style="left: %dpx;"></div>' % (i, k, 54 + (k - 1) * 13)
-                       for k in range(1, PIPS + 1))
-        body.append('        <div class="skill" id="s%d" style="top: %dpx;"><div class="key" id="key%d"></div>'
-                    '<div class="sname">%s</div>%s</div>' % (i, 676 + (i - 1) * 36, i, name, pips))
-    body.append('        <div id="gear"></div>')
+    body.append('        <div id="ward"></div><div id="grade"></div>')
     body.append("    </div>")
+    body += fan
     body.append('    <div id="head">')
+    body.append('        <div id="log"></div>')
     body.append('        <div id="rally">%s%s<div id="rallyword"></div></div>' % (
         img("chain_iron", "chainl", "rallychain"), img("chain_iron", "chainr", "rallychain")))
     body.append("    </div>")

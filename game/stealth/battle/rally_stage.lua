@@ -20,6 +20,13 @@ local LINES = { [0] = { 0.4, 1.1, 0.2 }, [3] = { 0.6, 0.25, 1.2 } }
 -- what each skill is told by: its colour and what it lays on the one it lands on
 local LOOK = { fire = FIRE, lightning = COLD, ward = COLD, mend = TEAL, drain = CRIMSON }
 
+-- Lightning's damage is told in yellow
+local BOLT = "#ffe63d"
+
+local function bolt(stage, e)
+	return e.skill ~= nil and stage.battle.D.skills[e.skill].id == "lightning"
+end
+
 local function rgba(c, a)
 	return { c[1], c[2], c[3], a or 1 }
 end
@@ -277,9 +284,9 @@ return function(Handlers, CRIES)
 			beam({ chest.x + math.cos(a - 0.9) * 0.75, chest.y + 0.18 * math.sin((a - 0.9) * 2),
 				chest.z + math.sin(a - 0.9) * 0.75 }, at, 0.06, COLD, 0.7, 0.06)
 		end
-		-- the held skill gathers on the player, thicker the fuller it is
+		-- the chosen skill gathers on the player, thicker the fuller it is
 		local held = battle:skill()
-		if held and battle.fill[held] > 0 and spaced(self, "gathered", 0.07) then
+		if battle.fill[held] > 0 and spaced(self, "gathered", 0.07) then
 			local skill = battle.D.skills[held]
 			local share = battle.fill[held] / skill.need
 			local a = rand(0, TAU)
@@ -542,7 +549,7 @@ return function(Handlers, CRIES)
 				self:effect("impact", f, 1.15)
 				self:recoil(f, (heavy and 0.4 or 0.22) + 0.05 * rally, heavy)
 			end
-			self:number(f, e.amount, { color = P.rose, size = 0.85 + 0.04 * rally + (e.top and 0.15 or 0),
+			self:number(f, e.amount, { color = bolt(self, e) and BOLT or P.rose, size = 0.85 + 0.04 * rally + (e.top and 0.15 or 0),
 				tag = e.top and "ETHEREAL!" or (rally > 0 and ("RALLY x" .. rally) or (e.heavy and "HEAVY" or "DAMAGE")) })
 			if e.top then
 				self.ui:real().hurt = 1
@@ -559,7 +566,7 @@ return function(Handlers, CRIES)
 		end
 		local tag = (e.top and "ETHEREAL!") or (id and self.battle.D.skills[e.skill].name:upper() .. "!")
 			or (rally > 1 and ("RALLY x" .. rally)) or nil
-		self:number(f, e.amount, { color = (e.top or big) and P.amber or P.text,
+		self:number(f, e.amount, { color = bolt(self, e) and BOLT or ((e.top or big) and P.amber or P.text),
 			size = 0.7 + 0.05 * rally + (id and 0.15 or 0) + (e.top and 0.2 or 0), tag = tag })
 		if e.top then
 			local ui = self.ui:real()
