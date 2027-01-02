@@ -32,7 +32,8 @@ local RALLY_KEYS = { RallyUp = 99, RallyDown = 100,
 	-- [ and ] (Windows maps them to the keyboard's "extra" codes)
 	RallyEarlier = 171, RallyLater = 172 }
 -- Actions only the pad has, which no input scheme maps
-local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true, RallyPrev = true, RallyNext = true }
+local PAD_ONLY = { NavLeft = true, NavRight = true, PadBack = true, RallyPrev = true, RallyNext = true,
+	RallyCast = true }
 
 local function exploreHint()
 	return Input:say("WASD move - Shift run - Mouse or arrows look - E surprise attack (from behind) - Esc pause - R restart",

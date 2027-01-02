@@ -46,6 +46,8 @@ Input.ACTIONS = {
 	RallyDown = { "a" },
 	RallyPrev = { "lb", "left" },
 	RallyNext = { "rb", "right" },
+	-- casts the chosen skill (the keyboard's is Space)
+	RallyCast = { "x" },
 }
 
 -- Radial dead zones, and how far a stick counts as fully pushed

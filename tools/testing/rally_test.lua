@@ -1,5 +1,5 @@
 -- Plays a fight with a pretend player and logs it: blows parried (one pressed early and every 7th let
--- through), each of the five skills chosen in turn until it has fired, to victory. Run with run.ps1 -TestScript in
+-- through), each of the five skills chosen in turn and cast on a beat until it has gone off, to victory. Run with run.ps1 -TestScript in
 -- any chapter's scene; needs that fight's song.
 --   RTX_RALLY_LOG=<file>   what happened (default rally_test.log)
 --   RTX_RALLY_PAD=1        play with a pretend pad
@@ -36,6 +36,7 @@ local FACE = { [0] = "a", [3] = "y" }
 local t, stepAt, state, started, hooked, result = 0, 0, "", false, nil, nil
 local tried, fake, tapped, fired = {}, {}, {}, {}
 local holding, count, parried, top, together = 1, 0, 0, 1, 0
+local castBeat, casts = nil, 0
 local frames, worst, slow, sum = 0, 0, 0, 0
 local pausedAt, pauseDone, clockAtPause
 
@@ -58,6 +59,25 @@ local function press(d, line)
 		tapped[FACE[line]] = 2
 	else
 		d.injected[ARROW[line]] = true
+	end
+end
+
+-- Space (pad: X) as a beat passes, once there is the ether for the chosen skill
+local function cast(d, battle)
+	local skill = battle:skill()
+	if skill ~= holding or battle.ether < battle.D.skills[skill].cost then
+		return
+	end
+	local off, beat = battle:offBeat(battle.clock - battle.latency)
+	if off < -0.012 or off > 0.03 or beat == castBeat then
+		return
+	end
+	castBeat = beat
+	if PAD then
+		fake.x = true
+		tapped.x = 2
+	else
+		d.injected.RaidSpace = true
 	end
 end
 
@@ -85,6 +105,9 @@ local function hook(view)
 			note(at, "parried", "line", e.ball.line, "rally", e.ball.rally, "level", level)
 		elseif e.type == "mistimed" then
 			note(at, "mistimed", e.early and "early" or "late")
+		elseif e.type == "cast" then
+			casts = casts + 1
+			note(at, "cast", e.skill.name, e.grade, "ether left", e.ether)
 		elseif e.type == "fired" then
 			fired[e.skill.id] = true
 			note(at, "fired", e.skill.name)
@@ -138,6 +161,9 @@ local function fight(d, dt)
 	end
 	local idle = LOSE and parried >= 4
 	choose(d, battle, holding)
+	if not idle then
+		cast(d, battle)
+	end
 	for _, b in ipairs(battle.balls) do
 		if b.dir == "in" and not b.done and not tried[b] then
 			-- one blow in all is pressed too early, to see it told
@@ -182,7 +208,7 @@ function update(deltaMilliseconds)
 			passed = LOSE
 		end
 		if passed ~= nil then
-			note("meter reached level", top, "pressed together", together)
+			note("meter reached level", top, "pressed together", together, "casts", casts)
 			print("[rally] RESULT " .. (passed and "PASS" or "FAIL"))
 			note("RESULT", passed and "PASS" or "FAIL")
 		end

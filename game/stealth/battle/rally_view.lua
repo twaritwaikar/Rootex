@@ -196,8 +196,8 @@ function View:advance(battle)
 	return self.passed
 end
 
--- The skill list moved through (W and A up it, S and D down, the pad's shoulders or d-pad), the arrows pressed,
--- and [ ] for the timing
+-- The skill list moved through (W and A up it, S and D down, the pad's shoulders or d-pad), the arrows pressed, Space
+-- (pad: X) to cast, and [ ] for the timing
 function View:input(battle, input)
 	local by = (input("RaidBack") or input("RaidRight") or input("RallyNext")) and 1 or 0
 	by = by - ((input("RaidForward") or input("RaidLeft") or input("RallyPrev")) and 1 or 0)
@@ -216,6 +216,9 @@ function View:input(battle, input)
 		if input(ARROWS[line]) then
 			battle:press(line, self.ahead)
 		end
+	end
+	if input("RaidSpace") or input("RallyCast") then
+		battle:cast(self.ahead)
 	end
 end
 
