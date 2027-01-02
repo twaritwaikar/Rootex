@@ -217,7 +217,13 @@ function Rally:plan(k, t)
 	end
 	local shown = part == "tune" and self.chart.lead[k + 1] or part
 	self.following[k] = shown
-	local balls = self:blows(self:partOf(part, k))
+	local notes = self:partOf(part, k)
+	-- the chart's tune was written for every other turn (tools/gen_rally_charts.py, from when the enemy rested the
+	-- turns between): in the others the leading instrument's own notes are the tune
+	if part == "tune" and #notes == 0 then
+		notes = self:partOf(shown, k)
+	end
+	local balls = self:blows(notes)
 	self:emit("attack", { part = shown, balls = balls, turn = k })
 end
 
