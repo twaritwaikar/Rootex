@@ -292,6 +292,44 @@ do
 	b:press(0)
 	check("both are taken", g.done and real.done)
 	equal("both fill", b.fill[1], 2)
+	-- the press which sends a blow back plays a ghost close before or after it; played as the fight runs, so a
+	-- ghost before the blow has to be kept long enough
+	for _, gap in ipairs({ -0.14, -0.12, -0.08, -0.04, 0, 0.04, 0.08, 0.12, 0.14 }) do
+		for _, off in ipairs({ -0.065, 0, 0.065 }) do
+			b = bare({ rng = never })
+			real, g = blow(b, 11), ghost(b, 11 + gap)
+			local played, DT = 0, 1 / 200
+			while b.clock < 11 + off - DT / 2 do
+				played = played + (types(b:update(DT)).ghosted or 0)
+			end
+			b.clock = 11 + off
+			b:press(0)
+			played = played + (types(b.events).ghosted or 0)
+			check(string.format("one press takes both, ghost %+.2f, pressed %+.3f", gap, off), real.done and played == 1)
+		end
+	end
+	b = bare({ rng = never })
+	real, g = blow(b, 11), ghost(b, 11.16)
+	local other = ghost(b, 11.05, 3)
+	b.clock = 11
+	b:press(0)
+	check("a ghost further off, or on another line, stays", real.done and not g.done and not other.done)
+	-- a press which takes a ghost leaves a blow further off than a moment to its own press
+	b = bare({ rng = never })
+	g, real = ghost(b, 11), blow(b, 11.1)
+	b.clock = 11
+	b.events = {}
+	b:press(0)
+	check("the ghost alone, with nothing said against the blow", g.done and not real.done and not types(b.events).mistimed)
+	b.clock = 11.1
+	equal("and the blow is still there", b:press(0), "perfect")
+	check("sent back", real.done)
+	-- real blows group as before
+	b = bare({ rng = never })
+	local first, second = blow(b, 11), blow(b, 11.08)
+	b.clock = 11
+	b:press(0)
+	check("two blows 80 ms apart take two presses", first.done and not second.done)
 	-- a ghost's charge can fill the skill, which goes off
 	b = bare({ rng = never })
 	b:hold(1, true)

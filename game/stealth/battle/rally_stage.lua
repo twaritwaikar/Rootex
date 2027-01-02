@@ -381,7 +381,7 @@ return function(Handlers, CRIES)
 		glow(at, 1.1, GHOST, 0.8, 0.18)
 		ring(at, 0.15, 1.0, 0.07, GHOST, 0.24)
 		sparks(at, 10, 4, GHOST, { life = 0.35 })
-		self.sfx:play("perfect", { volume = 0.7 })
+		self.sfx:play("perfect", { volume = 1 })
 	end
 
 	-- the enemy bats it back: steel on steel at their end, louder each time

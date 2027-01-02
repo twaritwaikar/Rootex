@@ -96,7 +96,7 @@ enemy throws back again is a rally, each exchange worth more. One press takes ev
 the same moment. What you have in the air (a return, or a skill's projectile) smashes a blow it crosses on the same
 line if it is the faster of the two, and flies on. The smashed blow keeps coming as a hollow ghost note which does no
 harm: a perfect press on it counts as a parry for the skill and the meter, though nothing flies back, and missing it
-costs nothing. Hold a skill's key to have your parries fill it; it fires by itself when full.
+costs nothing. The press which sends a blow back also plays a ghost on its line within 0.14 s of that blow. Hold a skill's key to have your parries fill it; it fires by itself when full.
 
 | | Keyboard | Pad |
 | --- | --- | --- |

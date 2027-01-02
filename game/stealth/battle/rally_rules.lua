@@ -393,10 +393,12 @@ function Rally:press(line, ahead)
 		return early and "early" or "late"
 	end
 	self.log = near.ghost and "Ghost note played." or "PERFECT: sent back!"
-	-- one press takes everything landing on this line at the same moment
+	-- one press takes everything landing on this line at the same moment; a blow sent back also takes any ghost
+	-- close enough to it to be heard as one with it
 	local together = {}
 	for _, b in ipairs(self.balls) do
-		if not b.done and b.dir == "in" and b.line == line and math.abs(b.at - near.at) <= T.together + 1e-9 then
+		if not b.done and b.dir == "in" and b.line == line
+			and math.abs(b.at - near.at) <= ((b.ghost and not near.ghost) and T.window or T.together) + 1e-9 then
 			together[#together + 1] = b
 		end
 	end
@@ -524,7 +526,8 @@ function Rally:update(dt)
 				break
 			end
 			if not b.done then
-				if b.dir == "in" and t > b.at + T.perfect then
+				-- (a ghost is kept longer: a blow sent back after it may still take it)
+				if b.dir == "in" and t > b.at + T.perfect + (b.ghost and T.window or 0) then
 					b.done = true
 					if not b.ghost then
 						self:arrive(b)
