@@ -3,7 +3,8 @@
 --   local Sfx = dofile("game/stealth/battle/sfx.lua")
 --   local sfx = Sfx.create(rootEntity)      -- the level root's entity
 --   sfx:play(name, { volume = 0..2 })       -- overlaps with itself and with other sounds; a sound with
---                                           -- several variants picks one at random
+--                                           -- several variants picks one at random. Returns the voice
+--   sfx:fade(voice, name, volume, share)    -- turns a playing voice down to `share`; 0 stops it
 --   sfx:key(key, level, file)               -- a parry's sound ("parry", or "connect" at the enemy's end) tuned to
 --                                           -- the song `file`, growing with the hype level; false without one
 --   sfx:hurt(name, amount, maxHp)           -- a cry as big as the damage is to whoever took it
@@ -27,6 +28,7 @@ local VOLUME = {
 	hurt_caster = 0.85, hurt_ward = 0.9, hurt_balthazar = 0.85, hurt_ysolde = 0.85, hurt_tamsin = 0.85, body_fall = 0.9, ambush = 0.95, alert = 0.8,
 	detected = 0.8, chasing = 0.6, caught = 0.9, footstep = 0.55, footstep_run = 0.55,
 	attack_light = 0.8, attack_heavy = 0.9, spell_cast = 0.75, sleep = 0.8, victory = 0.9, defeat = 0.9, chain = 0.85, iron = 0.9,
+	swoosh1 = 0.8, swoosh2 = 0.8, swoosh3 = 0.8, swoosh4 = 0.8, swoosh5 = 0.8,
 }
 -- A key sound's. Keep in step with KEY_VOLUME in tools/audio_entities.py
 local KEY_VOLUME = 0.85
@@ -115,7 +117,17 @@ function Sfx:play(name, opts)
 	-- Playing a source which is already playing restarts it
 	voice:play()
 	self.duck = math.max(self.duck, DUCK[name] or 0)
-	return true
+	-- the voice, for one which is cut short or faded (Sfx:fade)
+	return voice
+end
+
+-- A playing voice of `name` at `share` of its volume (opts.volume as it was played with), or stopped at 0
+function Sfx:fade(voice, name, volume, share)
+	if share <= 0 then
+		voice:stop()
+	else
+		voice:setVolume(VOLUME[name] * volume * share * Settings.gain("sfx"))
+	end
 end
 
 -- The voices "key_<track>_<key>" come from audio_entities.py, for the takes installed by gen_rhythm_sfx.py

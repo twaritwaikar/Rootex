@@ -5,6 +5,7 @@ Run from anywhere: python tools/gen_audio.py [name ...]
 All files are 16 bit stereo: OpenAL never spatialises stereo buffers, so no listener is needed.
 """
 import array
+import functools
 import math
 import os
 import random
@@ -253,6 +254,19 @@ def fx_swing(v):
                       (whoosh(0.28, [(0, 200), (0.6, top * 0.4), (1, 300)], 0.6, 1.0), 0.5)), 0.08, tail=0.1)
 
 
+def fx_swoosh(rally):
+    """A parried blow on its way back, by how many times it has been parried: the beats of air come quicker and
+    higher with each. Longer than any flight: the game fades it out as the blow arrives."""
+    rate, low = (3.0, 4.6, 6.4, 8.4, 10.6)[rally - 1], 420 * 1.28 ** (rally - 1)
+    seconds, beat = 1.2, 1 / rate
+    out = []
+    while len(out) < length(seconds):
+        out += whoosh(beat, [(0, low), (0.6, low * 3.4), (1, low * 1.3)], 0.55, 1.8)
+    out = out[:length(seconds)]
+    body = filt(noise(seconds), "band", low * 1.5, 1.2)
+    return stereo(env(mix((out, 1), (body, 0.12)), 0.03, None, 0.0, 0.05), 0.08, tail=0.05)
+
+
 def fx_hit_light(v):
     return stereo(drive(mix((thump(230 - v * 25, 60, 0.16, 0.13, 2.5), 0.9),
                       (burst(0.08, "band", 1900 + v * 350, 0.06, q=0.9), 1.1),
@@ -413,6 +427,7 @@ EFFECTS = {
     "heal": (fx_heal, 1, -4), "eclipse": (fx_eclipse, 1, -1), "ambush": (fx_ambush, 1, -1.5),
     "alert": (fx_alert, 1, -3), "caught": (fx_caught, 1, -2), "footstep": (fx_footstep, 3, -10),
     "chain": (fx_chain, 1, -6), "iron": (fx_iron, 1, -2),
+    **{"swoosh%d" % n: (functools.partial(fx_swoosh, n), 1, -11 + n) for n in range(1, 6)},
     "sleep": (fx_sleep, 1, -5), "victory": (fx_victory, 1, -3), "defeat": (fx_defeat, 1, -4),
 }
 

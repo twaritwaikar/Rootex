@@ -59,15 +59,20 @@ local function beam(from, to, width, color, alpha, life, jag, style, add)
 end
 
 -- flat: lying on the floor; else facing the camera. One which grows wider than the floor under it allows rises
--- as it grows, so that it keeps its size and stays over the floor
+-- as it grows, and one which closes in from wider starts raised: it keeps its size and stays over the floor
 local function ring(pos, from, to, width, color, life, flat)
 	from, to, width = from * SIZE, to * SIZE, width * SIZE
 	local rise, drag
 	local over = math.max(from, to) - math.max(0, pos[2] - FLOOR)
 	if not flat and over > 0 then
-		-- drag of 3 a life follows the way the ring opens (the engine's ease out)
-		drag = 3 / life
-		rise = { 0, over / 0.93 * drag, 0 }
+		if from > to then
+			pos = { pos[1], pos[2] + over, pos[3] }
+		else
+			-- drag of 3 a life follows the way the ring opens (the engine's ease out). The engine takes the
+			-- drag a frame at a time, which carries it less far at a low frame rate: 1.3 covers 60 a second
+			drag = 3 / life
+			rise = { 0, 1.3 * over / 0.93 * drag, 0 }
+		end
 	end
 	spawn({ shape = "ring", style = "shock", pos = pos, size = from, size1 = to, width = width, width1 = 0.01,
 		color = rgba(color, 0.9), color1 = rgba(color, 0), life = life, rot = rand(0, TAU),
@@ -198,10 +203,48 @@ return function(Handlers, CRIES)
 		end
 	end
 
+	-- A parried blow swooshes for as long as it flies, quicker, higher and louder with each time it has been
+	-- parried; it is faded as the blow arrives, or at once when it is gone (smashed, or the fight is over)
+	local function swoosh(self, now)
+		self.swooshes = self.swooshes or {}
+		local live = {}
+		if not (self.ending or self.show or self.battle:finished()) then
+			for _, b in ipairs(self.rally.battle.balls) do
+				if b.dir == "out" and not b.done and not b.skill and now >= b.start and now < b.at then
+					live[b.id] = b
+				end
+			end
+		end
+		for id, b in pairs(live) do
+			if not self.swooshes[id] then
+				local n = math.max(1, math.min(5, b.rally))
+				local name, volume = "swoosh" .. n, 0.7 + 0.12 * n
+				local voice = self.sfx:play(name, { volume = volume })
+				-- a voice taken again is no longer the older blow's
+				for _, other in pairs(self.swooshes) do
+					if other.voice == voice then
+						other.voice = false
+					end
+				end
+				self.swooshes[id] = { voice = voice, name = name, volume = volume }
+			end
+		end
+		for id, s in pairs(self.swooshes) do
+			local left = live[id] and live[id].at - now or 0
+			if s.voice and left < 0.1 then
+				self.sfx:fade(s.voice, s.name, s.volume, left / 0.1)
+			end
+			if not live[id] then
+				self.swooshes[id] = nil
+			end
+		end
+	end
+
 	-- every frame of a rally fight
 	function Stage.frame(self)
 		local battle = self.battle
 		local rally = self.rally
+		swoosh(self, rally.now_)
 		if self.ending or self.show or self.frozen or battle:finished() then
 			return
 		end
