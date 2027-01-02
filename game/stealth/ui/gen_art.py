@@ -102,8 +102,14 @@ def paper():
 
     save("paper", 256, 96, torn(5, 6, 249, 3, 22, 3) + torn(250, 5, 252, 90, 13, 4)
          + torn(250, 90, 6, 93, 19, 3) + torn(5, 91, 3, 7, 11, 4))
-    save("paper_top", 1024, 32, torn(0, 14, 1024, 12, 15, 10) + [(1024, 32), (0, 32)])
-    save("paper_bottom", 1024, 32, [(0, 0), (1024, 0)] + torn(1024, 19, 0, 17, 15, 10))
+    # The UI's textures wrap, so a picture stretched larger takes a little of its far edge into its near one:
+    # each tear keeps a clear row on the side which joins the strip, else that shows as a hairline past the torn
+    # edge. build.py lays the tears far enough over the strip to cover it. Each torn edge ends at the same depth
+    # at both corners, so that the two sides match when one wraps into the other
+    top = torn(0, 14, 1024, 12, 15, 10)
+    save("paper_top", 1024, 32, top + [(1024, top[0][1]), (1024, 31), (0, 31)])
+    bottom = torn(1024, 19, 0, 17, 15, 10)
+    save("paper_bottom", 1024, 32, [(0, 1), (1024, 1)] + bottom + [(0, bottom[0][1])])
     save("paper_fill", 512, 256, [(0, 0), (512, 0), (512, 256), (0, 256)])
 
     def pin(x, y):
