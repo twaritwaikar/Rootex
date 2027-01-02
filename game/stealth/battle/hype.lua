@@ -1,4 +1,4 @@
--- The hype meter's rule: eight levels, each taking more perfect parries (a blow smashed counts as one) than the one before to leave
+-- The hype meter's rule: eight levels, each taking more perfect parries (a ghost note played counts as one) than the one before to leave
 -- (data.lua's hype.steps). The top, ETHEREAL, is only reached by a flawless run. A miss at the top drops one
 -- level; lower down the level's bar drains, and only a miss past empty takes a level. The level is what
 -- multiplies the player's damage. It lasts one fight. Pure Lua.
@@ -6,9 +6,7 @@
 -- D.meter (rally_data.lua's).
 local Hype = {}
 
-Hype.LEVELS = { "BOOOOOOOO", "BOOOOOORING", "YAWNING", "AWAKE", "SHAKING", "BLAZING", "HELL YEA!", "ETHEREAL" }
--- how each name is animated on the badge (hype_names.lua), so that a name can change on its own
-Hype.ACTS = { "boo", "boring", "yawn", "snap", "quake", "flare", "shout", "mosaic" }
+Hype.LEVELS = { "WARMING UP", "VIBING", "GROOVING", "LOCKED IN", "SOARING", "BLAZING", "HELL YEA!", "ETHEREAL" }
 
 -- The meter as a fight begins; progress counts the perfects towards the next level
 function Hype.new()
@@ -34,7 +32,7 @@ function Hype.meter(battle)
 		punch = top and 1 or battle.D.meter.punch * (meter.level - 1) / (#hype.multipliers - 2) }
 end
 
--- A perfect parry or a smashed blow, counted into the meter
+-- A perfect parry or a ghost note played, counted into the meter
 function Hype.climb(battle)
 	local meter, steps = battle.hype, battle.data.hype.steps
 	local top = #battle.data.hype.multipliers

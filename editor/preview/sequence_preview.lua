@@ -37,8 +37,6 @@ local function fight(d)
 	if not battle then
 		return
 	end
-	d.held = d.held or {}
-	d.held.RaidLeft = true
 	for _, ball in ipairs(battle.balls) do
 		if not pressed[ball] and ball.dir == "in" and not ball.done and battle.clock >= ball.at - 0.012 then
 			pressed[ball] = true

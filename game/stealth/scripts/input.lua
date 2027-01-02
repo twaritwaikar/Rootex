@@ -40,15 +40,14 @@ Input.ACTIONS = {
 	RaidStrike = { "x" },
 	RaidRun = { "rt" },
 	PadRunToggle = { "ls" },
-	-- the rally combat: parries by the face button in the blow's direction, a skill held on each shoulder,
-	-- trigger and the d-pad's down
+	-- the rally combat: parries by the face button in the blow's direction, the skill scrolled with the
+	-- shoulders or the d-pad
 	RallyUp = { "y" },
 	RallyDown = { "a" },
-	RallySkill1 = { "lb" },
-	RallySkill2 = { "rb" },
-	RallySkill3 = { "lt" },
-	RallySkill4 = { "rt" },
-	RallySkill5 = { "down" },
+	RallyPrev = { "lb", "left" },
+	RallyNext = { "rb", "right" },
+	-- casts the chosen skill (the keyboard's is Space)
+	RallyCast = { "x" },
 }
 
 -- Radial dead zones, and how far a stick counts as fully pushed

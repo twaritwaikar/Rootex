@@ -52,10 +52,10 @@ last thing used, and keys again after a key. The buttons of each action are in `
 | --- | --- | --- | --- |
 | Left stick | Walk, as fast as it is pushed; click to run until you let go | Choose | |
 | Right stick | Look | | |
-| D-pad | | Choose and change | Down: hold Drain |
-| A, X, B, Y | X: surprise attack | A confirm, continue, skip; B back, resume | A and Y: parry the down and up lines |
-| LB, RB, LT | | | Hold Fire, Lightning, Ward |
-| RT | Run (hold) | | Hold Mend |
+| D-pad | | Choose and change | Left and right: choose a skill |
+| A, X, B, Y | X: surprise attack | A confirm, continue, skip; B back, resume | A and Y: parry the down and up lines; X: cast |
+| LB, RB | | | Choose a skill |
+| RT | Run (hold) | | |
 | Start | Pause: resume, volumes, look speed, restart level, main menu | | Pause |
 
 "Look speed" (the menu's Settings, or the pause menu) is how fast the arrows and the right stick turn the camera,
@@ -90,26 +90,36 @@ A warden whose suspicion fills chases you and starts a fight when they reach you
 too. Each chapter's goal is guarded by a boss. Winning puts the enemy to sleep; losing restarts the level.
 
 A fight is a rally to the music. The enemy's song plays through; for two bars they throw blows along one or two
-lines (up and down), then leave two bars quiet. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
+lines (up and down), then leave two bars quiet. Their blows follow the tune: whichever instrument leads those two bars. Their emblem (a shape to each kind of enemy and each boss) at their end of each line puts every blow on
+it, each instrument they follow in its own way. A blow you have parried swooshes as it flies back, quicker and
+higher the longer the rally runs. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
 enemy throws back again is a rally, each exchange worth more. One press takes every blow landing on that line at
 the same moment. What you have in the air (a return, or a skill's projectile) smashes a blow it crosses on the same
-line if it is the faster of the two, and flies on: that blow needs no parry, does no harm and fills nothing. Hold a skill's key to have your parries fill it; it fires by itself when full.
+line if it is the faster of the two, and flies on. The smashed blow keeps coming as a hollow ghost note which does no
+harm: a perfect press on it counts as a parry for the ether and the meter, though nothing flies back, and missing it
+costs nothing. The press which sends a blow back also plays a ghost on its line within 0.14 s of that blow.
+
+Parries and ghost notes fill the ether meter, one each, to 10; a hit takes a quarter of it. One skill is always chosen
+(Fire at the start) and is cast from the ether with Space, on the beat: within 70 ms of it in full, within 140 ms at
+60 %, and further off it fizzles and the ether is spent all the same. Without the ether for it nothing is spent, nor for Mend at full health. The chosen skill's row wears the key
+while it can be cast.
 
 | | Keyboard | Pad |
 | --- | --- | --- |
 | Parry the down, up line | Down, Up arrows | A, Y |
-| Hold Fire (30 damage), Lightning (70), Ward (stops 3 blows), Mend (heal 50), Drain (15 and heal 20) | A, W, D, S, Space | LB, RB, LT, RT, d-pad down |
+| Cast the chosen skill | Space | X |
+| Choose a skill (cost): Fire (5; 30 damage), Lightning (10; 70), Ward (3; stops 3 blows), Mend (4; heal 50), Drain (4; 15 and heal 20) | W or A: up the list; S or D: down | LB and RB, d-pad left and right |
 | Shift the timing | `[` and `]` | |
 
-You have 200 HP in every fight. An enemy fights at a level, which sets the lines in play, how close the blows come
+You have 300 HP in every fight. An enemy fights at a level, which sets the lines in play, how close the blows come
 and how often they throw yours back:
 
 | Enemy | Level | HP (chapters 1 to 4) |
 | --- | --- | --- |
-| Apprentice | 1 Novice: one line | 160, 184, -, 240 |
-| Ward Caster | 2 Duelist: two lines | -, 230, 270, 300 |
-| Warden | 3 Magus: two lines, heavy blows (4 Warden in chapters 3 and 4: twin blows, on both lines at once, too) | 200, 230, 270, 300 |
-| Bosses | 4 | 600, 750, 900, 1000 |
+| Apprentice | 1 Novice: one line | 240, 276, -, 360 |
+| Ward Caster | 2 Duelist: two lines | -, 345, 405, 450 |
+| Warden | 3 Magus: two lines, heavy blows (4 Warden in chapters 3 and 4: twin blows, on both lines at once, too) | 300, 345, 405, 450 |
+| Bosses | 4 | 900, 1125, 1350, 1500 |
 
 Patrols are fought to `battle.wav`, the first three bosses to `boss.wav` and Balthazar to `boss_final.wav`. A song
 which runs out goes to whoever has the greater share of their health left. Numbers: `battle/data.lua` (enemies,
@@ -154,42 +164,48 @@ dropping to a knee) on the last hit of the jingle (`victory.wav`; boss fights pl
 there). The scene moves on a few seconds later; Enter or Space skips it. The routines are cut from Mixamo clips by
 `tools/gen_victory.py` (see `CHARACTERS.md`); without them she only stands.
 
+### Health and damage
+
+Health is an upright bar cut into blocks, with its owner's name on a slab under it and no numbers. It is to scale: its
+height is its owner's greatest health, so yours is short, on the far left, and a boss's towers on the right. The ether
+meter stands inside yours, by your cursors, with a mark across it at the chosen skill's cost; a skill which cannot be
+paid for is dim in the list (`battle/ui.lua`).
+Damage floats up as a bare number, no words: its size, and for hard blows a black slab, a
+knock and for the hardest a second copy in an accent and a flash, tell how hard it was (`TIERS` there, by the
+health it took: 9, 18 and 35 and up).
+
 ### Hype meter
 
-In the top right corner. Perfect parries fill it (a blow smashed by your return or skill counts as one), a blow let through costs the level's bar, and it lasts for the
+In the top right corner. Perfect parries fill it (a ghost note played counts as one), a blow let through costs the level's bar, and it lasts for the
 fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.lua`):
 
-| Level | Perfects and smashes | Damage |
+| Level | Perfects and ghosts | Damage |
 | --- | --- | --- |
-| BOOOOOOOO | 0 | x1 |
-| BOOOOOORING | 2 | x1.2 |
-| YAWNING | 4 | x1.4 |
-| AWAKE | 6 | x1.6 |
-| SHAKING | 8 | x1.8 |
+| WARMING UP | 0 | x1 |
+| VIBING | 2 | x1.2 |
+| GROOVING | 4 | x1.4 |
+| LOCKED IN | 6 | x1.6 |
+| SOARING | 8 | x1.8 |
 | BLAZING | 10 | x2 |
 | HELL YEA! | 11 | x2.2 |
-| ETHEREAL | 12 | x2.95 |
+| ETHEREAL | 12 | x3.3 |
 
 ETHEREAL takes 12 with nothing let through; a miss there drops one level. Lower down a miss drains the level's
 bar, and a level is lost only by missing on an empty one (`Data.meter` in `battle/rally_data.lua`).
 
-The badge names the level and shows the way to the next; the multipliers are not shown on screen.
+The level's name shows, and under it what the level does to your blows ("1.6x Damage!"; nothing at x1); the
+way to the next level is not on screen. The name
+tells how strong the meter is by itself: every level is bigger, leans further and stands on a hotter accent. It
+cuts in letter by letter, and from SOARING up its backing copy is knocked out now and then, oftener the higher
+(`battle/hype_names.lua`, `battle/hype_view.lua`).
 
-Each name acts itself out, letter by letter (`battle/hype_names.lua`; names and which act each has in
-`battle/hype.lua`): BOOOOOOOO jeers and sags, BOOOOOORING is pressed down by a run of itself scrolling in from
-above, YAWNING opens like a mouth, AWAKE snaps open, SHAKING quakes, BLAZING has a flare running along it,
-HELL YEA! is shouted in, and ETHEREAL is laid in travelling purple mosaic (the fire shader's alpha 253).
-
-A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
-half way. Each level sharpens the colours; ETHEREAL turns the combat UI purple and white, all but the health
-bars, and burns purple. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
+Each level sharpens the colours; ETHEREAL turns the combat UI purple and white, all but the health
+bars. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
 UI and closes in a step with every level (2.6% of the screen's height at the bottom level, 10.7% at HELL YEA).
 At ETHEREAL it draws back out and the fight's soft vignette turns purple in its place. It eases, falls back on a
 miss and leaves with the fight (`battle/hype_view.lua`, art by `ui/gen_art.py`; `TOP_FRAME` in `ui/build.py`
 brings the frame back at ETHEREAL, in purple). Rule in `battle/hype.lua`; the levels' colours are made by
-`ui/build.py` (after a palette change also run `ui/gen_rally.py`); the fire is
-`rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl` (text with alpha 254, and images of
-`ui/img/rtx_fire.png`).
+`ui/build.py` (after a palette change also run `ui/gen_rally.py`).
 
 ## Being noticed
 
@@ -326,10 +342,10 @@ shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 ## Enemy lines
 
 `barks.lua` holds what each enemy shouts when suspicious, alerted, searching, and at the opening,
-low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight, and
-`ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
-speaker's head and hold still there, clear of the lanes, the cards and the player. Nothing
-waits for them.
+low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight. While you
+explore, `ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
+speaker's head and hold still there. In a fight it is a slanted black slab at the bottom middle, under the lanes
+and between the health bars (`ui/subtitle.lua`, `#bark` in `ui/build.py`). Nothing waits for them.
 
 ## Needed locally
 

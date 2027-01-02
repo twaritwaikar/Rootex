@@ -12,14 +12,15 @@ Data.levels = {
 	{ name = "Warden", rows = { 0, 3 }, gap = 0.35, answers = 0.75, quick = 0.3, twin = 3, heavy = 5 },
 }
 
--- in the order of the keys A W D S Space (pad: LB RB LT RT and d-pad down). need: perfect parries, while held,
--- to fill it. attack: damage thrown at the enemy, and how often it can be thrown back (scaled by the level)
+-- in the order of the list, top to bottom: one is always chosen (W/A up, S/D down; pad: the bumpers or the
+-- d-pad). cost: the ether a cast takes. attack: damage thrown at the enemy, and how often it can be thrown back
+-- (scaled by the level). attack, heal and blows are a perfect cast's: a good one gives tuning's `good` share of them
 Data.skills = {
-	{ id = "fire", name = "Fire", need = 5, attack = 30, reflect = 0.35, desc = "30 damage" },
-	{ id = "lightning", name = "Lightning", need = 10, attack = 70, reflect = 0.25, desc = "70 damage" },
-	{ id = "ward", name = "Ward", need = 3, blows = 3, desc = "stops 3 blows" },
-	{ id = "mend", name = "Mend", need = 4, heal = 50, desc = "heal 50" },
-	{ id = "drain", name = "Drain", need = 4, attack = 15, reflect = 0.35, heal = 20, desc = "15 damage, heal 20" },
+	{ id = "fire", name = "Fire", cost = 5, attack = 30, reflect = 0.35, desc = "30 damage" },
+	{ id = "lightning", name = "Lightning", cost = 10, attack = 70, reflect = 0.25, desc = "70 damage" },
+	{ id = "ward", name = "Ward", cost = 3, blows = 3, desc = "stops 3 blows" },
+	{ id = "mend", name = "Mend", cost = 4, heal = 50, desc = "heal 50" },
+	{ id = "drain", name = "Drain", cost = 4, attack = 15, reflect = 0.35, heal = 20, desc = "15 damage, heal 20" },
 }
 
 -- the instruments the enemy may follow, in the order ties are settled
@@ -27,7 +28,7 @@ Data.instruments = { "drums", "guitar", "bass", "synth", "piano", "choir" }
 
 Data.tuning = {
 	-- the player's health (the enemies' are data.lua's)
-	hp = 200,
+	hp = 300,
 	-- a blow, and a heavy one; each exchange of a rally adds `rally`
 	blow = 6, heavy = 12, rally = 4,
 	-- how long a blow flies
@@ -40,8 +41,14 @@ Data.tuning = {
 	tire = 0.07,
 	-- attacks of at most this many blows (twins on top)
 	most = 6,
-	-- a hit cuts every meter to this share
+	-- a hit cuts the ether to this share
 	shaken = 0.75,
+	-- the ether meter: what it holds. A parry and a ghost note played give one
+	ether = 10,
+	-- a cast this close to a beat is perfect, this close good, further off a miss
+	castPerfect = 0.07, castGood = 0.14,
+	-- the share of a skill a good cast gives
+	good = 0.6,
 	-- a return takes two beats, never less than one
 	back = 2, fastest = 1,
 }

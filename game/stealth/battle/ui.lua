@@ -3,9 +3,9 @@
 --   local Ui = dofile("game/stealth/battle/ui.lua").create(rootEntity)
 --   Ui:show(bool)                     also gives the exploration HUD the class "battle" (hint moves up)
 --   Ui:setCombatants(list)            {id, name, hp, maxHp, isPlayer, boss}
---   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
+--   Ui:damage(amount, x, y, kind, mine)  x, y as screen fractions; mine: it is the player's health.
 --                                     kind "heal", a style { color, size, tag }, or nil
---   Ui:splash(text, kind)             kind "ambush"|"spotted"|"boss"|"skill"|"level"
+--   Ui:splash(text, kind)             kind "ambush"|"spotted"|"boss"|"level"
 --   Ui:result("victory"|"defeat", subtitle)   Ui:update(dt)   -- dt in seconds
 --   Ui:typing()   Ui:finishTyping()    dialogue and card text rolls out by itself (ui/typewriter.lua);
 --                                     confirm should finish it first and advance only afterwards
@@ -21,6 +21,18 @@ end
 local Typewriter = dofile("game/stealth/ui/typewriter.lua")
 local Portraits = dofile("game/stealth/ui/portraits.lua")
 local Ease = dofile("game/stealth/ui/ease.lua")
+-- The upright bars (design pixels of 1600 x 900, as the rally's lanes are laid out, standing on the bottom).
+-- Health is to scale: so many pixels and blocks for so much health, whoever's it is
+local PER_HP, BLOCK_HP = 0.42, 30
+local TALLEST, BLOCKS = 630, 50 -- (ui/build.py has as many cuts)
+-- where each stands: the middle of its foot, and its width. Yours is on the outer side, the ether inside it by
+-- your cursors; the enemy's on the right
+local MINE_BAR = { x = 92, foot = 700, wide = 34 }
+local ETHER_BAR = { x = 137, foot = 700, wide = 22, tall = 106 }
+local FOE_BAR = { x = 1515, foot = 814, wide = 30 }
+local ETHER, ETHER_LIT = "#9a6cf0", "#e6d9ff"
+-- seconds the meter answers a cast, and its word stays over it
+local CAST, CAST_WORD = 0.35, 0.8
 
 local DESIGN_W, DESIGN_H = 1600, 900
 -- All colours live in ui/palette.lua
@@ -37,7 +49,7 @@ end
 
 -- Seconds each thing which pops takes to slam home (ui/ease.lua). Nothing waits on any of them: keys
 -- are taken from the first frame.
-local POPS = { panel = 0.45, number = 0.3, banner = 0.45, ribbon = 0.4, result = 0.5, party = 0.5 }
+local POPS = { panel = 0.45, number = 0.3, banner = 0.45, result = 0.5, party = 0.5 }
 -- how far along what slides in from off the screen shows up, before it draws back
 local OUTSIDE = 0.1
 
@@ -185,6 +197,9 @@ function Ui:prewarm()
 	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, isPlayer = true },
 		{ id = 1, name = "Foe", hp = 1, maxHp = 1, isPlayer = false } })
 	self:damage(1, 0.5, 0.5, "heal")
+	-- and a cast's word, over the ether meter
+	self:setEther(1, 10, 1)
+	self:cast("perfect")
 	self:splash("Ambush", "ambush")
 	self.splashData = { age = 0.3, style = { seconds = 9, big = true }, length = 6 }
 	-- the cards first: the result screen, which comes last, hides them
@@ -226,9 +241,9 @@ function Ui:show(visible)
 	else
 		self.combatants, self.cards = {}, {}
 		self.playerData, self.splashData, self.resultData, self.wipe = nil, nil, nil, nil
-		self.party = nil
+		self.party, self.etherData, self.casting = nil, nil, nil
 		self.hurt, self.flash, self.level = 0, 0, nil
-		for _, id in ipairs({ "enemies", "player", "splash", "result", "victory", "dim", "flash", "hurtvig", "iron" }) do
+		for _, id in ipairs({ "hb0", "hb1", "hb2", "hb3", "eth", "splash", "result", "victory", "dim", "flash", "hurtvig", "iron" }) do
 			self:display(id, false)
 		end
 		for i = 1, 12 do
@@ -274,67 +289,128 @@ function Ui:setCombatants(list)
 	end
 end
 
-function Ui:updateCombatants(dt)
-	local t = self.time
-	local p = not self.resultData and self.playerData
-	self:display("player", p and true or false)
-	if p then
-		local f = clamp(p.hp / p.maxHp, 0, 1)
-		p.lag = p.lag > f and math.max(f, p.lag - dt * (t - p.hit > 0.35 and 0.8 or 0)) or f
-		local hit = math.max(0, 1 - (t - p.hit) / 0.45)
-		local low = f <= 0.3
-		self:text("pname", (p.name or ""):upper())
-		self:text("php", tostring(int(p.hp)))
-		self:text("pmax", "/ " .. int(p.maxHp) .. " HP")
-		self:style("pmax", "left", 300 + 50 * #tostring(int(p.hp)) .. "px")
-		self:width_("phpbar", 460 * f)
-		self:width_("plag", 460 * p.lag)
-		self:style("phpbar", "background-color", low and P.rose or P.text)
-		self:style("php", "color", (hit > 0.3 or low) and P.rose or P.text)
-		self:style("pback", "image-color", (hit > 0 or low) and P.rose or P.sand)
-		local intro = Ease.bang((t - p.since) / POPS.panel, OUTSIDE)
-		self:place("player", 0, 1, 700, 280, 0, 1, -10 - 600 * (1 - intro), 8, -2, self.playerScale)
-		-- only the frame behind shakes with a blow
-		self:style("pback", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
-			noise(math.floor(t * 40)) * 16 * hit, noise(math.floor(t * 40) + 3) * 10 * hit))
-	end
+-- A rectangle of a bar, from `from` to `to` pixels above its foot
+function Ui:part(id, wide, from, to, colour)
+	self:style(id, "width", wide .. "px")
+	self:style(id, "height", int(math.max(0, to - from)) .. "px")
+	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)", -wide / 2, -int(to)))
+	self:style(id, "background-color", colour)
+end
 
-	local cards = not self.resultData and self.cards[1] ~= nil
-	self:display("enemies", cards)
-	if cards then
-		-- bottom right, across from the player's panel and at its share of its size, the health bars level
-		local share = self.playerScale or 0.7
-		self:place("enemies", 1, 1, 560, 420, 1, 1, -12 * share, self.playerScale and -37 or -45, 0, share)
-	end
-	local count = 0
-	while self.cards[count + 1] do
-		count = count + 1
-	end
-	for i = 1, 3 do
-		local e = self.cards[i]
-		local card = "e" .. i
-		self:display(card, e ~= nil)
-		if e then
-			local f = clamp(e.hp / e.maxHp, 0, 1)
-			e.lag = e.lag > f and math.max(f, e.lag - dt * (t - e.hit > 0.35 and 0.8 or 0)) or f
-			local hit = math.max(0, 1 - (t - e.hit) / 0.4)
-			local intro = Ease.bang((t - e.since) / POPS.panel, OUTSIDE)
-			self:text(card .. "name", (e.name or ""):upper())
-			self:text(card .. "tag", e.boss and "!! BOSS" or ("ID_0" .. i))
-			self:text(card .. "num", int(e.hp) .. "/" .. int(e.maxHp))
-			self:width_(card .. "hp", 370 * f)
-			self:width_(card .. "lag", 370 * e.lag)
-			self:style(card .. "back", "image-color", hit > 0 and P.rose or P.steel)
-			-- stacked up from the bottom of their box, the first on top
-			self:style(card, "top", 420 - 128 - (count - i) * 134 .. "px")
-			self:style(card, "opacity", e.hp <= 0 and "0.4" or "1")
-			self:style(card, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.2fdeg)",
-				600 * (1 - intro), 0, 1.5))
-			self:style(card .. "back", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)",
-				noise(math.floor(t * 40) + i) * 18 * hit,
-				noise(math.floor(t * 40) + i + 7) * 9 * hit))
+-- The lines which cut a bar `tall` high into blocks of `block`
+function Ui:cuts(id, wide, tall, block, most)
+	for n = 1, most - 1 do
+		local cut, up = id .. "cut" .. n, n * block
+		self:display(cut, up < tall - 2)
+		if up < tall - 2 then
+			self:style(cut, "width", wide .. "px")
+			self:style(cut, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)", -wide / 2, -int(up) - 1))
 		end
 	end
+end
+
+-- Puts a bar's group on the screen: its foot's middle at the design point, off by dx design pixels
+function Ui:stand(id, bar, dx)
+	local w, h = self.width, self.height
+	local s = clamp(math.min(w / DESIGN_W, h / DESIGN_H), 0.45, 2.4)
+	self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.4f)",
+		(w - DESIGN_W * s) / 2 + (bar.x + dx) * s, h - DESIGN_H * s + bar.foot * s, s))
+end
+
+-- One health bar: unit 0 is the player's, 1 to 3 the enemies'. nil hides it. Its height is its owner's greatest
+-- health, to scale
+function Ui:bar(unit, c, dt)
+	local id = "hb" .. unit
+	self:display(id, c ~= nil)
+	if not c then
+		return
+	end
+	local t = self.time
+	local f = clamp(c.hp / c.maxHp, 0, 1)
+	c.lag = c.lag > f and math.max(f, c.lag - dt * (t - c.hit > 0.35 and 0.8 or 0)) or f
+	local mine = unit == 0
+	local bar = mine and MINE_BAR or FOE_BAR
+	local colour = (mine and f > 0.3) and P.text or P.rose
+	local tall = math.min(TALLEST, c.maxHp * PER_HP)
+	local block = tall / math.min(BLOCKS, c.maxHp / BLOCK_HP)
+	self:part(id .. "track", bar.wide, 0, tall, P.steel .. "60")
+	self:part(id .. "lag", bar.wide, 0, tall * c.lag, P.dim)
+	self:part(id .. "fill", bar.wide, 0, tall * f, colour)
+	self:cuts(id, bar.wide, tall, block, BLOCKS)
+	self:text(id .. "word", (c.name or ""):upper())
+	-- the slab is trimmed to the name (which has no width until it has been laid out), and kept on the screen
+	local word = self:element(id .. "word").offset_width
+	local wide = int(word > 0 and word + 44 or 120)
+	local shift = mine and math.max(0, wide / 2 + 12 - bar.x) or math.min(0, DESIGN_W - 24 - wide / 2 - bar.x)
+	for _, part in ipairs({ "plate", "name" }) do
+		self:style(id .. part, "width", wide .. "px")
+		self:style(id .. part, "left", int(shift - wide / 2) .. "px")
+	end
+	self:style(id, "opacity", c.hp <= 0 and "0.4" or "1")
+	-- cut in from its side; a blow knocks it in two hard steps
+	local since = t - c.hit
+	local away = 1 - easeOut((t - c.since) / POPS.panel)
+	local knock = since < 0.05 and 14 or since < 0.1 and -7 or 0
+	-- (enemies after the first stand to its left)
+	local dx = mine and (-300 * away + knock) or (300 * away - knock - 90 * math.max(0, unit - 1))
+	self:stand(id, bar, dx)
+end
+
+-- The ether meter: what it holds, of how much, and what the chosen skill costs
+function Ui:setEther(ether, most, cost)
+	self.etherData = self.etherData or { since = self.time }
+	local e = self.etherData
+	e.ether, e.most, e.cost = ether, most, cost
+end
+
+-- The meter answers a cast: "perfect", "good", "miss", or "short" of the ether for it
+function Ui:cast(grade)
+	self.casting = { grade = grade, at = self.time }
+end
+
+function Ui:ether(e)
+	self:display("eth", e ~= nil)
+	if not e then
+		return
+	end
+	local bar = ETHER_BAR
+	local block = bar.tall / e.most
+	local age = self.casting and self.time - self.casting.at
+	local grade = age and age < CAST and self.casting.grade
+	local short = grade == "short" or grade == "miss"
+	local flash = (grade == "perfect" and P.text) or (grade == "good" and ETHER_LIT)
+	self:part("ethtrack", bar.wide, 0, bar.tall, short and (P.rose .. "90") or (P.steel .. "60"))
+	self:part("ethfill", bar.wide, 0, block * e.ether, flash or ETHER)
+	self:cuts("eth", bar.wide, bar.tall, block, 10)
+	-- the chosen skill's cost: white once there is the ether for it
+	local at = block * e.cost
+	self:part("ethmark", bar.wide + 14, at - 2, at + 2,
+		(e.ether >= e.cost and P.text) or (grade == "short" and P.rose) or P.dim)
+	-- refused, it shakes
+	local shake = short and ({ 9, -9, 6, -6, 3, -3 })[math.floor(age / CAST * 6) + 1] or 0
+	local away = 1 - easeOut((self.time - e.since) / POPS.panel)
+	-- how the cast was kept to the beat, over the meter: slammed in, then held. A refusal has no word
+	local word = age and age < CAST_WORD and self.casting.grade
+	local said = word and word ~= "short"
+	self:display("ethword", said and true or false)
+	if said then
+		local left = 1 - clamp(age / 0.08, 0, 1)
+		self:text("ethword", word:upper())
+		self:style("ethword", "color", (word == "perfect" and ETHER_LIT) or (word == "good" and ETHER) or P.dim)
+		self:style("ethword", "transform", string.format("translateY(%.1fpx) scale(%.3f)", -bar.tall - 46,
+			1 + 0.5 * left * left))
+		self:style("ethword", "opacity", string.format("%.2f", clamp((CAST_WORD - age) / 0.15, 0, 1)))
+	end
+	self:stand("eth", bar, shake - 300 * away)
+end
+
+function Ui:updateCombatants(dt)
+	local shown = not self.resultData
+	self:bar(0, shown and self.playerData or nil, dt)
+	for i = 1, 3 do
+		self:bar(i, shown and self.cards[i] or nil, dt)
+	end
+	self:ether(shown and self.etherData or nil)
 end
 
 -- The fight's layout -----------------------------------------------------
@@ -351,50 +427,83 @@ function Ui:beat(pulse)
 	self.pulse = pulse
 end
 
--- share: the player's panel and the enemies' cards are drawn at this share of their size, to leave the rally's
--- lanes room (nil: as usual)
-function Ui:compact(share)
-	self.playerScale = share
-end
-
 -- Floating numbers ---------------------------------------------------------
 
 local NUMBERS = {
-	hit = { color = P.text, size = 1.0 },
-	heal = { color = P.text, size = 1.0, tag = "RECOVER", sign = "+" },
+	hit = { color = P.text },
+	heal = { color = P.snare, sign = "+" },
 }
+-- how hard a blow was, by what it took: from that much, the number's size, seconds it stays, how far it slams
+-- in from, and whether a slab stands behind it
+local TIERS = {
+	{ from = 0, size = 0.28, life = 0.55, slam = 0.25, lean = 0 },
+	{ from = 9, size = 0.46, life = 0.75, slam = 0.5, lean = 0 },
+	{ from = 18, size = 0.72, life = 1.0, slam = 0.9, lean = -6, slab = true },
+	{ from = 35, size = 1.15, life = 1.3, slam = 1.6, lean = -10, slab = true, echo = true },
+}
+local SLAM = 0.08 -- seconds a number takes to arrive
 
-function Ui:damage(amount, x, y, kind)
+function Ui:damage(amount, x, y, kind, mine)
 	if not self.visible then
 		return
 	end
 	local i = self.nextNumber
 	self.nextNumber = i % 12 + 1
-	-- a kind may be a style of the caller's own: { color, size, tag }
+	-- a kind may be a style of the caller's own, of which only the colour counts: a number has no words, and
+	-- its size goes by the amount
 	local style = type(kind) == "table" and kind or NUMBERS[kind] or NUMBERS.hit
-	self.numbers[i] = { age = 0, x = x, y = y, style = style, side = noise(self.time * 13 + i) }
+	local tier = 1
+	for n = 2, #TIERS do
+		if (tonumber(amount) or 0) >= TIERS[n].from then
+			tier = n
+		end
+	end
+	-- health got back is no blow
+	if style.sign then
+		tier = math.min(tier, 2)
+	end
+	local look = TIERS[tier]
+	self.numbers[i] = { age = 0, x = x, y = y, look = look, side = noise(self.time * 13 + i) }
 	local id = "d" .. i
-	self:text(id .. "num", (style.sign or "") .. (type(amount) == "number" and int(amount) or tostring(amount)))
-	self:text(id .. "tag", style.tag or "")
+	local words = (style.sign or "") .. (type(amount) == "number" and int(amount) or tostring(amount))
+	self:text(id .. "num", words)
+	self:text(id .. "back", words)
 	self:style(id .. "num", "color", style.color)
-	self:style(id .. "tag", "color", P.text)
-	self:style(id .. "bg", "image-color", self.chapter.base .. "c0")
+	self:style(id .. "back", "color", style.color == P.rose and P.amber or P.rose)
+	self:display(id .. "back", look.echo or false)
+	self:display(id .. "bg", look.slab or false)
+	self:style(id .. "bg", "border-bottom-color", style.color)
 	self:display(id, true)
+	-- a hard blow of the enemy's: the picture reddens, and its number stands off towards the middle, clear of
+	-- the skills behind the fighter
+	if look.slab and mine then
+		self.numbers[i].aside = 130 * look.size
+		self.hurt = math.max(self.hurt, look.echo and 0.75 or 0.4)
+	end
+	if look.echo then
+		self.flash = math.max(self.flash, 0.5)
+	end
 end
 
 function Ui:updateNumbers(dt)
 	for i, n in pairs(self.numbers) do
 		n.age = n.age + dt
-		local id = "d" .. i
-		if n.age > 1.1 then
+		local id, look = "d" .. i, n.look
+		if n.age > look.life then
 			self.numbers[i] = nil
 			self:display(id, false)
 		else
-			local pop = n.style.size * (1 + 1.3 * (1 - Ease.bang(n.age / POPS.number)))
-			local fade = clamp((1.1 - n.age) / 0.25, 0, 1)
-			self:style(id, "opacity", string.format("%.2f", fade))
-			self:place(id, n.x, n.y, 360, 150, 0.5, 0.5, n.side * 50 * easeOut(n.age), -80 * easeOut(n.age / 1.1),
-				n.side * 9, pop)
+			-- straight in and dead stop; the hard ones are knocked about once they have landed
+			local left = 1 - clamp(n.age / SLAM, 0, 1)
+			local size = look.size * (1 + look.slam * left * left * left)
+			local since = n.age - SLAM
+			local knock = look.slab and since > 0 and (since < 0.05 and 20 or since < 0.1 and -10) or 0
+			-- only the light ones drift
+			local rise = look.slab and 0 or -50 * easeOut(n.age / look.life)
+			self:style(id, "opacity", string.format("%.2f", clamp((look.life - n.age) / 0.12, 0, 1)))
+			self:style(id .. "back", "transform", string.format("translateX(%.0fpx) translateY(14px)",
+				since < 0.1 and 36 or 20))
+			self:place(id, n.x, n.y, 360, 200, 0.5, 0.5, n.side * 40 + (n.aside or 0) + knock, rise, look.lean, size)
 		end
 	end
 end
@@ -414,8 +523,6 @@ local SPLASH = {
 	spotted = { band = P.rose, seconds = 1.5, big = true },
 	boss = { band = P.rose, seconds = 1.8, big = true, flash = 0.5 },
 	level = { band = P.amber, seconds = 1.2, big = true },
-	-- move names: a short ribbon at the left edge
-	skill = { band = P.steel, seconds = 0.8, ribbon = true },
 }
 
 function Ui:splash(text, kind)
@@ -436,13 +543,13 @@ function Ui:splash(text, kind)
 	self:style("sband2", "image-color", style.band)
 	self:style("s3", "color", P.text)
 	self:display("sburst", false)
-	local banded = not burst and (style.big or style.ribbon) or false
+	local banded = not burst and style.big or false
 	self:display("stex", not burst and style.big or false)
 	self:display("sslash", not burst and style.big or false)
 	self:display("sband1", banded)
 	self:display("sband2", banded)
-	self:display("sg1", not burst and not style.ribbon)
-	self:display("sg2", not burst and not style.ribbon)
+	self:display("sg1", not burst)
+	self:display("sg2", not burst)
 	self:display("sburst", burst)
 	for i = 1, SHARDS do
 		self:display("sc" .. i, burst)
@@ -470,7 +577,7 @@ function Ui:updateSplash(dt)
 		return
 	end
 	local style, age, t = d.style, d.age, self.time
-	local takes = style.ribbon and POPS.ribbon or POPS.banner
+	local takes = POPS.banner
 	local enter = Ease.bang(age / takes, OUTSIDE) -- the bands, which come from off the screen
 	local stamp = Ease.bang(age / takes) -- the words, which come from large
 	local leave = clamp((age - (style.seconds - 0.2)) / 0.2, 0, 1)
@@ -478,7 +585,7 @@ function Ui:updateSplash(dt)
 	local glitch = (age < 0.25 or leave > 0) and 1 or 0.15
 	local fit = math.min(1, 13 / math.max(d.length, 1))
 	-- a burst's words grow with the burst itself
-	local size = fit * (d.burst and 1 or 1 + (style.ribbon and 0.5 or 1.6) * (1 - stamp))
+	local size = fit * (d.burst and 1 or 1 + 1.6 * (1 - stamp))
 	local offsets = { { -14, -4 }, { 14, 5 }, { 0, 0 } }
 	for i = 1, 3 do
 		self:style("s" .. i, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f) skewX(-10deg)",
@@ -504,11 +611,9 @@ function Ui:updateSplash(dt)
 		local out = stamp
 		self:place("splash", at.x, at.y + 0.05 * (1 - out), 1600, 900, 0.5, 0.5, 0, 0, -6,
 			BURST * at.k * (0.35 + 0.65 * out))
-	-- move names at the left edge, DODGE and the like at the right
+	-- DODGE and the like at the right
 	elseif style.big then
 		self:place("splash", 0.5, 0.17, 1600, 900, 0.5, 0.5, 0, 0, -3, 0.5)
-	elseif style.ribbon then
-		self:place("splash", 0.14, 0.15, 1600, 900, 0.5, 0.5, 0, 0, -4, 0.28)
 	else
 		self:place("splash", 0.82, 0.34, 1600, 900, 0.5, 0.5, 0, 0, -7, 0.36)
 	end

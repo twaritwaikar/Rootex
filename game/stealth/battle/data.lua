@@ -10,21 +10,22 @@ Data.tuning = {
 -- rank: the rally level it fights at (rally_data.lua's levels); hp; track: the song it is fought to
 -- (rally_charts.lua, game/assets/music/<track>.wav)
 Data.enemies = {
-	apprentice = { name = "Apprentice", rank = 1, hp = 160, track = "battle", xp = 30 },
-	caster = { name = "Ward Caster", rank = 2, hp = 200, track = "battle", xp = 45 },
-	warden = { name = "Warden", rank = 3, hp = 200, track = "battle", xp = 45 },
+	apprentice = { name = "Apprentice", rank = 1, hp = 240, track = "battle", xp = 30 },
+	caster = { name = "Ward Caster", rank = 2, hp = 300, track = "battle", xp = 45 },
+	warden = { name = "Warden", rank = 3, hp = 300, track = "battle", xp = 45 },
 
-	waking_ward = { name = "The Waking Ward", boss = true, rank = 4, hp = 600, track = "boss", xp = 150 },
-	ysolde = { name = "Ysolde", boss = true, rank = 4, hp = 750, track = "boss", xp = 220 },
-	tamsin = { name = "Tamsin", boss = true, rank = 4, hp = 900, track = "boss", xp = 300 },
-	balthazar = { name = "Balthazar", boss = true, rank = 4, hp = 1000, track = "boss_final", xp = 500 },
+	waking_ward = { name = "The Waking Ward", boss = true, rank = 4, hp = 900, track = "boss", xp = 150 },
+	ysolde = { name = "Ysolde", boss = true, rank = 4, hp = 1125, track = "boss", xp = 220 },
+	tamsin = { name = "Tamsin", boss = true, rank = 4, hp = 1350, track = "boss", xp = 300 },
+	balthazar = { name = "Balthazar", boss = true, rank = 4, hp = 1500, track = "boss_final", xp = 500 },
 }
 
 -- The hype meter (hype.lua): the perfects each level takes to reach the next, and what each level's damage is
--- multiplied by
+-- multiplied by. The top one's is not read from here but worked out (Hype.worth: meter.damage times the one
+-- below); the last entry states what that comes to
 Data.hype = {
 	steps = { 2, 2, 2, 2, 2, 1, 1 },
-	multipliers = { 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.95 },
+	multipliers = { 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 3.3 },
 }
 
 -- level: what a player usually has there; enemies: its patrols, in order; harder: ranks which differ there;

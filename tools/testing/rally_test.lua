@@ -1,5 +1,6 @@
 -- Plays a fight with a pretend player and logs it: blows parried (one pressed early and every 7th let
--- through), each of the five skills held in turn until it has fired, to victory. Run with run.ps1 -TestScript in
+-- through), each of the five skills chosen in turn and cast on a beat until it has gone off, to victory. Before
+-- that: one press of Space without the ether for it, one cast just off the beat (good) and one far off it (miss). Run with run.ps1 -TestScript in
 -- any chapter's scene; needs that fight's song.
 --   RTX_RALLY_LOG=<file>   what happened (default rally_test.log)
 --   RTX_RALLY_PAD=1        play with a pretend pad
@@ -32,23 +33,27 @@ end
 
 local ARROW = { [0] = "RallyDown", [3] = "RallyUp" }
 local FACE = { [0] = "a", [3] = "y" }
-local SKILL = { "RaidLeft", "RaidForward", "RaidRight", "RaidBack", "RaidSpace" }
-local SHOULDER = { "lb", "rb", "lt", "rt", "down" }
 
 local t, stepAt, state, started, hooked, result = 0, 0, "", false, nil, nil
 local tried, fake, tapped, fired = {}, {}, {}, {}
 local holding, count, parried, top, together = 1, 0, 0, 1, 0
+local castBeat, casts = nil, 0
+-- how far after its beat each of the first casts is pressed: good, then a miss; the rest are on it
+local LATE = { 0.1, 0.18 }
+local shorted, grades = false, {}
 local frames, worst, slow, sum = 0, 0, 0, 0
 local pausedAt, pauseDone, clockAtPause
 
-local function hold(d, skill, down)
-	if PAD then
-		-- (the triggers are axes, the rest buttons)
-		local name = SHOULDER[skill]
-		fake[name] = down and ((name == "lt" or name == "rt") and 1 or true) or nil
-	else
-		d.held = d.held or {}
-		d.held[SKILL[skill]] = down or nil
+-- scrolls on until `skill` is the chosen one, a press at a time
+local function choose(d, battle, skill)
+	if battle:skill() == skill then
+		return
+	end
+	if not PAD then
+		d.injected.RaidRight = true
+	elseif tapped.rb == nil and fake.rb == nil then
+		fake.rb = true
+		tapped.rb = 2
 	end
 end
 
@@ -59,6 +64,41 @@ local function press(d, line)
 	else
 		d.injected[ARROW[line]] = true
 	end
+end
+
+-- Space (pad: X) as a beat passes, once there is the ether for the chosen skill
+local function cast(d, battle)
+	local skill = battle:skill()
+	if skill ~= holding then
+		return
+	end
+	-- (a player does not try to mend at full health)
+	if battle:idle(skill) then
+		return
+	end
+	local function space()
+		if PAD then
+			fake.x = true
+			tapped.x = 2
+		else
+			d.injected.RaidSpace = true
+		end
+	end
+	if battle.ether < battle.D.skills[skill].cost then
+		if not shorted and battle.clock > 5 then
+			shorted = true
+			space()
+		end
+		return
+	end
+	local t = battle.clock - battle.latency
+	local late = LATE[casts + 1] or 0
+	local off, beat = battle:offBeat(t - late)
+	if off < -0.012 or off > 0.03 or beat == castBeat then
+		return
+	end
+	castBeat = beat
+	space()
 end
 
 local function hook(view)
@@ -85,10 +125,16 @@ local function hook(view)
 			note(at, "parried", "line", e.ball.line, "rally", e.ball.rally, "level", level)
 		elseif e.type == "mistimed" then
 			note(at, "mistimed", e.early and "early" or "late")
+		elseif e.type == "cast" then
+			casts = casts + 1
+			grades[e.grade] = true
+			note(at, "cast", e.skill.name, e.grade, "ether left", e.ether)
+		elseif e.type == "short" then
+			grades.short = true
+			note(at, "short of ether for", e.skill.name, "ether", e.ether)
 		elseif e.type == "fired" then
 			fired[e.skill.id] = true
 			note(at, "fired", e.skill.name)
-			hold(RaidDirector, holding, false)
 			holding = holding % 5 + 1
 		elseif e.type == "damage" then
 			note(at, "damage", e.target, e.amount, "left", e.hp, "level", level, e.top and "TOP" or "")
@@ -138,7 +184,10 @@ local function fight(d, dt)
 		return
 	end
 	local idle = LOSE and parried >= 4
-	hold(d, holding, not idle)
+	choose(d, battle, holding)
+	if not idle then
+		cast(d, battle)
+	end
 	for _, b in ipairs(battle.balls) do
 		if b.dir == "in" and not b.done and not tried[b] then
 			-- one blow in all is pressed too early, to see it told
@@ -179,11 +228,12 @@ function update(deltaMilliseconds)
 		if result == "victory" and state ~= "battle" then
 			local every = fired.fire and fired.lightning and fired.ward and fired.mend and fired.drain
 			passed = not LOSE and (not HP or every) and (not FLAWLESS or top == 8)
+				and (not HP or (grades.perfect and grades.short))
 		elseif result == "lost" and state == "leaving" then
 			passed = LOSE
 		end
 		if passed ~= nil then
-			note("meter reached level", top, "pressed together", together)
+			note("meter reached level", top, "pressed together", together, "casts", casts)
 			print("[rally] RESULT " .. (passed and "PASS" or "FAIL"))
 			note("RESULT", passed and "PASS" or "FAIL")
 		end

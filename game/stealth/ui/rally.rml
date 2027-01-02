@@ -9,16 +9,16 @@
         img.glyph { display: inline-block; position: static; vertical-align: middle; }
         #lanes, #head { left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         .line { left: 0px; width: 0px; height: 0px; }
-        .strip { left: 372px; width: 788px; height: 44px; image-color: #0c0b0dd8; }
-        .grain { left: 372px; width: 788px; height: 44px; image-color: #ece6da; }
-        .wire { left: 430px; width: 680px; height: 2px; background-color: #c9a97a50; }
-        .foecursor { width: 40px; height: 40px; image-color: #ff4d6d; }
+        .strip { left: 212px; width: 1028px; height: 44px; image-color: #0c0b0dd8; }
+        .grain { left: 212px; width: 1028px; height: 44px; image-color: #ece6da; }
+        .wire { left: 270px; width: 920px; height: 2px; background-color: #c9a97a50; }
+        /* the enemy's emblem, one to a line (battle/foe_emblem.lua moves it), and the pieces it places blows with:
+           each one's middle is at the group's corner */
+        .emblem, .place, .piece { left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
+        .place, .piece { display: none; }
+        .emback { left: -42px; top: -42px; width: 84px; height: 84px; image-color: #030304; }
+        .emface { left: -34px; top: -34px; width: 68px; height: 68px; image-color: #ff4d6d; }
         .post { width: 192px; height: 40px; transform: rotate(90deg); }
-        #myfill { left: 372px; width: 12px; height: 0px; background-color: #ffb02e; }
-        #mytrack { left: 372px; top: 672px; width: 12px; height: 188px; background-color: #0c0b0de8;
-            border-width: 2px; border-color: #645a5c; }
-        #mycount { left: 322px; top: 638px; width: 156px; text-align: center; font-size: 26px;
-            font-effect: outline(3px #030304); }
         /* the beat star (battle/star.lua moves it), one to a line */
         .star, .flare { display: none; left: 0px; top: 0px; transform-origin: 50% 50%; }
         .star { width: 128px; height: 128px; }
@@ -37,218 +37,185 @@
             font-effect: outline(3px #030304); }
         .count { left: 20px; top: -38px; width: 60px; font-size: 24px; font-effect: outline(3px #030304); }
         .link { display: none; left: 0px; top: 0px; width: 10px; background-color: #ece6da; }
-        #phase { left: 360px; top: 866px; width: 600px; text-align: center; font-size: 32px;
+        /* what just happened, at the top middle of the screen (the group stands there) */
+        #log { left: -420px; top: -104px; width: 840px; text-align: center; font-size: 18px; color: #c9a97a;
+            font-effect: outline(2px #030304); }
+        #grade { display: none; left: 513px; top: 660px; width: 200px; text-align: center; font-size: 36px;
             font-effect: outline(4px #030304); }
-        #log { left: 360px; top: 902px; width: 600px; text-align: center; font-size: 22px;
-            font-effect: outline(3px #030304); }
-        #grade { display: none; left: 330px; top: 640px; width: 200px; text-align: center; font-size: 36px;
-            font-effect: outline(4px #030304); }
-        #ward { display: none; left: 478px; top: 638px; width: 140px; text-align: left; font-size: 24px;
+        #ward { display: none; left: 722px; top: 662px; width: 140px; text-align: left; font-size: 24px;
             color: #ece6da; font-effect: outline(3px #030304); }
         /* where a faster one smashed a blow: its middle is at the group's corner */
+        .ghost { display: none; left: -27px; top: -27px; width: 54px; height: 54px; image-color: #bfe8ff; }
         .smash { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         .mflare { left: -64px; top: -64px; width: 128px; height: 128px; }
         .mring { left: -40px; top: -40px; width: 80px; height: 80px; }
-        .mword { left: -80px; top: -62px; width: 160px; text-align: center; font-size: 28px;
-            font-effect: outline(4px #030304); }
         /* the rally counter, at the top's middle */
         #rally { display: none; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         #rallyword { left: -200px; top: -34px; width: 400px; text-align: center; font-size: 60px;
             font-effect: outline(5px #030304); }
         .rallychain { top: -20px; height: 40px; image-color: #c9a97a; }
-        /* the skills, a compact stack just left of your cursor, on the lanes' own level */
-        .skill { left: 164px; width: 190px; height: 34px; background-color: #0c0b0de8; border-left-width: 8px;
-            border-left-color: #645a5c; }
-        .skill.held { background-color: #262226f8; border-left-color: #ffb02e; }
-        .key { left: 0px; top: 3px; width: 50px; height: 26px; line-height: 26px; text-align: center;
-            font-size: 18px; color: #9d958d; }
-        .skill.held .key { color: #ece6da; }
-        .sname { left: 52px; top: -3px; width: 136px; font-size: 22px; color: #9d958d; }
-        .skill.held .sname { color: #ece6da; }
-        .pip { top: 24px; width: 10px; height: 7px; background-color: #262226; }
-        .pip.on { background-color: #c9a97a; }
-        .skill.held .pip.on { background-color: #ffb02e; }
-        #gear { left: 164px; top: 622px; width: 200px; font-size: 17px; color: #9d958d; }
+        /* the skills fanned out of the fighter (battle/skill_fan.lua), every piece placed in screen pixels */
+        #fan { left: 0px; top: 0px; width: 0px; height: 0px; }
+        .skill { left: 0px; top: 0px; width: 260px; height: 30px; transform-origin: 100% 50%; }
+        .skill img { left: 0px; top: 0px; width: 260px; height: 30px; }
+        /* one ether of a cost (bar_N_K.png: the K-th of N) */
+        .sname { left: 15px; top: -1px; font-size: 25px; color: #ece6da; font-effect: shadow(2px 2px #030304); }
+        .idesc { display: none; left: 16px; top: 27px; width: 230px; font-size: 18px; color: #ece6da;
+            font-effect: shadow(2px 2px #030304); }
+        /* the cast's key, over the chosen row's end: a key cap, or the pad's drawn button */
+        .castkey { display: none; left: 174px; top: -32px; width: 76px; height: 24px; line-height: 23px; text-align: center;
+            font-size: 18px; color: #030304; background-color: #ece6da; border-bottom-width: 3px;
+            border-bottom-color: #c9a97a; }
+        .castkey.pad { left: 218px; width: 32px; height: 30px; line-height: 30px; background-color: #00000000;
+            border-bottom-width: 0px; }
+        .castkey.pad img { position: static; display: inline-block; width: 30px; height: 30px; }
+        .tie { left: 0px; top: 0px; width: 256px; height: 48px; image-color: #9d958da0; transform-origin: 0% 50%; }
+        #schain { left: 0px; top: 0px; width: 192px; height: 28px; transform-origin: 0% 50%; }
         body#rally-page.hype2 { color: #f4efe6; }
         body#rally-page.hype2 .strip { image-color: #080708d8; }
         body#rally-page.hype2 .grain { image-color: #f4efe6; }
         body#rally-page.hype2 .wire { background-color: #d2af7c50; }
-        body#rally-page.hype2 .foecursor { image-color: #ff4d6d; }
-        body#rally-page.hype2 #myfill { background-color: #ffb02e; }
-        body#rally-page.hype2 #mytrack { background-color: #080708e8; }
+        body#rally-page.hype2 .emback { image-color: #000000; }
+        body#rally-page.hype2 .emface { image-color: #ff4d6d; }
         body#rally-page.hype2 .starback { image-color: #000000; }
         body#rally-page.hype2 .edge { image-color: #000000; }
         body#rally-page.hype2 .sign img.arrow { image-color: #080708; }
         body#rally-page.hype2 .link { background-color: #f4efe6; }
+        body#rally-page.hype2 #log { color: #d2af7c; }
         body#rally-page.hype2 #ward { color: #f4efe6; }
         body#rally-page.hype2 .rallychain { image-color: #d2af7c; }
-        body#rally-page.hype2 .skill { background-color: #080708e8; border-left-color: #665a5d; }
-        body#rally-page.hype2 .skill.held { background-color: #231f23f8; border-left-color: #ffb02e; }
-        body#rally-page.hype2 .key { color: #a39a91; }
-        body#rally-page.hype2 .skill.held .key { color: #f4efe6; }
-        body#rally-page.hype2 .sname { color: #a39a91; }
-        body#rally-page.hype2 .skill.held .sname { color: #f4efe6; }
-        body#rally-page.hype2 .pip { background-color: #231f23; }
-        body#rally-page.hype2 .pip.on { background-color: #d2af7c; }
-        body#rally-page.hype2 .skill.held .pip.on { background-color: #ffb02e; }
-        body#rally-page.hype2 #gear { color: #a39a91; }
+        body#rally-page.hype2 .sname { color: #f4efe6; }
+        body#rally-page.hype2 .idesc { color: #f4efe6; }
+        body#rally-page.hype2 .castkey { color: #000000; background-color: #f4efe6; border-bottom-color: #d2af7c; }
+        body#rally-page.hype2 .tie { image-color: #a39a91a0; }
         body#rally-page.hype3 { color: #faf8f4; }
         body#rally-page.hype3 .strip { image-color: #030304d8; }
         body#rally-page.hype3 .grain { image-color: #faf8f4; }
         body#rally-page.hype3 .wire { background-color: #dab58050; }
-        body#rally-page.hype3 .foecursor { image-color: #ff4d6d; }
-        body#rally-page.hype3 #myfill { background-color: #ffb02e; }
-        body#rally-page.hype3 #mytrack { background-color: #030304e8; }
+        body#rally-page.hype3 .emback { image-color: #000000; }
+        body#rally-page.hype3 .emface { image-color: #ff4d6d; }
         body#rally-page.hype3 .starback { image-color: #000000; }
         body#rally-page.hype3 .edge { image-color: #000000; }
         body#rally-page.hype3 .sign img.arrow { image-color: #030304; }
         body#rally-page.hype3 .link { background-color: #faf8f4; }
+        body#rally-page.hype3 #log { color: #dab580; }
         body#rally-page.hype3 #ward { color: #faf8f4; }
         body#rally-page.hype3 .rallychain { image-color: #dab580; }
-        body#rally-page.hype3 .skill { background-color: #030304e8; border-left-color: #685b5d; }
-        body#rally-page.hype3 .skill.held { background-color: #211c21f8; border-left-color: #ffb02e; }
-        body#rally-page.hype3 .key { color: #a89f95; }
-        body#rally-page.hype3 .skill.held .key { color: #faf8f4; }
-        body#rally-page.hype3 .sname { color: #a89f95; }
-        body#rally-page.hype3 .skill.held .sname { color: #faf8f4; }
-        body#rally-page.hype3 .pip { background-color: #211c21; }
-        body#rally-page.hype3 .pip.on { background-color: #dab580; }
-        body#rally-page.hype3 .skill.held .pip.on { background-color: #ffb02e; }
-        body#rally-page.hype3 #gear { color: #a89f95; }
+        body#rally-page.hype3 .sname { color: #faf8f4; }
+        body#rally-page.hype3 .idesc { color: #faf8f4; }
+        body#rally-page.hype3 .castkey { color: #000000; background-color: #faf8f4; border-bottom-color: #dab580; }
+        body#rally-page.hype3 .tie { image-color: #a89f95a0; }
         body#rally-page.hype4 { color: #ffffff; }
         body#rally-page.hype4 .strip { image-color: #000000d8; }
         body#rally-page.hype4 .grain { image-color: #ffffff; }
         body#rally-page.hype4 .wire { background-color: #e1bb8450; }
-        body#rally-page.hype4 .foecursor { image-color: #ff4d6d; }
-        body#rally-page.hype4 #myfill { background-color: #ffb02e; }
-        body#rally-page.hype4 #mytrack { background-color: #000000e8; }
+        body#rally-page.hype4 .emback { image-color: #000000; }
+        body#rally-page.hype4 .emface { image-color: #ff4d6d; }
         body#rally-page.hype4 .starback { image-color: #000000; }
         body#rally-page.hype4 .edge { image-color: #000000; }
         body#rally-page.hype4 .sign img.arrow { image-color: #000000; }
         body#rally-page.hype4 .link { background-color: #ffffff; }
+        body#rally-page.hype4 #log { color: #e1bb84; }
         body#rally-page.hype4 #ward { color: #ffffff; }
         body#rally-page.hype4 .rallychain { image-color: #e1bb84; }
-        body#rally-page.hype4 .skill { background-color: #000000e8; border-left-color: #6a5b5e; }
-        body#rally-page.hype4 .skill.held { background-color: #1e1a1ef8; border-left-color: #ffb02e; }
-        body#rally-page.hype4 .key { color: #aea499; }
-        body#rally-page.hype4 .skill.held .key { color: #ffffff; }
-        body#rally-page.hype4 .sname { color: #aea499; }
-        body#rally-page.hype4 .skill.held .sname { color: #ffffff; }
-        body#rally-page.hype4 .pip { background-color: #1e1a1e; }
-        body#rally-page.hype4 .pip.on { background-color: #e1bb84; }
-        body#rally-page.hype4 .skill.held .pip.on { background-color: #ffb02e; }
-        body#rally-page.hype4 #gear { color: #aea499; }
+        body#rally-page.hype4 .sname { color: #ffffff; }
+        body#rally-page.hype4 .idesc { color: #ffffff; }
+        body#rally-page.hype4 .castkey { color: #000000; background-color: #ffffff; border-bottom-color: #e1bb84; }
+        body#rally-page.hype4 .tie { image-color: #aea499a0; }
         body#rally-page.hype5 { color: #ffffff; }
         body#rally-page.hype5 .strip { image-color: #000000d8; }
         body#rally-page.hype5 .grain { image-color: #ffffff; }
         body#rally-page.hype5 .wire { background-color: #e8c18850; }
-        body#rally-page.hype5 .foecursor { image-color: #ff4d6d; }
-        body#rally-page.hype5 #myfill { background-color: #ffb02e; }
-        body#rally-page.hype5 #mytrack { background-color: #000000e8; }
+        body#rally-page.hype5 .emback { image-color: #000000; }
+        body#rally-page.hype5 .emface { image-color: #ff4d6d; }
         body#rally-page.hype5 .starback { image-color: #000000; }
         body#rally-page.hype5 .edge { image-color: #000000; }
         body#rally-page.hype5 .sign img.arrow { image-color: #000000; }
         body#rally-page.hype5 .link { background-color: #ffffff; }
+        body#rally-page.hype5 #log { color: #e8c188; }
         body#rally-page.hype5 #ward { color: #ffffff; }
         body#rally-page.hype5 .rallychain { image-color: #e8c188; }
-        body#rally-page.hype5 .skill { background-color: #000000e8; border-left-color: #6c5c5f; }
-        body#rally-page.hype5 .skill.held { background-color: #1b171bf8; border-left-color: #ffb02e; }
-        body#rally-page.hype5 .key { color: #b3a89e; }
-        body#rally-page.hype5 .skill.held .key { color: #ffffff; }
-        body#rally-page.hype5 .sname { color: #b3a89e; }
-        body#rally-page.hype5 .skill.held .sname { color: #ffffff; }
-        body#rally-page.hype5 .pip { background-color: #1b171b; }
-        body#rally-page.hype5 .pip.on { background-color: #e8c188; }
-        body#rally-page.hype5 .skill.held .pip.on { background-color: #ffb02e; }
-        body#rally-page.hype5 #gear { color: #b3a89e; }
+        body#rally-page.hype5 .sname { color: #ffffff; }
+        body#rally-page.hype5 .idesc { color: #ffffff; }
+        body#rally-page.hype5 .castkey { color: #000000; background-color: #ffffff; border-bottom-color: #e8c188; }
+        body#rally-page.hype5 .tie { image-color: #b3a89ea0; }
         body#rally-page.hype6 { color: #ffffff; }
         body#rally-page.hype6 .strip { image-color: #000000d8; }
         body#rally-page.hype6 .grain { image-color: #ffffff; }
         body#rally-page.hype6 .wire { background-color: #eec78e50; }
-        body#rally-page.hype6 .foecursor { image-color: #ff4d6d; }
-        body#rally-page.hype6 #myfill { background-color: #ffb02e; }
-        body#rally-page.hype6 #mytrack { background-color: #000000e8; }
+        body#rally-page.hype6 .emback { image-color: #000000; }
+        body#rally-page.hype6 .emface { image-color: #ff4d6d; }
         body#rally-page.hype6 .starback { image-color: #000000; }
         body#rally-page.hype6 .edge { image-color: #000000; }
         body#rally-page.hype6 .sign img.arrow { image-color: #000000; }
         body#rally-page.hype6 .link { background-color: #ffffff; }
+        body#rally-page.hype6 #log { color: #eec78e; }
         body#rally-page.hype6 #ward { color: #ffffff; }
         body#rally-page.hype6 .rallychain { image-color: #eec78e; }
-        body#rally-page.hype6 .skill { background-color: #000000e8; border-left-color: #6e5c60; }
-        body#rally-page.hype6 .skill.held { background-color: #191419f8; border-left-color: #ffb02e; }
-        body#rally-page.hype6 .key { color: #b8ada2; }
-        body#rally-page.hype6 .skill.held .key { color: #ffffff; }
-        body#rally-page.hype6 .sname { color: #b8ada2; }
-        body#rally-page.hype6 .skill.held .sname { color: #ffffff; }
-        body#rally-page.hype6 .pip { background-color: #191419; }
-        body#rally-page.hype6 .pip.on { background-color: #eec78e; }
-        body#rally-page.hype6 .skill.held .pip.on { background-color: #ffb02e; }
-        body#rally-page.hype6 #gear { color: #b8ada2; }
+        body#rally-page.hype6 .sname { color: #ffffff; }
+        body#rally-page.hype6 .idesc { color: #ffffff; }
+        body#rally-page.hype6 .castkey { color: #000000; background-color: #ffffff; border-bottom-color: #eec78e; }
+        body#rally-page.hype6 .tie { image-color: #b8ada2a0; }
         body#rally-page.hype7 { color: #ffffff; }
         body#rally-page.hype7 .strip { image-color: #000000d8; }
         body#rally-page.hype7 .grain { image-color: #ffffff; }
         body#rally-page.hype7 .wire { background-color: #f3cd9450; }
-        body#rally-page.hype7 .foecursor { image-color: #ff4d6d; }
-        body#rally-page.hype7 #myfill { background-color: #ffb02e; }
-        body#rally-page.hype7 #mytrack { background-color: #000000e8; }
+        body#rally-page.hype7 .emback { image-color: #000000; }
+        body#rally-page.hype7 .emface { image-color: #ff4d6d; }
         body#rally-page.hype7 .starback { image-color: #000000; }
         body#rally-page.hype7 .edge { image-color: #000000; }
         body#rally-page.hype7 .sign img.arrow { image-color: #000000; }
         body#rally-page.hype7 .link { background-color: #ffffff; }
+        body#rally-page.hype7 #log { color: #f3cd94; }
         body#rally-page.hype7 #ward { color: #ffffff; }
         body#rally-page.hype7 .rallychain { image-color: #f3cd94; }
-        body#rally-page.hype7 .skill { background-color: #000000e8; border-left-color: #715c60; }
-        body#rally-page.hype7 .skill.held { background-color: #161216f8; border-left-color: #ffb02e; }
-        body#rally-page.hype7 .key { color: #bdb2a7; }
-        body#rally-page.hype7 .skill.held .key { color: #ffffff; }
-        body#rally-page.hype7 .sname { color: #bdb2a7; }
-        body#rally-page.hype7 .skill.held .sname { color: #ffffff; }
-        body#rally-page.hype7 .pip { background-color: #161216; }
-        body#rally-page.hype7 .pip.on { background-color: #f3cd94; }
-        body#rally-page.hype7 .skill.held .pip.on { background-color: #ffb02e; }
-        body#rally-page.hype7 #gear { color: #bdb2a7; }
+        body#rally-page.hype7 .sname { color: #ffffff; }
+        body#rally-page.hype7 .idesc { color: #ffffff; }
+        body#rally-page.hype7 .castkey { color: #000000; background-color: #ffffff; border-bottom-color: #f3cd94; }
+        body#rally-page.hype7 .tie { image-color: #bdb2a7a0; }
         body#rally-page.hype8 { color: #ffffff; }
         body#rally-page.hype8 .strip { image-color: #2b0a57d8; }
         body#rally-page.hype8 .grain { image-color: #ffffff; }
         body#rally-page.hype8 .wire { background-color: #ffffff50; }
-        body#rally-page.hype8 .foecursor { image-color: #ffffff; }
-        body#rally-page.hype8 #myfill { background-color: #ffffff; }
-        body#rally-page.hype8 #mytrack { background-color: #2b0a57e8; }
+        body#rally-page.hype8 .emback { image-color: #14032e; }
+        body#rally-page.hype8 .emface { image-color: #ffffff; }
         body#rally-page.hype8 .starback { image-color: #14032e; }
         body#rally-page.hype8 .edge { image-color: #14032e; }
         body#rally-page.hype8 .sign img.arrow { image-color: #2b0a57; }
         body#rally-page.hype8 .link { background-color: #ffffff; }
+        body#rally-page.hype8 #log { color: #ffffff; }
         body#rally-page.hype8 #ward { color: #ffffff; }
         body#rally-page.hype8 .rallychain { image-color: #ffffff; }
-        body#rally-page.hype8 .skill { background-color: #2b0a57e8; border-left-color: #8a4be0; }
-        body#rally-page.hype8 .skill.held { background-color: #4a1c8cf8; border-left-color: #ffffff; }
-        body#rally-page.hype8 .key { color: #e4d8ff; }
-        body#rally-page.hype8 .skill.held .key { color: #ffffff; }
-        body#rally-page.hype8 .sname { color: #e4d8ff; }
-        body#rally-page.hype8 .skill.held .sname { color: #ffffff; }
-        body#rally-page.hype8 .pip { background-color: #4a1c8c; }
-        body#rally-page.hype8 .pip.on { background-color: #ffffff; }
-        body#rally-page.hype8 .skill.held .pip.on { background-color: #ffffff; }
-        body#rally-page.hype8 #gear { color: #e4d8ff; }
+        body#rally-page.hype8 .sname { color: #ffffff; }
+        body#rally-page.hype8 .idesc { color: #ffffff; }
+        body#rally-page.hype8 .castkey { color: #14032e; background-color: #ffffff; border-bottom-color: #ffffff; }
+        body#rally-page.hype8 .tie { image-color: #e4d8ffa0; }
     </style>
 </head>
 <body id="rally-page">
     <div id="lanes">
-        <img id="post0" class="post" src="img/chain_iron.png" style="left: 334px; top: 746px;"/>
-        <img id="post1" class="post" src="img/chain_iron.png" style="left: 1014px; top: 746px;"/>
+        <img id="post0" class="post" src="img/chain_iron.png" style="left: 174px; top: 746px;"/>
+        <img id="post1" class="post" src="img/chain_iron.png" style="left: 1094px; top: 746px;"/>
         <div class="line" id="line0">
             <img class="strip" src="img/shard.png" style="top: 792px;"/>
             <img class="grain" src="img/shard_tex.png" style="top: 792px;"/>
             <div class="wire" style="top: 813px;"></div>
-            <img id="foe0" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 794px;"/>
+            <div class="emblem" id="em0"></div>
         </div>
         <div class="line" id="line3">
             <img class="strip" src="img/shard.png" style="top: 708px;"/>
             <img class="grain" src="img/shard_tex.png" style="top: 708px;"/>
             <div class="wire" style="top: 729px;"></div>
-            <img id="foe3" class="foecursor" src="img/diamond_line.png" style="left: 1090px; top: 710px;"/>
+            <div class="emblem" id="em3"></div>
         </div>
-        <div id="mytrack"></div><div id="myfill"></div><div id="mycount"></div>
+        <div class="place" id="pl1"><div class="piece" id="pl1_1"></div><div class="piece" id="pl1_2"></div><div class="piece" id="pl1_3"></div><div class="piece" id="pl1_4"></div><div class="piece" id="pl1_5"></div><div class="piece" id="pl1_6"></div><div class="piece" id="pl1_7"></div><div class="piece" id="pl1_8"></div><div class="piece" id="pl1_9"></div><div class="piece" id="pl1_10"></div><div class="piece" id="pl1_11"></div><div class="piece" id="pl1_12"></div><div class="piece" id="pl1_13"></div><div class="piece" id="pl1_14"></div><div class="piece" id="pl1_15"></div><div class="piece" id="pl1_16"></div></div>
+        <div class="place" id="pl2"><div class="piece" id="pl2_1"></div><div class="piece" id="pl2_2"></div><div class="piece" id="pl2_3"></div><div class="piece" id="pl2_4"></div><div class="piece" id="pl2_5"></div><div class="piece" id="pl2_6"></div><div class="piece" id="pl2_7"></div><div class="piece" id="pl2_8"></div><div class="piece" id="pl2_9"></div><div class="piece" id="pl2_10"></div><div class="piece" id="pl2_11"></div><div class="piece" id="pl2_12"></div><div class="piece" id="pl2_13"></div><div class="piece" id="pl2_14"></div><div class="piece" id="pl2_15"></div><div class="piece" id="pl2_16"></div></div>
+        <div class="place" id="pl3"><div class="piece" id="pl3_1"></div><div class="piece" id="pl3_2"></div><div class="piece" id="pl3_3"></div><div class="piece" id="pl3_4"></div><div class="piece" id="pl3_5"></div><div class="piece" id="pl3_6"></div><div class="piece" id="pl3_7"></div><div class="piece" id="pl3_8"></div><div class="piece" id="pl3_9"></div><div class="piece" id="pl3_10"></div><div class="piece" id="pl3_11"></div><div class="piece" id="pl3_12"></div><div class="piece" id="pl3_13"></div><div class="piece" id="pl3_14"></div><div class="piece" id="pl3_15"></div><div class="piece" id="pl3_16"></div></div>
+        <div class="place" id="pl4"><div class="piece" id="pl4_1"></div><div class="piece" id="pl4_2"></div><div class="piece" id="pl4_3"></div><div class="piece" id="pl4_4"></div><div class="piece" id="pl4_5"></div><div class="piece" id="pl4_6"></div><div class="piece" id="pl4_7"></div><div class="piece" id="pl4_8"></div><div class="piece" id="pl4_9"></div><div class="piece" id="pl4_10"></div><div class="piece" id="pl4_11"></div><div class="piece" id="pl4_12"></div><div class="piece" id="pl4_13"></div><div class="piece" id="pl4_14"></div><div class="piece" id="pl4_15"></div><div class="piece" id="pl4_16"></div></div>
+        <div class="place" id="pl5"><div class="piece" id="pl5_1"></div><div class="piece" id="pl5_2"></div><div class="piece" id="pl5_3"></div><div class="piece" id="pl5_4"></div><div class="piece" id="pl5_5"></div><div class="piece" id="pl5_6"></div><div class="piece" id="pl5_7"></div><div class="piece" id="pl5_8"></div><div class="piece" id="pl5_9"></div><div class="piece" id="pl5_10"></div><div class="piece" id="pl5_11"></div><div class="piece" id="pl5_12"></div><div class="piece" id="pl5_13"></div><div class="piece" id="pl5_14"></div><div class="piece" id="pl5_15"></div><div class="piece" id="pl5_16"></div></div>
+        <div class="place" id="pl6"><div class="piece" id="pl6_1"></div><div class="piece" id="pl6_2"></div><div class="piece" id="pl6_3"></div><div class="piece" id="pl6_4"></div><div class="piece" id="pl6_5"></div><div class="piece" id="pl6_6"></div><div class="piece" id="pl6_7"></div><div class="piece" id="pl6_8"></div><div class="piece" id="pl6_9"></div><div class="piece" id="pl6_10"></div><div class="piece" id="pl6_11"></div><div class="piece" id="pl6_12"></div><div class="piece" id="pl6_13"></div><div class="piece" id="pl6_14"></div><div class="piece" id="pl6_15"></div><div class="piece" id="pl6_16"></div></div>
+        <div class="place" id="pl7"><div class="piece" id="pl7_1"></div><div class="piece" id="pl7_2"></div><div class="piece" id="pl7_3"></div><div class="piece" id="pl7_4"></div><div class="piece" id="pl7_5"></div><div class="piece" id="pl7_6"></div><div class="piece" id="pl7_7"></div><div class="piece" id="pl7_8"></div><div class="piece" id="pl7_9"></div><div class="piece" id="pl7_10"></div><div class="piece" id="pl7_11"></div><div class="piece" id="pl7_12"></div><div class="piece" id="pl7_13"></div><div class="piece" id="pl7_14"></div><div class="piece" id="pl7_15"></div><div class="piece" id="pl7_16"></div></div>
+        <div class="place" id="pl8"><div class="piece" id="pl8_1"></div><div class="piece" id="pl8_2"></div><div class="piece" id="pl8_3"></div><div class="piece" id="pl8_4"></div><div class="piece" id="pl8_5"></div><div class="piece" id="pl8_6"></div><div class="piece" id="pl8_7"></div><div class="piece" id="pl8_8"></div><div class="piece" id="pl8_9"></div><div class="piece" id="pl8_10"></div><div class="piece" id="pl8_11"></div><div class="piece" id="pl8_12"></div><div class="piece" id="pl8_13"></div><div class="piece" id="pl8_14"></div><div class="piece" id="pl8_15"></div><div class="piece" id="pl8_16"></div></div>
         <img id="starback0" class="star starback" src="img/rhythm_star.png"/>
         <img id="star0" class="star" src="img/rhythm_star.png"/>
         <img id="flare0" class="flare" src="img/rhythm_flare.png"/>
@@ -263,47 +230,55 @@
         <div class="link" id="k6"></div>
         <div class="link" id="k7"></div>
         <div class="link" id="k8"></div>
-        <div class="ball" id="b1"><img id="t1" class="trail" src="img/glow.png"/><img id="r1" class="ring" src="img/ring_fat.png"/><img id="e1" class="edge" src="img/diamond.png"/><img id="f1" class="face" src="img/diamond.png"/><div class="sign" id="g1"></div><div class="who" id="w1"></div><div class="count" id="c1"></div></div>
-        <div class="ball" id="b2"><img id="t2" class="trail" src="img/glow.png"/><img id="r2" class="ring" src="img/ring_fat.png"/><img id="e2" class="edge" src="img/diamond.png"/><img id="f2" class="face" src="img/diamond.png"/><div class="sign" id="g2"></div><div class="who" id="w2"></div><div class="count" id="c2"></div></div>
-        <div class="ball" id="b3"><img id="t3" class="trail" src="img/glow.png"/><img id="r3" class="ring" src="img/ring_fat.png"/><img id="e3" class="edge" src="img/diamond.png"/><img id="f3" class="face" src="img/diamond.png"/><div class="sign" id="g3"></div><div class="who" id="w3"></div><div class="count" id="c3"></div></div>
-        <div class="ball" id="b4"><img id="t4" class="trail" src="img/glow.png"/><img id="r4" class="ring" src="img/ring_fat.png"/><img id="e4" class="edge" src="img/diamond.png"/><img id="f4" class="face" src="img/diamond.png"/><div class="sign" id="g4"></div><div class="who" id="w4"></div><div class="count" id="c4"></div></div>
-        <div class="ball" id="b5"><img id="t5" class="trail" src="img/glow.png"/><img id="r5" class="ring" src="img/ring_fat.png"/><img id="e5" class="edge" src="img/diamond.png"/><img id="f5" class="face" src="img/diamond.png"/><div class="sign" id="g5"></div><div class="who" id="w5"></div><div class="count" id="c5"></div></div>
-        <div class="ball" id="b6"><img id="t6" class="trail" src="img/glow.png"/><img id="r6" class="ring" src="img/ring_fat.png"/><img id="e6" class="edge" src="img/diamond.png"/><img id="f6" class="face" src="img/diamond.png"/><div class="sign" id="g6"></div><div class="who" id="w6"></div><div class="count" id="c6"></div></div>
-        <div class="ball" id="b7"><img id="t7" class="trail" src="img/glow.png"/><img id="r7" class="ring" src="img/ring_fat.png"/><img id="e7" class="edge" src="img/diamond.png"/><img id="f7" class="face" src="img/diamond.png"/><div class="sign" id="g7"></div><div class="who" id="w7"></div><div class="count" id="c7"></div></div>
-        <div class="ball" id="b8"><img id="t8" class="trail" src="img/glow.png"/><img id="r8" class="ring" src="img/ring_fat.png"/><img id="e8" class="edge" src="img/diamond.png"/><img id="f8" class="face" src="img/diamond.png"/><div class="sign" id="g8"></div><div class="who" id="w8"></div><div class="count" id="c8"></div></div>
-        <div class="ball" id="b9"><img id="t9" class="trail" src="img/glow.png"/><img id="r9" class="ring" src="img/ring_fat.png"/><img id="e9" class="edge" src="img/diamond.png"/><img id="f9" class="face" src="img/diamond.png"/><div class="sign" id="g9"></div><div class="who" id="w9"></div><div class="count" id="c9"></div></div>
-        <div class="ball" id="b10"><img id="t10" class="trail" src="img/glow.png"/><img id="r10" class="ring" src="img/ring_fat.png"/><img id="e10" class="edge" src="img/diamond.png"/><img id="f10" class="face" src="img/diamond.png"/><div class="sign" id="g10"></div><div class="who" id="w10"></div><div class="count" id="c10"></div></div>
-        <div class="ball" id="b11"><img id="t11" class="trail" src="img/glow.png"/><img id="r11" class="ring" src="img/ring_fat.png"/><img id="e11" class="edge" src="img/diamond.png"/><img id="f11" class="face" src="img/diamond.png"/><div class="sign" id="g11"></div><div class="who" id="w11"></div><div class="count" id="c11"></div></div>
-        <div class="ball" id="b12"><img id="t12" class="trail" src="img/glow.png"/><img id="r12" class="ring" src="img/ring_fat.png"/><img id="e12" class="edge" src="img/diamond.png"/><img id="f12" class="face" src="img/diamond.png"/><div class="sign" id="g12"></div><div class="who" id="w12"></div><div class="count" id="c12"></div></div>
-        <div class="ball" id="b13"><img id="t13" class="trail" src="img/glow.png"/><img id="r13" class="ring" src="img/ring_fat.png"/><img id="e13" class="edge" src="img/diamond.png"/><img id="f13" class="face" src="img/diamond.png"/><div class="sign" id="g13"></div><div class="who" id="w13"></div><div class="count" id="c13"></div></div>
-        <div class="ball" id="b14"><img id="t14" class="trail" src="img/glow.png"/><img id="r14" class="ring" src="img/ring_fat.png"/><img id="e14" class="edge" src="img/diamond.png"/><img id="f14" class="face" src="img/diamond.png"/><div class="sign" id="g14"></div><div class="who" id="w14"></div><div class="count" id="c14"></div></div>
-        <div class="ball" id="b15"><img id="t15" class="trail" src="img/glow.png"/><img id="r15" class="ring" src="img/ring_fat.png"/><img id="e15" class="edge" src="img/diamond.png"/><img id="f15" class="face" src="img/diamond.png"/><div class="sign" id="g15"></div><div class="who" id="w15"></div><div class="count" id="c15"></div></div>
-        <div class="ball" id="b16"><img id="t16" class="trail" src="img/glow.png"/><img id="r16" class="ring" src="img/ring_fat.png"/><img id="e16" class="edge" src="img/diamond.png"/><img id="f16" class="face" src="img/diamond.png"/><div class="sign" id="g16"></div><div class="who" id="w16"></div><div class="count" id="c16"></div></div>
-        <div class="ball" id="b17"><img id="t17" class="trail" src="img/glow.png"/><img id="r17" class="ring" src="img/ring_fat.png"/><img id="e17" class="edge" src="img/diamond.png"/><img id="f17" class="face" src="img/diamond.png"/><div class="sign" id="g17"></div><div class="who" id="w17"></div><div class="count" id="c17"></div></div>
-        <div class="ball" id="b18"><img id="t18" class="trail" src="img/glow.png"/><img id="r18" class="ring" src="img/ring_fat.png"/><img id="e18" class="edge" src="img/diamond.png"/><img id="f18" class="face" src="img/diamond.png"/><div class="sign" id="g18"></div><div class="who" id="w18"></div><div class="count" id="c18"></div></div>
-        <div class="ball" id="b19"><img id="t19" class="trail" src="img/glow.png"/><img id="r19" class="ring" src="img/ring_fat.png"/><img id="e19" class="edge" src="img/diamond.png"/><img id="f19" class="face" src="img/diamond.png"/><div class="sign" id="g19"></div><div class="who" id="w19"></div><div class="count" id="c19"></div></div>
-        <div class="ball" id="b20"><img id="t20" class="trail" src="img/glow.png"/><img id="r20" class="ring" src="img/ring_fat.png"/><img id="e20" class="edge" src="img/diamond.png"/><img id="f20" class="face" src="img/diamond.png"/><div class="sign" id="g20"></div><div class="who" id="w20"></div><div class="count" id="c20"></div></div>
-        <div class="ball" id="b21"><img id="t21" class="trail" src="img/glow.png"/><img id="r21" class="ring" src="img/ring_fat.png"/><img id="e21" class="edge" src="img/diamond.png"/><img id="f21" class="face" src="img/diamond.png"/><div class="sign" id="g21"></div><div class="who" id="w21"></div><div class="count" id="c21"></div></div>
-        <div class="ball" id="b22"><img id="t22" class="trail" src="img/glow.png"/><img id="r22" class="ring" src="img/ring_fat.png"/><img id="e22" class="edge" src="img/diamond.png"/><img id="f22" class="face" src="img/diamond.png"/><div class="sign" id="g22"></div><div class="who" id="w22"></div><div class="count" id="c22"></div></div>
-        <div class="ball" id="b23"><img id="t23" class="trail" src="img/glow.png"/><img id="r23" class="ring" src="img/ring_fat.png"/><img id="e23" class="edge" src="img/diamond.png"/><img id="f23" class="face" src="img/diamond.png"/><div class="sign" id="g23"></div><div class="who" id="w23"></div><div class="count" id="c23"></div></div>
-        <div class="ball" id="b24"><img id="t24" class="trail" src="img/glow.png"/><img id="r24" class="ring" src="img/ring_fat.png"/><img id="e24" class="edge" src="img/diamond.png"/><img id="f24" class="face" src="img/diamond.png"/><div class="sign" id="g24"></div><div class="who" id="w24"></div><div class="count" id="c24"></div></div>
-        <div class="ball" id="b25"><img id="t25" class="trail" src="img/glow.png"/><img id="r25" class="ring" src="img/ring_fat.png"/><img id="e25" class="edge" src="img/diamond.png"/><img id="f25" class="face" src="img/diamond.png"/><div class="sign" id="g25"></div><div class="who" id="w25"></div><div class="count" id="c25"></div></div>
-        <div class="ball" id="b26"><img id="t26" class="trail" src="img/glow.png"/><img id="r26" class="ring" src="img/ring_fat.png"/><img id="e26" class="edge" src="img/diamond.png"/><img id="f26" class="face" src="img/diamond.png"/><div class="sign" id="g26"></div><div class="who" id="w26"></div><div class="count" id="c26"></div></div>
-        <div class="ball" id="b27"><img id="t27" class="trail" src="img/glow.png"/><img id="r27" class="ring" src="img/ring_fat.png"/><img id="e27" class="edge" src="img/diamond.png"/><img id="f27" class="face" src="img/diamond.png"/><div class="sign" id="g27"></div><div class="who" id="w27"></div><div class="count" id="c27"></div></div>
-        <div class="ball" id="b28"><img id="t28" class="trail" src="img/glow.png"/><img id="r28" class="ring" src="img/ring_fat.png"/><img id="e28" class="edge" src="img/diamond.png"/><img id="f28" class="face" src="img/diamond.png"/><div class="sign" id="g28"></div><div class="who" id="w28"></div><div class="count" id="c28"></div></div>
-        <div class="smash" id="m1"><img id="mf1" class="mflare" src="img/rhythm_flare.png"/><img id="mr1" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
-        <div class="smash" id="m2"><img id="mf2" class="mflare" src="img/rhythm_flare.png"/><img id="mr2" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
-        <div class="smash" id="m3"><img id="mf3" class="mflare" src="img/rhythm_flare.png"/><img id="mr3" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
-        <div class="smash" id="m4"><img id="mf4" class="mflare" src="img/rhythm_flare.png"/><img id="mr4" class="mring" src="img/ring_fat.png"/><div class="mword">SMASH</div></div>
-        <div id="ward"></div><div id="grade"></div><div id="phase"></div><div id="log"></div>
-        <div class="skill" id="s1" style="top: 676px;"><div class="key" id="key1"></div><div class="sname">FIRE</div><div class="pip" id="p1_1" style="left: 54px;"></div><div class="pip" id="p1_2" style="left: 67px;"></div><div class="pip" id="p1_3" style="left: 80px;"></div><div class="pip" id="p1_4" style="left: 93px;"></div><div class="pip" id="p1_5" style="left: 106px;"></div><div class="pip" id="p1_6" style="left: 119px;"></div><div class="pip" id="p1_7" style="left: 132px;"></div><div class="pip" id="p1_8" style="left: 145px;"></div><div class="pip" id="p1_9" style="left: 158px;"></div><div class="pip" id="p1_10" style="left: 171px;"></div></div>
-        <div class="skill" id="s2" style="top: 712px;"><div class="key" id="key2"></div><div class="sname">LIGHTNING</div><div class="pip" id="p2_1" style="left: 54px;"></div><div class="pip" id="p2_2" style="left: 67px;"></div><div class="pip" id="p2_3" style="left: 80px;"></div><div class="pip" id="p2_4" style="left: 93px;"></div><div class="pip" id="p2_5" style="left: 106px;"></div><div class="pip" id="p2_6" style="left: 119px;"></div><div class="pip" id="p2_7" style="left: 132px;"></div><div class="pip" id="p2_8" style="left: 145px;"></div><div class="pip" id="p2_9" style="left: 158px;"></div><div class="pip" id="p2_10" style="left: 171px;"></div></div>
-        <div class="skill" id="s3" style="top: 748px;"><div class="key" id="key3"></div><div class="sname">WARD</div><div class="pip" id="p3_1" style="left: 54px;"></div><div class="pip" id="p3_2" style="left: 67px;"></div><div class="pip" id="p3_3" style="left: 80px;"></div><div class="pip" id="p3_4" style="left: 93px;"></div><div class="pip" id="p3_5" style="left: 106px;"></div><div class="pip" id="p3_6" style="left: 119px;"></div><div class="pip" id="p3_7" style="left: 132px;"></div><div class="pip" id="p3_8" style="left: 145px;"></div><div class="pip" id="p3_9" style="left: 158px;"></div><div class="pip" id="p3_10" style="left: 171px;"></div></div>
-        <div class="skill" id="s4" style="top: 784px;"><div class="key" id="key4"></div><div class="sname">MEND</div><div class="pip" id="p4_1" style="left: 54px;"></div><div class="pip" id="p4_2" style="left: 67px;"></div><div class="pip" id="p4_3" style="left: 80px;"></div><div class="pip" id="p4_4" style="left: 93px;"></div><div class="pip" id="p4_5" style="left: 106px;"></div><div class="pip" id="p4_6" style="left: 119px;"></div><div class="pip" id="p4_7" style="left: 132px;"></div><div class="pip" id="p4_8" style="left: 145px;"></div><div class="pip" id="p4_9" style="left: 158px;"></div><div class="pip" id="p4_10" style="left: 171px;"></div></div>
-        <div class="skill" id="s5" style="top: 820px;"><div class="key" id="key5"></div><div class="sname">DRAIN</div><div class="pip" id="p5_1" style="left: 54px;"></div><div class="pip" id="p5_2" style="left: 67px;"></div><div class="pip" id="p5_3" style="left: 80px;"></div><div class="pip" id="p5_4" style="left: 93px;"></div><div class="pip" id="p5_5" style="left: 106px;"></div><div class="pip" id="p5_6" style="left: 119px;"></div><div class="pip" id="p5_7" style="left: 132px;"></div><div class="pip" id="p5_8" style="left: 145px;"></div><div class="pip" id="p5_9" style="left: 158px;"></div><div class="pip" id="p5_10" style="left: 171px;"></div></div>
-        <div id="gear"></div>
+        <div class="ball" id="b1"><img id="t1" class="trail" src="img/glow.png"/><img id="r1" class="ring" src="img/ring_fat.png"/><img id="e1" class="edge" src="img/diamond.png"/><img id="f1" class="face" src="img/diamond.png"/><img id="o1" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g1"></div><div class="who" id="w1"></div><div class="count" id="c1"></div></div>
+        <div class="ball" id="b2"><img id="t2" class="trail" src="img/glow.png"/><img id="r2" class="ring" src="img/ring_fat.png"/><img id="e2" class="edge" src="img/diamond.png"/><img id="f2" class="face" src="img/diamond.png"/><img id="o2" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g2"></div><div class="who" id="w2"></div><div class="count" id="c2"></div></div>
+        <div class="ball" id="b3"><img id="t3" class="trail" src="img/glow.png"/><img id="r3" class="ring" src="img/ring_fat.png"/><img id="e3" class="edge" src="img/diamond.png"/><img id="f3" class="face" src="img/diamond.png"/><img id="o3" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g3"></div><div class="who" id="w3"></div><div class="count" id="c3"></div></div>
+        <div class="ball" id="b4"><img id="t4" class="trail" src="img/glow.png"/><img id="r4" class="ring" src="img/ring_fat.png"/><img id="e4" class="edge" src="img/diamond.png"/><img id="f4" class="face" src="img/diamond.png"/><img id="o4" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g4"></div><div class="who" id="w4"></div><div class="count" id="c4"></div></div>
+        <div class="ball" id="b5"><img id="t5" class="trail" src="img/glow.png"/><img id="r5" class="ring" src="img/ring_fat.png"/><img id="e5" class="edge" src="img/diamond.png"/><img id="f5" class="face" src="img/diamond.png"/><img id="o5" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g5"></div><div class="who" id="w5"></div><div class="count" id="c5"></div></div>
+        <div class="ball" id="b6"><img id="t6" class="trail" src="img/glow.png"/><img id="r6" class="ring" src="img/ring_fat.png"/><img id="e6" class="edge" src="img/diamond.png"/><img id="f6" class="face" src="img/diamond.png"/><img id="o6" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g6"></div><div class="who" id="w6"></div><div class="count" id="c6"></div></div>
+        <div class="ball" id="b7"><img id="t7" class="trail" src="img/glow.png"/><img id="r7" class="ring" src="img/ring_fat.png"/><img id="e7" class="edge" src="img/diamond.png"/><img id="f7" class="face" src="img/diamond.png"/><img id="o7" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g7"></div><div class="who" id="w7"></div><div class="count" id="c7"></div></div>
+        <div class="ball" id="b8"><img id="t8" class="trail" src="img/glow.png"/><img id="r8" class="ring" src="img/ring_fat.png"/><img id="e8" class="edge" src="img/diamond.png"/><img id="f8" class="face" src="img/diamond.png"/><img id="o8" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g8"></div><div class="who" id="w8"></div><div class="count" id="c8"></div></div>
+        <div class="ball" id="b9"><img id="t9" class="trail" src="img/glow.png"/><img id="r9" class="ring" src="img/ring_fat.png"/><img id="e9" class="edge" src="img/diamond.png"/><img id="f9" class="face" src="img/diamond.png"/><img id="o9" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g9"></div><div class="who" id="w9"></div><div class="count" id="c9"></div></div>
+        <div class="ball" id="b10"><img id="t10" class="trail" src="img/glow.png"/><img id="r10" class="ring" src="img/ring_fat.png"/><img id="e10" class="edge" src="img/diamond.png"/><img id="f10" class="face" src="img/diamond.png"/><img id="o10" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g10"></div><div class="who" id="w10"></div><div class="count" id="c10"></div></div>
+        <div class="ball" id="b11"><img id="t11" class="trail" src="img/glow.png"/><img id="r11" class="ring" src="img/ring_fat.png"/><img id="e11" class="edge" src="img/diamond.png"/><img id="f11" class="face" src="img/diamond.png"/><img id="o11" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g11"></div><div class="who" id="w11"></div><div class="count" id="c11"></div></div>
+        <div class="ball" id="b12"><img id="t12" class="trail" src="img/glow.png"/><img id="r12" class="ring" src="img/ring_fat.png"/><img id="e12" class="edge" src="img/diamond.png"/><img id="f12" class="face" src="img/diamond.png"/><img id="o12" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g12"></div><div class="who" id="w12"></div><div class="count" id="c12"></div></div>
+        <div class="ball" id="b13"><img id="t13" class="trail" src="img/glow.png"/><img id="r13" class="ring" src="img/ring_fat.png"/><img id="e13" class="edge" src="img/diamond.png"/><img id="f13" class="face" src="img/diamond.png"/><img id="o13" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g13"></div><div class="who" id="w13"></div><div class="count" id="c13"></div></div>
+        <div class="ball" id="b14"><img id="t14" class="trail" src="img/glow.png"/><img id="r14" class="ring" src="img/ring_fat.png"/><img id="e14" class="edge" src="img/diamond.png"/><img id="f14" class="face" src="img/diamond.png"/><img id="o14" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g14"></div><div class="who" id="w14"></div><div class="count" id="c14"></div></div>
+        <div class="ball" id="b15"><img id="t15" class="trail" src="img/glow.png"/><img id="r15" class="ring" src="img/ring_fat.png"/><img id="e15" class="edge" src="img/diamond.png"/><img id="f15" class="face" src="img/diamond.png"/><img id="o15" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g15"></div><div class="who" id="w15"></div><div class="count" id="c15"></div></div>
+        <div class="ball" id="b16"><img id="t16" class="trail" src="img/glow.png"/><img id="r16" class="ring" src="img/ring_fat.png"/><img id="e16" class="edge" src="img/diamond.png"/><img id="f16" class="face" src="img/diamond.png"/><img id="o16" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g16"></div><div class="who" id="w16"></div><div class="count" id="c16"></div></div>
+        <div class="ball" id="b17"><img id="t17" class="trail" src="img/glow.png"/><img id="r17" class="ring" src="img/ring_fat.png"/><img id="e17" class="edge" src="img/diamond.png"/><img id="f17" class="face" src="img/diamond.png"/><img id="o17" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g17"></div><div class="who" id="w17"></div><div class="count" id="c17"></div></div>
+        <div class="ball" id="b18"><img id="t18" class="trail" src="img/glow.png"/><img id="r18" class="ring" src="img/ring_fat.png"/><img id="e18" class="edge" src="img/diamond.png"/><img id="f18" class="face" src="img/diamond.png"/><img id="o18" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g18"></div><div class="who" id="w18"></div><div class="count" id="c18"></div></div>
+        <div class="ball" id="b19"><img id="t19" class="trail" src="img/glow.png"/><img id="r19" class="ring" src="img/ring_fat.png"/><img id="e19" class="edge" src="img/diamond.png"/><img id="f19" class="face" src="img/diamond.png"/><img id="o19" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g19"></div><div class="who" id="w19"></div><div class="count" id="c19"></div></div>
+        <div class="ball" id="b20"><img id="t20" class="trail" src="img/glow.png"/><img id="r20" class="ring" src="img/ring_fat.png"/><img id="e20" class="edge" src="img/diamond.png"/><img id="f20" class="face" src="img/diamond.png"/><img id="o20" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g20"></div><div class="who" id="w20"></div><div class="count" id="c20"></div></div>
+        <div class="ball" id="b21"><img id="t21" class="trail" src="img/glow.png"/><img id="r21" class="ring" src="img/ring_fat.png"/><img id="e21" class="edge" src="img/diamond.png"/><img id="f21" class="face" src="img/diamond.png"/><img id="o21" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g21"></div><div class="who" id="w21"></div><div class="count" id="c21"></div></div>
+        <div class="ball" id="b22"><img id="t22" class="trail" src="img/glow.png"/><img id="r22" class="ring" src="img/ring_fat.png"/><img id="e22" class="edge" src="img/diamond.png"/><img id="f22" class="face" src="img/diamond.png"/><img id="o22" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g22"></div><div class="who" id="w22"></div><div class="count" id="c22"></div></div>
+        <div class="ball" id="b23"><img id="t23" class="trail" src="img/glow.png"/><img id="r23" class="ring" src="img/ring_fat.png"/><img id="e23" class="edge" src="img/diamond.png"/><img id="f23" class="face" src="img/diamond.png"/><img id="o23" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g23"></div><div class="who" id="w23"></div><div class="count" id="c23"></div></div>
+        <div class="ball" id="b24"><img id="t24" class="trail" src="img/glow.png"/><img id="r24" class="ring" src="img/ring_fat.png"/><img id="e24" class="edge" src="img/diamond.png"/><img id="f24" class="face" src="img/diamond.png"/><img id="o24" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g24"></div><div class="who" id="w24"></div><div class="count" id="c24"></div></div>
+        <div class="ball" id="b25"><img id="t25" class="trail" src="img/glow.png"/><img id="r25" class="ring" src="img/ring_fat.png"/><img id="e25" class="edge" src="img/diamond.png"/><img id="f25" class="face" src="img/diamond.png"/><img id="o25" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g25"></div><div class="who" id="w25"></div><div class="count" id="c25"></div></div>
+        <div class="ball" id="b26"><img id="t26" class="trail" src="img/glow.png"/><img id="r26" class="ring" src="img/ring_fat.png"/><img id="e26" class="edge" src="img/diamond.png"/><img id="f26" class="face" src="img/diamond.png"/><img id="o26" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g26"></div><div class="who" id="w26"></div><div class="count" id="c26"></div></div>
+        <div class="ball" id="b27"><img id="t27" class="trail" src="img/glow.png"/><img id="r27" class="ring" src="img/ring_fat.png"/><img id="e27" class="edge" src="img/diamond.png"/><img id="f27" class="face" src="img/diamond.png"/><img id="o27" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g27"></div><div class="who" id="w27"></div><div class="count" id="c27"></div></div>
+        <div class="ball" id="b28"><img id="t28" class="trail" src="img/glow.png"/><img id="r28" class="ring" src="img/ring_fat.png"/><img id="e28" class="edge" src="img/diamond.png"/><img id="f28" class="face" src="img/diamond.png"/><img id="o28" class="ghost" src="img/diamond_ghost.png"/><div class="sign" id="g28"></div><div class="who" id="w28"></div><div class="count" id="c28"></div></div>
+        <div class="smash" id="m1"><img id="mf1" class="mflare" src="img/rhythm_flare.png"/><img id="mr1" class="mring" src="img/ring_fat.png"/></div>
+        <div class="smash" id="m2"><img id="mf2" class="mflare" src="img/rhythm_flare.png"/><img id="mr2" class="mring" src="img/ring_fat.png"/></div>
+        <div class="smash" id="m3"><img id="mf3" class="mflare" src="img/rhythm_flare.png"/><img id="mr3" class="mring" src="img/ring_fat.png"/></div>
+        <div class="smash" id="m4"><img id="mf4" class="mflare" src="img/rhythm_flare.png"/><img id="mr4" class="mring" src="img/ring_fat.png"/></div>
+        <div id="ward"></div><div id="grade"></div>
+    </div>
+    <div id="fan">
+        <img id="sl1" class="tie" src="img/skill_tie.png"/>
+        <img id="sl2" class="tie" src="img/skill_tie.png"/>
+        <img id="sl3" class="tie" src="img/skill_tie.png"/>
+        <img id="sl4" class="tie" src="img/skill_tie.png"/>
+        <img id="sl5" class="tie" src="img/skill_tie.png"/>
+        <img id="schain" src="img/chain_iron.png"/>
+        <div class="skill" id="sk1"><img id="sk1p1" class="plate" src="img/skill_full.png"/><img id="sk1p2" class="plate" src="img/skill_full.png"/><img id="sk1b1" class="bar" src="img/bar_5_1.png" style="left: 1px; width: 57px;"/><img id="sk1b2" class="bar" src="img/bar_5_2.png" style="left: 51px; width: 57px;"/><img id="sk1b3" class="bar" src="img/bar_5_3.png" style="left: 101px; width: 58px;"/><img id="sk1b4" class="bar" src="img/bar_5_4.png" style="left: 152px; width: 57px;"/><img id="sk1b5" class="bar" src="img/bar_5_5.png" style="left: 202px; width: 57px;"/><img id="sk1tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk1label">FIRE</div><div class="idesc" id="sk1desc">30 damage</div><div class="castkey" id="sk1key"></div></div>
+        <div class="skill" id="sk2"><img id="sk2p1" class="plate" src="img/skill_full.png"/><img id="sk2p2" class="plate" src="img/skill_full.png"/><img id="sk2b1" class="bar" src="img/bar_10_1.png" style="left: 1px; width: 32px;"/><img id="sk2b2" class="bar" src="img/bar_10_2.png" style="left: 26px; width: 32px;"/><img id="sk2b3" class="bar" src="img/bar_10_3.png" style="left: 51px; width: 32px;"/><img id="sk2b4" class="bar" src="img/bar_10_4.png" style="left: 76px; width: 32px;"/><img id="sk2b5" class="bar" src="img/bar_10_5.png" style="left: 101px; width: 32px;"/><img id="sk2b6" class="bar" src="img/bar_10_6.png" style="left: 127px; width: 32px;"/><img id="sk2b7" class="bar" src="img/bar_10_7.png" style="left: 152px; width: 32px;"/><img id="sk2b8" class="bar" src="img/bar_10_8.png" style="left: 177px; width: 32px;"/><img id="sk2b9" class="bar" src="img/bar_10_9.png" style="left: 202px; width: 32px;"/><img id="sk2b10" class="bar" src="img/bar_10_10.png" style="left: 227px; width: 32px;"/><img id="sk2tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk2label">LIGHTNING</div><div class="idesc" id="sk2desc">70 damage</div><div class="castkey" id="sk2key"></div></div>
+        <div class="skill" id="sk3"><img id="sk3p1" class="plate" src="img/skill_full.png"/><img id="sk3p2" class="plate" src="img/skill_full.png"/><img id="sk3b1" class="bar" src="img/bar_3_1.png" style="left: 1px; width: 91px;"/><img id="sk3b2" class="bar" src="img/bar_3_2.png" style="left: 85px; width: 90px;"/><img id="sk3b3" class="bar" src="img/bar_3_3.png" style="left: 168px; width: 91px;"/><img id="sk3tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk3label">WARD</div><div class="idesc" id="sk3desc">stops 3 blows</div><div class="castkey" id="sk3key"></div></div>
+        <div class="skill" id="sk4"><img id="sk4p1" class="plate" src="img/skill_full.png"/><img id="sk4p2" class="plate" src="img/skill_full.png"/><img id="sk4b1" class="bar" src="img/bar_4_1.png" style="left: 1px; width: 70px;"/><img id="sk4b2" class="bar" src="img/bar_4_2.png" style="left: 64px; width: 69px;"/><img id="sk4b3" class="bar" src="img/bar_4_3.png" style="left: 127px; width: 69px;"/><img id="sk4b4" class="bar" src="img/bar_4_4.png" style="left: 189px; width: 70px;"/><img id="sk4tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk4label">MEND</div><div class="idesc" id="sk4desc">heal 50</div><div class="castkey" id="sk4key"></div></div>
+        <div class="skill" id="sk5"><img id="sk5p1" class="plate" src="img/skill_full.png"/><img id="sk5p2" class="plate" src="img/skill_full.png"/><img id="sk5b1" class="bar" src="img/bar_4_1.png" style="left: 1px; width: 70px;"/><img id="sk5b2" class="bar" src="img/bar_4_2.png" style="left: 64px; width: 69px;"/><img id="sk5b3" class="bar" src="img/bar_4_3.png" style="left: 127px; width: 69px;"/><img id="sk5b4" class="bar" src="img/bar_4_4.png" style="left: 189px; width: 70px;"/><img id="sk5tab" class="tab" src="img/skill_tab.png" style="width: 14px;"/><div class="sname" id="sk5label">DRAIN</div><div class="idesc" id="sk5desc">15 damage, heal 20</div><div class="castkey" id="sk5key"></div></div>
     </div>
     <div id="head">
+        <div id="log"></div>
         <div id="rally"><img id="chainl" class="rallychain" src="img/chain_iron.png"/><img id="chainr" class="rallychain" src="img/chain_iron.png"/><div id="rallyword"></div></div>
     </div>
 </body>

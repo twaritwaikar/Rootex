@@ -249,7 +249,6 @@ function View.create(opts)
 	}, View)
 	self.rally = RallyView.create(opts)
 	self.battle = self.rally.battle
-	self.ui:compact(RallyView.PANEL)
 	self.hype = HypeView.create(self.ui:real(), self.rally.skin)
 
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
@@ -637,7 +636,7 @@ end
 
 function View:number(f, amount, kind)
 	local x, y = self:project(f.x + f.ox, 1.75 * f.scale / 0.9, f.z + f.oz)
-	self.ui:damage(amount, x, y, kind)
+	self.ui:damage(amount, x, y, kind, f.isPlayer)
 end
 
 function View:impulse(shake, stop)
@@ -802,14 +801,10 @@ function View:pointer()
 end
 
 local CONTROLS = {
-	player = "Hold A W D S or SPACE  -  parry with Up and Down",
-	enemy = "Parry with Up and Down  -  only a perfect one",
 	won = "Click or ENTER to continue",
 }
 -- the same for the pad, with its buttons drawn
 local PAD_CONTROLS = {
-	player = "Hold {lb} {rb} {lt} {rt} {down}  -  parry {y}{a}",
-	enemy = "Parry {y}{a}",
 	won = "{a} continue",
 }
 
@@ -825,7 +820,11 @@ function View:updateHud()
 		})
 	end
 
+	ui:setEther(battle.ether, battle.T.ether, battle.D.skills[battle:skill()].cost)
+
 	local phase = battle.phase
+	-- nothing is written over a fight, only how to go on from one won
+	self.hud:show("hint", CONTROLS[phase] ~= nil)
 	self.hud:text("hint", RaidInput:say(CONTROLS[phase] or "", PAD_CONTROLS[phase] or "", 24))
 end
 
@@ -1002,7 +1001,6 @@ function View:close()
 	if self.restFov and self.camera.camera then
 		self.camera.camera:setFoV(self.restFov)
 	end
-	self.ui:compact(nil)
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
 		f.model.animatedModel:clearLookTarget()

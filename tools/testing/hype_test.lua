@@ -1,8 +1,8 @@
--- Shows each of the hype meter's levels in a fight, its bar all but full (so the fire is at its highest) and its
+-- Shows each of the hype meter's levels in a fight and its
 -- name held at the moments it reaches furthest, and saves a picture of each through the feedback capture, under
 -- feedback/. Run with run.ps1 -TestScript in raid.scene.json (-Seconds 90), once for each window size to check
 -- (-Window x,y,w,h). RTX_HYPE_LOG=<file> lists level, moment and folder; "done" ends it. Nothing is judged:
--- look that every name is whole, inside the screen and readable over its fire. It saves 16 folders a run under
+-- look that every name is whole, inside the screen and readable. It saves 16 folders a run under
 -- feedback/, where the player's own F9 notes live too: run it from a worktree, or delete its folders after.
 local out = io.open(os.getenv("RTX_HYPE_LOG") or "hype_test.log", "w")
 local function note(...)
@@ -10,9 +10,10 @@ local function note(...)
 	out:flush()
 end
 
--- seconds since the level was reached, by level (battle/hype_names.lua): where its letters reach furthest
-local MOMENTS = { { 0.25, 1.9 }, { 0.6, 3.6 }, { 1.5 }, { 0.31, 0.7 }, { 0.1, 1.75 }, { 0.45, 1.1 },
-	{ 0.05, 0.32, 0.62, 1.4 }, { 0.5 } }
+-- seconds since the level was reached, by level (battle/hype_names.lua): the name settled (every letter is in
+-- by 0.35), and from SOARING up its backing knocked out furthest
+local MOMENTS = { { 0.45 }, { 0.45 }, { 0.45 }, { 0.45 }, { 0.45, 1.62 }, { 0.45, 1.22 }, { 0.45, 0.92 },
+	{ 0.45, 0.62 } }
 
 local t, stepAt, state, started = 0, 0, "", false
 local level, moment, held, capture = 1, 1, 0, 0
@@ -53,7 +54,7 @@ function update(deltaMilliseconds)
 		local view = d.battleView
 		hold(view)
 		held = held + dt
-		-- long enough for the fire to have climbed
+		-- long enough for the level's frame and colours to have settled
 		if held > 1.2 then
 			capture = capture + 1
 			if capture == 1 then
