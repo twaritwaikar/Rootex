@@ -240,7 +240,6 @@ function View:event(e)
 			table.remove(self.smashes, 1)
 		end
 		self.pulse:hit(1, 0.7)
-		self:grade("GHOST", GHOST)
 		RaidInput:rumble(0.08, 0.15, 0.04)
 	elseif e.type == "mistimed" then
 		self:grade(e.early and "EARLY" or "LATE", P.dim)
@@ -422,9 +421,9 @@ function View:drawStars(now, beat, bob, dt, s, ox, oy)
 	local due = {}
 	for _, b in ipairs(self.battle.balls) do
 		lines[b.line] = true
-		if b.dir == "in" and not b.done and math.abs(b.at - now) <= 0.07 and not (b.ghost and due[b.line]) then
-			-- a ghost lights the star too, but not as a threat
-			due[b.line] = { enemy = not b.ghost, close = math.abs(b.at - now) < 0.035 }
+		-- (a ghost lights nothing until it is played: the star's other light says it was met)
+		if b.dir == "in" and not b.done and not b.ghost and math.abs(b.at - now) <= 0.07 then
+			due[b.line] = { enemy = true, close = math.abs(b.at - now) < 0.035 }
 		end
 	end
 	for _, line in ipairs(ROWS) do
