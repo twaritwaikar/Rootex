@@ -578,6 +578,13 @@ do
 	local b = new()
 	equal("turns", b.turns, 76)
 	equal("the enemy follows the tune", b.plays, "tune")
+	-- and rests no turn: the chart's tune covers every other one, the leading instrument the rest
+	for _, k in ipairs({ 2, 3, 4, 5, 6, 7 }) do
+		local x = new({ rng = never })
+		x:plan(k, x:due(k))
+		local attack = x.events[#x.events]
+		check("the tune has blows at turn " .. k, x.chart.lead[k + 1] == "drums" or #attack.balls > 0)
+	end
 	-- the choosing: busiest when clear, quietest when crowded, never twice running
 	for k = 2, 40, 2 do
 		local live = {}
