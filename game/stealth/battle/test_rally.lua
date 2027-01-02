@@ -161,7 +161,7 @@ do
 	local other = blow(b, 20, 3)
 	b:select(1)
 	b.events = {}
-	local fill, progress, run_, hp = b.fill[1], b.hype.progress, b.run, b.player.hp
+	local fill, level, progress, run_, hp = b.fill[1], b.hype.level, b.hype.progress, b.run, b.player.hp
 	local events = run(b, back.at - b.clock - 0.02)
 	local smash = find(events, "smashed")
 	check("it is smashed", smash and smash.ball == second and smash.by == back and second.done)
@@ -171,8 +171,9 @@ do
 	check("the other line is untouched", not other.done)
 	equal("no damage", b.player.hp, hp)
 	equal("no skill filled", b.fill[1], fill)
-	equal("nothing on the meter", b.hype.progress, progress)
-	equal("nor on the run", b.run, run_)
+	check("it counts on the meter, as a parry: one of two, so a level", progress == 1 and b.hype.level == level + 1)
+	equal("and on the run", b.run, run_ + 1)
+	equal("which is told", smash.hype.level, b.hype.level)
 	b.clock = second.at
 	equal("there is nothing to parry", b:press(0), nil)
 	equal("and no miss for it", types(run(b, 0.2)).damage, 1) -- (my return landing on them)
@@ -418,6 +419,24 @@ do
 	equal("below the top a miss only drains", b.hype.level, level)
 	miss(b)
 	equal("and empty, a level is lost", b.hype.level, level - 1)
+	-- a smashed blow counts as a perfect parry does, up to ETHEREAL; a miss still ends the run
+	local function smash(x)
+		x:push({ line = 0, dir = "out", start = x.clock, at = x.clock + 0.8, dmg = 0, rally = 1, bats = false })
+		blow(x, x.clock + 1)
+		run(x, 1.1)
+		return x
+	end
+	b = perfect(bare({ rng = never }), D.meter.flawless - 2)
+	smash(b)
+	equal("a smash is one of the twelve", b.run, D.meter.flawless - 1)
+	equal("not yet", b.hype.level, top - 1)
+	smash(b)
+	equal("a smash reaches ETHEREAL", b.hype.level, top)
+	b = smash(smash(bare({ rng = never })))
+	check("two smashes climb a level", b.hype.level == 2 and b.hype.progress == 0)
+	miss(b)
+	equal("a miss after them begins the run again", b.run, 0)
+
 	b = perfect(bare({ rng = never }), 5)
 	b.ward = 3
 	local before = b.hype.progress

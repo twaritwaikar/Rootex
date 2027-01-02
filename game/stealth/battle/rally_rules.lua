@@ -1,6 +1,6 @@
 -- The rules of the rally combat: the enemy's blows fly to the player on the music; only a perfect press sends
 -- one back, the enemy may bat it back again, harder, and perfect parries fill the skill which is held. What the
--- player has in the air smashes a slower blow it crosses on its line, and flies on. No engine calls. The playable
+-- player has in the air smashes a slower blow it crosses on its line, and flies on (the meter counts it too). No engine calls. The playable
 -- demo's rules, with the hype meter (hype.lua) and the smash on top.
 --
 --   local battle = Rally.new(data, { D = rally_data, chart = rally_charts.battle, enemy = "warden", chapter = 1,
@@ -328,9 +328,11 @@ function Rally:clash(t)
 					local met = Rally.crossing(out, b)
 					if met and met <= t then
 						b.done = true
+						climb(self)
 						local name = out.skill and self.D.skills[out.skill].name or "Your return"
 						self.log = name .. " smashes their blow."
-						self:emit("smashed", { ball = b, by = out, f = (met - out.start) / (out.at - out.start) })
+						self:emit("smashed", { ball = b, by = out, f = (met - out.start) / (out.at - out.start),
+								hype = self:meter() })
 					end
 				end
 			end
