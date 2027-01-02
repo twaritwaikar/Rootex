@@ -96,8 +96,8 @@ STYLE = """
         .skill { left: 0px; top: 0px; width: 260px; height: 30px; transform-origin: 100% 50%; }
         .skill img { left: 0px; top: 0px; width: 260px; height: 30px; }
         /* a charge's share of the plate (bar_N_K.png: the K-th of N), in the skill's colour */
-        .sname { left: 18px; top: -3px; font-size: 29px; color: @text@; font-effect: shadow(2px 2px @shade@); }
-        .have { left: 150px; top: 2px; width: 94px; text-align: right; font-size: 20px; color: @text@;
+        .sname { left: 15px; top: -1px; font-size: 25px; color: @text@; font-effect: shadow(2px 2px @shade@); }
+        .have { left: 262px; top: 2px; width: 46px; text-align: center; font-size: 20px; color: @text@;
             font-effect: shadow(2px 2px @shade@); }
         .idesc { display: none; left: 16px; top: 27px; width: 230px; font-size: 18px; color: @text@;
             font-effect: shadow(2px 2px @shade@); }
@@ -279,6 +279,7 @@ def main():
     paper = sheet()
     bars = {(n, k): bar(n, k, paper) for n in sorted(set(NEEDS)) for k in range(1, n + 1)}
     tab = slant("skill_tab", WIDE, 0, 5)
+    slant("skill_full", WIDE, 0, WIDE - LEAN, paper)
     tie("skill_tie")
     for kinds, emblems in FOES.items():
         for enemy, layers in emblems.items():
@@ -291,12 +292,12 @@ def main():
     fan.append('        %s' % img("chain_iron", "schain"))
     for i, name in enumerate(SKILLS, 1):
         need = NEEDS[i - 1]
-        # the plate is its segments and nothing behind them, so that the scene shows through the gaps: each one a
-        # layer in the accent colour, set off below it, the torn pale edge of the paper showing above, the black
-        # segment and what has been charged of it
-        parts = "".join(img("bar_%d_%d" % (need, k), "sk%d%s%d" % (i, layer, k), "bar",
-                            "left: %dpx; top: %dpx; width: %dpx;" % (bars[need, k][0] + dx, dy, bars[need, k][1]))
-                        for layer, dx, dy in (("u", 5, 4), ("r", 0, -2), ("b", 0, 0), ("_", 0, 0)) for k in range(1, need + 1))
+        # the plates behind (the chosen one's frame, the body, the last segment's rim, the count's chip), then each
+        # segment's empty slot and its charge
+        parts = "".join(img("skill_full", "sk%dp%d" % (i, k), "plate") for k in range(1, 5))
+        parts += "".join(img("bar_%d_%d" % (need, k), "sk%d%s%d" % (i, layer, k), "bar",
+                             "left: %dpx; width: %dpx;" % bars[need, k])
+                         for layer in ("b", "_") for k in range(1, need + 1))
         parts += img("skill_tab", "sk%dtab" % i, "tab", "width: %dpx;" % tab[1])
         fan.append('        <div class="skill" id="sk%d">%s<div class="sname" id="sk%dlabel">%s</div>'
                    '<div class="have" id="sk%dhave"></div><div class="idesc" id="sk%ddesc">%s</div></div>' % (
