@@ -37,14 +37,14 @@ local function fade(u, from)
 	return u < from and 1 or max(0, 1 - (u - from) / (1 - from))
 end
 
--- Each kind: the pieces it puts down, and how the emblem itself moves: pose(u) -> degrees, across, down
+-- Each kind: the pieces it puts down, and how the emblem itself is squashed as it turns: emblem(u) -> across, down
 local KINDS = {}
 
 -- drums: a stamp. A hoop slams down on the emblem
 KINDS.drums = {
 	emblem = function(u)
 		local k = u < 0.3 and 1 - 0.35 * sin(u / 0.3 * pi) or 1
-		return 0, 2 - k, k
+		return 2 - k, k
 	end,
 	pieces = function()
 		return { piece("ring_fat", 96, 96, BONE, function(u)
@@ -57,7 +57,7 @@ KINDS.drums = {
 -- guitar: a cut. A blade is drawn across the emblem and the blow falls out of it
 KINDS.guitar = {
 	emblem = function(u)
-		return -40 * sin(min(1, u * 1.6) * pi), 1, 1
+		return 1, 1
 	end,
 	pieces = function()
 		return { piece("slash", 112, 24, BONE, function(u)
@@ -71,7 +71,7 @@ KINDS.guitar = {
 KINDS.bass = {
 	emblem = function(u)
 		local k = sin(min(1, u * 1.4) * pi)
-		return 0, 1 + 0.55 * k, 1 - 0.35 * k
+		return 1 + 0.55 * k, 1 - 0.35 * k
 	end,
 	pieces = function()
 		return { piece("ring_fat", 80, 80, ROSE, function(u)
@@ -84,8 +84,7 @@ KINDS.bass = {
 -- synth: a glitch. Three bars jump aside in steps
 KINDS.synth = {
 	emblem = function(u)
-		local step = floor(u * 8)
-		return step < 6 and (step % 2 == 0 and 14 or -14) or 0, 1, 1
+		return 1, 1
 	end,
 	pieces = function()
 		local list = {}
@@ -103,7 +102,7 @@ KINDS.synth = {
 -- piano: keys. Three hammers fall one after another across the lane
 KINDS.piano = {
 	emblem = function(u)
-		return 0, 1, 1 + 0.3 * abs(sin(u * pi * 3)) * (1 - u)
+		return 1, 1 + 0.3 * abs(sin(u * pi * 3)) * (1 - u)
 	end,
 	pieces = function()
 		local list = {}
@@ -122,7 +121,7 @@ KINDS.piano = {
 KINDS.choir = {
 	emblem = function(u)
 		local s = u < 0.65 and 1 - 0.3 * u or 1 + 0.35 * sin((u - 0.65) / 0.35 * pi)
-		return 0, s, s
+		return s, s
 	end,
 	pieces = function()
 		local list = {}
@@ -243,13 +242,11 @@ function FoeEmblem:update(dt)
 		local p = self.moving[line]
 		local turn, sx, sy = 0, 1, 1
 		if p and p.age < FoeEmblem.SECONDS then
-			turn, sx, sy = p.emblem(p.age / FoeEmblem.SECONDS)
+			local u = p.age / FoeEmblem.SECONDS
+			-- a whole turn with every blow, as your star turns at a perfect parry
+			turn, sx, sy = 360 * out(u), p.emblem(u)
 			if p.heavy then
 				sx, sy = sx * 1.25, sy * 1.25
-			end
-			if p.bat then
-				-- a whole turn: the shapes have a right way up
-				turn = turn + 360 * out(min(1, p.age / FoeEmblem.SECONDS))
 			end
 		end
 		view:style("em" .. line, "transform", string.format(

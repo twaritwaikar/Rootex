@@ -433,7 +433,8 @@ function View:drawStars(now, beat, bob, dt, s, ox, oy)
 		if flare then
 			flare.age = flare.age + dt
 			if flare.age < FLARE then
-				due[line] = { close = true, enemy = flare.enemy, boost = flare.enemy and 1 or 1.5 }
+				due[line] = { close = true, enemy = flare.enemy, boost = flare.enemy and 1 or 1.5,
+					spin = not flare.enemy and flare.age / FLARE or nil }
 			else
 				self.flares[line] = nil
 			end
