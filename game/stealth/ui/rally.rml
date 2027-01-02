@@ -17,9 +17,7 @@
         .emblem, .place, .piece { left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         .place, .piece { display: none; }
         .emback { left: -42px; top: -42px; width: 84px; height: 84px; image-color: #030304; }
-        .emface { left: -34px; top: -34px; width: 68px; height: 68px; image-color: #645a5c; }
-        .emrim { left: -26px; top: -26px; width: 52px; height: 52px; image-color: #9d958d; }
-        .emheart { left: -14px; top: -14px; width: 28px; height: 28px; image-color: #ff4d6d; }
+        .emface { left: -34px; top: -34px; width: 68px; height: 68px; image-color: #ff4d6d; }
         .post { width: 192px; height: 40px; transform: rotate(90deg); }
         /* the beat star (battle/star.lua moves it), one to a line */
         .star, .flare { display: none; left: 0px; top: 0px; transform-origin: 50% 50%; }
@@ -72,9 +70,7 @@
         body#rally-page.hype2 .grain { image-color: #f4efe6; }
         body#rally-page.hype2 .wire { background-color: #d2af7c50; }
         body#rally-page.hype2 .emback { image-color: #000000; }
-        body#rally-page.hype2 .emface { image-color: #665a5d; }
-        body#rally-page.hype2 .emrim { image-color: #a39a91; }
-        body#rally-page.hype2 .emheart { image-color: #ff4d6d; }
+        body#rally-page.hype2 .emface { image-color: #ff4d6d; }
         body#rally-page.hype2 .starback { image-color: #000000; }
         body#rally-page.hype2 .edge { image-color: #000000; }
         body#rally-page.hype2 .sign img.arrow { image-color: #080708; }
@@ -91,9 +87,7 @@
         body#rally-page.hype3 .grain { image-color: #faf8f4; }
         body#rally-page.hype3 .wire { background-color: #dab58050; }
         body#rally-page.hype3 .emback { image-color: #000000; }
-        body#rally-page.hype3 .emface { image-color: #685b5d; }
-        body#rally-page.hype3 .emrim { image-color: #a89f95; }
-        body#rally-page.hype3 .emheart { image-color: #ff4d6d; }
+        body#rally-page.hype3 .emface { image-color: #ff4d6d; }
         body#rally-page.hype3 .starback { image-color: #000000; }
         body#rally-page.hype3 .edge { image-color: #000000; }
         body#rally-page.hype3 .sign img.arrow { image-color: #030304; }
@@ -110,9 +104,7 @@
         body#rally-page.hype4 .grain { image-color: #ffffff; }
         body#rally-page.hype4 .wire { background-color: #e1bb8450; }
         body#rally-page.hype4 .emback { image-color: #000000; }
-        body#rally-page.hype4 .emface { image-color: #6a5b5e; }
-        body#rally-page.hype4 .emrim { image-color: #aea499; }
-        body#rally-page.hype4 .emheart { image-color: #ff4d6d; }
+        body#rally-page.hype4 .emface { image-color: #ff4d6d; }
         body#rally-page.hype4 .starback { image-color: #000000; }
         body#rally-page.hype4 .edge { image-color: #000000; }
         body#rally-page.hype4 .sign img.arrow { image-color: #000000; }
@@ -129,9 +121,7 @@
         body#rally-page.hype5 .grain { image-color: #ffffff; }
         body#rally-page.hype5 .wire { background-color: #e8c18850; }
         body#rally-page.hype5 .emback { image-color: #000000; }
-        body#rally-page.hype5 .emface { image-color: #6c5c5f; }
-        body#rally-page.hype5 .emrim { image-color: #b3a89e; }
-        body#rally-page.hype5 .emheart { image-color: #ff4d6d; }
+        body#rally-page.hype5 .emface { image-color: #ff4d6d; }
         body#rally-page.hype5 .starback { image-color: #000000; }
         body#rally-page.hype5 .edge { image-color: #000000; }
         body#rally-page.hype5 .sign img.arrow { image-color: #000000; }
@@ -148,9 +138,7 @@
         body#rally-page.hype6 .grain { image-color: #ffffff; }
         body#rally-page.hype6 .wire { background-color: #eec78e50; }
         body#rally-page.hype6 .emback { image-color: #000000; }
-        body#rally-page.hype6 .emface { image-color: #6e5c60; }
-        body#rally-page.hype6 .emrim { image-color: #b8ada2; }
-        body#rally-page.hype6 .emheart { image-color: #ff4d6d; }
+        body#rally-page.hype6 .emface { image-color: #ff4d6d; }
         body#rally-page.hype6 .starback { image-color: #000000; }
         body#rally-page.hype6 .edge { image-color: #000000; }
         body#rally-page.hype6 .sign img.arrow { image-color: #000000; }
@@ -167,9 +155,7 @@
         body#rally-page.hype7 .grain { image-color: #ffffff; }
         body#rally-page.hype7 .wire { background-color: #f3cd9450; }
         body#rally-page.hype7 .emback { image-color: #000000; }
-        body#rally-page.hype7 .emface { image-color: #715c60; }
-        body#rally-page.hype7 .emrim { image-color: #bdb2a7; }
-        body#rally-page.hype7 .emheart { image-color: #ff4d6d; }
+        body#rally-page.hype7 .emface { image-color: #ff4d6d; }
         body#rally-page.hype7 .starback { image-color: #000000; }
         body#rally-page.hype7 .edge { image-color: #000000; }
         body#rally-page.hype7 .sign img.arrow { image-color: #000000; }
@@ -186,9 +172,7 @@
         body#rally-page.hype8 .grain { image-color: #ffffff; }
         body#rally-page.hype8 .wire { background-color: #ffffff50; }
         body#rally-page.hype8 .emback { image-color: #14032e; }
-        body#rally-page.hype8 .emface { image-color: #8a4be0; }
-        body#rally-page.hype8 .emrim { image-color: #e4d8ff; }
-        body#rally-page.hype8 .emheart { image-color: #ffffff; }
+        body#rally-page.hype8 .emface { image-color: #ffffff; }
         body#rally-page.hype8 .starback { image-color: #14032e; }
         body#rally-page.hype8 .edge { image-color: #14032e; }
         body#rally-page.hype8 .sign img.arrow { image-color: #2b0a57; }
@@ -210,13 +194,13 @@
             <img class="strip" src="img/shard.png" style="top: 792px;"/>
             <img class="grain" src="img/shard_tex.png" style="top: 792px;"/>
             <div class="wire" style="top: 813px;"></div>
-            <div class="emblem" id="em0"><img class="emback" src="img/foe_sigil.png"/><img class="emface" src="img/foe_sigil.png"/><img class="emrim" src="img/ring_fat.png"/><img class="emheart" src="img/diamond.png"/></div>
+            <div class="emblem" id="em0"></div>
         </div>
         <div class="line" id="line3">
             <img class="strip" src="img/shard.png" style="top: 708px;"/>
             <img class="grain" src="img/shard_tex.png" style="top: 708px;"/>
             <div class="wire" style="top: 729px;"></div>
-            <div class="emblem" id="em3"><img class="emback" src="img/foe_sigil.png"/><img class="emface" src="img/foe_sigil.png"/><img class="emrim" src="img/ring_fat.png"/><img class="emheart" src="img/diamond.png"/></div>
+            <div class="emblem" id="em3"></div>
         </div>
         <div class="place" id="pl1"><div class="piece" id="pl1_1"></div><div class="piece" id="pl1_2"></div><div class="piece" id="pl1_3"></div><div class="piece" id="pl1_4"></div><div class="piece" id="pl1_5"></div><div class="piece" id="pl1_6"></div><div class="piece" id="pl1_7"></div><div class="piece" id="pl1_8"></div><div class="piece" id="pl1_9"></div><div class="piece" id="pl1_10"></div><div class="piece" id="pl1_11"></div><div class="piece" id="pl1_12"></div><div class="piece" id="pl1_13"></div><div class="piece" id="pl1_14"></div><div class="piece" id="pl1_15"></div><div class="piece" id="pl1_16"></div></div>
         <div class="place" id="pl2"><div class="piece" id="pl2_1"></div><div class="piece" id="pl2_2"></div><div class="piece" id="pl2_3"></div><div class="piece" id="pl2_4"></div><div class="piece" id="pl2_5"></div><div class="piece" id="pl2_6"></div><div class="piece" id="pl2_7"></div><div class="piece" id="pl2_8"></div><div class="piece" id="pl2_9"></div><div class="piece" id="pl2_10"></div><div class="piece" id="pl2_11"></div><div class="piece" id="pl2_12"></div><div class="piece" id="pl2_13"></div><div class="piece" id="pl2_14"></div><div class="piece" id="pl2_15"></div><div class="piece" id="pl2_16"></div></div>

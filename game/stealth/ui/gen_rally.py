@@ -1,6 +1,7 @@
-"""Writes ui/rally.rml, the beat star (ui/img/rhythm_star.png, rhythm_flare.png), the enemy's emblem
-(ui/img/foe_sigil.png) and the skills' ties (ui/img/skill_tie.png): the HUD of the rally combat (battle/rally_view.lua moves and fills it): the two lines
-between the two cursors with the blows on them, the skills fanned out of the fighter, the rally counter and, at the top, what just happened. Colours and
+"""Writes ui/rally.rml, the beat star (ui/img/rhythm_star.png, rhythm_flare.png), the enemies' emblems
+(ui/img/foe_*.png) and the skills' ties (ui/img/skill_tie.png): the HUD of the rally combat (battle/rally_view.lua
+moves and fills it): the two lines between the two cursors with the blows on them, the skills fanned out of the
+fighter, the rally counter and, at the top, what just happened. Colours and
 font from palette.lua; the health bars are battle.rml's.
 
 Positions are design pixels of a 1600 x 900 picture; rally_view.lua places and scales each group as a whole. Keep
@@ -15,7 +16,7 @@ import re
 import sys
 
 from build import FONT, HERE, P, hype_css
-from gen_art import png
+from gen_art import fill, png
 # (tools/ is beside ui/)
 sys.path.append(os.path.join(HERE, "..", "tools"))
 from gen_opening_art import value_noise
@@ -54,9 +55,7 @@ STYLE = """
         .emblem, .place, .piece { left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; }
         .place, .piece { display: none; }
         .emback { left: -42px; top: -42px; width: 84px; height: 84px; image-color: @shade@; }
-        .emface { left: -34px; top: -34px; width: 68px; height: 68px; image-color: @steel@; }
-        .emrim { left: -26px; top: -26px; width: 52px; height: 52px; image-color: @dim@; }
-        .emheart { left: -14px; top: -14px; width: 28px; height: 28px; image-color: @rose@; }
+        .emface { left: -34px; top: -34px; width: 68px; height: 68px; image-color: @rose@; }
         .post { width: 192px; height: 40px; transform: rotate(90deg); }
         /* the beat star (battle/star.lua moves it), one to a line */
         .star, .flare { display: none; left: 0px; top: 0px; transform-origin: 50% 50%; }
@@ -133,25 +132,81 @@ def astroid(name, size, power, spurs=0.0):
     png(name, size, size, alpha)
 
 
-def sigil(name, size):
-    """The enemy's emblem: a hoop of iron with four long thorns on the diagonals and four short ones between."""
-    half, sub = size / 2, 4
-    alpha = []
-    for y in range(size):
-        for x in range(size):
-            inside = 0
-            for j in range(sub):
-                for i in range(sub):
-                    u = (x + (i + 0.5) / sub - half) / half
-                    v = (y + (j + 0.5) / sub - half) / half
-                    r, a = math.hypot(u, v), math.degrees(math.atan2(v, u))
-                    hit = 0.40 <= r <= 0.66
-                    for turn, reach, wide in ((45, 0.99, 17.0), (0, 0.84, 11.0)):
-                        off = abs((a - turn + 45) % 90 - 45)
-                        if 0.66 < r < reach:
-                            hit = hit or off < wide * (reach - r) / (reach - 0.66)
-                    inside += hit
-            alpha.append(inside / (sub * sub))
+# The enemies' emblems: a flat, sharp shape for each kind of enemy and each boss, in the family of your star.
+# Two sets to choose from (battle/foe_emblem.lua picks): "a" curved like the star, "b" cut straight.
+# In units of half the picture: x to the right, y down (the player is to the left)
+
+
+def bend(a, control, b, steps=20):
+    return [tuple((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * control[i] + t * t * b[i] for i in (0, 1))
+            for t in (k / steps for k in range(steps))]
+
+
+def curved(*path):
+    """A closed outline: tip, control, tip, control ... back to the first."""
+    out = []
+    for i in range(0, len(path), 2):
+        out += bend(path[i], path[i + 1], path[(i + 2) % len(path)])
+    return out
+
+
+def star(points, turn, pinch):
+    path = []
+    for k in range(points):
+        a = math.radians(turn + k * 360 / points)
+        m = math.radians(turn + (k + 0.5) * 360 / points)
+        path += [(math.cos(a), math.sin(a)), (pinch * math.cos(m), pinch * math.sin(m))]
+    return curved(*path)
+
+
+def ngon(points, turn, radius, dx=0.0, dy=0.0):
+    return [(dx + radius * math.cos(math.radians(turn + k * 360 / points)),
+             dy + radius * math.sin(math.radians(turn + k * 360 / points))) for k in range(points)]
+
+
+def diamond(wide, tall, dx=0.0, dy=0.0):
+    return [(dx, dy - tall), (dx + wide, dy), (dx, dy + tall), (dx - wide, dy)]
+
+
+def arc(cx, r, start, stop, steps=40):
+    return [(cx + r * math.cos(math.radians(start + (stop - start) * k / steps)),
+             r * math.sin(math.radians(start + (stop - start) * k / steps))) for k in range(steps + 1)]
+
+
+# each: (outline, 1 fills and 0 cuts), in order
+FOES = {
+    "a": {
+        "apprentice": [(star(3, 180, 0.22), 1)],
+        "caster": [(star(6, 90, 0.34), 1)],
+        "warden": [(curved((-0.78, -0.86), (0.0, -0.55), (0.78, -0.86), (0.82, 0.25), (0.0, 1.0), (-0.82, 0.25)), 1)],
+        "waking_ward": [(curved((-1.0, 0.0), (0.0, -1.15), (1.0, 0.0), (0.0, 1.15)), 1), (diamond(0.16, 0.5), 0)],
+        # a crescent, its horns towards you
+        "ysolde": [(arc(0.0, 0.94, -128, 128) + arc(-0.36, 0.78, 103, -103), 1)],
+        "tamsin": [(curved((0.08, -1.0), (0.1, -0.45), (0.56, -0.08), (1.0, 0.4), (0.42, 0.82), (0.16, 1.04),
+                           (-0.22, 0.94), (-0.92, 0.66), (-0.62, -0.28), (-0.44, 0.18), (-0.24, 0.16),
+                           (-0.52, -0.46)), 1)],
+        "balthazar": [(diamond(0.72, 1.0), 1), (diamond(0.44, 0.66), 0), (diamond(0.2, 0.34), 1)],
+    },
+    "b": {
+        "apprentice": [(ngon(3, 180, 1.0, 0.12), 1), (ngon(3, 180, 0.52, 0.12), 0)],
+        "caster": [(ngon(6, 0, 0.98), 1), (ngon(6, 0, 0.68), 0), (ngon(6, 30, 0.34), 1)],
+        "warden": [([(-0.76, -0.82), (0.76, -0.82), (0.76, 0.16), (0.0, 0.98), (-0.76, 0.16)], 1),
+                   ([(-0.08, -0.56), (0.08, -0.56), (0.08, 0.56), (-0.08, 0.56)], 0)],
+        "waking_ward": [(ngon(4, 45, 1.04), 1), (ngon(4, 45, 0.74), 0), (diamond(0.44, 0.44), 1)],
+        "ysolde": [([(-0.7, -0.94), (0.7, -0.94), (0.08, 0.0), (0.7, 0.94), (-0.7, 0.94), (-0.08, 0.0)], 1)],
+        "tamsin": [([(-0.9, 0.0), (-0.06, -0.9), (0.24, -0.9), (-0.42, 0.0), (0.24, 0.9), (-0.06, 0.9)], 1),
+                   ([(-0.12, 0.0), (0.64, -0.82), (0.94, -0.82), (0.36, 0.0), (0.94, 0.82), (0.64, 0.82)], 1)],
+        "balthazar": [(diamond(0.74, 1.0), 1), ([(-1.0, -0.05), (1.0, -0.05), (1.0, 0.05), (-1.0, 0.05)], 0),
+                      ([(-0.05, -1.0), (0.05, -1.0), (0.05, 1.0), (-0.05, 1.0)], 0)],
+    },
+}
+
+
+def foe(name, size, layers):
+    alpha = [0.0] * (size * size)
+    half = size / 2
+    for outline, value in layers:
+        fill(alpha, size, size, [(half + x * (half - 1), half + y * (half - 1)) for x, y in outline], value)
     png(name, size, size, alpha)
 
 
@@ -225,7 +280,9 @@ def main():
     bars = {(n, k): bar(n, k, paper) for n in sorted(set(NEEDS)) for k in range(1, n + 1)}
     tab = slant("skill_tab", WIDE, 0, 5)
     tie("skill_tie")
-    sigil("foe_sigil", 128)
+    for kinds, emblems in FOES.items():
+        for enemy, layers in emblems.items():
+            foe("foe_%s_%s" % (kinds, enemy), 128, layers)
     astroid("rhythm_star", 128, 0.45)
     astroid("rhythm_flare", 192, 0.38, spurs=0.55)
     fan = ['    <div id="fan">']
@@ -254,9 +311,8 @@ def main():
         body.append('            %s' % img("shard", cls="strip", style="top: %dpx;" % (y - 22)))
         body.append('            %s' % img("shard_tex", cls="grain", style="top: %dpx;" % (y - 22)))
         body.append('            <div class="wire" style="top: %dpx;"></div>' % (y - 1))
-        body.append('            <div class="emblem" id="em%d">%s%s%s%s</div>' % (
-            line, img("foe_sigil", cls="emback"), img("foe_sigil", cls="emface"), img("ring_fat", cls="emrim"),
-            img("diamond", cls="emheart")))
+        # (its pictures are the enemy's: battle/foe_emblem.lua puts them in)
+        body.append('            <div class="emblem" id="em%d"></div>' % line)
         body.append('        </div>')
     for i in range(1, PLACES + 1):
         body.append('        <div class="place" id="pl%d">%s</div>' % (

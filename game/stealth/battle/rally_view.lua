@@ -99,7 +99,7 @@ function View.create(opts)
 		star.colour = LINE_COLOUR[line]
 		self.stars[line] = star
 	end
-	self.emblem = FoeEmblem.create(self, { x = FOE, lines = LINE })
+	self.emblem = FoeEmblem.create(self, { x = FOE, lines = LINE, foe = opts.enemy })
 	-- the blows whose placing has been played, and those the enemy batted back
 	self.placed, self.batted = {}, {}
 	document:Hide()
