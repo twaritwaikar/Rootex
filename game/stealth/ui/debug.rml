@@ -13,7 +13,7 @@
         /* Docked to the left edge and see-through, so that the picture stays in view while it is tuned.
            debug.lua sets the font size from the window's height; everything else is in em of it */
         #panel {
-            display: none; position: absolute; left: 0px; top: 0px; width: 16.6em; padding: 0.2em 0.45em 0.3em 0.45em;
+            display: none; position: absolute; left: 0px; top: 0px; width: 17.4em; padding: 0.2em 0.45em 0.3em 0.45em;
             font-size: 18px; background-color: #0b0a0eb4; border-right-width: 4px; border-right-color: #6b6258;
             border-bottom-width: 4px; border-bottom-color: #6b6258;
         }
@@ -23,7 +23,7 @@
         #status { margin-top: 0.2em; color: #c9a97a; font-size: 0.85em; line-height: 1em; }
 
         .row { height: 1.1em; line-height: 1.1em; white-space: nowrap; }
-        .label { width: 6.4em; padding-left: 0.2em; }
+        .label { width: 7.2em; padding-left: 0.2em; }
         .value { width: 3.6em; text-align: center; }
         .row .value { vertical-align: top; }
         .value.changed, .toggle.changed { color: #ffb02e; }

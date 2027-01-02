@@ -103,6 +103,11 @@ function update(deltaMilliseconds)
 	end
 	local view = d.battleView
 	if stage == "fight" and view then
+		-- it attacks without a break: stopped, so that both stand idle (cut: the swings already due are not made)
+		for _, b in ipairs(view.battle.balls) do
+			b.cut = true
+		end
+		view.battle.balls, view.battle.next = {}, view.battle.turns
 		if view.battle.phase ~= "player" or not view.rally.playing then
 			clock = 0
 			return

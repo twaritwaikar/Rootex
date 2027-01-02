@@ -416,7 +416,8 @@ end
 function Rally:holdOff(t)
 	self.quiet = self:later(t, self.rest)
 	for _, b in ipairs(self.balls) do
-		if b.dir == "in" and not b.done and b.start > t and b.at < self.quiet then
+		-- (one whose swing has begun, 0.35 s before it leaves, still leaves)
+		if b.dir == "in" and not b.done and b.start > t + 0.35 and b.at < self.quiet then
 			b.done, b.cut = true, true
 		end
 	end
