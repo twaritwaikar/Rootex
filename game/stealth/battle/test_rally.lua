@@ -115,7 +115,7 @@ do
 	b:select(1)
 	b.clock = 11
 	equal("perfect", b:press(0), "perfect")
-	equal("both of the moment fill the skill", b.fill[1], 2)
+	equal("both of the moment fill the ether", b.ether, 2)
 	local out, left = 0, 0
 	for _, x in ipairs(b.balls) do
 		if not x.done then
@@ -162,7 +162,7 @@ do
 	local other = blow(b, 20, 3)
 	b:select(1)
 	b.events = {}
-	local fill, level, progress, run_, hp = b.fill[1], b.hype.level, b.hype.progress, b.run, b.player.hp
+	local ether, level, progress, run_, hp = b.ether, b.hype.level, b.hype.progress, b.run, b.player.hp
 	local events = run(b, back.at - b.clock - 0.02)
 	local smash = find(events, "smashed")
 	check("it is smashed", smash and smash.ball == second and smash.by == back and second.ghost and not second.done)
@@ -171,7 +171,7 @@ do
 	check("mine flies on", not back.done)
 	check("the other line is untouched", not other.done)
 	equal("no damage", b.player.hp, hp)
-	equal("no skill filled", b.fill[1], fill)
+	equal("no ether from a smash", b.ether, ether)
 	check("the smash itself counts nothing on the meter",
 		b.hype.progress == progress and b.hype.level == level and b.run == run_)
 	equal("which is told", smash.hype.level, b.hype.level)
@@ -181,7 +181,7 @@ do
 	local played = find(b.events, "ghosted")
 	check("which is told", played and played.ball == second and second.done)
 	equal("nothing flies back", #b.balls, flying)
-	equal("it fills the held skill", b.fill[1], fill + 1)
+	equal("it fills the ether", b.ether, ether + 1)
 	check("and counts on the meter: one of two, so a level", progress == 1 and b.hype.level == level + 1)
 	equal("and on the run", b.run, run_ + 1)
 	b.events = {}
@@ -253,7 +253,7 @@ do
 	end
 	-- let go, or pressed off the beat: nothing at all
 	local b = bare({ rng = never })
-	b.hype.level, b.hype.progress, b.run, b.ward, b.fill[1] = 3, 1, 5, 2, 2
+	b.hype.level, b.hype.progress, b.run, b.ward, b.ether = 3, 1, 5, 2, 2
 	ghost(b, 11)
 	b.clock = 11 - 0.1
 	equal("early on a ghost is nothing", b:press(0), nil)
@@ -262,7 +262,7 @@ do
 	local events = run(b, 0.3)
 	local n = types(events)
 	check("nothing is told", not (n.mistimed or n.damage or n.absorbed or n.ghosted))
-	check("nothing is lost", b.player.hp == HP and b.ward == 2 and b.fill[1] == 2 and b.run == 5
+	check("nothing is lost", b.player.hp == HP and b.ward == 2 and b.ether == 2 and b.run == 5
 		and b.hype.level == 3 and b.hype.progress == 1)
 	equal("and it is gone", #b.balls, 0)
 	-- it is not smashed again
@@ -284,14 +284,13 @@ do
 	b.clock = 11
 	equal("the ghost is taken", b:press(0), "perfect")
 	check("and the real one stays", g.done and not real.done)
-	-- one press takes a ghost and a blow of the same moment, and both fill the skill
+	-- one press takes a ghost and a blow of the same moment, and both fill the ether
 	b = bare({ rng = never })
-	b:hold(1, true)
 	g, real = ghost(b, 11), blow(b, 11.02)
 	b.clock = 11
 	b:press(0)
 	check("both are taken", g.done and real.done)
-	equal("both fill", b.fill[1], 2)
+	equal("both fill", b.ether, 2)
 	-- the press which sends a blow back plays a ghost close before or after it; played as the fight runs, so a
 	-- ghost before the blow has to be kept long enough
 	for _, gap in ipairs({ -0.14, -0.12, -0.08, -0.04, 0, 0.04, 0.08, 0.12, 0.14 }) do
@@ -330,14 +329,13 @@ do
 	b.clock = 11
 	b:press(0)
 	check("two blows 80 ms apart take two presses", first.done and not second.done)
-	-- a ghost's charge can fill the skill, which goes off
+	-- a ghost fills the ether and sets nothing off by itself
 	b = bare({ rng = never })
-	b:hold(1, true)
-	b.fill[1] = D.skills[1].need - 1
+	b.ether = D.skills[1].cost - 1
 	ghost(b, 11)
 	b.clock = 11
 	b:press(0)
-	equal("it fires", types(b.events).fired, 1)
+	check("nothing goes off", b.ether == D.skills[1].cost and not types(b.events).fired)
 end
 
 -- Rallies --------------------------------------------------------------------
@@ -380,8 +378,6 @@ do
 		for i, n in ipairs(beats) do
 			local ball = blow(x, 11, 0, { rally = i - 1 })
 			x.clock = 11
-			-- (the fifth parry would set the chosen skill off, and put its projectile last)
-			x.fill[1] = 0
 			x:press(0)
 			local out = x.balls[#x.balls]
 			near("rank " .. rank .. " exchange " .. i, out.at, x:later(11, n))
@@ -391,7 +387,7 @@ do
 
 	-- a skill thrown back and parried again always lands
 	local x = bare({ rng = always })
-	x:fire(1, x.clock)
+	x:fire(1, x.clock, "perfect")
 	local fireball = x.balls[#x.balls]
 	check("fire can be reflected", fireball.bats)
 	local bounced = find(run(x, fireball.at - x.clock + 0.02), "bounced")
@@ -400,86 +396,112 @@ do
 	check("once parried again it cannot", not x.balls[#x.balls].bats)
 end
 
--- Skills ---------------------------------------------------------------------
+-- Skills and the ether they are cast with ------------------------------------
 do
-	local function fill(b, i, n)
-		local events = {}
-		b:select(i)
+	local function parry(b, n)
 		for _ = 1, n do
 			local at = b.clock + 0.2
 			blow(b, at)
 			b.clock = at
 			b:press(0)
-			for _, e in ipairs(b.events) do
-				events[#events + 1] = e
-			end
-			b.events = {}
-			b.balls = {}
-		end
-		return events
-	end
-	for i, skill in ipairs(D.skills) do
-		local b = bare({ rng = never })
-		local events = fill(b, i, skill.need - 1)
-		equal(skill.name .. " not yet", types(events).fired, nil)
-		b.player.hp = 100
-		events = fill(b, i, 1)
-		equal(skill.name .. " fires at " .. skill.need, types(events).fired, 1)
-		equal(skill.name .. " empties", b.fill[i], 0)
-		if skill.heal then
-			equal(skill.name .. " heals", b.player.hp, 100 + skill.heal)
-		end
-		if skill.blows then
-			equal("ward", b.ward, 3)
-		end
-		if skill.attack then
-			local found
-			for _, e in ipairs(events) do
-				if e.type == "sent" and e.ball.skill == i then
-					found = e.ball
-				end
-			end
-			equal(skill.name .. " flies", found and found.dmg, skill.attack)
+			b.events, b.balls = {}, {}
 		end
 	end
-	-- the first is chosen at the start; each keeps its own charge, and one which fires stays chosen
+	-- the first beat a little after the clock, and a cast `off` seconds from it
+	local function cast(b, i, off, ether)
+		b:select(i)
+		b.ether = ether or D.tuning.ether
+		local _, beat = b:offBeat(b.clock + 1)
+		b.clock = beat + (off or 0)
+		b.events = {}
+		return b:cast(0), beat
+	end
+
 	local b = bare({ rng = never })
+	equal("empty at the start", b.ether, 0)
+	parry(b, 3)
+	equal("one a parry", b.ether, 3)
+	parry(b, D.tuning.ether)
+	equal("it holds so much and no more", b.ether, D.tuning.ether)
+	check("and no skill goes off by itself", b.ward == 0 and #b.balls == 0)
+
+	for i, skill in ipairs(D.skills) do
+		local name = skill.name
+		check(name .. " can be paid for", skill.cost >= 1 and skill.cost <= D.tuning.ether)
+		for _, case in ipairs({ { "perfect", 0, 1 }, { "perfect", -0.065, 1 }, { "good", 0.11, D.tuning.good },
+			{ "good", -0.11, D.tuning.good }, { "miss", 0.17, 0 }, { "miss", -0.17, 0 } }) do
+			local grade, off, share = case[1], case[2], case[3]
+			local what = name .. " " .. grade .. string.format(" (%+.2f)", off)
+			b = bare({ rng = never })
+			b.player.hp = 100
+			local got, beat = cast(b, i, off)
+			equal(what, got, grade)
+			equal(what .. " spends", b.ether, D.tuning.ether - skill.cost)
+			local n = types(b.events)
+			check(what .. " is told", find(b.events, "cast").grade == grade and (n.fired or 0) == (share > 0 and 1 or 0))
+			local function part(x)
+				return math.floor(x * share + 0.5)
+			end
+			if skill.heal then
+				equal(what .. " heals", b.player.hp, 100 + part(skill.heal))
+			end
+			if skill.blows then
+				equal(what .. " wards", b.ward, part(skill.blows))
+			end
+			local flying = b.balls[1]
+			if skill.attack and share > 0 then
+				check(what .. " sends a beat across", flying and flying.dir == "out" and flying.skill == i)
+				equal(what .. " its damage", flying.dmg, part(skill.attack))
+				near(what .. " lands on the music", flying.at, b:later(beat, D.tuning.back))
+			else
+				equal(what .. " sends nothing", #b.balls, 0)
+			end
+		end
+		b = bare({ rng = never })
+		equal(name .. " without the ether", cast(b, i, 0, skill.cost - 1), "short")
+		check(name .. " costs nothing then", b.ether == skill.cost - 1 and #b.balls == 0 and b.ward == 0)
+	end
+
+	-- a poor ward takes nothing from a better one
+	b = bare()
+	cast(b, 3, 0)
+	cast(b, 3, 0.11)
+	equal("the ward stays", b.ward, 3)
+	-- one skill is always chosen, the first at the start
+	b = bare()
 	equal("the first at the start", b:skill(), 1)
-	fill(b, 1, 2)
 	b:scroll(1)
 	equal("scrolled down", b:skill(), 2)
-	fill(b, 2, 1)
-	equal("charge kept", b.fill[1], 2)
-	equal("the chosen one fills", b.fill[2], 1)
-	b:scroll(-1)
-	equal("scrolled back", b:skill(), 1)
-	b:scroll(-1)
+	b:scroll(-2)
 	equal("round to the last", b:skill(), #D.skills)
 	b:scroll(1)
 	equal("round to the first", b:skill(), 1)
 	b:select(9)
 	equal("no such skill", b:skill(), 1)
-	fill(b, 3, D.skills[3].need)
-	equal("stays chosen", b:skill(), 3)
-	-- a hit cuts every meter by a quarter
-	b.ward, b.fill = 0, { 4, 8, 2, 3, 1 }
+	-- a hit cuts the ether by a quarter; a ward takes the blow and the ether with it
+	b.ether = 8
 	blow(b, b.clock + 0.1)
 	run(b, 0.3)
-	equal("shaken", table.concat(b.fill, ","), "3,6,1,2,0")
-	-- a ward takes a blow, and the meters with it
-	b.ward, b.fill = 1, { 4, 0, 0, 0, 0 }
+	equal("shaken", b.ether, 6)
+	b.ward, b.ether = 1, 4
 	local hp = b.player.hp
 	blow(b, b.clock + 0.1)
 	local events = run(b, 0.3)
 	equal("absorbed", types(events).absorbed, 1)
 	equal("unhurt", b.player.hp, hp)
-	equal("unshaken", b.fill[1], 4)
+	equal("unshaken", b.ether, 4)
 	equal("the ward is spent", b.ward, 0)
 	-- mend does not overfill
 	b = bare()
 	b.player.hp = HP - 20
-	b:fire(4, b.clock)
+	b:fire(4, b.clock, "perfect")
 	equal("full", b.player.hp, HP)
+	-- the latency and the part of a frame count as they do for a parry
+	b = bare({ latency = 0.1 })
+	b.ether = 10
+	local _, beat = b:offBeat(11)
+	b.clock = beat + 0.1 - 0.008
+	equal("timed by what is heard", b:cast(0.008), "perfect")
 end
 
 -- The hype meter (hype.lua) ---------------------------------
@@ -679,6 +701,10 @@ local function fight(opts, play, skill)
 	local DT, events = 1 / 120, {}
 	local tried = {}
 	while not b:finished() and b.clock < chart.duration + 2 do
+		-- a player who parries casts as soon as there is the ether, on the beat
+		if skill and b.ether >= D.skills[skill].cost and math.abs(b:offBeat(b.clock)) <= DT then
+			b:cast(0)
+		end
 		for _, e in ipairs(b:update(DT)) do
 			events[#events + 1] = e
 		end

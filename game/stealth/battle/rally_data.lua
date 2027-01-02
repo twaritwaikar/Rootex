@@ -13,14 +13,20 @@ Data.levels = {
 }
 
 -- in the order of the list, top to bottom: one is always chosen (W/A up, S/D down; pad: the bumpers or the
--- d-pad). need: perfect parries, while chosen, to fill it. attack: damage thrown at the enemy, and how often it can be thrown back (scaled by the level)
+-- d-pad). cost: the ether a cast takes. attack: damage thrown at the enemy, and how often it can be thrown back
+-- (scaled by the level). attack, heal and blows are a perfect cast's: a good one gives tuning's `good` share of them
 Data.skills = {
-	{ id = "fire", name = "Fire", need = 5, attack = 30, reflect = 0.35, desc = "30 damage" },
-	{ id = "lightning", name = "Lightning", need = 10, attack = 70, reflect = 0.25, desc = "70 damage" },
-	{ id = "ward", name = "Ward", need = 3, blows = 3, desc = "stops 3 blows" },
-	{ id = "mend", name = "Mend", need = 4, heal = 50, desc = "heal 50" },
-	{ id = "drain", name = "Drain", need = 4, attack = 15, reflect = 0.35, heal = 20, desc = "15 damage, heal 20" },
+	{ id = "fire", name = "Fire", cost = 5, attack = 30, reflect = 0.35, desc = "30 damage" },
+	{ id = "lightning", name = "Lightning", cost = 10, attack = 70, reflect = 0.25, desc = "70 damage" },
+	{ id = "ward", name = "Ward", cost = 3, blows = 3, desc = "stops 3 blows" },
+	{ id = "mend", name = "Mend", cost = 4, heal = 50, desc = "heal 50" },
+	{ id = "drain", name = "Drain", cost = 4, attack = 15, reflect = 0.35, heal = 20, desc = "15 damage, heal 20" },
 }
+
+-- the skill rows still draw a segment for each of `need` (until they are redrawn to show costs)
+for _, skill in ipairs(Data.skills) do
+	skill.need = skill.cost
+end
 
 -- the instruments the enemy may follow, in the order ties are settled
 Data.instruments = { "drums", "guitar", "bass", "synth", "piano", "choir" }
@@ -40,8 +46,14 @@ Data.tuning = {
 	tire = 0.07,
 	-- attacks of at most this many blows (twins on top)
 	most = 6,
-	-- a hit cuts every meter to this share
+	-- a hit cuts the ether to this share
 	shaken = 0.75,
+	-- the ether meter: what it holds. A parry and a ghost note played give one
+	ether = 10,
+	-- a cast this close to a beat is perfect, this close good, further off a miss
+	castPerfect = 0.07, castGood = 0.14,
+	-- the share of a skill a good cast gives
+	good = 0.6,
 	-- a return takes two beats, never less than one
 	back = 2, fastest = 1,
 }

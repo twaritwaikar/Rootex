@@ -95,7 +95,10 @@ it, each instrument they follow in its own way. A blow you have parried swooshes
 higher the longer the rally runs. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
 enemy throws back again is a rally, each exchange worth more. One press takes every blow landing on that line at
 the same moment. What you have in the air (a return, or a skill's projectile) smashes a blow it crosses on the same
-line if it is the faster of the two, and flies on: that blow needs no parry, does no harm and fills nothing. One skill is always chosen (Fire at the start): your parries fill it and it fires by itself when full, and stays chosen. W or A and S or D (the pad's shoulders or d-pad) choose another; each keeps its own charge.
+line if it is the faster of the two, and flies on: that blow needs no parry, does no harm and fills nothing. Parries and ghost notes fill the ether meter (10; a hit takes a quarter of it). One skill is always chosen (Fire at the
+start; W or A and S or D, the pad's shoulders or d-pad, choose another) and is cast from the ether on the beat: within
+70 ms in full, within 140 ms at 60 %, further off it fizzles and the ether is spent. (The rules only, so far: the cast key
+and the meter are not in the game yet.)
  line if it is the faster of the two, and flies on. The smashed blow keeps coming as a hollow ghost note which does no
 harm: a perfect press on it counts as a parry for the skill and the meter, though nothing flies back, and missing it
 costs nothing. The press which sends a blow back also plays a ghost on its line within 0.14 s of that blow. One skill is always chosen (Fire at the start): your parries fill it and it fires by itself when full, and stays chosen. W or A and S or D (the pad's shoulders or d-pad) choose another; each keeps its own charge.

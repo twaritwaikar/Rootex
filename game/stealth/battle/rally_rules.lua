@@ -1,5 +1,6 @@
 -- The rules of the rally combat: the enemy's blows fly to the player on the music; only a perfect press sends
--- one back, the enemy may bat it back again, harder, and perfect parries fill the chosen skill. What the
+-- one back, the enemy may bat it back again, harder, and perfect parries fill the ether, which the chosen skill is
+-- cast with, on the beat. What the
 -- player has in the air smashes a slower blow it crosses on its line, and flies on; the smashed blow comes on as
 -- a ghost note, which does no harm and may be played for the meter and the skill. No engine calls. The playable
 -- demo's rules, with the hype meter (hype.lua) and the smash on top.
@@ -7,13 +8,15 @@
 --   local battle = Rally.new(data, { D = rally_data, chart = rally_charts.battle, enemy = "warden", chapter = 1,
 --     plays = "tune", level = 1, xp = 0 })       -- data: data.lua; rank: overrides the enemy's own
 --   battle:update(dt) -> events     battle:press(line, ahead) -> "perfect" | "early" | "late" | nil
---   battle:select(i) / :scroll(by)  the skill the parries fill; one is always chosen, the first at the start
+--   battle:select(i) / :scroll(by)  the skill a cast takes; one is always chosen, the first at the start
+--   battle:cast(ahead) -> "perfect" | "good" | "miss" | "short" (not the ether for it: nothing is spent) | nil
 --
 -- The clock is the song's time: the view sets it by what has been heard. A blow in the air is an entry of
 -- battle.balls: { id, line, dir = "in" | "out", start, at (when it arrives), dmg, hurt, rally, heavy, twin,
 -- skill (an index), ghost, done }. Events (every one of a hit carries hype, the meter):
 --   intro, attack { part, balls }, parried { ball, taken }, mistimed { early, line }, sent { ball } (on its way
---   to the enemy), charged { skill, n }, fired { skill }, warded { blows }, mended { amount }, bounced { ball }
+--   to the enemy), charged { skill, n, ether }, cast { skill, index, grade, early, ether }, short { skill, index, ether },
+--   fired { skill, index, grade }, warded { blows }, mended { amount }, bounced { ball }
 --   (the enemy bats it back), smashed { ball, by, f (where on the line, 0 the player's end, 1 the
 --   enemy's) }, ghosted { ball } (a ghost note played), damage (as rules.lua's, with rally, skill, heavy), absorbed { ball, left },
 --   defeat, victory, level_up, lost (why)
@@ -51,9 +54,7 @@ function Rally.new(data, opts)
 		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp },
 		enemies = { { id = id, def = def, name = def.name, boss = def.boss or false, hp = hp, maxHp = hp } },
 	}, Rally)
-	for i = 1, #D.skills do
-		self.fill[i] = 0
-	end
+	self:store(0)
 	-- two bar turns: where each starts and ends
 	local beats, first = chart.beats, chart.first
 	self.starts, self.ends = {}, {}
@@ -261,20 +262,74 @@ function Rally:decide(ball)
 	ball.bats = chance ~= nil and self.random() < chance - self.T.tire * ball.rally
 end
 
--- A full skill goes off by itself, at t
-function Rally:fire(i, t)
+-- Puts n in the ether meter, as much as it holds
+function Rally:store(n)
+	self.ether = math.max(0, math.min(self.T.ether, n))
+	-- each skill's share of its cost, for the rows which draw it
+	for i, skill in ipairs(self.D.skills) do
+		self.fill[i] = math.min(skill.cost, self.ether)
+	end
+end
+
+-- How far t is from the nearest beat (after it: positive), and that beat
+function Rally:offBeat(t)
+	local beats = self.chart.beats
+	local i = 1
+	while i < #beats and beats[i + 1] <= t do
+		i = i + 1
+	end
+	local beat = beats[i]
+	if beats[i + 1] and beats[i + 1] - t < t - beat then
+		beat = beats[i + 1]
+	end
+	return t - beat, beat
+end
+
+-- The cast key, `ahead` seconds after the clock: the chosen skill, as well as the beat was kept
+function Rally:cast(ahead)
+	if self:finished() then
+		return nil
+	end
+	local T = self.T
+	local t = self.clock + (ahead or 0) - self.latency
+	self:clash(t)
+	local i = self:skill()
 	local skill = self.D.skills[i]
-	self.fill[i] = 0
-	self:emit("fired", { skill = skill, index = i })
+	if self.ether < skill.cost then
+		self.log = "Not enough ether for " .. skill.name .. "."
+		self:emit("short", { skill = skill, index = i, ether = self.ether })
+		return "short"
+	end
+	local off, beat = self:offBeat(t)
+	local grade = (math.abs(off) <= T.castPerfect and "perfect") or (math.abs(off) <= T.castGood and "good") or "miss"
+	self:store(self.ether - skill.cost)
+	self:emit("cast", { skill = skill, index = i, grade = grade, early = off < 0, ether = self.ether })
+	if grade == "miss" then
+		self.log = skill.name .. " fizzles: off the beat."
+	else
+		self:fire(i, t, grade, beat)
+	end
+	return grade
+end
+
+-- A skill cast at t, on `beat`
+function Rally:fire(i, t, grade, beat)
+	local skill = self.D.skills[i]
+	local share = grade == "good" and self.T.good or 1
+	local function part(n)
+		return n and round(n * share)
+	end
+	self:emit("fired", { skill = skill, index = i, grade = grade or "perfect" })
 	if skill.blows then
-		self.ward = skill.blows
-		self.log = "WARD up for " .. skill.blows .. " blows."
-		self:emit("warded", { blows = skill.blows })
+		local blows = part(skill.blows)
+		self.ward = math.max(self.ward, blows)
+		self.log = "WARD up for " .. self.ward .. " blows."
+		self:emit("warded", { blows = self.ward })
 		return
 	end
 	if skill.heal then
 		local p = self.player
-		local amount = math.min(skill.heal, p.maxHp - p.hp)
+		local amount = math.min(part(skill.heal), p.maxHp - p.hp)
 		p.hp = p.hp + amount
 		self.log = skill.attack and ("DRAIN flies, +" .. amount .. " health.") or ("MEND +" .. amount .. ".")
 		self:emit("mended", { amount = amount, skill = skill, index = i })
@@ -282,7 +337,8 @@ function Rally:fire(i, t)
 	if skill.attack then
 		local rows = self:level().rows
 		local ball = self:push({ line = rows[math.floor(self.random() * #rows) % #rows + 1], dir = "out", start = t,
-			at = self:later(t, self.T.back), dmg = skill.attack, hurt = skill.attack, chance = skill.reflect,
+			at = self:later(beat or t, self.T.back), dmg = part(skill.attack), hurt = part(skill.attack),
+			chance = skill.reflect,
 			rally = 0, skill = i })
 		self:decide(ball)
 		if not skill.heal then
@@ -292,7 +348,7 @@ function Rally:fire(i, t)
 	end
 end
 
--- A perfectly parried blow goes back, and fills the chosen skill
+-- A perfectly parried blow goes back, and fills the ether
 function Rally:sendBack(b, t)
 	local T, level = self.T, self:level()
 	b.done = true
@@ -303,7 +359,7 @@ function Rally:sendBack(b, t)
 		rally = b.rally + 1, heavy = b.heavy, skill = b.skill })
 	self:decide(back)
 	self:emit("sent", { ball = back })
-	self:charge(t)
+	self:charge()
 end
 
 -- A ghost note met on the beat: nothing flies back, but it counts as a parry would
@@ -311,17 +367,14 @@ function Rally:playGhost(b, t)
 	b.done = true
 	climb(self)
 	self:emit("ghosted", { ball = b, hype = self:meter() })
-	self:charge(t)
+	self:charge()
 end
 
--- One parry into the skill being held
-function Rally:charge(t)
-	local skill = self:skill()
-	self.fill[skill] = self.fill[skill] + 1
-	self:emit("charged", { skill = skill, n = self.fill[skill] })
-	if self.fill[skill] >= self.D.skills[skill].need then
-		self:fire(skill, t)
-	end
+-- One parry into the ether
+function Rally:charge()
+	self:store(self.ether + 1)
+	local i = self:skill()
+	self:emit("charged", { skill = i, n = self.fill[i], ether = self.ether })
 end
 
 -- When what the player has in the air (`out`) crosses a blow coming the other way (`blow`) on the same line, if
@@ -429,10 +482,8 @@ function Rally:arrive(b)
 	local p = self.player
 	local dealt = math.min(p.hp, amount)
 	p.hp = p.hp - dealt
-	for i = 1, #self.fill do
-		self.fill[i] = math.floor(self.fill[i] * self.T.shaken)
-	end
-	self.log = "Hit" .. after .. "! -" .. dealt .. ", charge shaken."
+	self:store(math.floor(self.ether * self.T.shaken))
+	self.log = "Hit" .. after .. "! -" .. dealt .. ", ether shaken."
 	local top = level >= #self.data.hype.multipliers
 	self:emit("damage", { who = 1, target = "player", amount = dealt, hp = p.hp, maxHp = p.maxHp, ball = b,
 		rally = b.rally, heavy = b.heavy, skill = b.skill, top = top, hype = self:meter(),
