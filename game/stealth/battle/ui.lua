@@ -385,14 +385,16 @@ function Ui:damage(amount, x, y, kind)
 	self:text(id .. "num", words)
 	self:text(id .. "back", words)
 	self:style(id .. "num", "color", style.color)
-	self:style(id .. "back", "color", style.color == P.rose and P.text or P.rose)
+	self:style(id .. "back", "color", style.color == P.rose and P.amber or P.rose)
 	self:display(id .. "back", look.echo or false)
 	self:display(id .. "bg", look.slab or false)
 	self:style(id .. "bg", "border-bottom-color", style.color)
 	self:display(id, true)
-	-- a hard blow of the enemy's: the picture reddens
-	if tier >= 3 and style.color == P.rose then
-		self.hurt = 1
+	-- a hard blow of the enemy's: the picture reddens, and its number stands off towards the middle, clear of
+	-- the skills behind the fighter
+	if look.slab and style.color == P.rose then
+		self.numbers[i].aside = 130 * look.size
+		self.hurt = math.max(self.hurt, look.echo and 0.75 or 0.4)
 	end
 	if look.echo then
 		self.flash = math.max(self.flash, 0.5)
@@ -415,9 +417,9 @@ function Ui:updateNumbers(dt)
 			-- only the light ones drift
 			local rise = look.slab and 0 or -50 * easeOut(n.age / look.life)
 			self:style(id, "opacity", string.format("%.2f", clamp((look.life - n.age) / 0.12, 0, 1)))
-			self:style(id .. "back", "transform", string.format("translateX(%.0fpx) translateY(9px)",
-				since < 0.1 and 26 or 11))
-			self:place(id, n.x, n.y, 360, 200, 0.5, 0.5, n.side * 40 + knock, rise, look.lean, size)
+			self:style(id .. "back", "transform", string.format("translateX(%.0fpx) translateY(14px)",
+				since < 0.1 and 36 or 20))
+			self:place(id, n.x, n.y, 360, 200, 0.5, 0.5, n.side * 40 + (n.aside or 0) + knock, rise, look.lean, size)
 		end
 	end
 end
