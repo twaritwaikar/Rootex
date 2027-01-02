@@ -4,7 +4,7 @@
 --   Ui:show(bool)                     also gives the exploration HUD the class "battle" (hint moves up)
 --   Ui:setCombatants(list)            {id, name, hp, maxHp, isPlayer, boss}
 --   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
---                                     kind "heal", a style { color }, or nil
+--                                     kind "heal", a style { color, size, tag }, or nil
 --   Ui:splash(text, kind)             kind "ambush"|"spotted"|"boss"|"skill"|"level"
 --   Ui:result("victory"|"defeat", subtitle)   Ui:update(dt)   -- dt in seconds
 --   Ui:typing()   Ui:finishTyping()    dialogue and card text rolls out by itself (ui/typewriter.lua);
@@ -340,6 +340,9 @@ function Ui:beat(pulse)
 	self.pulse = pulse
 end
 
+-- the rally asks for smaller health panels; the bars have the one size. Goes with its callers
+function Ui:compact() end
+
 -- Floating numbers ---------------------------------------------------------
 
 local NUMBERS = {
@@ -362,7 +365,8 @@ function Ui:damage(amount, x, y, kind)
 	end
 	local i = self.nextNumber
 	self.nextNumber = i % 12 + 1
-	-- a kind may be a style of the caller's own: { color }
+	-- a kind may be a style of the caller's own, of which only the colour counts: a number has no words, and
+	-- its size goes by the amount
 	local style = type(kind) == "table" and kind or NUMBERS[kind] or NUMBERS.hit
 	local tier = 1
 	for n = 2, #TIERS do
@@ -386,6 +390,10 @@ function Ui:damage(amount, x, y, kind)
 	self:display(id .. "bg", look.slab or false)
 	self:style(id .. "bg", "border-bottom-color", style.color)
 	self:display(id, true)
+	-- a hard blow of the enemy's: the picture reddens
+	if tier >= 3 and style.color == P.rose then
+		self.hurt = 1
+	end
 	if look.echo then
 		self.flash = math.max(self.flash, 0.5)
 	end

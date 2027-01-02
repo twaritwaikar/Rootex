@@ -175,13 +175,13 @@ fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.l
 | SHAKING | 8 | x1.8 |
 | BLAZING | 10 | x2 |
 | HELL YEA! | 11 | x2.2 |
-| ETHEREAL | 12 | x2.95 |
+| ETHEREAL | 12 | x3.3 |
 
 ETHEREAL takes 12 with nothing let through; a miss there drops one level. Lower down a miss drains the level's
 bar, and a level is lost only by missing on an empty one (`Data.meter` in `battle/rally_data.lua`).
 
-The level's name shows, and under it what the level does (your blows' multiplier, and that of the ones you let
-through); the way to the next level is not on screen. The name
+The level's name shows, and under it what the level does to your blows ("1.6x Damage!"; nothing at x1); the
+way to the next level is not on screen. The name
 tells how strong the meter is by itself: every level is bigger, leans further and stands on a hotter accent. It
 cuts in letter by letter, and from SHAKING up its backing copy is knocked out now and then, oftener the higher
 (`battle/hype_names.lua`, `battle/hype_view.lua`).

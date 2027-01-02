@@ -10,7 +10,6 @@
 local Hype = dofile("game/stealth/battle/hype.lua")
 local Data = dofile("game/stealth/battle/data.lua")
 local RallyData = dofile("game/stealth/battle/rally_data.lua")
-local Rally = dofile("game/stealth/battle/rally_rules.lua")
 local Names = dofile("game/stealth/battle/hype_names.lua")
 local THEME = dofile("game/stealth/ui/hype_theme.lua")
 local P = dofile("game/stealth/ui/palette.lua")
@@ -244,16 +243,11 @@ function View:spell(level)
 	self.document:GetElementById("hback").inner_rml = table.concat(back)
 end
 
--- 1, 1.6, 2.95
-local function times(x)
-	return "x" .. (string.format("%.2f", x):gsub("%.?0+$", ""))
-end
-
--- What the level does, by the rules' own sums: to your blows and to the ones you let through
+-- What the level does to your blows, by the rules' own sum: "1.6x Damage!", and nothing where it does nothing
 function View:effect(level)
-	local rules = { data = Data, D = RallyData, hype = { level = level } }
-	self.document:GetElementById("heffect").inner_rml = "DEAL " .. times(Hype.worth(rules, level)) .. "&#160;&#160; TAKE "
-		.. times(Rally.taken(rules))
+	local times = Hype.worth({ data = Data, D = RallyData }, level)
+	local words = times ~= 1 and (string.format("%.2f", times):gsub("%.?0+$", "") .. "x Damage!") or ""
+	self.document:GetElementById("heffect").inner_rml = words
 end
 
 -- The name cuts in and then stands, knocked now and then at the high levels

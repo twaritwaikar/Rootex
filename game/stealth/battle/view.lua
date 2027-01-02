@@ -249,6 +249,7 @@ function View.create(opts)
 	}, View)
 	self.rally = RallyView.create(opts)
 	self.battle = self.rally.battle
+	self.ui:compact(RallyView.PANEL)
 	self.hype = HypeView.create(self.ui:real(), self.rally.skin)
 
 	local arena = pickArena(opts.World, Arenas[opts.arenas], (opts.player.x + opts.foe.x) / 2,
@@ -1001,6 +1002,7 @@ function View:close()
 	if self.restFov and self.camera.camera then
 		self.camera.camera:setFoV(self.restFov)
 	end
+	self.ui:compact(nil)
 	for _, f in ipairs({ self.hero, self.foe }) do
 		f.model.animatedModel:play()
 		f.model.animatedModel:clearLookTarget()

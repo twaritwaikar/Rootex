@@ -17,6 +17,8 @@ local View = {}
 View.__index = View
 
 local MUSIC = "game/assets/music/"
+-- the player's panel at this share of its usual size
+View.PANEL = 0.6
 -- design pixels, as ui/gen_rally.py: the cursors and the two lines by their number (0 down, 3 up)
 local MINE, FOE = 430, 1110
 local LINE = { [0] = 814, [3] = 730 }
