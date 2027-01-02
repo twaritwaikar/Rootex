@@ -499,9 +499,8 @@ return function(Handlers, CRIES)
 				self:effect("impact", f, 1.15)
 				self:recoil(f, (heavy and 0.4 or 0.22) + 0.05 * rally, heavy)
 			end
-			self:number(f, e.amount, { color = P.rose, size = 0.85 + 0.04 * rally + (e.top and 0.15 or 0),
-				tag = e.top and "ETHEREAL!" or (rally > 0 and ("RALLY x" .. rally) or (e.heavy and "HEAVY" or "DAMAGE")) })
-			if e.top then
+			self:number(f, e.amount, { color = P.rose })
+			if e.top or e.amount >= 18 then
 				self.ui:real().hurt = 1
 			end
 			return
@@ -514,10 +513,7 @@ return function(Handlers, CRIES)
 			self:effect("slash", f, 1.2, { dir = { x = self.fx_, y = 0, z = self.fz_ } })
 			self:recoil(f, (big and 0.5 or 0.25) + 0.04 * rally, big)
 		end
-		local tag = (e.top and "ETHEREAL!") or (id and self.battle.D.skills[e.skill].name:upper() .. "!")
-			or (rally > 1 and ("RALLY x" .. rally)) or nil
-		self:number(f, e.amount, { color = (e.top or big) and P.amber or P.text,
-			size = 0.7 + 0.05 * rally + (id and 0.15 or 0) + (e.top and 0.2 or 0), tag = tag })
+		self:number(f, e.amount, { color = (e.top or big) and P.amber or P.text })
 		if e.top then
 			local ui = self.ui:real()
 			ui.flash = math.max(ui.flash, 0.6)

@@ -19,31 +19,19 @@
         #vig { image-color: #030304a0; }
         #hurtvig { image-color: #ff4d6d; }
 
-        /* enemy cards */
-        #enemies { width: 560px; height: 420px; }
-        .card { display: none; width: 560px; height: 128px; left: 0px; }
-        .ename { left: 76px; top: 10px; font-size: 50px; }
-        .etag { left: 420px; top: 20px; font-size: 24px; color: #9d958d; }
-        .ehpnum { left: 406px; top: 58px; width: 110px; text-align: right; font-size: 32px; line-height: 32px; }
-        .track { background-color: #262226; }
-        .elag, .ehp { left: 0px; top: 0px; height: 18px; }
-        .elag { background-color: #9d958d; }
-        .ehp { background-color: #ff4d6d; }
-
-        /* player */
-        #player { width: 700px; height: 280px; }
-        #pname { left: 62px; top: 50px; font-size: 58px; color: #ece6da; }
-        #plevel { left: 66px; top: 36px; font-size: 21px; color: #9d958d; }
-        #php { left: 290px; top: 14px; font-size: 132px; font-effect: outline(4px #030304); }
-        #pmax { left: 468px; top: 82px; font-size: 40px; color: #9d958d; }
-        #ptrack { left: 62px; top: 132px; width: 460px; height: 24px; }
-        #plag, #phpbar { left: 0px; top: 0px; height: 24px; }
-        #plag { background-color: #9d958d; }
-        #phpbar { background-color: #ece6da; }
-        /* floating numbers */
-        .dmg { display: none; width: 360px; height: 150px; }
-        .dnum { left: 0px; top: 24px; width: 360px; text-align: center; font-size: 111px; font-effect: outline(5px #030304); }
-        .dtag { left: 0px; top: 0px; width: 360px; text-align: center; font-size: 40px; font-effect: outline(3px #030304); }
+        /* the health bars: the name in black on a white slab trimmed to it, over twenty slanted blocks, one
+           unit in each low corner and no numbers (battle/ui.lua fills and places them) */
+        .hb { width: 420px; height: 84px; }
+        .hbplate { top: 24px; height: 34px; background-color: #ece6da; transform: skewX(-20deg); }
+        .hbname { top: 21px; text-align: center; font-size: 30px; color: #0c0b0d; }
+        .hbseg { top: 66px; width: 16px; height: 18px; transform: skewX(-20deg); }
+        /* floating numbers, with no words: how hard the blow was is told by size, a slab behind and an accent
+           copy (battle/ui.lua) */
+        .dmg { display: none; width: 360px; height: 200px; }
+        .dbg { left: 40px; top: 56px; width: 280px; height: 100px; background-color: #0c0b0df0;
+            border-bottom-width: 6px; border-bottom-color: #ece6da; transform: skewX(-20deg); }
+        .dnum, .dback { left: 0px; top: 10px; width: 360px; text-align: center; font-size: 158px; }
+        .dnum { font-effect: outline(6px #030304); }
 
         /* banners */
         #splash, #result { width: 1600px; height: 900px; }
@@ -85,11 +73,7 @@
         body.ch4_diamond .motif { decorator: image(img/motif_facets.png); }
         .k-amber { image-color: #ffb02e; }
         .k-base { image-color: #0c0b0d; }
-        .k-base-c0 { image-color: #0c0b0dc0; }
         .k-rose { image-color: #ff4d6d; }
-        .k-sand { image-color: #c9a97a; }
-        .k-sand-20 { image-color: #c9a97a20; }
-        .k-sand-24 { image-color: #c9a97a24; }
         .k-shade-b0 { image-color: #030304b0; }
         .k-steel { image-color: #645a5c; }
         .k-steel-58 { image-color: #645a5c58; }
@@ -102,10 +86,7 @@
         body#battle-ui.hype2 #dim { background-color: #000000ec; }
         body#battle-ui.hype2 #flash { background-color: #f4efe6; }
         body#battle-ui.hype2 #vig { image-color: #000000a0; }
-        body#battle-ui.hype2 .etag { color: #a39a91; }
-        body#battle-ui.hype2 #pname { color: #f4efe6; }
-        body#battle-ui.hype2 #plevel { color: #a39a91; }
-        body#battle-ui.hype2 #pmax { color: #a39a91; }
+        body#battle-ui.hype2 .dbg { background-color: #080708f0; border-bottom-color: #f4efe6; }
         body#battle-ui.hype2 #s1 { color: #665a5d; }
         body#battle-ui.hype2 #s2 { color: #ff4d6d; }
         body#battle-ui.hype2 #s3 { color: #f4efe6; }
@@ -118,23 +99,19 @@
         body#battle-ui.hype2 #vxp { color: #ffb02e; }
         body#battle-ui.hype2.raid .ink { image-color: #080708f2; }
         body#battle-ui.hype2.raid .solid { background-color: #080708f4; }
-        body#battle-ui.hype2.raid .bar, body#battle-ui.hype2.raid .choice { background-color: #231f23; }
+        body#battle-ui.hype2.raid .track, body#battle-ui.hype2.raid .bar, body#battle-ui.hype2.raid .choice { background-color: #231f23; }
         body#battle-ui.hype2.study .ink { image-color: #080708f2; }
         body#battle-ui.hype2.study .solid { background-color: #080708f4; }
-        body#battle-ui.hype2.study .bar, body#battle-ui.hype2.study .choice { background-color: #231f23; }
+        body#battle-ui.hype2.study .track, body#battle-ui.hype2.study .bar, body#battle-ui.hype2.study .choice { background-color: #231f23; }
         body#battle-ui.hype2.ch3_weak_island .ink { image-color: #080708f2; }
         body#battle-ui.hype2.ch3_weak_island .solid { background-color: #080708f4; }
-        body#battle-ui.hype2.ch3_weak_island .bar, body#battle-ui.hype2.ch3_weak_island .choice { background-color: #231f23; }
+        body#battle-ui.hype2.ch3_weak_island .track, body#battle-ui.hype2.ch3_weak_island .bar, body#battle-ui.hype2.ch3_weak_island .choice { background-color: #231f23; }
         body#battle-ui.hype2.ch4_diamond .ink { image-color: #080708f2; }
         body#battle-ui.hype2.ch4_diamond .solid { background-color: #080708f4; }
-        body#battle-ui.hype2.ch4_diamond .bar, body#battle-ui.hype2.ch4_diamond .choice { background-color: #231f23; }
+        body#battle-ui.hype2.ch4_diamond .track, body#battle-ui.hype2.ch4_diamond .bar, body#battle-ui.hype2.ch4_diamond .choice { background-color: #231f23; }
         body#battle-ui.hype2 .k-amber { image-color: #ffb02e; }
         body#battle-ui.hype2 .k-base { image-color: #080708; }
-        body#battle-ui.hype2 .k-base-c0 { image-color: #080708c0; }
         body#battle-ui.hype2 .k-rose { image-color: #ff4d6d; }
-        body#battle-ui.hype2 .k-sand { image-color: #d2af7c; }
-        body#battle-ui.hype2 .k-sand-20 { image-color: #d2af7c20; }
-        body#battle-ui.hype2 .k-sand-24 { image-color: #d2af7c24; }
         body#battle-ui.hype2 .k-shade-b0 { image-color: #000000b0; }
         body#battle-ui.hype2 .k-steel { image-color: #665a5d; }
         body#battle-ui.hype2 .k-steel-58 { image-color: #665a5d58; }
@@ -147,10 +124,7 @@
         body#battle-ui.hype3 #dim { background-color: #000000ec; }
         body#battle-ui.hype3 #flash { background-color: #faf8f4; }
         body#battle-ui.hype3 #vig { image-color: #000000a0; }
-        body#battle-ui.hype3 .etag { color: #a89f95; }
-        body#battle-ui.hype3 #pname { color: #faf8f4; }
-        body#battle-ui.hype3 #plevel { color: #a89f95; }
-        body#battle-ui.hype3 #pmax { color: #a89f95; }
+        body#battle-ui.hype3 .dbg { background-color: #030304f0; border-bottom-color: #faf8f4; }
         body#battle-ui.hype3 #s1 { color: #685b5d; }
         body#battle-ui.hype3 #s2 { color: #ff4d6d; }
         body#battle-ui.hype3 #s3 { color: #faf8f4; }
@@ -163,23 +137,19 @@
         body#battle-ui.hype3 #vxp { color: #ffb02e; }
         body#battle-ui.hype3.raid .ink { image-color: #030304f2; }
         body#battle-ui.hype3.raid .solid { background-color: #030304f4; }
-        body#battle-ui.hype3.raid .bar, body#battle-ui.hype3.raid .choice { background-color: #211c21; }
+        body#battle-ui.hype3.raid .track, body#battle-ui.hype3.raid .bar, body#battle-ui.hype3.raid .choice { background-color: #211c21; }
         body#battle-ui.hype3.study .ink { image-color: #030304f2; }
         body#battle-ui.hype3.study .solid { background-color: #030304f4; }
-        body#battle-ui.hype3.study .bar, body#battle-ui.hype3.study .choice { background-color: #211c21; }
+        body#battle-ui.hype3.study .track, body#battle-ui.hype3.study .bar, body#battle-ui.hype3.study .choice { background-color: #211c21; }
         body#battle-ui.hype3.ch3_weak_island .ink { image-color: #030304f2; }
         body#battle-ui.hype3.ch3_weak_island .solid { background-color: #030304f4; }
-        body#battle-ui.hype3.ch3_weak_island .bar, body#battle-ui.hype3.ch3_weak_island .choice { background-color: #211c21; }
+        body#battle-ui.hype3.ch3_weak_island .track, body#battle-ui.hype3.ch3_weak_island .bar, body#battle-ui.hype3.ch3_weak_island .choice { background-color: #211c21; }
         body#battle-ui.hype3.ch4_diamond .ink { image-color: #030304f2; }
         body#battle-ui.hype3.ch4_diamond .solid { background-color: #030304f4; }
-        body#battle-ui.hype3.ch4_diamond .bar, body#battle-ui.hype3.ch4_diamond .choice { background-color: #211c21; }
+        body#battle-ui.hype3.ch4_diamond .track, body#battle-ui.hype3.ch4_diamond .bar, body#battle-ui.hype3.ch4_diamond .choice { background-color: #211c21; }
         body#battle-ui.hype3 .k-amber { image-color: #ffb02e; }
         body#battle-ui.hype3 .k-base { image-color: #030304; }
-        body#battle-ui.hype3 .k-base-c0 { image-color: #030304c0; }
         body#battle-ui.hype3 .k-rose { image-color: #ff4d6d; }
-        body#battle-ui.hype3 .k-sand { image-color: #dab580; }
-        body#battle-ui.hype3 .k-sand-20 { image-color: #dab58020; }
-        body#battle-ui.hype3 .k-sand-24 { image-color: #dab58024; }
         body#battle-ui.hype3 .k-shade-b0 { image-color: #000000b0; }
         body#battle-ui.hype3 .k-steel { image-color: #685b5d; }
         body#battle-ui.hype3 .k-steel-58 { image-color: #685b5d58; }
@@ -192,10 +162,7 @@
         body#battle-ui.hype4 #dim { background-color: #000000ec; }
         body#battle-ui.hype4 #flash { background-color: #ffffff; }
         body#battle-ui.hype4 #vig { image-color: #000000a0; }
-        body#battle-ui.hype4 .etag { color: #aea499; }
-        body#battle-ui.hype4 #pname { color: #ffffff; }
-        body#battle-ui.hype4 #plevel { color: #aea499; }
-        body#battle-ui.hype4 #pmax { color: #aea499; }
+        body#battle-ui.hype4 .dbg { background-color: #000000f0; border-bottom-color: #ffffff; }
         body#battle-ui.hype4 #s1 { color: #6a5b5e; }
         body#battle-ui.hype4 #s2 { color: #ff4d6d; }
         body#battle-ui.hype4 #s3 { color: #ffffff; }
@@ -208,23 +175,19 @@
         body#battle-ui.hype4 #vxp { color: #ffb02e; }
         body#battle-ui.hype4.raid .ink { image-color: #000000f2; }
         body#battle-ui.hype4.raid .solid { background-color: #000000f4; }
-        body#battle-ui.hype4.raid .bar, body#battle-ui.hype4.raid .choice { background-color: #1e1a1e; }
+        body#battle-ui.hype4.raid .track, body#battle-ui.hype4.raid .bar, body#battle-ui.hype4.raid .choice { background-color: #1e1a1e; }
         body#battle-ui.hype4.study .ink { image-color: #000000f2; }
         body#battle-ui.hype4.study .solid { background-color: #000000f4; }
-        body#battle-ui.hype4.study .bar, body#battle-ui.hype4.study .choice { background-color: #1e1a1e; }
+        body#battle-ui.hype4.study .track, body#battle-ui.hype4.study .bar, body#battle-ui.hype4.study .choice { background-color: #1e1a1e; }
         body#battle-ui.hype4.ch3_weak_island .ink { image-color: #000000f2; }
         body#battle-ui.hype4.ch3_weak_island .solid { background-color: #000000f4; }
-        body#battle-ui.hype4.ch3_weak_island .bar, body#battle-ui.hype4.ch3_weak_island .choice { background-color: #1e1a1e; }
+        body#battle-ui.hype4.ch3_weak_island .track, body#battle-ui.hype4.ch3_weak_island .bar, body#battle-ui.hype4.ch3_weak_island .choice { background-color: #1e1a1e; }
         body#battle-ui.hype4.ch4_diamond .ink { image-color: #000000f2; }
         body#battle-ui.hype4.ch4_diamond .solid { background-color: #000000f4; }
-        body#battle-ui.hype4.ch4_diamond .bar, body#battle-ui.hype4.ch4_diamond .choice { background-color: #1e1a1e; }
+        body#battle-ui.hype4.ch4_diamond .track, body#battle-ui.hype4.ch4_diamond .bar, body#battle-ui.hype4.ch4_diamond .choice { background-color: #1e1a1e; }
         body#battle-ui.hype4 .k-amber { image-color: #ffb02e; }
         body#battle-ui.hype4 .k-base { image-color: #000000; }
-        body#battle-ui.hype4 .k-base-c0 { image-color: #000000c0; }
         body#battle-ui.hype4 .k-rose { image-color: #ff4d6d; }
-        body#battle-ui.hype4 .k-sand { image-color: #e1bb84; }
-        body#battle-ui.hype4 .k-sand-20 { image-color: #e1bb8420; }
-        body#battle-ui.hype4 .k-sand-24 { image-color: #e1bb8424; }
         body#battle-ui.hype4 .k-shade-b0 { image-color: #000000b0; }
         body#battle-ui.hype4 .k-steel { image-color: #6a5b5e; }
         body#battle-ui.hype4 .k-steel-58 { image-color: #6a5b5e58; }
@@ -237,10 +200,7 @@
         body#battle-ui.hype5 #dim { background-color: #000000ec; }
         body#battle-ui.hype5 #flash { background-color: #ffffff; }
         body#battle-ui.hype5 #vig { image-color: #000000a0; }
-        body#battle-ui.hype5 .etag { color: #b3a89e; }
-        body#battle-ui.hype5 #pname { color: #ffffff; }
-        body#battle-ui.hype5 #plevel { color: #b3a89e; }
-        body#battle-ui.hype5 #pmax { color: #b3a89e; }
+        body#battle-ui.hype5 .dbg { background-color: #000000f0; border-bottom-color: #ffffff; }
         body#battle-ui.hype5 #s1 { color: #6c5c5f; }
         body#battle-ui.hype5 #s2 { color: #ff4d6d; }
         body#battle-ui.hype5 #s3 { color: #ffffff; }
@@ -253,23 +213,19 @@
         body#battle-ui.hype5 #vxp { color: #ffb02e; }
         body#battle-ui.hype5.raid .ink { image-color: #000000f2; }
         body#battle-ui.hype5.raid .solid { background-color: #000000f4; }
-        body#battle-ui.hype5.raid .bar, body#battle-ui.hype5.raid .choice { background-color: #1b171b; }
+        body#battle-ui.hype5.raid .track, body#battle-ui.hype5.raid .bar, body#battle-ui.hype5.raid .choice { background-color: #1b171b; }
         body#battle-ui.hype5.study .ink { image-color: #000000f2; }
         body#battle-ui.hype5.study .solid { background-color: #000000f4; }
-        body#battle-ui.hype5.study .bar, body#battle-ui.hype5.study .choice { background-color: #1b171b; }
+        body#battle-ui.hype5.study .track, body#battle-ui.hype5.study .bar, body#battle-ui.hype5.study .choice { background-color: #1b171b; }
         body#battle-ui.hype5.ch3_weak_island .ink { image-color: #000000f2; }
         body#battle-ui.hype5.ch3_weak_island .solid { background-color: #000000f4; }
-        body#battle-ui.hype5.ch3_weak_island .bar, body#battle-ui.hype5.ch3_weak_island .choice { background-color: #1b171b; }
+        body#battle-ui.hype5.ch3_weak_island .track, body#battle-ui.hype5.ch3_weak_island .bar, body#battle-ui.hype5.ch3_weak_island .choice { background-color: #1b171b; }
         body#battle-ui.hype5.ch4_diamond .ink { image-color: #000000f2; }
         body#battle-ui.hype5.ch4_diamond .solid { background-color: #000000f4; }
-        body#battle-ui.hype5.ch4_diamond .bar, body#battle-ui.hype5.ch4_diamond .choice { background-color: #1b171b; }
+        body#battle-ui.hype5.ch4_diamond .track, body#battle-ui.hype5.ch4_diamond .bar, body#battle-ui.hype5.ch4_diamond .choice { background-color: #1b171b; }
         body#battle-ui.hype5 .k-amber { image-color: #ffb02e; }
         body#battle-ui.hype5 .k-base { image-color: #000000; }
-        body#battle-ui.hype5 .k-base-c0 { image-color: #000000c0; }
         body#battle-ui.hype5 .k-rose { image-color: #ff4d6d; }
-        body#battle-ui.hype5 .k-sand { image-color: #e8c188; }
-        body#battle-ui.hype5 .k-sand-20 { image-color: #e8c18820; }
-        body#battle-ui.hype5 .k-sand-24 { image-color: #e8c18824; }
         body#battle-ui.hype5 .k-shade-b0 { image-color: #000000b0; }
         body#battle-ui.hype5 .k-steel { image-color: #6c5c5f; }
         body#battle-ui.hype5 .k-steel-58 { image-color: #6c5c5f58; }
@@ -282,10 +238,7 @@
         body#battle-ui.hype6 #dim { background-color: #000000ec; }
         body#battle-ui.hype6 #flash { background-color: #ffffff; }
         body#battle-ui.hype6 #vig { image-color: #000000a0; }
-        body#battle-ui.hype6 .etag { color: #b8ada2; }
-        body#battle-ui.hype6 #pname { color: #ffffff; }
-        body#battle-ui.hype6 #plevel { color: #b8ada2; }
-        body#battle-ui.hype6 #pmax { color: #b8ada2; }
+        body#battle-ui.hype6 .dbg { background-color: #000000f0; border-bottom-color: #ffffff; }
         body#battle-ui.hype6 #s1 { color: #6e5c60; }
         body#battle-ui.hype6 #s2 { color: #ff4d6d; }
         body#battle-ui.hype6 #s3 { color: #ffffff; }
@@ -298,23 +251,19 @@
         body#battle-ui.hype6 #vxp { color: #ffb02e; }
         body#battle-ui.hype6.raid .ink { image-color: #000000f2; }
         body#battle-ui.hype6.raid .solid { background-color: #000000f4; }
-        body#battle-ui.hype6.raid .bar, body#battle-ui.hype6.raid .choice { background-color: #191419; }
+        body#battle-ui.hype6.raid .track, body#battle-ui.hype6.raid .bar, body#battle-ui.hype6.raid .choice { background-color: #191419; }
         body#battle-ui.hype6.study .ink { image-color: #000000f2; }
         body#battle-ui.hype6.study .solid { background-color: #000000f4; }
-        body#battle-ui.hype6.study .bar, body#battle-ui.hype6.study .choice { background-color: #191419; }
+        body#battle-ui.hype6.study .track, body#battle-ui.hype6.study .bar, body#battle-ui.hype6.study .choice { background-color: #191419; }
         body#battle-ui.hype6.ch3_weak_island .ink { image-color: #000000f2; }
         body#battle-ui.hype6.ch3_weak_island .solid { background-color: #000000f4; }
-        body#battle-ui.hype6.ch3_weak_island .bar, body#battle-ui.hype6.ch3_weak_island .choice { background-color: #191419; }
+        body#battle-ui.hype6.ch3_weak_island .track, body#battle-ui.hype6.ch3_weak_island .bar, body#battle-ui.hype6.ch3_weak_island .choice { background-color: #191419; }
         body#battle-ui.hype6.ch4_diamond .ink { image-color: #000000f2; }
         body#battle-ui.hype6.ch4_diamond .solid { background-color: #000000f4; }
-        body#battle-ui.hype6.ch4_diamond .bar, body#battle-ui.hype6.ch4_diamond .choice { background-color: #191419; }
+        body#battle-ui.hype6.ch4_diamond .track, body#battle-ui.hype6.ch4_diamond .bar, body#battle-ui.hype6.ch4_diamond .choice { background-color: #191419; }
         body#battle-ui.hype6 .k-amber { image-color: #ffb02e; }
         body#battle-ui.hype6 .k-base { image-color: #000000; }
-        body#battle-ui.hype6 .k-base-c0 { image-color: #000000c0; }
         body#battle-ui.hype6 .k-rose { image-color: #ff4d6d; }
-        body#battle-ui.hype6 .k-sand { image-color: #eec78e; }
-        body#battle-ui.hype6 .k-sand-20 { image-color: #eec78e20; }
-        body#battle-ui.hype6 .k-sand-24 { image-color: #eec78e24; }
         body#battle-ui.hype6 .k-shade-b0 { image-color: #000000b0; }
         body#battle-ui.hype6 .k-steel { image-color: #6e5c60; }
         body#battle-ui.hype6 .k-steel-58 { image-color: #6e5c6058; }
@@ -327,10 +276,7 @@
         body#battle-ui.hype7 #dim { background-color: #000000ec; }
         body#battle-ui.hype7 #flash { background-color: #ffffff; }
         body#battle-ui.hype7 #vig { image-color: #000000a0; }
-        body#battle-ui.hype7 .etag { color: #bdb2a7; }
-        body#battle-ui.hype7 #pname { color: #ffffff; }
-        body#battle-ui.hype7 #plevel { color: #bdb2a7; }
-        body#battle-ui.hype7 #pmax { color: #bdb2a7; }
+        body#battle-ui.hype7 .dbg { background-color: #000000f0; border-bottom-color: #ffffff; }
         body#battle-ui.hype7 #s1 { color: #715c60; }
         body#battle-ui.hype7 #s2 { color: #ff4d6d; }
         body#battle-ui.hype7 #s3 { color: #ffffff; }
@@ -343,23 +289,19 @@
         body#battle-ui.hype7 #vxp { color: #ffb02e; }
         body#battle-ui.hype7.raid .ink { image-color: #000000f2; }
         body#battle-ui.hype7.raid .solid { background-color: #000000f4; }
-        body#battle-ui.hype7.raid .bar, body#battle-ui.hype7.raid .choice { background-color: #161216; }
+        body#battle-ui.hype7.raid .track, body#battle-ui.hype7.raid .bar, body#battle-ui.hype7.raid .choice { background-color: #161216; }
         body#battle-ui.hype7.study .ink { image-color: #000000f2; }
         body#battle-ui.hype7.study .solid { background-color: #000000f4; }
-        body#battle-ui.hype7.study .bar, body#battle-ui.hype7.study .choice { background-color: #161216; }
+        body#battle-ui.hype7.study .track, body#battle-ui.hype7.study .bar, body#battle-ui.hype7.study .choice { background-color: #161216; }
         body#battle-ui.hype7.ch3_weak_island .ink { image-color: #000000f2; }
         body#battle-ui.hype7.ch3_weak_island .solid { background-color: #000000f4; }
-        body#battle-ui.hype7.ch3_weak_island .bar, body#battle-ui.hype7.ch3_weak_island .choice { background-color: #161216; }
+        body#battle-ui.hype7.ch3_weak_island .track, body#battle-ui.hype7.ch3_weak_island .bar, body#battle-ui.hype7.ch3_weak_island .choice { background-color: #161216; }
         body#battle-ui.hype7.ch4_diamond .ink { image-color: #000000f2; }
         body#battle-ui.hype7.ch4_diamond .solid { background-color: #000000f4; }
-        body#battle-ui.hype7.ch4_diamond .bar, body#battle-ui.hype7.ch4_diamond .choice { background-color: #161216; }
+        body#battle-ui.hype7.ch4_diamond .track, body#battle-ui.hype7.ch4_diamond .bar, body#battle-ui.hype7.ch4_diamond .choice { background-color: #161216; }
         body#battle-ui.hype7 .k-amber { image-color: #ffb02e; }
         body#battle-ui.hype7 .k-base { image-color: #000000; }
-        body#battle-ui.hype7 .k-base-c0 { image-color: #000000c0; }
         body#battle-ui.hype7 .k-rose { image-color: #ff4d6d; }
-        body#battle-ui.hype7 .k-sand { image-color: #f3cd94; }
-        body#battle-ui.hype7 .k-sand-20 { image-color: #f3cd9420; }
-        body#battle-ui.hype7 .k-sand-24 { image-color: #f3cd9424; }
         body#battle-ui.hype7 .k-shade-b0 { image-color: #000000b0; }
         body#battle-ui.hype7 .k-steel { image-color: #715c60; }
         body#battle-ui.hype7 .k-steel-58 { image-color: #715c6058; }
@@ -372,10 +314,7 @@
         body#battle-ui.hype8 #dim { background-color: #14032eec; }
         body#battle-ui.hype8 #flash { background-color: #ffffff; }
         body#battle-ui.hype8 #vig { image-color: #14032ea0; }
-        body#battle-ui.hype8 .etag { color: #e4d8ff; }
-        body#battle-ui.hype8 #pname { color: #ffffff; }
-        body#battle-ui.hype8 #plevel { color: #e4d8ff; }
-        body#battle-ui.hype8 #pmax { color: #e4d8ff; }
+        body#battle-ui.hype8 .dbg { background-color: #2b0a57f0; border-bottom-color: #ffffff; }
         body#battle-ui.hype8 #s1 { color: #8a4be0; }
         body#battle-ui.hype8 #s2 { color: #ffffff; }
         body#battle-ui.hype8 #s3 { color: #ffffff; }
@@ -388,23 +327,19 @@
         body#battle-ui.hype8 #vxp { color: #ffffff; }
         body#battle-ui.hype8.raid .ink { image-color: #2b0a57f2; }
         body#battle-ui.hype8.raid .solid { background-color: #2b0a57f4; }
-        body#battle-ui.hype8.raid .bar, body#battle-ui.hype8.raid .choice { background-color: #4a1c8c; }
+        body#battle-ui.hype8.raid .track, body#battle-ui.hype8.raid .bar, body#battle-ui.hype8.raid .choice { background-color: #4a1c8c; }
         body#battle-ui.hype8.study .ink { image-color: #2b0a57f2; }
         body#battle-ui.hype8.study .solid { background-color: #2b0a57f4; }
-        body#battle-ui.hype8.study .bar, body#battle-ui.hype8.study .choice { background-color: #4a1c8c; }
+        body#battle-ui.hype8.study .track, body#battle-ui.hype8.study .bar, body#battle-ui.hype8.study .choice { background-color: #4a1c8c; }
         body#battle-ui.hype8.ch3_weak_island .ink { image-color: #2b0a57f2; }
         body#battle-ui.hype8.ch3_weak_island .solid { background-color: #2b0a57f4; }
-        body#battle-ui.hype8.ch3_weak_island .bar, body#battle-ui.hype8.ch3_weak_island .choice { background-color: #4a1c8c; }
+        body#battle-ui.hype8.ch3_weak_island .track, body#battle-ui.hype8.ch3_weak_island .bar, body#battle-ui.hype8.ch3_weak_island .choice { background-color: #4a1c8c; }
         body#battle-ui.hype8.ch4_diamond .ink { image-color: #2b0a57f2; }
         body#battle-ui.hype8.ch4_diamond .solid { background-color: #2b0a57f4; }
-        body#battle-ui.hype8.ch4_diamond .bar, body#battle-ui.hype8.ch4_diamond .choice { background-color: #4a1c8c; }
+        body#battle-ui.hype8.ch4_diamond .track, body#battle-ui.hype8.ch4_diamond .bar, body#battle-ui.hype8.ch4_diamond .choice { background-color: #4a1c8c; }
         body#battle-ui.hype8 .k-amber { image-color: #ffffff; }
         body#battle-ui.hype8 .k-base { image-color: #2b0a57; }
-        body#battle-ui.hype8 .k-base-c0 { image-color: #2b0a57c0; }
         body#battle-ui.hype8 .k-rose { image-color: #ffffff; }
-        body#battle-ui.hype8 .k-sand { image-color: #ffffff; }
-        body#battle-ui.hype8 .k-sand-20 { image-color: #ffffff20; }
-        body#battle-ui.hype8 .k-sand-24 { image-color: #ffffff24; }
         body#battle-ui.hype8 .k-shade-b0 { image-color: #14032eb0; }
         body#battle-ui.hype8 .k-steel { image-color: #8a4be0; }
         body#battle-ui.hype8 .k-steel-58 { image-color: #8a4be058; }
@@ -416,61 +351,30 @@
 </head>
 <body id="battle-ui">
 <img id="vig" src="img/vignette.png"/><div id="iron" class="group"><img src="img/frame.png" style="left:0px;top:0px;width:0px;height:0px;"/><img src="img/corner.png" style="left:0px;top:0px;width:0px;height:0px;"/><div class="ironstrip" id="ironl1"></div><div class="ironstrip" id="ironl2"></div><div class="ironstrip" id="ironl3"></div><div class="ironstrip" id="ironl4"></div><div class="ironstrip" id="ironl5"></div><div class="ironstrip" id="ironl6"></div><div class="ironstrip" id="ironl7"></div><div class="ironstrip" id="ironl8"></div><div class="ironstrip" id="ironr1"></div><div class="ironstrip" id="ironr2"></div><div class="ironstrip" id="ironr3"></div><div class="ironstrip" id="ironr4"></div><div class="ironstrip" id="ironr5"></div><div class="ironstrip" id="ironr6"></div><div class="ironstrip" id="ironr7"></div><div class="ironstrip" id="ironr8"></div><div class="ironstrip" id="iront1"></div><div class="ironstrip" id="iront2"></div><div class="ironstrip" id="iront3"></div><div class="ironstrip" id="iront4"></div><div class="ironstrip" id="iront5"></div><div class="ironstrip" id="iront6"></div><div class="ironstrip" id="iront7"></div><div class="ironstrip" id="iront8"></div><div class="ironstrip" id="ironb1"></div><div class="ironstrip" id="ironb2"></div><div class="ironstrip" id="ironb3"></div><div class="ironstrip" id="ironb4"></div><div class="ironstrip" id="ironb5"></div><div class="ironstrip" id="ironb6"></div><div class="ironstrip" id="ironb7"></div><div class="ironstrip" id="ironb8"></div><div class="ironcorner" id="ironc1"></div><div class="ironcorner" id="ironc2"></div><div class="ironcorner" id="ironc3"></div><div class="ironcorner" id="ironc4"></div></div><img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>
-<div id="enemies" class="group">
-<div class="card" id="e1">
-<img class="k-steel" src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;" id="e1back"/>
-<img src="img/shard_l.png" style="left:0px;top:0px;width:548px;height:112px;" class="ink"/>
-<img class="k-text" src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;"/>
-<div class="k-sand-20 motif" style="left:180px;top:8px;width:340px;height:96px;"></div>
-<img class="k-rose" src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;"/>
-<img src="img/diamond.png" style="left:27px;top:27px;width:24px;height:24px;" class="ink"/>
-<div class="t big ename" id="e1name"></div><div class="t mono etag" id="e1tag"></div>
-<div class="track" style="left:40px;top:62px;width:370px;height:18px;"><div class="elag" id="e1lag"></div><div class="ehp" id="e1hp"></div></div>
-<div class="t mono ehpnum" id="e1num"></div>
+<div class="hb group" id="hb0"><div class="hbplate" id="hb0plate"></div><div class="hbname" id="hb0name"><span id="hb0word"></span></div>
+<div class="hbseg" id="hb0s1"></div><div class="hbseg" id="hb0s2"></div><div class="hbseg" id="hb0s3"></div><div class="hbseg" id="hb0s4"></div><div class="hbseg" id="hb0s5"></div><div class="hbseg" id="hb0s6"></div><div class="hbseg" id="hb0s7"></div><div class="hbseg" id="hb0s8"></div><div class="hbseg" id="hb0s9"></div><div class="hbseg" id="hb0s10"></div><div class="hbseg" id="hb0s11"></div><div class="hbseg" id="hb0s12"></div><div class="hbseg" id="hb0s13"></div><div class="hbseg" id="hb0s14"></div><div class="hbseg" id="hb0s15"></div><div class="hbseg" id="hb0s16"></div><div class="hbseg" id="hb0s17"></div><div class="hbseg" id="hb0s18"></div><div class="hbseg" id="hb0s19"></div><div class="hbseg" id="hb0s20"></div>
 </div>
-<div class="card" id="e2">
-<img class="k-steel" src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;" id="e2back"/>
-<img src="img/shard_l.png" style="left:0px;top:0px;width:548px;height:112px;" class="ink"/>
-<img class="k-text" src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;"/>
-<div class="k-sand-20 motif" style="left:180px;top:8px;width:340px;height:96px;"></div>
-<img class="k-rose" src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;"/>
-<img src="img/diamond.png" style="left:27px;top:27px;width:24px;height:24px;" class="ink"/>
-<div class="t big ename" id="e2name"></div><div class="t mono etag" id="e2tag"></div>
-<div class="track" style="left:40px;top:62px;width:370px;height:18px;"><div class="elag" id="e2lag"></div><div class="ehp" id="e2hp"></div></div>
-<div class="t mono ehpnum" id="e2num"></div>
+<div class="hb group" id="hb1"><div class="hbplate" id="hb1plate"></div><div class="hbname" id="hb1name"><span id="hb1word"></span></div>
+<div class="hbseg" id="hb1s1"></div><div class="hbseg" id="hb1s2"></div><div class="hbseg" id="hb1s3"></div><div class="hbseg" id="hb1s4"></div><div class="hbseg" id="hb1s5"></div><div class="hbseg" id="hb1s6"></div><div class="hbseg" id="hb1s7"></div><div class="hbseg" id="hb1s8"></div><div class="hbseg" id="hb1s9"></div><div class="hbseg" id="hb1s10"></div><div class="hbseg" id="hb1s11"></div><div class="hbseg" id="hb1s12"></div><div class="hbseg" id="hb1s13"></div><div class="hbseg" id="hb1s14"></div><div class="hbseg" id="hb1s15"></div><div class="hbseg" id="hb1s16"></div><div class="hbseg" id="hb1s17"></div><div class="hbseg" id="hb1s18"></div><div class="hbseg" id="hb1s19"></div><div class="hbseg" id="hb1s20"></div>
 </div>
-<div class="card" id="e3">
-<img class="k-steel" src="img/jag.png" style="left:14px;top:8px;width:540px;height:116px;" id="e3back"/>
-<img src="img/shard_l.png" style="left:0px;top:0px;width:548px;height:112px;" class="ink"/>
-<img class="k-text" src="img/shard_l_tex.png" style="left:0px;top:0px;width:548px;height:112px;"/>
-<div class="k-sand-20 motif" style="left:180px;top:8px;width:340px;height:96px;"></div>
-<img class="k-rose" src="img/diamond.png" style="left:14px;top:14px;width:50px;height:50px;"/>
-<img src="img/diamond.png" style="left:27px;top:27px;width:24px;height:24px;" class="ink"/>
-<div class="t big ename" id="e3name"></div><div class="t mono etag" id="e3tag"></div>
-<div class="track" style="left:40px;top:62px;width:370px;height:18px;"><div class="elag" id="e3lag"></div><div class="ehp" id="e3hp"></div></div>
-<div class="t mono ehpnum" id="e3num"></div>
+<div class="hb group" id="hb2"><div class="hbplate" id="hb2plate"></div><div class="hbname" id="hb2name"><span id="hb2word"></span></div>
+<div class="hbseg" id="hb2s1"></div><div class="hbseg" id="hb2s2"></div><div class="hbseg" id="hb2s3"></div><div class="hbseg" id="hb2s4"></div><div class="hbseg" id="hb2s5"></div><div class="hbseg" id="hb2s6"></div><div class="hbseg" id="hb2s7"></div><div class="hbseg" id="hb2s8"></div><div class="hbseg" id="hb2s9"></div><div class="hbseg" id="hb2s10"></div><div class="hbseg" id="hb2s11"></div><div class="hbseg" id="hb2s12"></div><div class="hbseg" id="hb2s13"></div><div class="hbseg" id="hb2s14"></div><div class="hbseg" id="hb2s15"></div><div class="hbseg" id="hb2s16"></div><div class="hbseg" id="hb2s17"></div><div class="hbseg" id="hb2s18"></div><div class="hbseg" id="hb2s19"></div><div class="hbseg" id="hb2s20"></div>
 </div>
+<div class="hb group" id="hb3"><div class="hbplate" id="hb3plate"></div><div class="hbname" id="hb3name"><span id="hb3word"></span></div>
+<div class="hbseg" id="hb3s1"></div><div class="hbseg" id="hb3s2"></div><div class="hbseg" id="hb3s3"></div><div class="hbseg" id="hb3s4"></div><div class="hbseg" id="hb3s5"></div><div class="hbseg" id="hb3s6"></div><div class="hbseg" id="hb3s7"></div><div class="hbseg" id="hb3s8"></div><div class="hbseg" id="hb3s9"></div><div class="hbseg" id="hb3s10"></div><div class="hbseg" id="hb3s11"></div><div class="hbseg" id="hb3s12"></div><div class="hbseg" id="hb3s13"></div><div class="hbseg" id="hb3s14"></div><div class="hbseg" id="hb3s15"></div><div class="hbseg" id="hb3s16"></div><div class="hbseg" id="hb3s17"></div><div class="hbseg" id="hb3s18"></div><div class="hbseg" id="hb3s19"></div><div class="hbseg" id="hb3s20"></div>
 </div>
-<div id="player" class="group">
-<img class="k-sand" src="img/jag.png" style="left:0px;top:30px;width:600px;height:210px;" id="pback"/>
-<img src="img/shard.png" style="left:8px;top:22px;width:580px;height:200px;" class="ink"/>
-<img class="k-text" src="img/shard_tex.png" style="left:8px;top:22px;width:580px;height:200px;"/>
-<div class="k-sand-24 motif" style="left:230px;top:34px;width:320px;height:174px;"></div>
-<div class="t mono" id="plevel">// OPERATOR</div><div class="t big" id="pname"></div><div class="t big" id="php"></div><div class="t head" id="pmax"></div>
-<div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>
-</div>
-<div class="dmg group" id="d1"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d1bg"/><div class="t big dnum" id="d1num"></div><div class="t big dtag" id="d1tag"></div></div>
-<div class="dmg group" id="d2"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d2bg"/><div class="t big dnum" id="d2num"></div><div class="t big dtag" id="d2tag"></div></div>
-<div class="dmg group" id="d3"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d3bg"/><div class="t big dnum" id="d3num"></div><div class="t big dtag" id="d3tag"></div></div>
-<div class="dmg group" id="d4"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d4bg"/><div class="t big dnum" id="d4num"></div><div class="t big dtag" id="d4tag"></div></div>
-<div class="dmg group" id="d5"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d5bg"/><div class="t big dnum" id="d5num"></div><div class="t big dtag" id="d5tag"></div></div>
-<div class="dmg group" id="d6"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d6bg"/><div class="t big dnum" id="d6num"></div><div class="t big dtag" id="d6tag"></div></div>
-<div class="dmg group" id="d7"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d7bg"/><div class="t big dnum" id="d7num"></div><div class="t big dtag" id="d7tag"></div></div>
-<div class="dmg group" id="d8"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d8bg"/><div class="t big dnum" id="d8num"></div><div class="t big dtag" id="d8tag"></div></div>
-<div class="dmg group" id="d9"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d9bg"/><div class="t big dnum" id="d9num"></div><div class="t big dtag" id="d9tag"></div></div>
-<div class="dmg group" id="d10"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d10bg"/><div class="t big dnum" id="d10num"></div><div class="t big dtag" id="d10tag"></div></div>
-<div class="dmg group" id="d11"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d11bg"/><div class="t big dnum" id="d11num"></div><div class="t big dtag" id="d11tag"></div></div>
-<div class="dmg group" id="d12"><img class="k-base-c0" src="img/jag.png" style="left:60px;top:40px;width:240px;height:90px;" id="d12bg"/><div class="t big dnum" id="d12num"></div><div class="t big dtag" id="d12tag"></div></div>
+<div class="dmg group" id="d1"><div class="dbg" id="d1bg"></div><div class="t big dback" id="d1back"></div><div class="t big dnum" id="d1num"></div></div>
+<div class="dmg group" id="d2"><div class="dbg" id="d2bg"></div><div class="t big dback" id="d2back"></div><div class="t big dnum" id="d2num"></div></div>
+<div class="dmg group" id="d3"><div class="dbg" id="d3bg"></div><div class="t big dback" id="d3back"></div><div class="t big dnum" id="d3num"></div></div>
+<div class="dmg group" id="d4"><div class="dbg" id="d4bg"></div><div class="t big dback" id="d4back"></div><div class="t big dnum" id="d4num"></div></div>
+<div class="dmg group" id="d5"><div class="dbg" id="d5bg"></div><div class="t big dback" id="d5back"></div><div class="t big dnum" id="d5num"></div></div>
+<div class="dmg group" id="d6"><div class="dbg" id="d6bg"></div><div class="t big dback" id="d6back"></div><div class="t big dnum" id="d6num"></div></div>
+<div class="dmg group" id="d7"><div class="dbg" id="d7bg"></div><div class="t big dback" id="d7back"></div><div class="t big dnum" id="d7num"></div></div>
+<div class="dmg group" id="d8"><div class="dbg" id="d8bg"></div><div class="t big dback" id="d8back"></div><div class="t big dnum" id="d8num"></div></div>
+<div class="dmg group" id="d9"><div class="dbg" id="d9bg"></div><div class="t big dback" id="d9back"></div><div class="t big dnum" id="d9num"></div></div>
+<div class="dmg group" id="d10"><div class="dbg" id="d10bg"></div><div class="t big dback" id="d10back"></div><div class="t big dnum" id="d10num"></div></div>
+<div class="dmg group" id="d11"><div class="dbg" id="d11bg"></div><div class="t big dback" id="d11back"></div><div class="t big dnum" id="d11num"></div></div>
+<div class="dmg group" id="d12"><div class="dbg" id="d12bg"></div><div class="t big dback" id="d12back"></div><div class="t big dnum" id="d12num"></div></div>
 <div id="splash" class="group">
 <img class="k-text-48" src="img/burst.png" style="left:300px;top:-50px;width:1000px;height:1000px;" id="sburst"/>
 <img class="k-text" src="img/shard.png" style="left:570px;top:415px;width:460px;height:70px;" id="sc1"/>

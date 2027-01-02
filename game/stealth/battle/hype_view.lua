@@ -9,6 +9,8 @@
 -- The colours are those of ui/hype_theme.lua, written by ui/build.py. view.lua calls this.
 local Hype = dofile("game/stealth/battle/hype.lua")
 local Data = dofile("game/stealth/battle/data.lua")
+local RallyData = dofile("game/stealth/battle/rally_data.lua")
+local Rally = dofile("game/stealth/battle/rally_rules.lua")
 local Names = dofile("game/stealth/battle/hype_names.lua")
 local THEME = dofile("game/stealth/ui/hype_theme.lua")
 local P = dofile("game/stealth/ui/palette.lua")
@@ -17,8 +19,8 @@ local View = {}
 View.__index = View
 
 local COLOURED = { color = true, ["background-color"] = true, ["image-color"] = true }
--- the health bar and the red of being hurt keep their colours
-local KEPT = { phpbar = true, hurtvig = true }
+-- the health bars (ids hb...) and the red of being hurt keep their colours
+local KEPT = { hurtvig = true }
 -- what white words or letters lie on: purple at the top level, where their own colour would be white too
 local BEHIND = { turnbg = true, sband2 = true }
 -- the name at each level: its size, colour, the accent behind it and under it, and its lean in degrees
@@ -54,7 +56,7 @@ function View.create(ui, skin)
 		if self.level == #Hype.LEVELS and property == "image-color" and (BEHIND[id] or id:match("^rf%d")) then
 			return themed(self.level, P.steel)
 		end
-		if COLOURED[property] and not KEPT[id] then
+		if COLOURED[property] and not KEPT[id] and not id:match("^hb") then
 			return themed(self.level, value)
 		end
 		return value
@@ -192,7 +194,6 @@ function View:update(dt, hidden)
 				self:set(1)
 			end
 			self.progress = 0
-			self:rest()
 			self.document:Hide()
 		end
 		return
@@ -221,6 +222,7 @@ end
 -- Sets the level's name letter by letter, in front and behind, so that each can be moved on its own
 function View:spell(level)
 	self.shown = level
+	self:effect(level)
 	self.letters, self.gaps = 0, 0
 	local front, back = {}, {}
 	for c in Hype.LEVELS[level]:gmatch(".") do
@@ -240,6 +242,18 @@ function View:spell(level)
 	end
 	self.document:GetElementById("hname").inner_rml = table.concat(front)
 	self.document:GetElementById("hback").inner_rml = table.concat(back)
+end
+
+-- 1, 1.6, 2.95
+local function times(x)
+	return "x" .. (string.format("%.2f", x):gsub("%.?0+$", ""))
+end
+
+-- What the level does, by the rules' own sums: to your blows and to the ones you let through
+function View:effect(level)
+	local rules = { data = Data, D = RallyData, hype = { level = level } }
+	self.document:GetElementById("heffect").inner_rml = "DEAL " .. times(Hype.worth(rules, level)) .. "&#160;&#160; TAKE "
+		.. times(Rally.taken(rules))
 end
 
 -- The name cuts in and then stands, knocked now and then at the high levels
@@ -270,16 +284,8 @@ function View:act(level)
 	end
 end
 
--- A blow's shake is taken off the frames
-function View:rest()
-	for _, id in ipairs({ "pback", "e1back", "e2back", "e3back" }) do
-		self.ui:style(id, "transform", "none")
-	end
-end
-
 function View:close()
 	self:dress(1, false)
-	self:rest()
 	self.reach, self.soft = 0, 0
 	self.ui:display("iron", false)
 	self.ui.tint, self.skin.tint = nil, nil

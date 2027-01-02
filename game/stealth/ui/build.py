@@ -36,8 +36,8 @@ def fill(template):
 LEVELS = 8
 TOP = dict(base="#2b0a57", raise_="#4a1c8c", shade="#14032e", text="#ffffff", dim="#e4d8ff", amber="#ffffff",
            rose="#ffffff", steel="#8a4be0", sand="#ffffff", snare="#ffffff", cymbal="#ffffff")
-# what keeps its colours at every level: health bars, action points and the red of being hurt
-KEPT = (".track", ".elag", ".ehp", "#plag", "#phpbar", "#hurtvig")
+# what keeps its colours at every level: health bars and the red of being hurt
+KEPT = (".hbplate", ".hbname", ".hbseg", "#hurtvig")
 
 
 def sharper(color, heat):
@@ -133,8 +133,11 @@ def hype():
         span { display: inline-block; }
         span.gap { width: 16px; height: 1px; }
         #hrule { left: 416px; top: 104px; width: 0px; height: 3px; transform: skewX(-40deg); }
+        /* what the level does */
+        #heffect { left: 0px; top: 108px; width: 404px; text-align: right; font-size: 24px;
+            font-effect: outline(2px @shade@); white-space: nowrap; }
 """
-    body = '<div id="hback"></div><div id="hname"></div><div id="hrule"></div>'
+    body = '<div id="hback"></div><div id="hname"></div><div id="hrule"></div><div id="heffect"></div>'
     sheet = fill(css)
     return ("<rml>\n<head>\n    <title>Hype</title>\n    <style>\n%s%s    </style>\n</head>\n"
             '<body id="hype">\n<div id="badge">%s</div>\n</body>\n</rml>\n') % (sheet, hype_css(sheet, "hype"), body)
@@ -182,31 +185,19 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         #vig { image-color: @shade@a0; }
         #hurtvig { image-color: @rose@; }
 
-        /* enemy cards */
-        #enemies { width: 560px; height: 420px; }
-        .card { display: none; width: 560px; height: 128px; left: 0px; }
-        .ename { left: 76px; top: 10px; font-size: 38px; }
-        .etag { left: 420px; top: 20px; font-size: 18px; color: @dim@; }
-        .ehpnum { left: 406px; top: 58px; width: 110px; text-align: right; font-size: 24px; line-height: 24px; }
-        .track { background-color: @raise@; }
-        .elag, .ehp { left: 0px; top: 0px; height: 18px; }
-        .elag { background-color: @dim@; }
-        .ehp { background-color: @rose@; }
-
-        /* player */
-        #player { width: 700px; height: 280px; }
-        #pname { left: 62px; top: 50px; font-size: 44px; color: @text@; }
-        #plevel { left: 66px; top: 36px; font-size: 16px; color: @dim@; }
-        #php { left: 290px; top: 14px; font-size: 100px; font-effect: outline(4px @shade@); }
-        #pmax { left: 468px; top: 82px; font-size: 30px; color: @dim@; }
-        #ptrack { left: 62px; top: 132px; width: 460px; height: 24px; }
-        #plag, #phpbar { left: 0px; top: 0px; height: 24px; }
-        #plag { background-color: @dim@; }
-        #phpbar { background-color: @text@; }
-        /* floating numbers */
-        .dmg { display: none; width: 360px; height: 150px; }
-        .dnum { left: 0px; top: 24px; width: 360px; text-align: center; font-size: 84px; font-effect: outline(5px @shade@); }
-        .dtag { left: 0px; top: 0px; width: 360px; text-align: center; font-size: 30px; font-effect: outline(3px @shade@); }
+        /* the health bars: the name in black on a white slab trimmed to it, over twenty slanted blocks, one
+           unit in each low corner and no numbers (battle/ui.lua fills and places them) */
+        .hb { width: 420px; height: 84px; }
+        .hbplate { top: 24px; height: 34px; background-color: @text@; transform: skewX(-20deg); }
+        .hbname { top: 21px; text-align: center; font-size: 23px; color: @base@; }
+        .hbseg { top: 66px; width: 16px; height: 18px; transform: skewX(-20deg); }
+        /* floating numbers, with no words: how hard the blow was is told by size, a slab behind and an accent
+           copy (battle/ui.lua) */
+        .dmg { display: none; width: 360px; height: 200px; }
+        .dbg { left: 40px; top: 56px; width: 280px; height: 100px; background-color: @base@f0;
+            border-bottom-width: 6px; border-bottom-color: @text@; transform: skewX(-20deg); }
+        .dnum, .dback { left: 0px; top: 10px; width: 360px; text-align: center; font-size: 120px; }
+        .dnum { font-effect: outline(6px @shade@); }
 
         /* banners */
         #splash, #result { width: 1600px; height: 900px; }
@@ -263,6 +254,10 @@ def iron_css():
     return css
 
 
+# blocks in a health bar (battle/ui.lua)
+SEGMENTS = 20
+
+
 def battle():
     o = []
     a = o.append
@@ -274,36 +269,15 @@ def battle():
     a('    </style>\n</head>\n<body id="battle-ui">')
     a('<img id="vig" src="img/vignette.png"/>' + iron() + '<img id="hurtvig" src="img/vignette.png"/><div id="dim"></div>')
 
-    a('<div id="enemies" class="group">')
-    for i in (1, 2, 3):
-        a('<div class="card" id="e%d">' % i)
-        a(img("jag", 14, 8, 540, 116, P["steel"], ident="e%dback" % i))
-        a(img("shard_l", 0, 0, 548, 112, cls="ink"))
-        a(tex("shard_l", 0, 0, 548, 112))
-        a(motif(180, 8, 340, 96, P["sand"] + "20"))
-        a(img("diamond", 14, 14, 50, 50, P["rose"]))
-        a(img("diamond", 27, 27, 24, 24, cls="ink"))
-        a('<div class="t big ename" id="e%dname"></div><div class="t mono etag" id="e%dtag"></div>' % (i, i))
-        a('<div class="track" style="left:40px;top:62px;width:370px;height:18px;">'
-          '<div class="elag" id="e%dlag"></div><div class="ehp" id="e%dhp"></div></div>' % (i, i))
-        a('<div class="t mono ehpnum" id="e%dnum"></div>' % i)
+    for u in range(4):
+        a('<div class="hb group" id="hb%d"><div class="hbplate" id="hb%dplate"></div>'
+          '<div class="hbname" id="hb%dname"><span id="hb%dword"></span></div>' % (u, u, u, u))
+        a("".join('<div class="hbseg" id="hb%ds%d"></div>' % (u, n) for n in range(1, SEGMENTS + 1)))
         a('</div>')
-    a('</div>')
-
-    a('<div id="player" class="group">')
-    a(img("jag", 0, 30, 600, 210, P["sand"], ident="pback"))
-    a(img("shard", 8, 22, 580, 200, cls="ink"))
-    a(tex("shard", 8, 22, 580, 200))
-    a(motif(230, 34, 320, 174, P["sand"] + "24"))
-    a('<div class="t mono" id="plevel">// OPERATOR</div><div class="t big" id="pname"></div>'
-      '<div class="t big" id="php"></div><div class="t head" id="pmax"></div>')
-    a('<div class="track" id="ptrack"><div id="plag"></div><div id="phpbar"></div></div>')
-    a('</div>')
 
     for i in range(1, 13):
-        a('<div class="dmg group" id="d%d">%s<div class="t big dnum" id="d%dnum"></div>'
-          '<div class="t big dtag" id="d%dtag"></div></div>' % (
-              i, img("jag", 60, 40, 240, 90, P["base"] + "c0", ident="d%dbg" % i), i, i))
+        a('<div class="dmg group" id="d%d"><div class="dbg" id="d%dbg"></div><div class="t big dback" id="d%dback"></div>'
+          '<div class="t big dnum" id="d%dnum"></div></div>' % (i, i, i, i))
 
     a('<div id="splash" class="group">')
     a(img("burst", 300, -50, 1000, 1000, P["text"] + "48", ident="sburst"))

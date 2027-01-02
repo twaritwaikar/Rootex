@@ -154,6 +154,13 @@ dropping to a knee) on the last hit of the jingle (`victory.wav`; boss fights pl
 there). The scene moves on a few seconds later; Enter or Space skips it. The routines are cut from Mixamo clips by
 `tools/gen_victory.py` (see `CHARACTERS.md`); without them she only stands.
 
+### Health and damage
+
+Each side's health is a bar of twenty slanted blocks under a name slab, in the low corners, with no numbers
+(`battle/ui.lua`). Damage floats up as a bare number, no words: its size, and for hard blows a black slab, a
+knock and for the hardest a second copy in an accent and a flash, tell how hard it was (`TIERS` there, by the
+health it took: 9, 18 and 35 and up).
+
 ### Hype meter
 
 In the top right corner. Perfect parries fill it (a blow smashed by your return or skill counts as one), a blow let through costs the level's bar, and it lasts for the
@@ -173,7 +180,8 @@ fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.l
 ETHEREAL takes 12 with nothing let through; a miss there drops one level. Lower down a miss drains the level's
 bar, and a level is lost only by missing on an empty one (`Data.meter` in `battle/rally_data.lua`).
 
-Only the level's name shows; neither the way to the next level nor the multipliers are on screen. The name
+The level's name shows, and under it what the level does (your blows' multiplier, and that of the ones you let
+through); the way to the next level is not on screen. The name
 tells how strong the meter is by itself: every level is bigger, leans further and stands on a hotter accent. It
 cuts in letter by letter, and from SHAKING up its backing copy is knocked out now and then, oftener the higher
 (`battle/hype_names.lua`, `battle/hype_view.lua`).
@@ -325,9 +333,6 @@ low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens
 explore, `ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
 speaker's head and hold still there. In a fight it is a slanted black slab at the bottom middle, under the lanes
 and between the health bars (`ui/subtitle.lua`, `#bark` in `ui/build.py`). Nothing waits for them.
-
-Health bar options to choose from (temporary, `battle/health_options.lua`): F7 in a fight goes round the
-current panels and A to D, or set `RTX_HEALTH=A`, `B`, `C` or `D`.
 
 ## Needed locally
 

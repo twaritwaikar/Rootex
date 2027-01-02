@@ -230,16 +230,16 @@
         body#raid-hud.hype2 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype2.raid .ink { image-color: #080708f2; }
         body#raid-hud.hype2.raid .solid { background-color: #080708f4; }
-        body#raid-hud.hype2.raid .bar { background-color: #231f23; }
+        body#raid-hud.hype2.raid .track, body#raid-hud.hype2.raid .bar { background-color: #231f23; }
         body#raid-hud.hype2.study .ink { image-color: #080708f2; }
         body#raid-hud.hype2.study .solid { background-color: #080708f4; }
-        body#raid-hud.hype2.study .bar { background-color: #231f23; }
+        body#raid-hud.hype2.study .track, body#raid-hud.hype2.study .bar { background-color: #231f23; }
         body#raid-hud.hype2.ch3_weak_island .ink { image-color: #080708f2; }
         body#raid-hud.hype2.ch3_weak_island .solid { background-color: #080708f4; }
-        body#raid-hud.hype2.ch3_weak_island .bar { background-color: #231f23; }
+        body#raid-hud.hype2.ch3_weak_island .track, body#raid-hud.hype2.ch3_weak_island .bar { background-color: #231f23; }
         body#raid-hud.hype2.ch4_diamond .ink { image-color: #080708f2; }
         body#raid-hud.hype2.ch4_diamond .solid { background-color: #080708f4; }
-        body#raid-hud.hype2.ch4_diamond .bar { background-color: #231f23; }
+        body#raid-hud.hype2.ch4_diamond .track, body#raid-hud.hype2.ch4_diamond .bar { background-color: #231f23; }
         body#raid-hud.hype3 { color: #faf8f4; }
         body#raid-hud.hype3 .ink { image-color: #030304f2; }
         body#raid-hud.hype3 .solid { background-color: #030304f6; }
@@ -284,16 +284,16 @@
         body#raid-hud.hype3 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype3.raid .ink { image-color: #030304f2; }
         body#raid-hud.hype3.raid .solid { background-color: #030304f4; }
-        body#raid-hud.hype3.raid .bar { background-color: #211c21; }
+        body#raid-hud.hype3.raid .track, body#raid-hud.hype3.raid .bar { background-color: #211c21; }
         body#raid-hud.hype3.study .ink { image-color: #030304f2; }
         body#raid-hud.hype3.study .solid { background-color: #030304f4; }
-        body#raid-hud.hype3.study .bar { background-color: #211c21; }
+        body#raid-hud.hype3.study .track, body#raid-hud.hype3.study .bar { background-color: #211c21; }
         body#raid-hud.hype3.ch3_weak_island .ink { image-color: #030304f2; }
         body#raid-hud.hype3.ch3_weak_island .solid { background-color: #030304f4; }
-        body#raid-hud.hype3.ch3_weak_island .bar { background-color: #211c21; }
+        body#raid-hud.hype3.ch3_weak_island .track, body#raid-hud.hype3.ch3_weak_island .bar { background-color: #211c21; }
         body#raid-hud.hype3.ch4_diamond .ink { image-color: #030304f2; }
         body#raid-hud.hype3.ch4_diamond .solid { background-color: #030304f4; }
-        body#raid-hud.hype3.ch4_diamond .bar { background-color: #211c21; }
+        body#raid-hud.hype3.ch4_diamond .track, body#raid-hud.hype3.ch4_diamond .bar { background-color: #211c21; }
         body#raid-hud.hype4 { color: #ffffff; }
         body#raid-hud.hype4 .ink { image-color: #000000f2; }
         body#raid-hud.hype4 .solid { background-color: #000000f6; }
@@ -338,16 +338,16 @@
         body#raid-hud.hype4 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype4.raid .ink { image-color: #000000f2; }
         body#raid-hud.hype4.raid .solid { background-color: #000000f4; }
-        body#raid-hud.hype4.raid .bar { background-color: #1e1a1e; }
+        body#raid-hud.hype4.raid .track, body#raid-hud.hype4.raid .bar { background-color: #1e1a1e; }
         body#raid-hud.hype4.study .ink { image-color: #000000f2; }
         body#raid-hud.hype4.study .solid { background-color: #000000f4; }
-        body#raid-hud.hype4.study .bar { background-color: #1e1a1e; }
+        body#raid-hud.hype4.study .track, body#raid-hud.hype4.study .bar { background-color: #1e1a1e; }
         body#raid-hud.hype4.ch3_weak_island .ink { image-color: #000000f2; }
         body#raid-hud.hype4.ch3_weak_island .solid { background-color: #000000f4; }
-        body#raid-hud.hype4.ch3_weak_island .bar { background-color: #1e1a1e; }
+        body#raid-hud.hype4.ch3_weak_island .track, body#raid-hud.hype4.ch3_weak_island .bar { background-color: #1e1a1e; }
         body#raid-hud.hype4.ch4_diamond .ink { image-color: #000000f2; }
         body#raid-hud.hype4.ch4_diamond .solid { background-color: #000000f4; }
-        body#raid-hud.hype4.ch4_diamond .bar { background-color: #1e1a1e; }
+        body#raid-hud.hype4.ch4_diamond .track, body#raid-hud.hype4.ch4_diamond .bar { background-color: #1e1a1e; }
         body#raid-hud.hype5 { color: #ffffff; }
         body#raid-hud.hype5 .ink { image-color: #000000f2; }
         body#raid-hud.hype5 .solid { background-color: #000000f6; }
@@ -392,16 +392,16 @@
         body#raid-hud.hype5 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype5.raid .ink { image-color: #000000f2; }
         body#raid-hud.hype5.raid .solid { background-color: #000000f4; }
-        body#raid-hud.hype5.raid .bar { background-color: #1b171b; }
+        body#raid-hud.hype5.raid .track, body#raid-hud.hype5.raid .bar { background-color: #1b171b; }
         body#raid-hud.hype5.study .ink { image-color: #000000f2; }
         body#raid-hud.hype5.study .solid { background-color: #000000f4; }
-        body#raid-hud.hype5.study .bar { background-color: #1b171b; }
+        body#raid-hud.hype5.study .track, body#raid-hud.hype5.study .bar { background-color: #1b171b; }
         body#raid-hud.hype5.ch3_weak_island .ink { image-color: #000000f2; }
         body#raid-hud.hype5.ch3_weak_island .solid { background-color: #000000f4; }
-        body#raid-hud.hype5.ch3_weak_island .bar { background-color: #1b171b; }
+        body#raid-hud.hype5.ch3_weak_island .track, body#raid-hud.hype5.ch3_weak_island .bar { background-color: #1b171b; }
         body#raid-hud.hype5.ch4_diamond .ink { image-color: #000000f2; }
         body#raid-hud.hype5.ch4_diamond .solid { background-color: #000000f4; }
-        body#raid-hud.hype5.ch4_diamond .bar { background-color: #1b171b; }
+        body#raid-hud.hype5.ch4_diamond .track, body#raid-hud.hype5.ch4_diamond .bar { background-color: #1b171b; }
         body#raid-hud.hype6 { color: #ffffff; }
         body#raid-hud.hype6 .ink { image-color: #000000f2; }
         body#raid-hud.hype6 .solid { background-color: #000000f6; }
@@ -446,16 +446,16 @@
         body#raid-hud.hype6 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype6.raid .ink { image-color: #000000f2; }
         body#raid-hud.hype6.raid .solid { background-color: #000000f4; }
-        body#raid-hud.hype6.raid .bar { background-color: #191419; }
+        body#raid-hud.hype6.raid .track, body#raid-hud.hype6.raid .bar { background-color: #191419; }
         body#raid-hud.hype6.study .ink { image-color: #000000f2; }
         body#raid-hud.hype6.study .solid { background-color: #000000f4; }
-        body#raid-hud.hype6.study .bar { background-color: #191419; }
+        body#raid-hud.hype6.study .track, body#raid-hud.hype6.study .bar { background-color: #191419; }
         body#raid-hud.hype6.ch3_weak_island .ink { image-color: #000000f2; }
         body#raid-hud.hype6.ch3_weak_island .solid { background-color: #000000f4; }
-        body#raid-hud.hype6.ch3_weak_island .bar { background-color: #191419; }
+        body#raid-hud.hype6.ch3_weak_island .track, body#raid-hud.hype6.ch3_weak_island .bar { background-color: #191419; }
         body#raid-hud.hype6.ch4_diamond .ink { image-color: #000000f2; }
         body#raid-hud.hype6.ch4_diamond .solid { background-color: #000000f4; }
-        body#raid-hud.hype6.ch4_diamond .bar { background-color: #191419; }
+        body#raid-hud.hype6.ch4_diamond .track, body#raid-hud.hype6.ch4_diamond .bar { background-color: #191419; }
         body#raid-hud.hype7 { color: #ffffff; }
         body#raid-hud.hype7 .ink { image-color: #000000f2; }
         body#raid-hud.hype7 .solid { background-color: #000000f6; }
@@ -500,16 +500,16 @@
         body#raid-hud.hype7 #ending .motif { image-color: #ffb02e28; }
         body#raid-hud.hype7.raid .ink { image-color: #000000f2; }
         body#raid-hud.hype7.raid .solid { background-color: #000000f4; }
-        body#raid-hud.hype7.raid .bar { background-color: #161216; }
+        body#raid-hud.hype7.raid .track, body#raid-hud.hype7.raid .bar { background-color: #161216; }
         body#raid-hud.hype7.study .ink { image-color: #000000f2; }
         body#raid-hud.hype7.study .solid { background-color: #000000f4; }
-        body#raid-hud.hype7.study .bar { background-color: #161216; }
+        body#raid-hud.hype7.study .track, body#raid-hud.hype7.study .bar { background-color: #161216; }
         body#raid-hud.hype7.ch3_weak_island .ink { image-color: #000000f2; }
         body#raid-hud.hype7.ch3_weak_island .solid { background-color: #000000f4; }
-        body#raid-hud.hype7.ch3_weak_island .bar { background-color: #161216; }
+        body#raid-hud.hype7.ch3_weak_island .track, body#raid-hud.hype7.ch3_weak_island .bar { background-color: #161216; }
         body#raid-hud.hype7.ch4_diamond .ink { image-color: #000000f2; }
         body#raid-hud.hype7.ch4_diamond .solid { background-color: #000000f4; }
-        body#raid-hud.hype7.ch4_diamond .bar { background-color: #161216; }
+        body#raid-hud.hype7.ch4_diamond .track, body#raid-hud.hype7.ch4_diamond .bar { background-color: #161216; }
         body#raid-hud.hype8 { color: #ffffff; }
         body#raid-hud.hype8 .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8 .solid { background-color: #2b0a57f6; }
@@ -554,16 +554,16 @@
         body#raid-hud.hype8 #ending .motif { image-color: #ffffff28; }
         body#raid-hud.hype8.raid .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8.raid .solid { background-color: #2b0a57f4; }
-        body#raid-hud.hype8.raid .bar { background-color: #4a1c8c; }
+        body#raid-hud.hype8.raid .track, body#raid-hud.hype8.raid .bar { background-color: #4a1c8c; }
         body#raid-hud.hype8.study .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8.study .solid { background-color: #2b0a57f4; }
-        body#raid-hud.hype8.study .bar { background-color: #4a1c8c; }
+        body#raid-hud.hype8.study .track, body#raid-hud.hype8.study .bar { background-color: #4a1c8c; }
         body#raid-hud.hype8.ch3_weak_island .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8.ch3_weak_island .solid { background-color: #2b0a57f4; }
-        body#raid-hud.hype8.ch3_weak_island .bar { background-color: #4a1c8c; }
+        body#raid-hud.hype8.ch3_weak_island .track, body#raid-hud.hype8.ch3_weak_island .bar { background-color: #4a1c8c; }
         body#raid-hud.hype8.ch4_diamond .ink { image-color: #2b0a57f2; }
         body#raid-hud.hype8.ch4_diamond .solid { background-color: #2b0a57f4; }
-        body#raid-hud.hype8.ch4_diamond .bar { background-color: #4a1c8c; }
+        body#raid-hud.hype8.ch4_diamond .track, body#raid-hud.hype8.ch4_diamond .bar { background-color: #4a1c8c; }
     </style>
 </head>
 

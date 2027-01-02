@@ -12,6 +12,9 @@
         span { display: inline-block; }
         span.gap { width: 16px; height: 1px; }
         #hrule { left: 416px; top: 104px; width: 0px; height: 3px; transform: skewX(-40deg); }
+        /* what the level does */
+        #heffect { left: 0px; top: 108px; width: 404px; text-align: right; font-size: 32px;
+            font-effect: outline(2px #030304); white-space: nowrap; }
         body#hype.hype2 { color: #f4efe6; }
         body#hype.hype3 { color: #faf8f4; }
         body#hype.hype4 { color: #ffffff; }
@@ -22,6 +25,6 @@
     </style>
 </head>
 <body id="hype">
-<div id="badge"><div id="hback"></div><div id="hname"></div><div id="hrule"></div></div>
+<div id="badge"><div id="hback"></div><div id="hname"></div><div id="hrule"></div><div id="heffect"></div></div>
 </body>
 </rml>
