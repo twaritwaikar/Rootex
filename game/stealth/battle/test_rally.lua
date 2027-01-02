@@ -471,6 +471,7 @@ end
 do
 	local b = new()
 	equal("turns", b.turns, 76)
+	equal("the enemy follows the tune", b.plays, "tune")
 	-- the choosing: busiest when clear, quietest when crowded, never twice running
 	for k = 2, 40, 2 do
 		local live = {}

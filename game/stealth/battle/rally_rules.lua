@@ -4,7 +4,7 @@
 -- demo's rules, with the hype meter (hype.lua) and the smash on top.
 --
 --   local battle = Rally.new(data, { D = rally_data, chart = rally_charts.battle, enemy = "warden", chapter = 1,
---     plays = "own", level = 1, xp = 0 })       -- data: data.lua; rank: overrides the enemy's own
+--     plays = "tune", level = 1, xp = 0 })       -- data: data.lua; rank: overrides the enemy's own
 --   battle:update(dt) -> events     battle:press(line, ahead) -> "perfect" | "early" | "late" | nil
 --   battle:hold(i, down)            the skill keys; the last one pressed and still held is filled
 --
@@ -44,7 +44,7 @@ function Rally.new(data, opts)
 	local self = setmetatable({
 		data = data, D = D, T = T, chart = chart, ownRank = own,
 		random = opts.rng or math.random, latency = opts.latency or 0, rank = opts.rank or own,
-		plays = opts.plays or "own", events = {}, balls = {}, held = {}, clock = 0, phase = "intro", log = "",
+		plays = opts.plays or "tune", events = {}, balls = {}, held = {}, clock = 0, phase = "intro", log = "",
 		next = 0, last = "", count = { turn = -1, here = 0, n = 0, last = -9 }, following = {}, ids = 0,
 		hype = Hype.new(), run = 0, ward = 0, fill = {}, queue = {},
 		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp },
