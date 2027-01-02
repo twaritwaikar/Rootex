@@ -194,6 +194,14 @@ miss and leaves with the fight (`battle/hype_view.lua`, art by `ui/gen_art.py`; 
 brings the frame back at ETHEREAL, in purple). Rule in `battle/hype.lua`; the levels' colours are made by
 `ui/build.py` (after a palette change also run `ui/gen_rally.py`).
 
+### Cheers
+
+The hero cries out as the meter rises: a line for each level, once a fight, so a level won back after a miss is
+quiet. A fight starts at WARMING UP, whose line comes with the first blow counted. A new cry cuts off the one
+before, and the fight's song dips under it; the sfx volume sets how loud it is. The clips are a cloned voice,
+kept out of git: `python game/stealth/tools/install_cheers.py <folder>` installs them from `1-*.wav` to `8-*.wav`.
+Without them the fight is as before.
+
 ## Being noticed
 
 A warden notices you when you are inside their view cone and nothing is in the way, the sooner the

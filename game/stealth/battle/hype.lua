@@ -32,6 +32,15 @@ function Hype.meter(battle)
 		punch = top and 1 or battle.D.meter.punch * (meter.level - 1) / (#hype.multipliers - 2) }
 end
 
+-- The level to cheer now (sfx.lua), or nil: each level once a fight, so one won back after a fall is not cheered
+-- again. Every fight starts at the first, which is cheered at the first blow counted. heard: the highest level
+-- cheered so far in the fight, 0 for none
+function Hype.cheer(meter, heard)
+	if meter.level > heard and (meter.level > 1 or meter.progress > 0) then
+		return meter.level
+	end
+end
+
 -- A perfect parry or a smashed blow, counted into the meter
 function Hype.climb(battle)
 	local meter, steps = battle.hype, battle.data.hype.steps

@@ -8,6 +8,7 @@ local Locomotion = dofile("game/stealth/scripts/locomotion.lua")
 local Beats = dofile(folder .. "beats.lua")
 local Arenas = dofile(folder .. "arenas.lua")
 local HypeView = dofile(folder .. "hype_view.lua")
+local Hype = dofile(folder .. "hype.lua")
 Beats.register(dofile(folder .. "clips_fight.lua"))
 local Stage = dofile(folder .. "stage.lua")
 local Entrance = dofile(folder .. "entrance.lua")
@@ -245,7 +246,7 @@ function View.create(opts)
 		hud = opts.hud, ui = opts.ui, sfx = opts.sfx, fx = opts.fx, boss = opts.boss,
 		timers = {}, tweens = {}, stage = 0, realClock = 0, hitStop = 0, slow = 1, slowLeft = 0,
 		trauma = 0, roll = 0, shotAge = 0, shotName = "wide",
-		side = 1, sequences = {}, owners = {}, Anim = Anim,
+		side = 1, sequences = {}, owners = {}, Anim = Anim, cheered = 0,
 	}, View)
 	self.rally = RallyView.create(opts)
 	self.battle = self.rally.battle
@@ -916,6 +917,12 @@ function View:update(dt, input)
 		self:shot("rally", 3)
 	end
 	RALLY_HANDLERS.frame(self)
+	-- the hero cries out as the hype meter rises to a level new in this fight
+	local cheer = Hype.cheer(battle.hype, self.cheered)
+	if cheer then
+		self.cheered = cheer
+		self.sfx:cheer(cheer)
+	end
 	self.hype:update(dt, self.ending or self.show)
 	self:updateCamera(dt)
 	self:updateHud()
