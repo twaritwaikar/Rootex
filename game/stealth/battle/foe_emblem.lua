@@ -4,7 +4,8 @@
 -- still unless it is placing. It only draws: the blow is on the lane, and moving, from its first frame.
 --
 --   local emblem = FoeEmblem.create(view, { x = FOE, lines = { [0] = y, [3] = y }, foe = "warden" })
---   emblem:place(line, kind, { heavy, twin, bat })   -- kind: "drums" .. "choir"
+--   emblem:place(line, kind, { heavy, twin, bat })   -- kind: "drums" .. "choir"; turns it counterclockwise
+--   emblem:hurt(line)                                -- the enemy is hit: turns it clockwise
 --   emblem:update(dt)
 -- view is rally_view's (show, move, style, text). foe: the enemy's id (data.lua), which gives the shape.
 -- Elements: ui/gen_rally.py (em<line>, and pl<i> with pl<i>_<k>).
@@ -17,6 +18,9 @@ FoeEmblem.__index = FoeEmblem
 FoeEmblem.SLOTS, FoeEmblem.PIECES = 8, 16
 -- seconds a placing takes
 FoeEmblem.SECONDS = 0.3
+-- seconds a turn takes, and how long the turn for a hit is left to run before a blow may turn it back. A whole turn
+-- any quicker reads as going backwards on the six pointed shapes
+local TURNING, HURT = 0.6, 0.35
 
 local BONE, ROSE = P.text, P.rose
 local sin, cos, pi, max, min, abs, floor = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.floor
@@ -167,7 +171,8 @@ end
 function FoeEmblem.create(view, layout)
 	local self = setmetatable({ view = view, x = layout.x, lines = layout.lines, playing = {}, next = 0,
 		-- the last placing of each line, which moves its emblem
-		moving = {} }, FoeEmblem)
+		-- each line's turn: from, to (degrees, clockwise up), age, hurt; and the angle it is at
+		moving = {}, turns = {} }, FoeEmblem)
 	-- the enemy's own shape, from one of the two sets (ui/gen_rally.py's FOES); RTX_EMBLEMS=b shows the other
 	local set = os.getenv("RTX_EMBLEMS") == "b" and "b" or "a"
 	local picture = "img/foe_" .. set .. "_" .. (layout.foe or "apprentice") .. ".png"
@@ -206,6 +211,8 @@ function FoeEmblem:place(line, kind, opts)
 	self.moving[line] = p
 	-- the latest, for tests and captures
 	self.last = p
+	-- a blow thrown, or one batted back
+	self:turn(line, -1)
 	for k = 1, FoeEmblem.PIECES do
 		local id = "pl" .. slot .. "_" .. k
 		-- a piece's picture is written over each time: forget what was cached of it
@@ -214,8 +221,32 @@ function FoeEmblem:place(line, kind, opts)
 	end
 end
 
+-- A turn of line's emblem from where it is to upright again: way 1 clockwise, -1 counterclockwise. Never less than
+-- half a turn, so that it is seen
+function FoeEmblem:turn(line, way, hurt)
+	local now = self.turns[line]
+	if now and now.hurt and not hurt and now.age < HURT then
+		return
+	end
+	local from = now and now.angle or 0
+	local to = way > 0 and (floor(from / 360) + 1) * 360 or -(floor(-from / 360) + 1) * 360
+	if abs(to - from) < 180 then
+		to = to + way * 360
+	end
+	self.turns[line] = { from = from, to = to, age = 0, angle = from, hurt = hurt }
+end
+
+function FoeEmblem:hurt(line)
+	self:turn(line, 1, true)
+end
+
 function FoeEmblem:update(dt)
 	local view = self.view
+	for _, turning in pairs(self.turns) do
+		turning.age = turning.age + dt
+		local left = 1 - min(1, turning.age / TURNING)
+		turning.angle = turning.to + (turning.from - turning.to) * left * left
+	end
 	for slot = 1, FoeEmblem.SLOTS do
 		local p = self.playing[slot]
 		if p then
@@ -240,11 +271,9 @@ function FoeEmblem:update(dt)
 	end
 	for line in pairs(self.lines) do
 		local p = self.moving[line]
-		local turn, sx, sy = 0, 1, 1
+		local turn, sx, sy = self.turns[line] and self.turns[line].angle or 0, 1, 1
 		if p and p.age < FoeEmblem.SECONDS then
-			local u = p.age / FoeEmblem.SECONDS
-			-- a whole turn with every blow, as your star turns at a perfect parry
-			turn, sx, sy = 360 * out(u), p.emblem(u)
+			sx, sy = p.emblem(p.age / FoeEmblem.SECONDS)
 			if p.heavy then
 				sx, sy = sx * 1.25, sy * 1.25
 			end
