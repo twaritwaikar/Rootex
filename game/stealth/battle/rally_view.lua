@@ -11,7 +11,9 @@ local Input = dofile("game/stealth/scripts/input.lua")
 local Settings = dofile("game/stealth/scripts/settings.lua")
 local Star = dofile(folder .. "star.lua")
 local Pulse = dofile(folder .. "pulse.lua")
+local FoeEmblem = dofile(folder .. "foe_emblem.lua")
 local P = dofile("game/stealth/ui/palette.lua")
+local SkillFan = dofile(folder .. "skill_fan.lua")
 
 local View = {}
 View.__index = View
@@ -20,22 +22,19 @@ local MUSIC = "game/assets/music/"
 -- the player's panel at this share of its usual size
 View.PANEL = 0.6
 -- design pixels, as ui/gen_rally.py: the cursors and the two lines by their number (0 down, 3 up)
-local MINE, FOE = 430, 1110
+local MINE, FOE = 270, 1190
 local LINE = { [0] = 814, [3] = 730 }
 local ROWS = { 0, 3 }
-local BALLS, LINKS, PIPS, SMASHES = 28, 8, 10, 4
+local BALLS, LINKS, SMASHES = 28, 8, 4
 -- seconds a smash shows on the lanes
 local SMASH = 0.4
-local STAR_SIZE, FLARE = 0.52, 0.22
+-- seconds a cursor's flare shows: a hit or a note due, and a perfect parry's, long enough to be seen turning
+local STAR_SIZE, FLARE, PERFECT_FLARE = 0.52, 0.22, 0.32
 -- the lanes are drawn this much larger than designed, their middle (LANES_X, LANES_Y in the design) moved up
 -- to LANES_AT: the lower middle of the screen
-local LANES_K, LANES_X, LANES_Y, LANES_AT = 1.28, 662, 766, 625
--- the arrows' actions (scripts/raid.lua) by line, and each skill's key and pad button
+local LANES_K, LANES_X, LANES_Y, LANES_AT = 1.28, 730, 766, 625
+-- the arrows' actions (scripts/raid.lua) by line
 local ARROWS = { [0] = "RallyDown", [3] = "RallyUp" }
-local SKILL_KEYS = { "RaidLeft", "RaidForward", "RaidRight", "RaidBack", "RaidSpace" }
-local SKILL_PAD = { "RallySkill1", "RallySkill2", "RallySkill3", "RallySkill4", "RallySkill5" }
-local KEY_NAMES = { "A", "W", "D", "S", "SPACE" }
-local PAD_NAMES = { "lb", "rb", "lt", "rt", "down" }
 -- each line's colour: what comes at you wears it, and so does your star on
 -- the line. What you send back is pale, rimmed with it
 local LINE_COLOUR = { [0] = Star.COLOURS.down, [3] = Star.COLOURS.up }
@@ -87,7 +86,7 @@ function View.create(opts)
 		audio = audio, chart = chart, track = foe.track, document = document, config = config,
 		elements = {}, cache = {}, pulse = Pulse.create(), flares = {}, smashes = {}, position = 0, frame = 1 / 60,
 		passed = 0, real = 0, smooth = 0, waited = 0, ahead = 0, now_ = 0, master = Data.mix.master,
-		gradeAge = 9,
+		gradeAge = 9, fan = SkillFan.create(Data.skills),
 	}, View)
 	self.battle = Rally.new(Content, { D = Data, chart = chart, enemy = opts.enemy, chapter = opts.chapter,
 		opening = opts.opening, level = opts.level, xp = opts.xp, latency = latency, rank = self:rank(),
@@ -101,6 +100,9 @@ function View.create(opts)
 		star.colour = LINE_COLOUR[line]
 		self.stars[line] = star
 	end
+	self.emblem = FoeEmblem.create(self, { x = FOE, lines = LINE, foe = opts.enemy })
+	-- the blows whose placing has been played, and those the enemy batted back
+	self.placed, self.batted = {}, {}
 	document:Hide()
 	return self
 end
@@ -192,10 +194,13 @@ function View:advance(battle)
 	return self.passed
 end
 
--- The skills held, the arrows pressed, and [ ] for the timing
+-- The skill list moved through (W and A up it, S and D down, the pad's shoulders or d-pad), the arrows pressed,
+-- and [ ] for the timing
 function View:input(battle, input)
-	for i = 1, #Data.skills do
-		battle:hold(i, input(SKILL_KEYS[i], "down") or input(SKILL_PAD[i], "down") or false)
+	local by = (input("RaidBack") or input("RaidRight") or input("RallyNext")) and 1 or 0
+	by = by - ((input("RaidForward") or input("RaidLeft") or input("RallyPrev")) and 1 or 0)
+	if by ~= 0 then
+		battle:scroll(by)
 	end
 	local shift = (input("RallyLater") and SHIFT or 0) - (input("RallyEarlier") and SHIFT or 0)
 	if shift ~= 0 then
@@ -230,12 +235,19 @@ function View:event(e)
 			table.remove(self.smashes, 1)
 		end
 		self.pulse:hit(3, 0.7)
+	elseif e.type == "charged" then
+		self.fan:charged(e.skill)
+	elseif e.type == "fired" then
+		self.fan:fired(e.index)
+	elseif e.type == "bounced" then
+		self.batted[e.ball.id] = true
 	elseif e.type == "mistimed" then
 		self:grade(e.early and "EARLY" or "LATE", P.dim)
 		self.flares[e.line] = { age = 0.1, enemy = true }
 	elseif (e.type == "damage" and e.target == "player") then
 		self.flares[e.ball.line] = { age = 0, enemy = true }
-		self:grade("HIT", P.rose)
+	elseif e.type == "damage" and e.who == "player" then
+		self.emblem:hurt(e.ball.line)
 	elseif e.type == "absorbed" then
 		self:grade("WARDED", P.text)
 	elseif e.type == "victory" or e.type == "lost" then
@@ -294,6 +306,7 @@ end
 
 function View:hide()
 	self.shown = false
+	self.fan:close()
 	self.document:Hide()
 end
 
@@ -370,7 +383,24 @@ function View:drawBalls(now)
 	end
 end
 
--- Where the faster one met a blow: a burst which opens and fades, and the word for it
+-- Each blow as it leaves the enemy: their emblem places it, in the manner of the instrument the attack follows
+function View:drawEmblem(now, dt)
+	local battle = self.battle
+	for _, b in ipairs(battle.balls) do
+		if b.dir == "in" and not b.done and not self.placed[b.id] and now >= b.start then
+			self.placed[b.id] = true
+			-- (one already well on its way, as after a pause of the HUD, is not placed again)
+			if now - b.start < FoeEmblem.SECONDS then
+				self.kind = battle.following[b.turn] or self.kind
+				self.emblem:place(b.line, self.kind, { heavy = b.heavy, bat = self.batted[b.id],
+					twin = b.twin ~= nil and b.line == ROWS[2] })
+			end
+		end
+	end
+	self.emblem:update(dt)
+end
+
+-- Where the faster one met a blow: a burst which opens and fades
 function View:drawSmashes(dt)
 	for i = #self.smashes, 1, -1 do
 		local x = self.smashes[i]
@@ -409,8 +439,10 @@ function View:drawStars(now, beat, bob, dt, s, ox, oy)
 		local flare = self.flares[line]
 		if flare then
 			flare.age = flare.age + dt
-			if flare.age < FLARE then
-				due[line] = { close = true, enemy = flare.enemy, boost = flare.enemy and 1 or 1.5 }
+			local last = flare.enemy and FLARE or PERFECT_FLARE
+			if flare.age < last then
+				due[line] = { close = true, enemy = flare.enemy, boost = flare.enemy and 1 or 1.5,
+					spin = not flare.enemy and flare.age / last or nil }
 			else
 				self.flares[line] = nil
 			end
@@ -432,31 +464,15 @@ function View:drawStars(now, beat, bob, dt, s, ox, oy)
 end
 
 function View:drawText(battle)
-	local pad = Input.device == "pad"
-	local attacking, rally, turn = false, 0, nil
+	local rally = 0
 	for _, b in ipairs(battle.balls) do
 		if not b.done and battle.clock >= b.start then
-			attacking = attacking or b.dir == "in"
 			-- a rally: something which has been thrown back
 			if b.rally >= 2 or (b.dir == "in" and b.rally >= 1) then
 				rally = math.max(rally, b.rally)
 			end
-			turn = b.turn or turn
 		end
 	end
-	local skill = battle:skill()
-	local name = battle.enemies[1].name:upper()
-	local phase = ""
-	if attacking then
-		local part = turn and battle.following[turn]
-		phase = name .. "'S ATTACK" .. (part and ("  -  THE " .. part:upper()) or "")
-	elseif skill then
-		phase = "FILLING " .. Data.skills[skill].name:upper()
-	else
-		phase = "HOLD A SKILL TO CHARGE IT"
-	end
-	self:text("phase", phase)
-	self:style("phase", "color", attacking and P.rose or (skill and P.amber or P.dim))
 	self:text("log", battle.log)
 	local grading = self.gradeAge < 0.55
 	self:show("grade", grading)
@@ -479,25 +495,6 @@ function View:drawText(battle)
 		self:style("rally", "transform", string.format("scale(%.3f)", 0.85 + 0.11 * math.min(rally, 6)), true)
 	end
 
-	-- the meter of the skill being filled, on your side
-	local fill = skill and battle.fill[skill] / Data.skills[skill].need or 0
-	self:style("myfill", "height", math.floor(188 * math.min(1, fill)) .. "px")
-	self:style("myfill", "top", (860 - math.floor(188 * math.min(1, fill))) .. "px")
-	self:show("mytrack", skill ~= nil)
-	self:show("myfill", skill ~= nil)
-	self:text("mycount", skill and (battle.fill[skill] .. " / " .. Data.skills[skill].need) or "")
-
-	for i, data in ipairs(Data.skills) do
-		self:class("s" .. i, "held", i == skill)
-		self:text("key" .. i, pad and Input.glyph(PAD_NAMES[i], 28) or KEY_NAMES[i])
-		for k = 1, PIPS do
-			local id = "p" .. i .. "_" .. k
-			self:show(id, k <= data.need)
-			self:class(id, "on", k <= battle.fill[i])
-		end
-	end
-	self:text("gear", Input:say("HOLD a key to charge.<br/>Up, Down parry. [ ] timing",
-		"HOLD to charge.<br/>{y}{a} parry", 20))
 end
 
 -- After the stage has moved: the fighters move with the music, the HUD
@@ -546,9 +543,11 @@ function View:update(view, frozen)
 	self:move("lanes", size.x / 2 - LANES_X * s * LANES_K, oy + (LANES_AT - LANES_Y * LANES_K) * s, s * LANES_K)
 	self:move("head", size.x / 2, size.y * 0.135, s)
 	self:drawStars(now, beat, bob, dt, s, ox, oy)
+	self:drawEmblem(now, dt)
 	self:drawBalls(now)
 	self:drawSmashes(dt)
 	self:drawText(battle)
+	self.fan:update(self, view, battle, dt, bob)
 end
 
 function View:close()

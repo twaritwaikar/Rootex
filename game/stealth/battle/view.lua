@@ -802,14 +802,10 @@ function View:pointer()
 end
 
 local CONTROLS = {
-	player = "Hold A W D S or SPACE  -  parry with Up and Down",
-	enemy = "Parry with Up and Down  -  only a perfect one",
 	won = "Click or ENTER to continue",
 }
 -- the same for the pad, with its buttons drawn
 local PAD_CONTROLS = {
-	player = "Hold {lb} {rb} {lt} {rt} {down}  -  parry {y}{a}",
-	enemy = "Parry {y}{a}",
 	won = "{a} continue",
 }
 
@@ -826,6 +822,8 @@ function View:updateHud()
 	end
 
 	local phase = battle.phase
+	-- nothing is written over a fight, only how to go on from one won
+	self.hud:show("hint", CONTROLS[phase] ~= nil)
 	self.hud:text("hint", RaidInput:say(CONTROLS[phase] or "", PAD_CONTROLS[phase] or "", 24))
 end
 

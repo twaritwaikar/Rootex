@@ -6,7 +6,7 @@ local METHODS = {
 	ui = { "show", "setCombatants", "damage", "splash", "result", "update",
 		"typing", "finishTyping", "prewarm", "beat",
 		"clear", "celebrate", "real", "compact" },
-	sfx = { "play", "music", "update", "footsteps", "loop", "hurt", "track", "key" },
+	sfx = { "play", "fade", "music", "update", "footsteps", "loop", "hurt", "track", "key" },
 	fx = { "play", "update", "stop", "clear", "screen", "prewarm" },
 }
 

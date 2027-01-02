@@ -26,6 +26,8 @@ VOICES = {
     "chasing": (1, 1, 0.6), "caught": (1, 1, 0.9), "footstep": (3, 3, 0.55),
     "footstep_run": (3, 3, 0.55), "sleep": (2, 1, 0.8), "victory": (1, 1, 0.9),
     "defeat": (1, 1, 0.9),
+    # a parried blow in flight, by how many times it has been parried (battle/rally_stage.lua)
+    **{"swoosh%d" % n: (2, 1, 0.8) for n in range(1, 6)},
 }
 LOOPING = ("chasing",)
 # The fight's parry sounds, per combat track: only those installed (tools/gen_rhythm_sfx.py --install) get voices.

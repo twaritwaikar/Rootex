@@ -1,12 +1,12 @@
 -- The rules of the rally combat: the enemy's blows fly to the player on the music; only a perfect press sends
--- one back, the enemy may bat it back again, harder, and perfect parries fill the skill which is held. What the
+-- one back, the enemy may bat it back again, harder, and perfect parries fill the chosen skill. What the
 -- player has in the air smashes a slower blow it crosses on its line, and flies on (the meter counts it too). No engine calls. The playable
 -- demo's rules, with the hype meter (hype.lua) and the smash on top.
 --
 --   local battle = Rally.new(data, { D = rally_data, chart = rally_charts.battle, enemy = "warden", chapter = 1,
 --     plays = "own", level = 1, xp = 0 })       -- data: data.lua; rank: overrides the enemy's own
 --   battle:update(dt) -> events     battle:press(line, ahead) -> "perfect" | "early" | "late" | nil
---   battle:hold(i, down)            the skill keys; the last one pressed and still held is filled
+--   battle:select(i) / :scroll(by)  the skill the parries fill; one is always chosen, the first at the start
 --
 -- The clock is the song's time: the view sets it by what has been heard. A blow in the air is an entry of
 -- battle.balls: { id, line, dir = "in" | "out", start, at (when it arrives), dmg, hurt, rally, heavy, twin,
@@ -44,7 +44,7 @@ function Rally.new(data, opts)
 	local self = setmetatable({
 		data = data, D = D, T = T, chart = chart, ownRank = own,
 		random = opts.rng or math.random, latency = opts.latency or 0, rank = opts.rank or own,
-		plays = opts.plays or "own", events = {}, balls = {}, held = {}, clock = 0, phase = "intro", log = "",
+		plays = opts.plays or "own", events = {}, balls = {}, selected = 1, clock = 0, phase = "intro", log = "",
 		next = 0, last = "", count = { turn = -1, here = 0, n = 0, last = -9 }, following = {}, ids = 0,
 		hype = Hype.new(), run = 0, ward = 0, fill = {}, queue = {},
 		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp },
@@ -226,23 +226,20 @@ function Rally:due(k)
 	return self.starts[k] - 0.05 - self.T.flight
 end
 
--- The skill being held, the last pressed of them
+-- The chosen skill
 function Rally:skill()
-	return self.held[#self.held]
+	return self.selected
 end
 
-function Rally:hold(i, down)
-	for j, s in ipairs(self.held) do
-		if s == i then
-			if not down then
-				table.remove(self.held, j)
-			end
-			return
-		end
+function Rally:select(i)
+	if self.D.skills[i] then
+		self.selected = i
 	end
-	if down and self.D.skills[i] then
-		self.held[#self.held + 1] = i
-	end
+end
+
+-- `by` places down the list, round from either end
+function Rally:scroll(by)
+	self.selected = (self.selected - 1 + by) % #self.D.skills + 1
 end
 
 -- Whether the enemy will bat a ball on its way to it: less likely the longer the rally runs. A skill thrown back
@@ -288,7 +285,7 @@ function Rally:fire(i, t)
 	end
 end
 
--- A perfectly parried blow goes back, and fills the held skill
+-- A perfectly parried blow goes back, and fills the chosen skill
 function Rally:sendBack(b, t)
 	local T, level = self.T, self:level()
 	b.done = true
@@ -300,12 +297,10 @@ function Rally:sendBack(b, t)
 	self:decide(back)
 	self:emit("sent", { ball = back })
 	local skill = self:skill()
-	if skill then
-		self.fill[skill] = self.fill[skill] + 1
-		self:emit("charged", { skill = skill, n = self.fill[skill] })
-		if self.fill[skill] >= self.D.skills[skill].need then
-			self:fire(skill, t)
-		end
+	self.fill[skill] = self.fill[skill] + 1
+	self:emit("charged", { skill = skill, n = self.fill[skill] })
+	if self.fill[skill] >= self.D.skills[skill].need then
+		self:fire(skill, t)
 	end
 end
 

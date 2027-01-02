@@ -48,6 +48,7 @@ function Hud:overlay(on)
 		self:style("hint", "bottom", "28px")
 		self:style("hint", "text-align", "left")
 		self:style("hint", "color", "#7d86b8")
+		self:style("hint", "display", "block")
 	end
 end
 

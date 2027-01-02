@@ -50,11 +50,9 @@ local function press(owner, name)
 	note("input", name)
 end
 
--- holds the first skill and parries each blow as it arrives
+-- parries each blow as it arrives
 local function fight(d)
 	local b = d.battleView.battle
-	d.held = d.held or {}
-	d.held.RaidLeft = true
 	for _, ball in ipairs(b.balls) do
 		if not pressed[ball] and ball.dir == "in" and not ball.done and b.clock >= ball.at - 0.012 then
 			pressed[ball] = true

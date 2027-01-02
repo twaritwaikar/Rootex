@@ -1,5 +1,5 @@
 -- Plays the game with a pretend pad (RaidInput.fake, scripts/input.lua) and nothing else: opening, menu,
--- exploring, pause, unplugging, a surprise attack, a fight by its parries and a held skill, the boss and the
+-- exploring, pause, unplugging, a surprise attack, a fight by its parries and its skill scrolling, the boss and the
 -- conversation after it. Run from the opening with RTX_MENU=1 and RTX_CINEMATIC=1; look for
 -- "[pad] RESULT PASS" in the log. It saves pictures through the feedback capture, under feedback/.
 -- Set RTX_SAVE_DIR to an empty folder first: it starts a game in a slot, loads it and goes through deleting.
@@ -66,9 +66,9 @@ end
 -- the face button of each line a blow comes on (0 down, 3 up)
 local FACE = { [0] = "a", [3] = "y" }
 
--- holds LB (the first skill) and presses each blow's button as it arrives
+-- scrolls the skills once and presses each blow's button as it arrives
 local function fight(d, label)
-	local pressed, blowsShot, paused, parried = {}, false, false, 0
+	local pressed, blowsShot, paused, parried, scrolled = {}, false, false, 0, false
 	while d.state == "battle" do
 		local v = d.battleView
 		if not v then
@@ -76,13 +76,20 @@ local function fight(d, label)
 		end
 		local b, rally = v.battle, v.rally
 		if v.show then
-			hold("lb", nil)
 			wait(1.0)
 			shot(label .. " victory")
 			tap("a")
 			waitFor(20, "the victory scene to end", function() return d.state ~= "battle" end)
 		elseif rally.playing and not rally.over then
-			hold("lb", true)
+			if not scrolled then
+				scrolled = true
+				local first = b:skill()
+				for _, step in ipairs({ { "rb", 1 }, { "lb", 0 }, { "right", 1 }, { "left", 0 } }) do
+					tap(step[1])
+					check(b:skill() == first + step[2], step[1] .. " scrolls the skills")
+				end
+				shot(label .. " skills")
+			end
 			if not paused and b.clock > 3 then
 				paused = true
 				tap("start")
@@ -110,7 +117,6 @@ local function fight(d, label)
 			coroutine.yield()
 		end
 	end
-	hold("lb", nil)
 	log(label, "pressed", parried)
 	check(parried > 0, label .. ": blows are parried with pad buttons")
 end

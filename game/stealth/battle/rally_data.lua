@@ -12,8 +12,8 @@ Data.levels = {
 	{ name = "Warden", rows = { 0, 3 }, gap = 0.35, answers = 0.75, quick = 0.3, twin = 3, heavy = 5 },
 }
 
--- in the order of the keys A W D S Space (pad: LB RB LT RT and d-pad down). need: perfect parries, while held,
--- to fill it. attack: damage thrown at the enemy, and how often it can be thrown back (scaled by the level)
+-- in the order of the list, top to bottom: one is always chosen (W/A up, S/D down; pad: the bumpers or the
+-- d-pad). need: perfect parries, while chosen, to fill it. attack: damage thrown at the enemy, and how often it can be thrown back (scaled by the level)
 Data.skills = {
 	{ id = "fire", name = "Fire", need = 5, attack = 30, reflect = 0.35, desc = "30 damage" },
 	{ id = "lightning", name = "Lightning", need = 10, attack = 70, reflect = 0.25, desc = "70 damage" },

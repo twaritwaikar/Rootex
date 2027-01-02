@@ -5,7 +5,7 @@
 --   Ui:setCombatants(list)            {id, name, hp, maxHp, isPlayer, boss}
 --   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
 --                                     kind "heal", a style { color, size, tag }, or nil
---   Ui:splash(text, kind)             kind "ambush"|"spotted"|"boss"|"skill"|"level"
+--   Ui:splash(text, kind)             kind "ambush"|"spotted"|"boss"|"level"
 --   Ui:result("victory"|"defeat", subtitle)   Ui:update(dt)   -- dt in seconds
 --   Ui:typing()   Ui:finishTyping()    dialogue and card text rolls out by itself (ui/typewriter.lua);
 --                                     confirm should finish it first and advance only afterwards
@@ -37,7 +37,7 @@ end
 
 -- Seconds each thing which pops takes to slam home (ui/ease.lua). Nothing waits on any of them: keys
 -- are taken from the first frame.
-local POPS = { panel = 0.45, number = 0.3, banner = 0.45, ribbon = 0.4, result = 0.5, party = 0.5 }
+local POPS = { panel = 0.45, number = 0.3, banner = 0.45, result = 0.5, party = 0.5 }
 -- how far along what slides in from off the screen shows up, before it draws back
 local OUTSIDE = 0.1
 
@@ -414,8 +414,6 @@ local SPLASH = {
 	spotted = { band = P.rose, seconds = 1.5, big = true },
 	boss = { band = P.rose, seconds = 1.8, big = true, flash = 0.5 },
 	level = { band = P.amber, seconds = 1.2, big = true },
-	-- move names: a short ribbon at the left edge
-	skill = { band = P.steel, seconds = 0.8, ribbon = true },
 }
 
 function Ui:splash(text, kind)
@@ -436,13 +434,13 @@ function Ui:splash(text, kind)
 	self:style("sband2", "image-color", style.band)
 	self:style("s3", "color", P.text)
 	self:display("sburst", false)
-	local banded = not burst and (style.big or style.ribbon) or false
+	local banded = not burst and style.big or false
 	self:display("stex", not burst and style.big or false)
 	self:display("sslash", not burst and style.big or false)
 	self:display("sband1", banded)
 	self:display("sband2", banded)
-	self:display("sg1", not burst and not style.ribbon)
-	self:display("sg2", not burst and not style.ribbon)
+	self:display("sg1", not burst)
+	self:display("sg2", not burst)
 	self:display("sburst", burst)
 	for i = 1, SHARDS do
 		self:display("sc" .. i, burst)
@@ -470,7 +468,7 @@ function Ui:updateSplash(dt)
 		return
 	end
 	local style, age, t = d.style, d.age, self.time
-	local takes = style.ribbon and POPS.ribbon or POPS.banner
+	local takes = POPS.banner
 	local enter = Ease.bang(age / takes, OUTSIDE) -- the bands, which come from off the screen
 	local stamp = Ease.bang(age / takes) -- the words, which come from large
 	local leave = clamp((age - (style.seconds - 0.2)) / 0.2, 0, 1)
@@ -478,7 +476,7 @@ function Ui:updateSplash(dt)
 	local glitch = (age < 0.25 or leave > 0) and 1 or 0.15
 	local fit = math.min(1, 13 / math.max(d.length, 1))
 	-- a burst's words grow with the burst itself
-	local size = fit * (d.burst and 1 or 1 + (style.ribbon and 0.5 or 1.6) * (1 - stamp))
+	local size = fit * (d.burst and 1 or 1 + 1.6 * (1 - stamp))
 	local offsets = { { -14, -4 }, { 14, 5 }, { 0, 0 } }
 	for i = 1, 3 do
 		self:style("s" .. i, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) scale(%.3f) skewX(-10deg)",
@@ -504,11 +502,9 @@ function Ui:updateSplash(dt)
 		local out = stamp
 		self:place("splash", at.x, at.y + 0.05 * (1 - out), 1600, 900, 0.5, 0.5, 0, 0, -6,
 			BURST * at.k * (0.35 + 0.65 * out))
-	-- move names at the left edge, DODGE and the like at the right
+	-- DODGE and the like at the right
 	elseif style.big then
 		self:place("splash", 0.5, 0.17, 1600, 900, 0.5, 0.5, 0, 0, -3, 0.5)
-	elseif style.ribbon then
-		self:place("splash", 0.14, 0.15, 1600, 900, 0.5, 0.5, 0, 0, -4, 0.28)
 	else
 		self:place("splash", 0.82, 0.34, 1600, 900, 0.5, 0.5, 0, 0, -7, 0.36)
 	end

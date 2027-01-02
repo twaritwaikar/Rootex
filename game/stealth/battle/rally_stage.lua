@@ -20,6 +20,13 @@ local LINES = { [0] = { 0.4, 1.1, 0.2 }, [3] = { 0.6, 0.25, 1.2 } }
 -- what each skill is told by: its colour and what it lays on the one it lands on
 local LOOK = { fire = FIRE, lightning = COLD, ward = COLD, mend = TEAL, drain = CRIMSON }
 
+-- Lightning's damage is told in yellow
+local BOLT = "#ffe63d"
+
+local function bolt(stage, e)
+	return e.skill ~= nil and stage.battle.D.skills[e.skill].id == "lightning"
+end
+
 local function rgba(c, a)
 	return { c[1], c[2], c[3], a or 1 }
 end
@@ -59,15 +66,20 @@ local function beam(from, to, width, color, alpha, life, jag, style, add)
 end
 
 -- flat: lying on the floor; else facing the camera. One which grows wider than the floor under it allows rises
--- as it grows, so that it keeps its size and stays over the floor
+-- as it grows, and one which closes in from wider starts raised: it keeps its size and stays over the floor
 local function ring(pos, from, to, width, color, life, flat)
 	from, to, width = from * SIZE, to * SIZE, width * SIZE
 	local rise, drag
 	local over = math.max(from, to) - math.max(0, pos[2] - FLOOR)
 	if not flat and over > 0 then
-		-- drag of 3 a life follows the way the ring opens (the engine's ease out)
-		drag = 3 / life
-		rise = { 0, over / 0.93 * drag, 0 }
+		if from > to then
+			pos = { pos[1], pos[2] + over, pos[3] }
+		else
+			-- drag of 3 a life follows the way the ring opens (the engine's ease out). The engine takes the
+			-- drag a frame at a time, which carries it less far at a low frame rate: 1.3 covers 60 a second
+			drag = 3 / life
+			rise = { 0, 1.3 * over / 0.93 * drag, 0 }
+		end
 	end
 	spawn({ shape = "ring", style = "shock", pos = pos, size = from, size1 = to, width = width, width1 = 0.01,
 		color = rgba(color, 0.9), color1 = rgba(color, 0), life = life, rot = rand(0, TAU),
@@ -198,10 +210,48 @@ return function(Handlers, CRIES)
 		end
 	end
 
+	-- A parried blow swooshes for as long as it flies, quicker, higher and louder with each time it has been
+	-- parried; it is faded as the blow arrives, or at once when it is gone (smashed, or the fight is over)
+	local function swoosh(self, now)
+		self.swooshes = self.swooshes or {}
+		local live = {}
+		if not (self.ending or self.show or self.battle:finished()) then
+			for _, b in ipairs(self.rally.battle.balls) do
+				if b.dir == "out" and not b.done and not b.skill and now >= b.start and now < b.at then
+					live[b.id] = b
+				end
+			end
+		end
+		for id, b in pairs(live) do
+			if not self.swooshes[id] then
+				local n = math.max(1, math.min(5, b.rally))
+				local name, volume = "swoosh" .. n, 0.7 + 0.12 * n
+				local voice = self.sfx:play(name, { volume = volume })
+				-- a voice taken again is no longer the older blow's
+				for _, other in pairs(self.swooshes) do
+					if other.voice == voice then
+						other.voice = false
+					end
+				end
+				self.swooshes[id] = { voice = voice, name = name, volume = volume }
+			end
+		end
+		for id, s in pairs(self.swooshes) do
+			local left = live[id] and live[id].at - now or 0
+			if s.voice and left < 0.1 then
+				self.sfx:fade(s.voice, s.name, s.volume, left / 0.1)
+			end
+			if not live[id] then
+				self.swooshes[id] = nil
+			end
+		end
+	end
+
 	-- every frame of a rally fight
 	function Stage.frame(self)
 		local battle = self.battle
 		local rally = self.rally
+		swoosh(self, rally.now_)
 		if self.ending or self.show or self.frozen or battle:finished() then
 			return
 		end
@@ -234,9 +284,9 @@ return function(Handlers, CRIES)
 			beam({ chest.x + math.cos(a - 0.9) * 0.75, chest.y + 0.18 * math.sin((a - 0.9) * 2),
 				chest.z + math.sin(a - 0.9) * 0.75 }, at, 0.06, COLD, 0.7, 0.06)
 		end
-		-- the held skill gathers on the player, thicker the fuller it is
+		-- the chosen skill gathers on the player, thicker the fuller it is
 		local held = battle:skill()
-		if held and battle.fill[held] > 0 and spaced(self, "gathered", 0.07) then
+		if battle.fill[held] > 0 and spaced(self, "gathered", 0.07) then
 			local skill = battle.D.skills[held]
 			local share = battle.fill[held] / skill.need
 			local a = rand(0, TAU)
@@ -397,7 +447,6 @@ return function(Handlers, CRIES)
 		local hero, foe = self.hero, self.foe
 		local id = e.skill.id
 		local color = LOOK[id]
-		self.ui:splash(e.skill.name, "skill")
 		local chest = array(self:chest(hero, 1.1))
 		ring(chest, 0.3, 2.6, 0.2, color, 0.35)
 		glow(chest, 2.6, color, 0.6, 0.4)
@@ -437,7 +486,6 @@ return function(Handlers, CRIES)
 		self.sfx:play("iron")
 		self.fx:play("break_shatter", { x = at[1], y = at[2], z = at[3] }, { scale = 0.6 * SIZE })
 		ring(at, 0.4, 1.9, 0.16, COLD, 0.3)
-		self:number(hero, "WARD", { color = P.text, size = 0.9 })
 		self:lean(hero, 0.1, 0.2)
 		if e.left == 0 then
 			self.sfx:play("break", { volume = 0.7 })
@@ -499,7 +547,7 @@ return function(Handlers, CRIES)
 				self:effect("impact", f, 1.15)
 				self:recoil(f, (heavy and 0.4 or 0.22) + 0.05 * rally, heavy)
 			end
-			self:number(f, e.amount, { color = P.rose, size = 0.85 + 0.04 * rally + (e.top and 0.15 or 0),
+			self:number(f, e.amount, { color = bolt(self, e) and BOLT or P.rose, size = 0.85 + 0.04 * rally + (e.top and 0.15 or 0),
 				tag = e.top and "ETHEREAL!" or (rally > 0 and ("RALLY x" .. rally) or (e.heavy and "HEAVY" or "DAMAGE")) })
 			if e.top then
 				self.ui:real().hurt = 1
@@ -516,7 +564,7 @@ return function(Handlers, CRIES)
 		end
 		local tag = (e.top and "ETHEREAL!") or (id and self.battle.D.skills[e.skill].name:upper() .. "!")
 			or (rally > 1 and ("RALLY x" .. rally)) or nil
-		self:number(f, e.amount, { color = (e.top or big) and P.amber or P.text,
+		self:number(f, e.amount, { color = bolt(self, e) and BOLT or ((e.top or big) and P.amber or P.text),
 			size = 0.7 + 0.05 * rally + (id and 0.15 or 0) + (e.top and 0.2 or 0), tag = tag })
 		if e.top then
 			local ui = self.ui:real()
