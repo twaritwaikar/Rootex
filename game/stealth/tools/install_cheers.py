@@ -47,6 +47,7 @@ for level in range(1, 9):
         stereo[0::2] = stereo[1::2] = samples
         samples = stereo
     path = os.path.join(ROOT, "game", "assets", "sfx", "cheer_%d.wav" % level)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with wave.open(path, "wb") as out:
         out.setnchannels(2)
         out.setsampwidth(2)

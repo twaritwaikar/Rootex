@@ -12,7 +12,7 @@
 --                                           -- false where its clip is not on this machine
 --   sfx:songLevel()                         -- what the fight's song is multiplied by, to be heard under a cheer
 --   sfx:music("explore"|"victory"|"victory_boss"|"none")   -- cross-fades; a fight plays its own song
---   sfx:update(dt)                          -- every frame, real (unscaled) seconds
+--   sfx:update(dt, paused)                  -- every frame, real (unscaled) seconds; paused holds a cheer
 --   sfx:track()                             -- the MusicComponent playing, or nil
 --   sfx:footsteps(steps, moving, running) -- optional: a step as the feet of the player come down
 local Sfx = {}
@@ -218,14 +218,16 @@ function Sfx:track()
 	return track and track.component
 end
 
-function Sfx:update(dt)
+function Sfx:update(dt, paused)
 	self.duck = math.max(self.duck - dt, 0)
 	-- Down quickly, back up slowly
 	local wanted = self.duck > 0 and 0.45 or 1
 	local rate = wanted < self.level and 8 or 1.2
 	self.level = self.level + math.max(-rate * dt, math.min(rate * dt, wanted - self.level))
 	if self.cheering then
-		self.cheerLeft = self.cheerLeft - dt
+		-- the pause menu holds a cheer where it is, as it does the fight's song
+		self.cheering.audio:setHeld(paused or false)
+		self.cheerLeft = self.cheerLeft - (paused and 0 or dt)
 		if self.cheerLeft > 0 then
 			self.cheering.audio:keepAlive()
 		else

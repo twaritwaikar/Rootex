@@ -861,7 +861,7 @@ function Raid:advance(entity, delta)
 		end
 	end
 	if self.pause:update(delta / 1000) then
-		self.sfx:update(dt)
+		self.sfx:update(dt, true)
 		return
 	end
 	self:updateModules(dt)

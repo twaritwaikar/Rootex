@@ -639,7 +639,7 @@ do
 end
 
 do
-	local Hype = dofile("game/stealth/battle/hype.lua")
+	local Hype = dofile(here .. "hype.lua")
 	equal("no cheer as a fight begins", Hype.cheer(Hype.new(), 0), nil)
 	equal("the first level at the first blow counted", Hype.cheer({ level = 1, progress = 1 }, 0), 1)
 	equal("once", Hype.cheer({ level = 1, progress = 1 }, 1), nil)
