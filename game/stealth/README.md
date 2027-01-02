@@ -94,7 +94,9 @@ lines (up and down), then leave two bars quiet. Their blows follow the tune: whi
 Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
 enemy throws back again is a rally, each exchange worth more. One press takes every blow landing on that line at
 the same moment. What you have in the air (a return, or a skill's projectile) smashes a blow it crosses on the same
-line if it is the faster of the two, and flies on: that blow needs no parry, does no harm and fills nothing. Hold a skill's key to have your parries fill it; it fires by itself when full.
+line if it is the faster of the two, and flies on. The smashed blow keeps coming as a hollow ghost note which does no
+harm: a perfect press on it counts as a parry for the skill and the meter, though nothing flies back, and missing it
+costs nothing. Hold a skill's key to have your parries fill it; it fires by itself when full.
 
 | | Keyboard | Pad |
 | --- | --- | --- |
@@ -102,15 +104,15 @@ line if it is the faster of the two, and flies on: that blow needs no parry, doe
 | Hold Fire (30 damage), Lightning (70), Ward (stops 3 blows), Mend (heal 50), Drain (15 and heal 20) | A, W, D, S, Space | LB, RB, LT, RT, d-pad down |
 | Shift the timing | `[` and `]` | |
 
-You have 200 HP in every fight. An enemy fights at a level, which sets the lines in play, how close the blows come
+You have 300 HP in every fight. An enemy fights at a level, which sets the lines in play, how close the blows come
 and how often they throw yours back:
 
 | Enemy | Level | HP (chapters 1 to 4) |
 | --- | --- | --- |
-| Apprentice | 1 Novice: one line | 160, 184, -, 240 |
-| Ward Caster | 2 Duelist: two lines | -, 230, 270, 300 |
-| Warden | 3 Magus: two lines, heavy blows (4 Warden in chapters 3 and 4: twin blows, on both lines at once, too) | 200, 230, 270, 300 |
-| Bosses | 4 | 600, 750, 900, 1000 |
+| Apprentice | 1 Novice: one line | 240, 276, -, 360 |
+| Ward Caster | 2 Duelist: two lines | -, 345, 405, 450 |
+| Warden | 3 Magus: two lines, heavy blows (4 Warden in chapters 3 and 4: twin blows, on both lines at once, too) | 300, 345, 405, 450 |
+| Bosses | 4 | 900, 1125, 1350, 1500 |
 
 Patrols are fought to `battle.wav`, the first three bosses to `boss.wav` and Balthazar to `boss_final.wav`. A song
 which runs out goes to whoever has the greater share of their health left. Numbers: `battle/data.lua` (enemies,
@@ -157,10 +159,10 @@ there). The scene moves on a few seconds later; Enter or Space skips it. The rou
 
 ### Hype meter
 
-In the top right corner. Perfect parries fill it (a blow smashed by your return or skill counts as one), a blow let through costs the level's bar, and it lasts for the
+In the top right corner. Perfect parries fill it (a ghost note played counts as one), a blow let through costs the level's bar, and it lasts for the
 fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.lua`):
 
-| Level | Perfects and smashes | Damage |
+| Level | Perfects and ghosts | Damage |
 | --- | --- | --- |
 | BOOOOOOOO | 0 | x1 |
 | BOOOOOORING | 2 | x1.2 |

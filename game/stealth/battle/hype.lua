@@ -1,4 +1,4 @@
--- The hype meter's rule: eight levels, each taking more perfect parries (a blow smashed counts as one) than the one before to leave
+-- The hype meter's rule: eight levels, each taking more perfect parries (a ghost note played counts as one) than the one before to leave
 -- (data.lua's hype.steps). The top, ETHEREAL, is only reached by a flawless run. A miss at the top drops one
 -- level; lower down the level's bar drains, and only a miss past empty takes a level. The level is what
 -- multiplies the player's damage. It lasts one fight. Pure Lua.
@@ -34,7 +34,7 @@ function Hype.meter(battle)
 		punch = top and 1 or battle.D.meter.punch * (meter.level - 1) / (#hype.multipliers - 2) }
 end
 
--- A perfect parry or a smashed blow, counted into the meter
+-- A perfect parry or a ghost note played, counted into the meter
 function Hype.climb(battle)
 	local meter, steps = battle.hype, battle.data.hype.steps
 	local top = #battle.data.hype.multipliers
