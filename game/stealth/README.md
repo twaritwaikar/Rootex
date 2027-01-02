@@ -156,10 +156,10 @@ there). The scene moves on a few seconds later; Enter or Space skips it. The rou
 
 ### Hype meter
 
-In the top right corner. Perfect parries fill it, a blow let through costs the level's bar, and it lasts for the
+In the top right corner. Perfect parries fill it (a blow smashed by your return or skill counts as one), a blow let through costs the level's bar, and it lasts for the
 fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.lua`):
 
-| Level | Perfects in all | Damage |
+| Level | Perfects and smashes | Damage |
 | --- | --- | --- |
 | BOOOOOOOO | 0 | x1 |
 | BOOOOOORING | 2 | x1.2 |
