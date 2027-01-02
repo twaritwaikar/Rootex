@@ -31,6 +31,7 @@ local NUMBERS = {
 		{ [0] = "own", "1 Novice", "2 Duelist", "3 Magus", "4 Warden" } },
 	{ "rallyPlays", "Rally plays", "rally", "plays", 1, 8, 1,
 		{ "own", "tune", "drums", "guitar", "bass", "synth", "piano", "choir" } },
+	{ "rallyRest", "Enemy wait (beats)", "rally", "rest", 0, 16, 1, "%d" },
 	{ "rallyOffset", "Rally timing (ms)", "rally", "offset", -200, 200, 10, "%d" },
 	{ "rallyHit", "Rally hit effects", "rally", "hit", 0.2, 2, 0.1, "%.1f" },
 	{ "rallyAura", "Rally orb aura", "rally", "aura", 0, 2, 0.1, "%.1f" },
