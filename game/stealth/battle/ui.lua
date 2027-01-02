@@ -21,6 +21,9 @@ end
 local Typewriter = dofile("game/stealth/ui/typewriter.lua")
 local Portraits = dofile("game/stealth/ui/portraits.lua")
 local Ease = dofile("game/stealth/ui/ease.lua")
+-- TEMPORARY: the health bar options to pick from (health_options.lua). To remove, delete these lines, the
+-- three "self.health" lines below, that file and ui/health_options.rml
+local HealthOptions = dofile("game/stealth/battle/health_options.lua")
 
 local DESIGN_W, DESIGN_H = 1600, 900
 -- All colours live in ui/palette.lua
@@ -97,6 +100,7 @@ function Ui.create(rootEntity)
 		return dofile("game/stealth/battle/sfx.lua").create(rootEntity)
 	end)
 	self.portraits = Portraits.create()
+	self.health = HealthOptions.create()
 	self.typewriter = Typewriter.create(function()
 		if ok then
 			sfx:play("dialogue_tick", { volume = 0.8 + 0.4 * math.random() })
@@ -210,6 +214,9 @@ function Ui:show(visible)
 		return
 	end
 	self.visible = visible
+	if not visible then
+		self.health:hide()
+	end
 	self:display("vig", visible)
 	if visible then
 		self.document:PullToFront()
@@ -684,6 +691,7 @@ function Ui:update(dt)
 	end
 	self:layout()
 	self:updateCombatants(dt)
+	self.health:update(self)
 	self:updateNumbers(dt)
 	self:updateSplash(dt)
 	self:updateResult(dt)

@@ -121,38 +121,21 @@ def theme_lua():
 
 
 def hype():
-    """The hype meter's badge: name and a pip for each level (battle/hype_view.lua)."""
+    """The hype meter: nothing but the level's name, set hard and slanted over a copy of itself in an accent,
+    with a thin rule under it (battle/hype_view.lua colours, sizes and moves it)."""
     css = """        body { font-family: @font@; color: @text@; width: 100%; height: 100%; pointer-events: none; }
         div { display: block; position: absolute; }
-        img { display: block; position: absolute; }
-        /* laid over the screen's right top corner (battle/hype_view.lua); the backing runs off both edges. The name
-           stands low enough that the tallest of its acts (hype_names.lua) stays on the screen */
-        #badge { left: 0px; top: 0px; width: 446px; height: 200px; transform-origin: 100% 0%; }
-        .ink { image-color: @base@f2; }
-        /* the backing and the pips stand still: only the name moves */
-        #hback { left: 0px; top: 0px; width: 446px; height: 200px; }
-        #hpips { left: 0px; top: 0px; width: 446px; height: 200px; }
-        #htrack { left: 206px; top: 142px; width: 216px; height: 8px; background-color: @shade@; }
-        #hfill { left: 0px; top: 0px; width: 0px; height: 8px; }
-        #hflame { left: 36px; top: -52px; width: 420px; height: 172px; }
-        #hname { left: 0px; top: 52px; width: 422px; text-align: right; font-size: 52px; font-effect: outline(4px @shade@);
-            white-space: nowrap; }
-        /* each letter is moved on its own (battle/hype_names.lua) */
-        #hname span { display: inline-block; transform-origin: 50% 60%; }
-        #hname span.gap { width: 16px; height: 1px; }
-        .hrow { left: 0px; top: 52px; width: 422px; text-align: right; font-size: 40px; font-effect: outline(3px @shade@);
-            color: @dim@; white-space: nowrap; }
+        /* laid over the screen's right top corner (battle/hype_view.lua) */
+        #badge { left: 0px; top: 0px; width: 446px; height: 150px; transform-origin: 100% 0%; }
+        #hname, #hback { left: 0px; top: 30px; width: 416px; text-align: right; font-size: 58px; white-space: nowrap; }
+        /* no backing: the outline keeps it readable over anything */
+        #hname { font-effect: outline(3px @shade@); }
+        span { display: inline-block; }
+        span.gap { width: 16px; height: 1px; }
+        #hrule { left: 416px; top: 104px; width: 0px; height: 3px; transform: skewX(-40deg); }
 """
-    pips = "".join(img("diamond", 204 + 28 * i, 116, 24, 24, ident="hp%d" % (i + 1)) for i in range(LEVELS))
-    body, colors = classed('<div id="hback">' + img("shard", 16, -30, 560, 200, P["steel"])
-                           + img("shard", 44, -46, 540, 204, cls="ink") + tex("shard", 44, -46, 540, 204) + "</div>"
-                           # the flames lie behind the words (hype_view.lua, ui_fire_pixel_shader.hlsl)
-                           + '<img id="hflame" src="img/rtx_fire.png"/>'
-                           # the run of BORING which presses down on its name
-                           + "".join('<div class="hrow" id="hrow%d"></div>' % k for k in range(1, 3))
-                           + '<div id="hname"></div><div id="hpips">' + pips + "</div>"
-                           + '<div id="htrack"><div id="hfill"></div></div>')
-    sheet = fill(css) + colors
+    body = '<div id="hback"></div><div id="hname"></div><div id="hrule"></div>'
+    sheet = fill(css)
     return ("<rml>\n<head>\n    <title>Hype</title>\n    <style>\n%s%s    </style>\n</head>\n"
             '<body id="hype">\n<div id="badge">%s</div>\n</body>\n</rml>\n') % (sheet, hype_css(sheet, "hype"), body)
 
@@ -409,7 +392,21 @@ HUD = """<rml>
             animation: 1.1s sine-in-out infinite alternate breathe;
         }
 
-        /* what enemies shout: scraps cut out and pasted together, which ui/scraps.lua places beside whoever
+        /* what an enemy says in a fight: a hard slanted slab with a thin rule, the name cut out of it, bottom
+           middle between the two health bars (ui/subtitle.lua sizes its letters by the screen; everything
+           here is in em of that) */
+        #bark { display: none; position: absolute; left: 30%; width: 40%; bottom: 3%; font-size: 30px;
+            text-align: center; }
+        #barkbox { position: relative; padding: 0em 1em 0.25em 1em; }
+        #barkslab { position: absolute; left: 0px; top: 0.55em; right: 0px; bottom: 0px; background-color: @base@f0;
+            border-left-width: 6px; border-left-color: @rose@; border-right-width: 2px; border-right-color: @text@;
+            transform: skewX(-16deg); }
+        #barkplate { position: relative; text-align: left; height: 1em; }
+        #barkwho { display: inline-block; position: relative; margin-left: 0.4em; padding: 0em 0.7em; font-size: 0.75em;
+            line-height: 1.25em; color: @base@; background-color: @text@; transform: skewX(-16deg); }
+        #barkline { position: relative; line-height: 1.1em; color: @text@; }
+
+        /* what enemies shout while you explore: scraps cut out and pasted together, which ui/scraps.lua places beside whoever
            says it. They hold still: nothing here moves by itself */
         #scraps { position: absolute; left: 0px; top: 0px; width: 100%; height: 100%; }
         .scrap {
@@ -525,6 +522,13 @@ HUD = """<rml>
     <div id="hint" class="solid">WASD move - Shift run - Mouse or arrows look - E surprise attack - Esc pause - R restart</div>
     <div id="prompt"></div>
     <div id="scraps"></div>
+    <div id="bark">
+        <div id="barkbox">
+            <div id="barkslab"></div>
+            <div id="barkplate"><div id="barkwho"></div></div>
+            <div id="barkline"></div>
+        </div>
+    </div>
     <div id="card" class="panel solid">
         <div class="motif"></div>
         <div class="grain"></div>

@@ -1,16 +1,12 @@
--- The hype meter on screen (hype.lua keeps it): the level's name and a bar filling
--- towards the next in the top right corner (ui/hype.rml), and what the level does to the combat UI.
--- A collage of iron and torn paper (ui/img/frame.png, corner.png) lies round the screen, under the rest of the
--- UI, and closes in a step with every level. It eases there, falls back on a miss and leaves with the fight. At
--- the top level it draws back out and the fight's own soft vignette turns purple in its place (ui/build.py's
--- TOP_FRAME keeps the frame instead).
--- The name catches fire as the bar fills, from the bottom of its letters up, and past half way flames lick
--- out above it; a new level goes up in a burst and a miss puts it out (the engine draws it:
--- rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl). Each name also acts itself out, letter by letter
--- (hype_names.lua).
+-- The hype meter on screen (hype.lua keeps it): the level's name, bare, in the top right corner
+-- (ui/hype.rml), and what the level does to the combat UI. A collage of iron and torn paper (ui/img/frame.png,
+-- corner.png) lies round the screen, under the rest of the UI, and closes in a step with every level. It eases
+-- there, falls back on a miss and leaves with the fight. At the top level it draws back out and the fight's own
+-- soft vignette turns purple in its place (ui/build.py's TOP_FRAME keeps the frame instead).
+-- The name tells how far along the meter is by itself: every level is bigger, leans further and stands on a
+-- hotter accent, and it moves hard and straight (hype_names.lua).
 -- Every level sharpens the colours; the top one turns the UI purple and white, all but the health bars.
--- Nothing but the level's name moves. The colours are those of ui/hype_theme.lua, written by ui/build.py.
--- view.lua calls this.
+-- The colours are those of ui/hype_theme.lua, written by ui/build.py. view.lua calls this.
 local Hype = dofile("game/stealth/battle/hype.lua")
 local Data = dofile("game/stealth/battle/data.lua")
 local Names = dofile("game/stealth/battle/hype_names.lua")
@@ -25,10 +21,12 @@ local COLOURED = { color = true, ["background-color"] = true, ["image-color"] = 
 local KEPT = { phpbar = true, hurtvig = true }
 -- what white words or letters lie on: purple at the top level, where their own colour would be white too
 local BEHIND = { turnbg = true, sband2 = true }
--- the name's colour at each level
-local NAMES = { P.dim, P.dim, P.text, P.sand, P.sand, P.amber, P.amber, P.text }
-local BURST = 0.5 -- seconds of the burst of fire on a new level
-local BAR = 216 -- pixels of the progress bar (ui/build.py)
+-- the name at each level: its size, colour, the accent behind it and under it, and its lean in degrees
+local LOOKS = {
+	{ 0.8, P.dim, P.raise, 6 }, { 0.86, P.dim, P.steel, 8 }, { 0.94, P.text, P.steel, 10 }, { 1.0, P.text, P.sand, 12 },
+	{ 1.08, P.text, P.amber, 14 }, { 1.18, P.amber, P.shade, 16 }, { 1.28, P.text, P.rose, 18 },
+	{ 1.4, P.text, P.steel, 18 },
+}
 -- how far the frame reaches into the screen at each level, as a share of its height (of a 16:9 height in a
 -- window narrower than that, so that the middle stays clear)
 local REACH = { 0.026, 0.042, 0.055, 0.067, 0.080, 0.093, 0.107, 0.124 }
@@ -50,7 +48,7 @@ function View.create(ui, skin)
 	local context = rmlui.contexts["default"]
 	local document = context.documents["hype"] or context:LoadDocument("game/stealth/ui/hype.rml")
 	local self = setmetatable({ ui = ui, skin = skin, document = document, level = 1, progress = 0, age = 1,
-		fell = false, fire = 0, reach = 0, soft = 0, cache = {} }, View)
+		reach = 0, soft = 0, cache = {} }, View)
 	local function tint(id, property, value)
 		if self.level == #Hype.LEVELS and property == "image-color" and (BEHIND[id] or id:match("^rf%d")) then
 			return themed(self.level, P.steel)
@@ -78,7 +76,6 @@ end
 
 function View:set(level)
 	self.fell, self.age = level < self.level, 0
-	self.fire = 0
 	self.level = level
 	self:dress(level, true)
 end
@@ -208,100 +205,65 @@ function View:update(dt, hidden)
 	local level = self.level
 	self.age = self.age + dt
 	local pulse = self.ui.pulse or 0 -- swings about 1 on the beat and below 0 between (pulse.lua)
-	-- the badge's backing and pips stand still: only the level's name moves (View:act)
+	-- the name alone, which moves (View:act) and grows with the level
 	local size = rmlui.contexts["default"].dimensions
 	local s = math.max(0.45, math.min(math.min(size.x / 1600, size.y / 900) * 1.06, 2.6))
-	-- laid over the screen's right top corner, its backing running off both edges
+	-- laid over the screen's right top corner
 	self:style("badge", "transform", string.format("translateX(%.1fpx) translateY(0px) scale(%.4f)",
-		size.x - 446, s))
+		size.x - 446, s * LOOKS[level][1]))
 	if self.shown ~= level then
 		self:spell(level)
 	end
-	local colour = themed(level, NAMES[level])
-	-- the way to the next level; the top one burns full
-	local full = level == #Hype.LEVELS and 1 or self.progress / Data.hype.steps[level]
-	self:burn(dt, full, level == #Hype.LEVELS and 255 or 0)
-	self:act(dt)
-	for i = 1, #Hype.LEVELS do
-		self:style("hp" .. i, "image-color", i <= level and colour or themed(level, P.steel))
-	end
-	self:style("hfill", "width", math.floor(BAR * full + 0.5) .. "px")
-	self:style("hfill", "background-color", colour)
+	self:act(level)
 end
 
--- Sets the level's name letter by letter, so that each can be moved on its own
+-- Sets the level's name letter by letter, in front and behind, so that each can be moved on its own
 function View:spell(level)
 	self.shown = level
-	self.letters = {}
-	local rml, word = {}, 1
+	self.letters = 0
+	local front, back = {}, {}
 	for c in Hype.LEVELS[level]:gmatch(".") do
 		if c == " " then
-			word = word + 1
-			rml[#rml + 1] = '<span class="gap"></span>'
+			front[#front + 1] = '<span class="gap"></span>'
+			back[#back + 1] = '<span class="gap"></span>'
 		else
-			local i = #self.letters + 1
-			self.letters[i] = { word = word }
-			rml[#rml + 1] = string.format('<span id="hl%d">%s</span>', i, c)
-			self.cache["hl" .. i .. ".color"], self.cache["hl" .. i .. ".transform"] = nil, nil
+			self.letters = self.letters + 1
+			local i = self.letters
+			front[#front + 1] = string.format('<span id="hl%d">%s</span>', i, c)
+			back[#back + 1] = string.format('<span id="hs%d">%s</span>', i, c)
+			for _, id in ipairs({ "hl" .. i, "hs" .. i }) do
+				self.cache[id .. ".transform"], self.cache[id .. ".visibility"] = nil, nil
+			end
 		end
 	end
-	self.document:GetElementById("hname").inner_rml = table.concat(rml)
-	local rows = Hype.ACTS[level] == "boring"
-	for k = 1, Names.ROWS do
-		local row = self.document:GetElementById("hrow" .. k)
-		row.inner_rml = rows and Hype.LEVELS[level] or ""
-		self.cache["hrow" .. k .. ".opacity"], self.cache["hrow" .. k .. ".transform"] = nil, nil
-		self.cache["hrow" .. k .. ".visibility"] = nil
-	end
+	self.document:GetElementById("hname").inner_rml = table.concat(front)
+	self.document:GetElementById("hback").inner_rml = table.concat(back)
 end
 
-local function byte(x)
-	return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5)
-end
-
--- The fire above the name, and how much of it the letters are to show. The fire shader reads a colour: red how
--- much, green purple, blue the burst; alpha 254 marks text which burns, 253 text in purple mosaic
-function View:burn(dt, full, purple)
-	local act = Hype.ACTS[self.level]
-	-- it climbs to a new mark, and goes out fast
-	self.fire = self.fire + (full - self.fire) * math.min(1, dt * (full > self.fire and 7 or 14))
-	local burst = self.fell and 0 or math.max(0, 1 - self.age / BURST)
-	-- nothing burns at what is dull, and the mosaic is a surface of its own
-	local quiet = act == "boring" or act == "mosaic"
-	self.burning = { quiet and 0 or self.fire, purple, quiet and 0 or burst * burst }
-	local out = math.max(0, math.min(1, (self.fire - 0.4) / 0.6))
-	self:style("hflame", "display", quiet and "none" or "block")
-	self:style("hflame", "image-color", string.format("rgba(%d,%d,%d,255)", byte(out * out * (3 - 2 * out) * 0.85 + burst), purple, byte(burst)))
-end
-
--- The name acts itself out
-function View:act(dt)
-	local act, n, t = Hype.ACTS[self.level], #self.letters, self.age
-	local fire, purple, burst = self.burning[1], self.burning[2], self.burning[3]
-	local alpha = act == "mosaic" and 253 or 254
-	for i, letter in ipairs(self.letters) do
-		local p = Names.pose(act, t, i, n, letter.word)
-		local id = "hl" .. i
-		self:style(id, "transform", string.format("translateX(%.1fpx) translateY(%.1fpx) rotate(%.1fdeg) scale(%.3f, %.3f)",
-			p.x, p.y, p.turn, p.sx, p.sy))
-		-- in steps, as a change of colour lays the letter out again
-		local hot = math.floor(math.max(burst, p.flare) * 16 + 0.5) / 16
-		self:style(id, "color", string.format("rgba(%d,%d,%d,%d)", byte(math.floor(fire * 32 + 0.5) / 32), purple,
-			byte(hot), alpha))
+-- The name cuts in and then stands, knocked now and then at the high levels
+function View:act(level)
+	local look = LOOKS[level]
+	local lean = string.format("skewX(%ddeg)", -look[4])
+	local width = 0
+	for i = 1, self.letters do
+		local p = Names.pose(self.age, i)
+		local move = string.format("translateX(%.1fpx) %s scale(%.3f)", p.x, lean, p.s)
+		for _, id in ipairs({ "hl" .. i, "hs" .. i }) do
+			self:style(id, "transform", move)
+			self:style(id, "visibility", p.shown and "visible" or "hidden")
+		end
+		width = width + self.document:GetElementById("hl" .. i).offset_width
 	end
-	if act ~= "boring" then
-		return
-	end
-	-- a long run of the word coming down on it, squashed flat as it arrives
-	for k = 1, Names.ROWS do
-		local u = (t * Names.ROW_RATE + (k - 1) / Names.ROWS) % 1
-		local id = "hrow" .. k
-		self:style(id, "transform", string.format("translateY(%.1fpx) scale(1, %.3f)", -52 + 44 * u, 1 - 0.55 * u * u))
-		-- in steps, as a change of opacity lays the row out again
-		local shown = 0.25 * math.floor(3 * math.min(1, u * 4, (1 - u) * 5) + 0.5)
-		self:style(id, "opacity", string.format("%.2f", shown))
-		-- a row faded right out would still draw its outline, as a black box
-		self:style(id, "visibility", shown > 0 and "visible" or "hidden")
+	local knock = Names.knock(level, self.age)
+	self:style("hname", "color", themed(level, look[2]))
+	self:style("hback", "color", themed(level, look[3]))
+	self:style("hback", "transform", string.format("translateX(%.1fpx) translateY(%.1fpx)", 6 * knock, 5 * knock))
+	-- the rule under it, as long as the name (which has no width until it has been laid out)
+	if width > 0 then
+		local shown = math.floor(width * math.min(1, self.age / 0.15) + 0.5)
+		self:style("hrule", "left", (416 - shown) .. "px")
+		self:style("hrule", "width", shown .. "px")
+		self:style("hrule", "background-color", themed(level, look[3] == P.shade and P.amber or look[3]))
 	end
 end
 

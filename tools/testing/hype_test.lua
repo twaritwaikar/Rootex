@@ -1,8 +1,8 @@
--- Shows each of the hype meter's levels in a fight, its bar all but full (so the fire is at its highest) and its
+-- Shows each of the hype meter's levels in a fight and its
 -- name held at the moments it reaches furthest, and saves a picture of each through the feedback capture, under
 -- feedback/. Run with run.ps1 -TestScript in raid.scene.json (-Seconds 90), once for each window size to check
 -- (-Window x,y,w,h). RTX_HYPE_LOG=<file> lists level, moment and folder; "done" ends it. Nothing is judged:
--- look that every name is whole, inside the screen and readable over its fire. It saves 16 folders a run under
+-- look that every name is whole, inside the screen and readable. It saves 16 folders a run under
 -- feedback/, where the player's own F9 notes live too: run it from a worktree, or delete its folders after.
 local out = io.open(os.getenv("RTX_HYPE_LOG") or "hype_test.log", "w")
 local function note(...)

@@ -173,23 +173,18 @@ fight. It multiplies the damage you deal and take (`Data.hype` in `battle/data.l
 ETHEREAL takes 12 with nothing let through; a miss there drops one level. Lower down a miss drains the level's
 bar, and a level is lost only by missing on an empty one (`Data.meter` in `battle/rally_data.lua`).
 
-The badge names the level and shows the way to the next; the multipliers are not shown on screen.
+Only the level's name shows; neither the way to the next level nor the multipliers are on screen. The name
+tells how strong the meter is by itself: every level is bigger, leans further and stands on a hotter accent. It
+cuts in letter by letter, and from SHAKING up its backing copy is knocked out now and then, oftener the higher
+(`battle/hype_names.lua`, `battle/hype_view.lua`).
 
-Each name acts itself out, letter by letter (`battle/hype_names.lua`; names and which act each has in
-`battle/hype.lua`): BOOOOOOOO jeers and sags, BOOOOOORING is pressed down by a run of itself scrolling in from
-above, YAWNING opens like a mouth, AWAKE snaps open, SHAKING quakes, BLAZING has a flare running along it,
-HELL YEA! is shouted in, and ETHEREAL is laid in travelling purple mosaic (the fire shader's alpha 253).
-
-A bar fills towards the next level and the level's name catches fire with it, flames licking out above past
-half way. Each level sharpens the colours; ETHEREAL turns the combat UI purple and white, all but the health
-bars, and burns purple. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
+Each level sharpens the colours; ETHEREAL turns the combat UI purple and white, all but the health
+bars. A collage of torn paper, iron thorns and chain lies round the screen under the rest of the
 UI and closes in a step with every level (2.6% of the screen's height at the bottom level, 10.7% at HELL YEA).
 At ETHEREAL it draws back out and the fight's soft vignette turns purple in its place. It eases, falls back on a
 miss and leaves with the fight (`battle/hype_view.lua`, art by `ui/gen_art.py`; `TOP_FRAME` in `ui/build.py`
 brings the frame back at ETHEREAL, in purple). Rule in `battle/hype.lua`; the levels' colours are made by
-`ui/build.py` (after a palette change also run `ui/gen_rally.py`); the fire is
-`rootex/core/renderer/shaders/ui_fire_pixel_shader.hlsl` (text with alpha 254, and images of
-`ui/img/rtx_fire.png`).
+`ui/build.py` (after a palette change also run `ui/gen_rally.py`).
 
 ## Being noticed
 
@@ -326,10 +321,13 @@ shows it, so a new speaker needs a line in `PICTURES` there and a drawing in
 ## Enemy lines
 
 `barks.lua` holds what each enemy shouts when suspicious, alerted, searching, and at the opening,
-low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight, and
-`ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
-speaker's head and hold still there, clear of the lanes, the cards and the player. Nothing
-waits for them.
+low health, parry and defeat of a fight. `scripts/barks.lua` watches the wardens and the fight. While you
+explore, `ui/scraps.lua` shows each line as a ransom note: scraps of paper, card and iron which burst from the
+speaker's head and hold still there. In a fight it is a slanted black slab at the bottom middle, under the lanes
+and between the health bars (`ui/subtitle.lua`, `#bark` in `ui/build.py`). Nothing waits for them.
+
+Health bar options to choose from (temporary, `battle/health_options.lua`): F7 in a fight goes round the
+current panels and A to D, or set `RTX_HEALTH=A`, `B`, `C` or `D`.
 
 ## Needed locally
 
