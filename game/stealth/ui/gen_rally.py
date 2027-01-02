@@ -100,6 +100,13 @@ STYLE = """
         .sname { left: 15px; top: -1px; font-size: 25px; color: @text@; font-effect: shadow(2px 2px @shade@); }
         .idesc { display: none; left: 16px; top: 27px; width: 230px; font-size: 18px; color: @text@;
             font-effect: shadow(2px 2px @shade@); }
+        /* the cast's key, over the chosen row's end: a key cap, or the pad's drawn button */
+        .castkey { display: none; left: 174px; top: -32px; width: 76px; height: 24px; line-height: 23px; text-align: center;
+            font-size: 18px; color: @shade@; background-color: @text@; border-bottom-width: 3px;
+            border-bottom-color: @sand@; }
+        .castkey.pad { left: 218px; width: 32px; height: 30px; line-height: 30px; background-color: #00000000;
+            border-bottom-width: 0px; }
+        .castkey.pad img { position: static; display: inline-block; width: 30px; height: 30px; }
         .tie { left: 0px; top: 0px; width: 256px; height: 48px; image-color: @dim@a0; transform-origin: 0% 50%; }
         #schain { left: 0px; top: 0px; width: 192px; height: 28px; transform-origin: 0% 50%; }
 """
@@ -321,7 +328,8 @@ def main():
                          for layer in ("b",) for k in range(1, need + 1))
         parts += img("skill_tab", "sk%dtab" % i, "tab", "width: %dpx;" % tab[1])
         fan.append('        <div class="skill" id="sk%d">%s<div class="sname" id="sk%dlabel">%s</div>'
-                   '<div class="idesc" id="sk%ddesc">%s</div></div>' % (i, parts, i, name, i, DESCS[i - 1]))
+                   '<div class="idesc" id="sk%ddesc">%s</div>'
+                   '<div class="castkey" id="sk%dkey"></div></div>' % (i, parts, i, name, i, DESCS[i - 1], i))
     fan.append("    </div>")
     body = ['    <div id="lanes">']
     # an iron chain stands behind each cursor

@@ -458,10 +458,17 @@ do
 			end
 		end
 		b = bare({ rng = never })
+		b.player.hp = 100
 		equal(name .. " without the ether", cast(b, i, 0, skill.cost - 1), "short")
 		check(name .. " costs nothing then", b.ether == skill.cost - 1 and #b.balls == 0 and b.ward == 0)
 	end
 
+	-- healing alone is refused at full health, and costs nothing; one which also strikes is not
+	b = bare({ rng = never })
+	equal("mend at full health", cast(b, 4, 0), "full")
+	check("costs nothing", b.ether == D.tuning.ether and not find(b.events, "cast"))
+	check("and is told", find(b.events, "short").full)
+	equal("drain still strikes", cast(b, 5, 0), "perfect")
 	-- a poor ward takes nothing from a better one
 	b = bare()
 	cast(b, 3, 0)

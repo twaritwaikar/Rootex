@@ -101,7 +101,8 @@ costs nothing. The press which sends a blow back also plays a ghost on its line 
 
 Parries and ghost notes fill the ether meter, one each, to 10; a hit takes a quarter of it. One skill is always chosen
 (Fire at the start) and is cast from the ether with Space, on the beat: within 70 ms of it in full, within 140 ms at
-60 %, and further off it fizzles and the ether is spent all the same. Without the ether for it nothing is spent.
+60 %, and further off it fizzles and the ether is spent all the same. Without the ether for it nothing is spent, nor for Mend at full health. The chosen skill's row wears the key
+while it can be cast.
 
 | | Keyboard | Pad |
 | --- | --- | --- |

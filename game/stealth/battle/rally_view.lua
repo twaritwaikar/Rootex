@@ -20,7 +20,6 @@ View.__index = View
 
 local MUSIC = "game/assets/music/"
 -- the player's panel at this share of its usual size
-View.PANEL = 0.6
 -- design pixels, as ui/gen_rally.py: the cursors and the two lines by their number (0 down, 3 up)
 local MINE, FOE = 270, 1190
 local LINE = { [0] = 814, [3] = 730 }
@@ -260,12 +259,6 @@ function View:event(e)
 		self.flares[e.ball.line] = { age = 0, enemy = true }
 	elseif e.type == "damage" and e.who == "player" then
 		self.emblem:hurt(e.ball.line)
-	elseif e.type == "cast" then
-		if e.grade == "miss" then
-			self:grade("MISS", P.dim)
-		else
-			self:grade(e.grade:upper(), e.grade == "perfect" and P.amber or P.text)
-		end
 	elseif e.type == "absorbed" then
 		self:grade("WARDED", P.text)
 	elseif e.type == "victory" or e.type == "lost" then

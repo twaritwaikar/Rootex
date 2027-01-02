@@ -1,6 +1,7 @@
 -- The rally fight's skills, fanned out of the fighter's back, away from the enemy and where the blows fly: each a
 -- slim, sharp, slanted row with a tab of its skill's colour, its name on a black plate and a violet segment for each
--- ether it costs. One which cannot be paid for is dim, its segments grey; cast, the whole row floods with the skill's colour as it goes off. The chosen one is framed,
+-- ether it costs. One which cannot be paid for is dim, its segments grey; the chosen one, when it can be cast, wears
+-- the cast's key (Space, or the pad's X); cast, the whole row floods with the skill's colour as it goes off. The chosen one is framed,
 -- larger, stands further out with what it does, hangs on a chain and bobs on the beat; the others are tied by
 -- hairlines and stay still. One is always chosen (rally_rules.lua), and rally_view.lua moves through them. The
 -- pieces are ui/rally.rml's (ui/gen_rally.py).
@@ -187,6 +188,13 @@ function SkillFan:update(view, battleView, battle, dt, bob)
 		view:style(id .. "label", "color", ((can or going > 0) and (on and P.text or P.sand)) or P.sand .. "70")
 		draw(view, { id = id, cost = skill.cost, on = on, can = can, going = going > 0, tall = tall, colour = colour,
 			time = t, landing = self.landed[i] ~= nil and t - self.landed[i] < LAND / 2 })
+
+		local ready = on and can and going == 0 and not battle:idle(i)
+		view:show(id .. "key", ready)
+		if ready then
+			view:class(id .. "key", "pad", RaidInput.device == "pad")
+			view:text(id .. "key", RaidInput:say("SPACE", "{x}", 30))
+		end
 
 		view:show(link, not on and intro > 0.05)
 		if on then

@@ -9,7 +9,8 @@
 --     plays = "tune", level = 1, xp = 0 })       -- data: data.lua; rank: overrides the enemy's own
 --   battle:update(dt) -> events     battle:press(line, ahead) -> "perfect" | "early" | "late" | nil
 --   battle:select(i) / :scroll(by)  the skill a cast takes; one is always chosen, the first at the start
---   battle:cast(ahead) -> "perfect" | "good" | "miss" | "short" (not the ether for it: nothing is spent) | nil
+--   battle:cast(ahead) -> "perfect" | "good" | "miss" | "short" (not the ether for it) | "full" (a heal at full
+--                                health; of neither is anything spent) | nil
 --
 -- The clock is the song's time: the view sets it by what has been heard. A blow in the air is an entry of
 -- battle.balls: { id, line, dir = "in" | "out", start, at (when it arrives), dmg, hurt, rally, heavy, twin,
@@ -281,6 +282,12 @@ function Rally:offBeat(t)
 	return t - beat, beat
 end
 
+-- Whether a cast of skill i would do nothing at all: healing alone, at full health
+function Rally:idle(i)
+	local skill = self.D.skills[i]
+	return skill.heal ~= nil and skill.attack == nil and self.player.hp >= self.player.maxHp
+end
+
 -- The cast key, `ahead` seconds after the clock: the chosen skill, as well as the beat was kept
 function Rally:cast(ahead)
 	if self:finished() then
@@ -291,6 +298,12 @@ function Rally:cast(ahead)
 	self:clash(t)
 	local i = self:skill()
 	local skill = self.D.skills[i]
+	-- one which only heals has nothing to do at full health
+	if self:idle(i) then
+		self.log = "Your health is full."
+		self:emit("short", { skill = skill, index = i, ether = self.ether, full = true })
+		return "full"
+	end
 	if self.ether < skill.cost then
 		self.log = "Not enough ether for " .. skill.name .. "."
 		self:emit("short", { skill = skill, index = i, ether = self.ether })

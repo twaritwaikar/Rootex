@@ -192,6 +192,9 @@ BATTLE_CSS = """        body { font-family: @font@; font-size: 22px; color: @tex
         .hbcut { display: none; left: 0px; top: 0px; width: 0px; height: 2px; background-color: @base@; }
         .hbplate { top: 12px; height: 34px; background-color: @text@; transform: skewX(-20deg); }
         .hbname { top: 9px; text-align: center; font-size: 23px; color: @base@; white-space: nowrap; }
+        /* how a cast kept the beat, over the ether meter: violet and slanted, unlike a parry's grade */
+        #ethword { display: none; left: -90px; top: 0px; width: 180px; text-align: center; white-space: nowrap;
+            font-size: 30px; font-effect: outline(4px @shade@); transform-origin: 50% 50%; }
         /* floating numbers, with no words: how hard the blow was is told by size, a slab behind and an accent
            copy (battle/ui.lua) */
         .dmg { display: none; width: 360px; height: 200px; }
@@ -278,7 +281,7 @@ def battle():
         a('<div class="hb group" id="hb%d">%s<div class="hbplate" id="hb%dplate"></div>'
           '<div class="hbname" id="hb%dname"><span id="hb%dword"></span></div></div>' % (
               u, upright("hb%d" % u, ("track", "lag", "fill"), BLOCKS), u, u, u))
-    a('<div class="hb group" id="eth">%s<div class="hbpart" id="ethmark"></div></div>' % upright(
+    a('<div class="hb group" id="eth">%s<div class="hbpart" id="ethmark"></div><div id="ethword"></div></div>' % upright(
         "eth", ("track", "fill"), 10))
 
     for i in range(1, 13):

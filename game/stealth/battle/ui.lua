@@ -31,8 +31,8 @@ local MINE_BAR = { x = 92, foot = 700, wide = 34 }
 local ETHER_BAR = { x = 137, foot = 700, wide = 22, tall = 106 }
 local FOE_BAR = { x = 1515, foot = 814, wide = 30 }
 local ETHER, ETHER_LIT = "#9a6cf0", "#e6d9ff"
--- seconds the meter answers a cast
-local CAST = 0.35
+-- seconds the meter answers a cast, and its word stays over it
+local CAST, CAST_WORD = 0.35, 0.8
 
 local DESIGN_W, DESIGN_H = 1600, 900
 -- All colours live in ui/palette.lua
@@ -197,6 +197,9 @@ function Ui:prewarm()
 	self:setCombatants({ { id = "player", name = "You", hp = 1, maxHp = 1, isPlayer = true },
 		{ id = 1, name = "Foe", hp = 1, maxHp = 1, isPlayer = false } })
 	self:damage(1, 0.5, 0.5, "heal")
+	-- and a cast's word, over the ether meter
+	self:setEther(1, 10, 1)
+	self:cast("perfect")
 	self:splash("Ambush", "ambush")
 	self.splashData = { age = 0.3, style = { seconds = 9, big = true }, length = 6 }
 	-- the cards first: the result screen, which comes last, hides them
@@ -386,6 +389,18 @@ function Ui:ether(e)
 	-- refused, it shakes
 	local shake = short and ({ 9, -9, 6, -6, 3, -3 })[math.floor(age / CAST * 6) + 1] or 0
 	local away = 1 - easeOut((self.time - e.since) / POPS.panel)
+	-- how the cast was kept to the beat, over the meter: slammed in, then held. A refusal has no word
+	local word = age and age < CAST_WORD and self.casting.grade
+	local said = word and word ~= "short"
+	self:display("ethword", said and true or false)
+	if said then
+		local left = 1 - clamp(age / 0.08, 0, 1)
+		self:text("ethword", word:upper())
+		self:style("ethword", "color", (word == "perfect" and ETHER_LIT) or (word == "good" and ETHER) or P.dim)
+		self:style("ethword", "transform", string.format("translateY(%.1fpx) scale(%.3f)", -bar.tall - 46,
+			1 + 0.5 * left * left))
+		self:style("ethword", "opacity", string.format("%.2f", clamp((CAST_WORD - age) / 0.15, 0, 1)))
+	end
 	self:stand("eth", bar, shake - 300 * away)
 end
 
@@ -411,9 +426,6 @@ end
 function Ui:beat(pulse)
 	self.pulse = pulse
 end
-
--- the rally asks for smaller health panels; the bars have the one size. Goes with its callers
-function Ui:compact() end
 
 -- Floating numbers ---------------------------------------------------------
 

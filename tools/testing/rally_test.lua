@@ -72,6 +72,10 @@ local function cast(d, battle)
 	if skill ~= holding then
 		return
 	end
+	-- (a player does not try to mend at full health)
+	if battle:idle(skill) then
+		return
+	end
 	local function space()
 		if PAD then
 			fake.x = true
