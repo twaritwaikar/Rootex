@@ -21,10 +21,11 @@ Data.enemies = {
 }
 
 -- The hype meter (hype.lua): the perfects each level takes to reach the next, and what each level's damage is
--- multiplied by
+-- multiplied by. The top one's is not read from here but worked out (Hype.worth: meter.damage times the one
+-- below); the last entry states what that comes to
 Data.hype = {
 	steps = { 2, 2, 2, 2, 2, 1, 1 },
-	multipliers = { 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.95 },
+	multipliers = { 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 3.3 },
 }
 
 -- level: what a player usually has there; enemies: its patrols, in order; harder: ranks which differ there;

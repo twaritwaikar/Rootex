@@ -3,7 +3,7 @@
 --   local Ui = dofile("game/stealth/battle/ui.lua").create(rootEntity)
 --   Ui:show(bool)                     also gives the exploration HUD the class "battle" (hint moves up)
 --   Ui:setCombatants(list)            {id, name, hp, maxHp, isPlayer, boss}
---   Ui:damage(amount, x, y, kind)     x, y as screen fractions.
+--   Ui:damage(amount, x, y, kind, mine)  x, y as screen fractions; mine: it is the player's health.
 --                                     kind "heal", a style { color, size, tag }, or nil
 --   Ui:splash(text, kind)             kind "ambush"|"spotted"|"boss"|"skill"|"level"
 --   Ui:result("victory"|"defeat", subtitle)   Ui:update(dt)   -- dt in seconds
@@ -359,7 +359,7 @@ local TIERS = {
 }
 local SLAM = 0.08 -- seconds a number takes to arrive
 
-function Ui:damage(amount, x, y, kind)
+function Ui:damage(amount, x, y, kind, mine)
 	if not self.visible then
 		return
 	end
@@ -392,7 +392,7 @@ function Ui:damage(amount, x, y, kind)
 	self:display(id, true)
 	-- a hard blow of the enemy's: the picture reddens, and its number stands off towards the middle, clear of
 	-- the skills behind the fighter
-	if look.slab and style.color == P.rose then
+	if look.slab and mine then
 		self.numbers[i].aside = 130 * look.size
 		self.hurt = math.max(self.hurt, look.echo and 0.75 or 0.4)
 	end
