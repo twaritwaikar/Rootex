@@ -44,7 +44,7 @@ function Rally.new(data, opts)
 	local self = setmetatable({
 		data = data, D = D, T = T, chart = chart, ownRank = own,
 		random = opts.rng or math.random, latency = opts.latency or 0, rank = opts.rank or own,
-		plays = opts.plays or "own", events = {}, balls = {}, held = {}, clock = 0, phase = "intro", log = "",
+		plays = opts.plays or "own", rest = opts.rest or 0, quiet = -9, events = {}, balls = {}, held = {}, clock = 0, phase = "intro", log = "",
 		next = 0, last = "", count = { turn = -1, here = 0, n = 0, last = -9 }, following = {}, ids = 0,
 		hype = Hype.new(), run = 0, ward = 0, fill = {}, queue = {},
 		player = { level = opts.level or 1, xp = opts.xp or 0, hp = T.hp, maxHp = T.hp },
@@ -186,7 +186,7 @@ function Rally:blows(list, turnOf)
 		if turn ~= c.turn then
 			c.turn, c.here = turn, 0
 		end
-		if n[1] - c.last >= level.gap and c.here < T.most then
+		if n[1] >= self.quiet and n[1] - c.last >= level.gap and c.here < T.most then
 			c.last, c.here, c.n = n[1], c.here + 1, c.n + 1
 			-- the chart's four pitch lines fold onto the level's one or two
 			local rows, v = level.rows, n[2]
@@ -412,6 +412,16 @@ function Rally:arrive(b)
 	end
 end
 
+-- Hit at t: nothing new lands on the player for `rest` beats. What has left the enemy still arrives
+function Rally:holdOff(t)
+	self.quiet = self:later(t, self.rest)
+	for _, b in ipairs(self.balls) do
+		if b.dir == "in" and not b.done and b.start > t and b.at < self.quiet then
+			b.done, b.cut = true, true
+		end
+	end
+end
+
 -- Something of the player's reaches the enemy
 function Rally:reach(b)
 	if b.bats then
@@ -426,6 +436,9 @@ function Rally:reach(b)
 		self.log = "It throws it back!"
 		self:emit("bounced", { ball = back })
 		return
+	end
+	if self.rest > 0 then
+		self:holdOff(b.at)
 	end
 	local foe = self.enemies[1]
 	local top = self.hype.level >= #self.data.hype.multipliers
@@ -469,12 +482,12 @@ function Rally:feed(t)
 	if not self.fed then
 		self.fed = true
 		while self.next < self.turns and self:due(self.next) < t do
-			self.next = self.next + 2
+			self.next = self.next + 1
 		end
 	end
 	while self.next < self.turns and t >= self:due(self.next) do
 		self:plan(self.next, t)
-		self.next = self.next + 2
+		self.next = self.next + 1
 	end
 end
 

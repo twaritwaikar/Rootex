@@ -258,7 +258,7 @@ return function(Handlers, CRIES)
 		local lead = b.start - battle.clock
 		local foe = self.foe
 		self:after(math.max(0, lead - 0.35), function()
-			if battle:finished() or not spaced(self, "swung", 0.75) then
+			if b.cut or battle:finished() or not spaced(self, "swung", 0.75) then
 				return
 			end
 			self.swings = (self.swings or 0) + 1
@@ -268,7 +268,7 @@ return function(Handlers, CRIES)
 			end
 		end)
 		self:after(math.max(0, lead), function()
-			if battle:finished() then
+			if b.cut or battle:finished() then
 				return
 			end
 			local at = array(hand(self, foe))

@@ -57,5 +57,5 @@ return {
 	-- choir); the timing shift in ms, which moves the fight against the sound; latency in ms, taken off every press
 	-- for a screen or keyboard which is slow (the sound device's own delay is already counted); whether the kick is
 	-- lifted; the size of the hit effects and of the orbs' aura
-	rally = { level = 0, plays = 1, offset = 0, latency = 0, kick = true, hit = 1, aura = 1 },
+	rally = { level = 0, plays = 1, offset = 0, latency = 0, rest = 0, kick = true, hit = 1, aura = 1 },
 }

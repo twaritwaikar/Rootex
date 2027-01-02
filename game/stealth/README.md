@@ -89,8 +89,9 @@ call it a frame or more after `open`), `Feedback.cancel()` and `Feedback.isOpen(
 A warden whose suspicion fills chases you and starts a fight when they reach you; a surprise strike starts one
 too. Each chapter's goal is guarded by a boss. Winning puts the enemy to sleep; losing restarts the level.
 
-A fight is a rally to the music. The enemy's song plays through; for two bars they throw blows along one or two
-lines (up and down), then leave two bars quiet. Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
+A fight is a rally to the music. The enemy's song plays through and they throw blows along one or two lines
+(up and down) without a break ("Enemy wait" in the debug panel holds new blows back for that many beats after
+a hit on them; none by default). Only a perfect parry (within 70 ms) counts: it sends the blow back, and one the
 enemy throws back again is a rally, each exchange worth more. One press takes every blow landing on that line at
 the same moment. What you have in the air (a return, or a skill's projectile) smashes a blow it crosses on the same
 line if it is the faster of the two, and flies on: that blow needs no parry, does no harm and fills nothing. Hold a skill's key to have your parries fill it; it fires by itself when full.
@@ -121,7 +122,7 @@ What the enemy throws is `battle/rally_charts.lua`, timings only, written by `to
 song's stems and the beat mapper's drum saves (`tools/beatmaps/`): after changing a combat track, run
 `python game/stealth/tools/gen_beatmaps.py` and then that. "Beat latency" in the debug panel is taken off every
 press, for a slow screen or keyboard (the sound device's own delay is already counted). F1 also overrides the
-enemy's level and sets what they play, the kick lift and the sizes of the hit effects and the orbs' aura; a small
+enemy's level and sets what they play, how long they wait after a hit, the kick lift and the sizes of the hit effects and the orbs' aura; a small
 example beside the panel shows the setting under the cursor. Tests: `texlua battle/test_rally.lua` from
 `game/stealth`, and in the game `tools/testing/rally_test.lua`.
 

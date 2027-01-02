@@ -91,7 +91,7 @@ function View.create(opts)
 	}, View)
 	self.battle = Rally.new(Content, { D = Data, chart = chart, enemy = opts.enemy, chapter = opts.chapter,
 		opening = opts.opening, level = opts.level, xp = opts.xp, latency = latency, rank = self:rank(),
-		plays = self:plays() })
+		plays = self:plays(), rest = config.rest })
 	self:choices()
 	-- what the hype meter dresses in its level's colours (hype_view.lua sets skin.tint)
 	self.skin = { document = document }
@@ -124,6 +124,7 @@ function View:choices()
 	local battle = self.battle
 	battle.rank = self:rank() or battle.ownRank
 	battle.plays = self:plays()
+	battle.rest = self.config.rest or 0
 	local lift = self.config.kick ~= false
 	if self.lifted ~= lift then
 		self.lifted = lift

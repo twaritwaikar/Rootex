@@ -467,6 +467,26 @@ do
 	check("two perfect parries climb a level", m.level == 2 and m.progress == 0)
 end
 
+-- The enemy's wait ------------------------------------------------------------
+do
+	local x = new()
+	x.clock = x:due(0)
+	x:feed(x.clock)
+	x.clock = x:due(1)
+	x:feed(x.clock)
+	equal("it attacks every turn", types(x.events).attack, 2)
+	for _, case in ipairs({ { rest = 0, cut = false }, { rest = 8, cut = true } }) do
+		local b = bare({ rest = case.rest, rng = never })
+		local soon = b:push({ line = 0, dir = "in", start = 9.5, at = 11.1, dmg = 6, hurt = 6, rally = 0 })
+		local next_ = b:push({ line = 0, dir = "in", start = 10.5, at = 12.1, dmg = 6, hurt = 6, rally = 0 })
+		b:reach({ line = 0, dir = "out", start = 9, at = 10, dmg = 6, hurt = 6, rally = 1 })
+		check("wait " .. case.rest .. ": what has left still comes", not soon.done)
+		equal("wait " .. case.rest .. ": what has not left", next_.done, case.cut)
+		local list = b:blows({ { 11, 0 }, { 30, 0 } }, nil)
+		equal("wait " .. case.rest .. ": blows planned", #list, case.cut and 1 or 2)
+	end
+end
+
 -- The enemy's attacks --------------------------------------------------------
 do
 	local b = new()
